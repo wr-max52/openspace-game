@@ -493,6 +493,7 @@ func _physics_process(dt: float) -> void:
 		if _engine != null and _engine.playing:
 			_engine.stop()
 		return
+	model.skilled = riding                # issue #1126: the Pilot skills while you ride
 	_t += dt
 	DamageSmoke.track(visual, model.hp, model.max_hp, "speeder")   # smokes from half hull down
 	_jolt_xf = jolt.step(dt)

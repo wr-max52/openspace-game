@@ -25,6 +25,17 @@ func _init(ship_cfg: Dictionary = {}) -> void:
 	delay = float(s.get("delay", 0.0))
 
 
+## Issue #1126: the defense of the ship this game's player flies, Machine Spirit
+## on its hull and shield. The lot and the ship menu read the ship's own data.
+static func for_player(ship_cfg: Dictionary):
+	var d = load("res://src/systems/flight/ship_defense.gd").new(ship_cfg)
+	var hull_max := maxi(1, Progression.scaled(float(ship_cfg.get("hull", 100)), "ship_hull"))
+	d.hull = Health.new(hull_max)
+	d.shield_max = float(d.shield_max) * Progression.mult("ship_shield")
+	d.shield = d.shield_max
+	return d
+
+
 ## Apply damage. Returns { shield, hull } -- how much each layer absorbed.
 func apply_damage(amount: float) -> Dictionary:
 	if not hull.is_alive():

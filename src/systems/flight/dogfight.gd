@@ -135,6 +135,7 @@ func spawn_ship(ship_id: String, team: String, pos: Vector3, facing: Vector3,
 	var id := _next_id
 	_next_id += 1
 	var flight = FlightModel.new(cfg.get("flight", {}))
+	flight.skilled = is_player                  # issue #1126: the Pilot skills, yours only
 	flight.speed_scale = scale("speed_scale")
 	flight.accel_scale = scale("accel_scale")
 	flight.turn_mult = scale("turn_scale")
@@ -158,7 +159,7 @@ func spawn_ship(ship_id: String, team: String, pos: Vector3, facing: Vector3,
 		"is_player": is_player,
 		"alive": true,
 		"flight": flight,
-		"defense": ShipDefense.new(cfg),
+		"defense": ShipDefense.for_player(cfg) if is_player else ShipDefense.new(cfg),
 		"loadout": loadout,
 		"lock": lock,
 		"brain": null,

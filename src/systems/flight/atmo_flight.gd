@@ -63,6 +63,11 @@ var cruise_ease_out := 6000.0
 var _command := { "pitch": 0.0, "yaw": 0.0, "roll": 0.0, "throttle": 0.0, "boost": false }
 
 
+## Issue #1126: the player's own ship (ShipPilot): her flight model takes the
+## Pilot skills, and so does the air's top speed.
+var skilled := false
+
+
 func setup(ship_cfg: Dictionary, world_ground: WorldGround) -> void:
 	cfg = ship_cfg.get("atmosphere", {})
 	var fc: Dictionary = (ship_cfg.get("flight", {}) as Dictionary).duplicate()
@@ -70,6 +75,7 @@ func setup(ship_cfg: Dictionary, world_ground: WorldGround) -> void:
 		if cfg.has(k):
 			fc[k] = cfg[k]
 	flight = FlightModel.new(fc)
+	flight.skilled = skilled
 	flight.throttle = 0.0
 	flight.speed = 0.0
 	ground = world_ground
@@ -363,7 +369,7 @@ func _shed_overspeed(dt: float) -> void:
 	var top := p("max_speed", 170.0)
 	if flight.boosting:
 		top = p("boost_speed", top * 1.5)
-	top *= air_scale()
+	top *= air_scale() * (Progression.mult("top_speed") if skilled else 1.0)
 	if flight.speed > top:
 		flight.speed = top + (flight.speed - top) * exp(-p("overspeed_brake", 1.0) * dt)
 

@@ -1890,6 +1890,9 @@ func skill_tip(id: String) -> String:
 	for r in range(1, Progression.max_rank() + 1):
 		t.append("%d/%d  %s" % [r, Progression.max_rank(),
 			str(up.get("says", "%d%%")) % int(round(absf(Progression.value_at(up, first, r, 0)) * 100.0))])
+	var pair := str(up.get("pair", ""))
+	if pair != "":
+		t.append("The other side of %s." % str(Progression.upgrade(pair).get("name", pair)))    # issue #1126
 	return "\n".join(t)
 
 

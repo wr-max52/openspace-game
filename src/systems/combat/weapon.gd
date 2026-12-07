@@ -65,11 +65,21 @@ func start_firing(dt: float, start: bool) -> int:
 	return Result.NONE
 
 
+## Issue #1126: the player's guns name their skill stat ("reload_time", Fast
+## Hands); an NPC's, a ship's or a speeder's names none and reloads as its data says.
+var reload_stat := ""
+
+
+## Seconds a reload takes.
+func reload_s() -> float:
+	return float(config.get("reload_time", 1.5)) * (Progression.mult(reload_stat) if reload_stat != "" else 1.0)
+
+
 func start_reloading() -> int:
 	if _reloading or ammo == int(config.get("mag", 10)):
 		return Result.NONE
 	_reloading = true
-	_reload_left = float(config.get("reload_time", 1.5))
+	_reload_left = reload_s()
 	return Result.RELOAD_START
 
 
@@ -81,7 +91,7 @@ func is_reloading() -> bool:
 func reload_progress() -> float:
 	if not _reloading:
 		return -1.0
-	var total := maxf(float(config.get("reload_time", 1.5)), 0.001)
+	var total := maxf(reload_s(), 0.001)
 	return clampf(1.0 - _reload_left / total, 0.0, 1.0)
 
 
