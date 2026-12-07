@@ -991,6 +991,8 @@ func _hurt(amount: float, by_player: bool, by: Node3D = null) -> void:
 	hp -= amount
 	_squash = maxf(_squash, 0.5)
 	if hp <= 0.0:
+		if by_player:
+			Progression.kill("beast")       # issue #1123: two quests' worth
 		_die()
 		return
 	var who: Node3D = player if by_player else by

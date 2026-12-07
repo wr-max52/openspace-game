@@ -32,6 +32,12 @@
     "hint_size": 15,
     "colors": { "seekers": "#3fa9ff", "mines": "#ff3b30" }
   },
+  "level_badge": {
+    "note": "Issue #1123: the level badge left of the banner's credits (LevelBadge): the hat-and-goggles silhouette, the level cut out of the crown, a thin bar to the next level. bar_steps: how finely the bar moves (it only redraws per step); track_alpha: the unlit bar's share of the HUD colour; number_size: the level's font size at the design size.",
+    "bar_steps": 24,
+    "track_alpha": 0.25,
+    "number_size": 12
+  },
   "credit_toast": {
     "note": "The credit toast (CreditToast): '+120 credits' / '-40 credits' under the banner's credits, top right, newest on top. Seconds to come up, hold and fade; how many lines at most; the base font size (text_scale sizes it); fight_gap: px between a space fight's read-out (top right) and the first line, which move under it during a fight.",
     "in": 0.15,

@@ -14,6 +14,10 @@ extends Control
 ## F11 credits cheat (settle()). During a space fight the lines move down
 ## under the fight's read-out (SpaceFight.readout), which shares the corner.
 ##
+## Issue #1123: XP gained shows in the same list, "+50 XP" in the HUD colour,
+## watched the same way (WorldState.progress.xp), so every kill, objective and
+## quest shows with nothing to wire. The free roam level-up cheat settles it too.
+##
 ## Timings and sizes: content/look/ui.json "credit_toast". It only reads, and
 ## never takes the mouse. Lives on RetroHud.
 
@@ -23,6 +27,7 @@ const RIGHT := 18.0                    ## the banner's own right margin: lines u
 
 static var _seen := -1                 ## the balance last seen, -1 = none yet
 static var _seen_loads := -1           ## WorldState.loads when it was seen
+static var _seen_xp := -1              ## issue #1123: the XP last seen
 
 var list: VBoxContainer
 var rows: Array = []                   ## [Row], newest first
@@ -58,6 +63,7 @@ func _ready() -> void:
 ## Take the current balance as seen, with no line: the F11 credits cheat.
 static func settle() -> void:
 	_seen = WorldState.credits
+	_seen_xp = Progression.xp()
 	_seen_loads = WorldState.loads
 
 
@@ -83,13 +89,19 @@ func watch() -> void:
 		var delta := now - _seen
 		_seen = now
 		show_change(delta)
+	var xp := Progression.xp()
+	if xp != _seen_xp:
+		var gained := xp - _seen_xp
+		_seen_xp = xp
+		if gained > 0:
+			show_change(gained, true)
 
 
-## Put a change of `delta` credits up now, on top of the list.
-func show_change(delta: int) -> void:
+## Put a change of `delta` credits (or XP gained, `xp`) up now, on top of the list.
+func show_change(delta: int, xp: bool = false) -> void:
 	if delta == 0:
 		return
-	var r := Row.new(delta, _font, _in, _hold, _out)
+	var r := Row.new(delta, _font, _in, _hold, _out, xp)
 	rows.push_front(r)
 	list.add_child(r)
 	list.move_child(r, 0)
@@ -124,16 +136,16 @@ class Row extends Label:
 	var _out: float
 	var _t := 0.0                      ## seconds since it came up
 
-	func _init(d: int, font_size: int, t_in: float, t_hold: float, t_out: float) -> void:
+	func _init(d: int, font_size: int, t_in: float, t_hold: float, t_out: float, xp: bool = false) -> void:
 		delta = d
 		_in = t_in
 		_hold = t_hold
 		_out = t_out
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		text = "%+d credits" % d
+		text = ("%+d XP" if xp else "%+d credits") % d
 		add_theme_font_size_override("font_size", font_size)
-		add_theme_color_override("font_color", StandingToast.GREEN if d > 0 else StandingToast.RED)
+		add_theme_color_override("font_color", RetroUI.accent if xp else (StandingToast.GREEN if d > 0 else StandingToast.RED))
 		add_theme_color_override("font_outline_color", Color.BLACK)
 		add_theme_constant_override("outline_size", 5)
 		modulate.a = 0.0

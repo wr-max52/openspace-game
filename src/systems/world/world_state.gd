@@ -35,6 +35,7 @@ static var flags: Dictionary = {}          ## name -> true
 static var counters: Dictionary = {}       ## name -> int
 static var events: Array = []              ## [{ t, text, where? }] newest last, capped (issue #188: where = the place it happened)
 static var credits := 60
+static var progress: Dictionary = { "xp": 0, "points": 0 }   ## issue #1123: XP and unspent skill points (Progression); the level comes from the XP
 static var time_of_day := "golden"
 static var day_pick := "auto"              ## issue #381: the F11 picker: "auto" or a preset (DayClock)
 static var day_step := 0                   ## issue #381: where the day is in time_of_day.json "day_order"
@@ -97,6 +98,7 @@ static func reset() -> void:
 	counters = {}
 	events = []
 	credits = 60
+	progress = { "xp": 0, "points": 0 }
 	time_of_day = "golden"
 	day_pick = "auto"
 	day_step = 0
@@ -1328,7 +1330,7 @@ static func standing_label(v: int) -> String:
 static func to_save() -> Dictionary:
 	return {
 		"standing": standing.duplicate(), "flags": flags.duplicate(), "counters": counters.duplicate(),
-		"events": events.duplicate(true), "credits": credits, "time_of_day": time_of_day,
+		"events": events.duplicate(true), "credits": credits, "progress": progress.duplicate(true), "time_of_day": time_of_day,
 		"day_pick": day_pick, "day_step": day_step, "day_moved_at": day_moved_at,
 		"jobs_taken": jobs_taken.duplicate(), "clock": clock,
 		"inventory": inventory.to_save(),
@@ -1363,12 +1365,16 @@ static func to_save() -> Dictionary:
 
 
 static func from_save(d: Dictionary) -> void:
+	Progression.hold = true    # issue #1123: a load replaying the story is not XP
 	reset()
 	standing = d.get("standing", DEFAULT_STANDING).duplicate()
 	flags = d.get("flags", {}).duplicate()
 	counters = d.get("counters", {}).duplicate()
 	events = d.get("events", []).duplicate(true)
 	credits = int(d.get("credits", 60))
+	var pr = d.get("progress", {})      # issue #1123: older saves start at level 1
+	if pr is Dictionary:
+		progress = { "xp": maxi(0, int(pr.get("xp", 0))), "points": maxi(0, int(pr.get("points", 0))) }
 	time_of_day = str(d.get("time_of_day", "golden"))
 	day_pick = str(d.get("day_pick", "auto"))          # issue #381: older saves are on Auto
 	day_step = int(d.get("day_step", 0))
@@ -1418,6 +1424,7 @@ static func from_save(d: Dictionary) -> void:
 		set_flag(FREE_SHIP)    # a free roam save from before its interceptor was yours (Fleet.FREE)
 	if story.has("chapter"):
 		Story.catch_up()       # the general dead in a save from when the fleet chapter waited on a dogfight
+	Progression.hold = false
 
 
 # ------------------------------------------------------------------ native packs (issue #96)

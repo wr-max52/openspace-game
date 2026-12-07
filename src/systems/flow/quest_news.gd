@@ -18,7 +18,12 @@ static func cfg(key: String) -> Dictionary:
 
 
 ## Queue `key`'s banner with `sub` under it. The same banner twice in a row is one.
-static func push(key: String, sub: String = "") -> void:
+## Issue #1123: the banner's moment pays its XP (Progression.on_news), even when
+## the banner itself is a repeat; `pays` false is news heard from someone else
+## (a LAN host's bounty killed), which pays them, not you.
+static func push(key: String, sub: String = "", pays: bool = true) -> void:
+	if pays:
+		Progression.on_news(key)
 	var c := cfg(key)
 	if c.is_empty():
 		return
