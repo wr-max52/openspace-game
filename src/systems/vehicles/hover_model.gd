@@ -113,6 +113,16 @@ func p(key: String, fallback: float) -> float:
 	return float(cfg.get(key, fallback))
 
 
+## Issue #1126: true while this game's player rides it (SpeederNode sets it each
+## tick): Redline on the top speeds, Punch It on the boost's recharge. A racer's
+## or a raider's is false.
+var skilled := false
+
+
+func _sk(stat: String) -> float:
+	return Progression.mult(stat) if skilled else 1.0
+
+
 # ---- queries ------------------------------------------------------------------------
 
 func forward() -> Vector3:
@@ -379,7 +389,7 @@ func _drive(dt: float) -> void:
 		boost_left = maxf(0.0, boost_left - dt)
 		spent = boost_left <= 0.0
 	else:
-		boost_left = minf(p("boost_time", 3.5), boost_left + dt * p("boost_recharge", 0.45))
+		boost_left = minf(p("boost_time", 3.5), boost_left + dt * p("boost_recharge", 0.45) * _sk("boost_recharge"))
 	var drift := lit and ability() == "drift"
 	var boost := lit and ability() == "boost"
 	var target := 0.0
@@ -387,7 +397,7 @@ func _drive(dt: float) -> void:
 	if throttle > 0.0 and surge > 0.0:
 		target = throttle * surge                         # issue #1072: a catch-up surge
 	elif throttle > 0.0:
-		target = throttle * (p("boost_speed", 52.0) if boost else p("max_speed", 36.0)) * (1.0 + tow * p("tow_speed", 0.0))
+		target = throttle * (p("boost_speed", 52.0) if boost else p("max_speed", 36.0)) * _sk("top_speed") * (1.0 + tow * p("tow_speed", 0.0))
 	elif throttle < 0.0:
 		target = throttle * p("reverse_speed", 9.0)
 	var rate := p("accel", 16.0) * (1.0 + tow * p("tow_accel", 0.0))
@@ -405,7 +415,7 @@ func _drive(dt: float) -> void:
 		var want := -throttle * deg_to_rad(p("air_pitch_deg", 25.0)) if lifting() else 0.0
 		air_pitch = move_toward(air_pitch, want, deg_to_rad(p("air_pitch_rate_deg", 110.0)) * dt)
 		if boost:
-			speed = move_toward(speed, p("boost_speed", 52.0) * cos(air_pitch), p("accel", 16.0) * p("air_boost_scale", 0.6) * dt)
+			speed = move_toward(speed, p("boost_speed", 52.0) * _sk("top_speed") * cos(air_pitch), p("accel", 16.0) * p("air_boost_scale", 0.6) * dt)
 		elif lifting() and not drift:
 			var f := tilt()
 			var push := p("accel", 16.0) * float(lifter().get("tilt_accel", 0.5)) * absf(f) * dt

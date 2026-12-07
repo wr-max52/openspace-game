@@ -252,6 +252,7 @@ func _ready() -> void:
 	pit_key = Fleet.pit_key()
 	ship_cfg = content.get_ship(ship_id)
 	atmo = AtmoFlight.new()
+	atmo.skilled = true                 # issue #1126: the Pilot skills fly with you
 	atmo.setup(ship_cfg, ground)
 	space_exit_margin = GameFlow.setting("space_exit_margin", space_exit_margin)
 	_prefetch_speed = GameFlow.setting("prefetch_speed", _prefetch_speed)
@@ -569,7 +570,7 @@ func _use_berth(i: int) -> void:
 	atmo.clearance = b.clearance
 	atmo.park(visual.global_position, _yaw_of(visual.global_transform))
 	_sync_visual()
-	defense = ShipDefense.new(ship_cfg)
+	defense = ShipDefense.for_player(ship_cfg)
 	guns = ShipLoadout.new(ship_cfg, content)
 	_gun_reach = guns.convergence
 	seeker_lock = MissileLock.new()
@@ -2159,7 +2160,7 @@ func _tow_home(wake := true) -> void:
 	atmo.park(home, home_yaw)
 	_set_hull(true)
 	_sync_visual()
-	defense = ShipDefense.new(ship_cfg)       # patched up at the pad
+	defense = ShipDefense.for_player(ship_cfg)       # patched up at the pad
 	var seated := piloting
 	if piloting:
 		exit_ship()
@@ -3187,7 +3188,7 @@ func _patch_up(i: int) -> void:
 		b.hull.collision_layer = int(b.get("hull_layer", 1))
 		b.hull.collision_mask = int(b.get("hull_mask", 1))
 	if i == berth:
-		defense = ShipDefense.new(ship_cfg)
+		defense = ShipDefense.for_player(ship_cfg)
 	# Issue #722: back on the pad but still wrecked: T-89 patches her up for his
 	# fee (his menu), or you weld her for quantonium. She does not fly till then.
 	if WorldState.has_flag(Fleet.WRECKED):

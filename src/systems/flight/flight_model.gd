@@ -45,16 +45,25 @@ func _init(flight_cfg: Dictionary = {}) -> void:
 
 # ---- tuning (data-driven, with safe defaults) ------------------------------
 
+## Issue #1126: true for the ship this game's player flies (Pilot skills: Redline
+## on top speed, Punch It on the boost's recharge); an AI pilot's is false.
+var skilled := false
+
+
+func _sk(stat: String) -> float:
+	return Progression.mult(stat) if skilled else 1.0
+
+
 func min_speed() -> float:
 	return float(cfg.get("min_speed", 10.0)) * speed_scale
 
 
 func max_speed() -> float:
-	return float(cfg.get("max_speed", 40.0)) * speed_scale
+	return float(cfg.get("max_speed", 40.0)) * speed_scale * _sk("top_speed")
 
 
 func boost_speed() -> float:
-	return float(cfg.get("boost_speed", float(cfg.get("max_speed", 40.0)) * 1.5)) * speed_scale
+	return float(cfg.get("boost_speed", float(cfg.get("max_speed", 40.0)) * 1.5)) * speed_scale * _sk("top_speed")
 
 
 func accel() -> float:
@@ -79,7 +88,7 @@ func boost_time() -> float:
 
 func boost_recharge() -> float:
 	## Seconds of boost regained per second when not boosting.
-	return float(cfg.get("boost_recharge", 0.5))
+	return float(cfg.get("boost_recharge", 0.5)) * _sk("boost_recharge")
 
 
 func boost_turn_scale() -> float:

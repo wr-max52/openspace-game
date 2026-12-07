@@ -135,6 +135,7 @@ func setup(p: CharacterBody3D, a: PlayerAvatar, rig: Node3D, bolts_into: Node3D)
 		cfg[id] = GearUpgrades.apply(CoreContent.read_json("res://content/core/weapons/%s.json" % id), id)
 		if id != "energy_blade" and id != Welder.ITEM:
 			guns[id] = Weapon.new(cfg[id])
+			guns[id].reload_stat = "reload_time"     # issue #1126: Fast Hands, the player's guns only
 	combo = SwordCombo.new(cfg.get("energy_blade", {}))
 	combo.blade.block_stat = "block_stamina"     # issue #1125: Never Tired, the player's blade only
 	grenade_cfg = CoreContent.read_json(Grenade.CFG_PATH)
@@ -641,11 +642,23 @@ func aim_range(reach := 1000.0) -> float:
 
 ## Degrees a shot may wander: a touch of spread, less when aiming. A gun with
 ## "hip_spread_deg" (the sniper) uses that instead when not aimed in.
+## Issue #1126: Steady Hand narrows it (these are the player's guns only).
 static func shot_spread_deg(c: Dictionary, aimed: bool) -> float:
 	var deg := float(c.get("spread_deg", 1.2))
+	var steady := Progression.mult("gun_spread")
 	if aimed:
-		return deg * 0.35
-	return float(c.get("hip_spread_deg", deg))
+		return deg * 0.35 * steady
+	return float(c.get("hip_spread_deg", deg)) * steady
+
+
+## Issue #1126: a bolt of the player's does its gun's damage times Friend of None.
+static func bolt_damage(c: Dictionary, fallback: float) -> float:
+	return float(c.get("damage", fallback)) * Progression.mult("gun_damage")
+
+
+## Issue #1126: the kick on the camera, times Steady Hand.
+static func kick_size(c: Dictionary, fallback: float, aimed: bool) -> float:
+	return float(c.get("recoil", fallback)) * (0.5 if aimed else 1.0) * Progression.mult("gun_recoil")
 
 
 func _shoot(id: String) -> void:
@@ -659,7 +672,7 @@ func _shoot(id: String) -> void:
 	var b = BoltScene.instantiate()
 	b.direction = dir
 	b.speed = float(c.get("bolt_speed", 40.0))
-	b.damage = float(c.get("damage", 10.0))
+	b.damage = bolt_damage(c, 10.0)
 	b.range_m = float(c.get("range", 80.0))
 	b.shooter = player
 	b.stylize = true
@@ -674,7 +687,7 @@ func _shoot(id: String) -> void:
 	bolt_fired.emit(origin, dir, minf(origin.distance_to(target) + 0.3, b.range_m), b)
 	shots += 1
 	if rig_node != null:
-		rig_node.kick(float(c.get("recoil", 2.0)) * (0.5 if aiming else 1.0))
+		rig_node.kick(kick_size(c, 2.0, aiming))
 		rig_node.shake(0.15)
 	_play("shot_" + id)
 	_muzzle_flash(origin, dir, b.color)
@@ -721,7 +734,7 @@ func fire_seeker() -> Node:
 	var b = BoltScene.instantiate()
 	b.direction = dir
 	b.speed = float(c.get("bolt_speed", 70.0))
-	b.damage = float(c.get("damage", 90.0))
+	b.damage = bolt_damage(c, 90.0)
 	b.soft_damage = float(c.get("personnel_damage", 200.0))
 	b.range_m = float(c.get("range", 700.0))
 	b.shooter = player
@@ -751,7 +764,7 @@ func fire_seeker() -> Node:
 	last_seeker = b
 	shots += 1
 	if rig_node != null:
-		rig_node.kick(float(c.get("recoil", 6.0)) * (0.5 if aiming else 1.0))
+		rig_node.kick(kick_size(c, 6.0, aiming))
 		rig_node.shake(0.35)
 	Sound.play("ship_missile", origin)
 	_muzzle_flash(origin, dir, b.color)
