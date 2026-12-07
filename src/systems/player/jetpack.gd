@@ -42,8 +42,9 @@ func _init(jet_cfg: Dictionary = {}) -> void:
 
 # ---- tuning (data-driven, with safe defaults) ------------------------------
 
+## Only the player wears a pack (GearController); issue #1125: Hang Time fills it further.
 func fuel_max() -> float:
-	return float(cfg.get("fuel", 1.8))
+	return float(cfg.get("fuel", 1.8)) * Progression.mult("jetpack_fuel")
 
 
 func thrust() -> float:
