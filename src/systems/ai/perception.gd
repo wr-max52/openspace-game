@@ -43,6 +43,11 @@ var heard_awareness := 0.6
 var ray_hz := 5.0
 var footstep_range := 6.0     ## a moving, standing target is heard inside this (crouch-walking is silent)
 var footstep_awareness := 0.45
+## Issue #1125: the target's own shares of crouch_sight_mult and footstep_range
+## (the player's Sneak skills, set by the body while its target is this game's
+## player; 1.0 for anyone else). close_range never changes.
+var crouch_share := 1.0
+var step_share := 1.0
 var eye_height := 1.62
 var target_chest := 1.25
 
@@ -78,7 +83,7 @@ func _init(cfg: Dictionary = {}) -> void:
 func effective_range(crouched: bool) -> float:
 	if on_vehicle:
 		return maxf(sight_range, vehicle_sight_range) * weather_sight
-	return sight_range * (crouch_sight_mult if crouched else 1.0) * weather_sight
+	return sight_range * (crouch_sight_mult * crouch_share if crouched else 1.0) * weather_sight
 
 
 ## Inside range and the field of view (or close enough to feel at any angle).
@@ -151,7 +156,7 @@ func update(dt: float, s: Dictionary) -> void:
 	var speed := float(s.get("target_speed", 0.0))
 	if has_target and not crouched and speed > 1.5:
 		var fd := Vector3(target_pos.x - self_pos.x, 0.0, target_pos.z - self_pos.z).length()
-		if fd <= footstep_range * clampf(speed / 4.0, 0.5, 1.5):
+		if fd <= footstep_range * step_share * clampf(speed / 4.0, 0.5, 1.5):
 			heard = true
 			heard_pos = target_pos
 			heard_kind = "steps"

@@ -39,6 +39,9 @@ var light_cost := 8.0
 var heavy_cost := 16.0
 var block_drain_per_sec := 5.0   ## stamina lost per second while blocking
 var deflect_window := 0.18       ## block must have started within this window to deflect
+## Issue #1125: the player's blade names its skill stat ("block_stamina", Never
+## Tired); a duelist's names none and blocks as its data says.
+var block_stat := ""
 var deflect_refund := 6.0
 
 
@@ -50,6 +53,10 @@ func _init(cfg: Dictionary) -> void:
 	block_drain_per_sec = float(cfg.get("block_cost_stamina", 5.0))
 	deflect_window = float(cfg.get("deflect_window", 0.18))
 	deflect_refund = float(cfg.get("deflect_refund_stamina", 6.0))
+
+
+func _block_share() -> float:
+	return Progression.mult(block_stat) if block_stat != "" else 1.0
 
 
 func reset() -> void:
@@ -172,7 +179,7 @@ func update(dt: float) -> int:
 	if state == State.BLOCK:
 		_block_elapsed += dt
 		# Blocking drains stamina; when it bottoms out we are forced into a cooldown.
-		stamina = maxf(0.0, stamina - block_drain_per_sec * dt)
+		stamina = maxf(0.0, stamina - block_drain_per_sec * _block_share() * dt)
 		if stamina <= 0.0:
 			state = State.BLOCKED_OUT
 			_start_recovery(0.4)
@@ -202,7 +209,7 @@ func intercept_bolt() -> int:
 		stamina = minf(max_stamina, stamina + deflect_refund)
 		return BoltResult.DEFLECTED
 	# Otherwise absorb the bolt, paying stamina.
-	stamina = maxf(0.0, stamina - block_drain_per_sec * 0.5)
+	stamina = maxf(0.0, stamina - block_drain_per_sec * _block_share() * 0.5)
 	if stamina <= 0.0:
 		state = State.BLOCKED_OUT
 		_start_recovery(0.15)

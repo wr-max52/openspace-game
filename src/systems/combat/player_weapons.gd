@@ -136,6 +136,7 @@ func setup(p: CharacterBody3D, a: PlayerAvatar, rig: Node3D, bolts_into: Node3D)
 		if id != "energy_blade" and id != Welder.ITEM:
 			guns[id] = Weapon.new(cfg[id])
 	combo = SwordCombo.new(cfg.get("energy_blade", {}))
+	combo.blade.block_stat = "block_stamina"     # issue #1125: Never Tired, the player's blade only
 	grenade_cfg = CoreContent.read_json(Grenade.CFG_PATH)
 	seeker.configure(cfg.get(LAUNCHER, {}))
 	holder.can_draw = func(id): return WorldState.weapon_allowed(id)      # issue #200: a story save starts with the pistol only

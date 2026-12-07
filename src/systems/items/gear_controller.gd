@@ -1324,7 +1324,8 @@ func sync_gear() -> void:
 ## Issue #209: worn armour multiplies the player's health (the hurt share kept),
 ## in both modes, whatever the player wears (issue #996). Issue #1124: so do the
 ## Strength skills (Thick Hide: health; Second Wind: how soon and how fast it
-## comes back), from the numbers the body started with.
+## comes back), and issue #1125 Cut and Run the sprint, all from the numbers the
+## body started with, every tick (a rank bought mid-game lands at once).
 func _sync_armour() -> void:
 	var id := inv().in_slot(SLOT_ARMOUR)
 	var item: Dictionary = content.get_item(id) if id != "" else {}
@@ -1339,6 +1340,10 @@ func _sync_armour() -> void:
 		var rg: Vector2 = player.get_meta("base_regen")
 		player.regen_delay_s = rg.x * Progression.mult("regen_delay")
 		player.regen_per_s = rg.y * Progression.mult("regen_rate")
+	if "controller" in player and player.controller != null:       # issue #1125: Cut and Run
+		if not player.has_meta("base_sprint"):
+			player.set_meta("base_sprint", float(player.controller.sprint_speed))
+		player.controller.sprint_speed = float(player.get_meta("base_sprint")) * Progression.mult("sprint_speed")
 	var want := int(round(int(player.get_meta("base_health")) * float(item.get("health_mult", 1.0))
 		* Progression.mult("max_health")))
 	if int(player.max_health) != want:

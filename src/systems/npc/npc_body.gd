@@ -933,6 +933,9 @@ func _sense(dt: float) -> void:
 		if not riding or hv != null:
 			tpos = target.global_position
 	perception.on_vehicle = hv != null       # a ship is seen much further off than a man
+	var mine := target_is_player()           # issue #1125: the player's Sneak, nobody else's
+	perception.crouch_share = Progression.mult("crouch_sight") if mine else 1.0
+	perception.step_share = Progression.mult("footstep_range") if mine else 1.0
 	var crouched := _target_crouched()
 	var armed: bool = guest_target().armed() if guest_target() != null \
 		else (target_armed.call() if target_armed.is_valid() else false)
@@ -998,6 +1001,18 @@ static func is_guest(n) -> bool:
 ## This game's player (the one whose sword and HUD are here), whoever the senses watch.
 func you() -> Node3D:
 	return home_target if home_target != null and is_instance_valid(home_target) else target
+
+
+## Issue #1125: the target is this game's player (not an NPC, droid or LAN guest).
+func target_is_player() -> bool:
+	return target != null and is_instance_valid(target) and target is CharacterBody3D \
+		and not target is NpcBody and not is_guest(target)
+
+
+## Issue #1125: has not noticed anyone yet (awareness under notice_at): Never Saw
+## It Coming's hits do more.
+func unaware() -> bool:
+	return not perception.noticed and perception.awareness < perception.notice_at
 
 
 func _target_crouched() -> bool:
@@ -1085,11 +1100,15 @@ func apply_damage_from(amount: float, shooter: Node) -> void:
 		return
 	if net_hit.is_valid():
 		_note_hit(shooter)             # a LAN guest's own hit: the host's game decides the rest
+		if last_hit_you and unaware():
+			amount *= Progression.mult("unaware_damage")     # issue #1125: the guest's own skill
 		net_hit.call(amount, shooter, Vector3.INF)
 		return
 	if shooter != null and is_instance_valid(shooter) and "faction" in shooter and str(shooter.faction) == faction and faction != "":
 		return                         # (issue #187: a droid on the same side too)
 	_note_hit(shooter)
+	if last_hit_you and unaware():
+		amount *= Progression.mult("unaware_damage")         # issue #1125: Never Saw It Coming
 	last_hit_by = shooter
 	cut_unaware = false
 	if shooter is Node3D and is_instance_valid(shooter):
@@ -1135,6 +1154,8 @@ func apply_blade_hit(amount: float, sweep: Vector3) -> void:
 		return
 	you_hit_ms = Time.get_ticks_msec()     # only the player swings a blade at us
 	last_hit_you = true
+	if unaware():
+		amount *= Progression.mult("unaware_damage")         # issue #1125: Never Saw It Coming
 	if net_hit.is_valid():
 		net_hit.call(amount, you(), Vector3(sweep.x, 0.0, sweep.z))
 		return
