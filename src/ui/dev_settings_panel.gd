@@ -1818,9 +1818,11 @@ func _skills_page(page: VBoxContainer) -> void:
 		side.custom_minimum_size.x = 84
 		side.add_theme_constant_override("separation", 2)
 		row.add_child(side)
+		var ink := lane_color(lane)                  # each lane in its own colour
 		var lane_l := Label.new()
 		lane_l.text = str(lane.name).to_upper()
 		lane_l.add_theme_font_size_override("font_size", 13)
+		lane_l.add_theme_color_override("font_color", ink)
 		side.add_child(lane_l)
 		var star_row := HBoxContainer.new()
 		star_row.add_theme_constant_override("separation", 2)
@@ -1830,7 +1832,7 @@ func _skills_page(page: VBoxContainer) -> void:
 			var t := TextureRect.new()
 			t.texture = MenuIcons.svg(STAR_ICON, 12, 2.2)
 			t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			t.modulate = RetroUI.accent
+			t.modulate = ink
 			t.tooltip_text = "Prestige star: every upgrade in the lane starts a third higher"
 			star_row.add_child(t)
 			stars.append(t)
@@ -1856,7 +1858,7 @@ func _skills_page(page: VBoxContainer) -> void:
 			b.custom_minimum_size.x = 60
 			b.focus_mode = Control.FOCUS_NONE
 			b.add_theme_font_size_override("font_size", 13)
-			b.set_meta("retro_icon_tint", true)
+			paint_skill_button(b, ink)
 			b.tooltip_text = skill_tip(id)
 			b.pressed.connect(func(): buy_skill(id))
 			card.add_child(b)
@@ -1864,10 +1866,12 @@ func _skills_page(page: VBoxContainer) -> void:
 			line.add_theme_constant_override("separation", 6)
 			card.add_child(line)
 			var pips = SkillPips.new()
+			pips.ink = ink
 			line.add_child(pips)
 			var note := Label.new()
 			note.add_theme_font_size_override("font_size", 11)
 			note.modulate.a = 0.75
+			note.add_theme_color_override("font_color", ink.lerp(Color.WHITE, 0.45))
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size.x = 40
 			note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1904,6 +1908,22 @@ func prestige_lane(lane_id: String) -> bool:
 	return ok
 
 
+## A lane's colour (skills.json "color"); the HUD colour when it names none.
+static func lane_color(lane: Dictionary) -> Color:
+	var c := str(lane.get("color", ""))
+	return Color.html(c) if c != "" and Color.html_is_valid(c) else RetroUI.accent
+
+
+## An upgrade's name and icon in its lane's colour, in every state (a dimmed,
+## locked one is the same colour at less alpha: refresh_skills).
+static func paint_skill_button(b: Button, ink: Color) -> void:
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color",
+			"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(k, ink)
+	b.add_theme_color_override("font_disabled_color", Color(ink, 0.8))
+	b.add_theme_color_override("icon_disabled_color", Color(ink, 0.8))
+
+
 ## Spend a point on upgrade `id` and show it.
 func buy_skill(id: String) -> bool:
 	var ok := Progression.buy(id)
@@ -1921,7 +1941,6 @@ func refresh_skills() -> void:
 		var have := Progression.stars(str(l.id))
 		for i in (l.stars as Array).size():
 			l.stars[i].visible = i < have
-			l.stars[i].modulate = RetroUI.accent
 		l.prestige.visible = Progression.can_prestige(str(l.id))
 	for c in skill_cards:
 		var id := str(c.id)

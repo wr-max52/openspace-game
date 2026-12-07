@@ -123,3 +123,23 @@ func test_the_player_page_shows_the_button_and_stars() -> void:
 	assert_true(lane.stars[0].visible, "one star on the lane")
 	assert_false(lane.stars[1].visible)
 	assert_eq(panel.skill_cards[0].pips.have, 0)
+
+
+func test_each_lane_has_its_own_colour() -> void:
+	var seen := {}
+	for l in Progression.lanes():
+		assert_true(Color.html_is_valid(str(l.get("color", ""))), str(l.name) + " has a colour")
+		seen[str(l.color)] = true
+	assert_eq(seen.size(), 6, "six different colours")
+	var panel = load("res://src/ui/dev_settings_panel.gd").new()
+	add_child_autofree(panel)
+	var page := VBoxContainer.new()
+	panel.add_child(page)
+	panel._skills_page(page)
+	var pilot := Color.html(str(Progression.lane("pilot").color))
+	var card: Dictionary = panel.skill_cards[12]
+	assert_eq(str(card.id), "punch_it")
+	assert_eq(card.button.get_theme_color("icon_normal_color"), pilot, "the icon in the lane's colour")
+	assert_eq(card.button.get_theme_color("font_color"), pilot, "and its name")
+	assert_eq(card.pips.ink, pilot, "and its pips")
+	assert_eq(panel.skill_lanes[4].stars[0].modulate, pilot, "and its stars")
