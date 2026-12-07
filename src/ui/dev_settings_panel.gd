@@ -42,6 +42,7 @@ extends CanvasLayer
 signal section_opened                 ## a section's rows came into view (the outfit preview waits for its own)
 
 const MenuIcons := preload("res://src/ui/menu_icons.gd")
+const SkillPips := preload("res://src/ui/skill_pips.gd")
 const MOODS := ["wary", "warm", "amused", "irritated"]
 const SPEEDS := [0.25, 0.5, 1.0, 2.0, 4.0]
 const TownLayoutScript := preload("res://src/systems/world/town_layout.gd")
@@ -311,6 +312,7 @@ func _build_tabs() -> void:
 	_new_game_page(game)
 	tabs.add_child(game.get_parent())
 	var player := _tab("Player")
+	_skills_page(player)                # issue #1124: the skill tree, top of the page
 	_character_page(player)
 	_player_page(player)
 	tabs.add_child(player.get_parent())
@@ -1791,6 +1793,106 @@ func _faction_label(id: String) -> String:
 
 # ------------------------------------------------------------------ player
 
+## Issue #1124: the skill tree. Your level, the bar and the points to spend, then
+## the six lanes (content/core/progression/skills.json), each a row of three
+## upgrades: its icon and name (click to spend a point on it), its ranks as pips
+## and what the next rank gives, or what opens it. A story save spends points too:
+## they are earned, not a cheat.
+var skill_head: Label
+var skill_cards: Array = []             ## { id, button, pips, note }
+
+
+func _skills_page(page: VBoxContainer) -> void:
+	var v := _group(page, "Skills", "skills", "Spend the points levels give", true)
+	skill_head = Label.new()
+	skill_head.add_theme_color_override("font_color", Color("#d8b878"))
+	v.add_child(skill_head)
+	for lane in Progression.lanes():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		v.add_child(row)
+		var lane_l := Label.new()
+		lane_l.text = str(lane.name).to_upper()
+		lane_l.custom_minimum_size.x = 84
+		lane_l.add_theme_font_size_override("font_size", 13)
+		row.add_child(lane_l)
+		for up in lane.get("upgrades", []):
+			var id := str(up.id)
+			var card := VBoxContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.add_theme_constant_override("separation", 1)
+			row.add_child(card)
+			var b := Button.new()
+			b.icon = MenuIcons.svg(str(up.get("icon", "")), 24, MenuIcons.n("stroke", 1.9))
+			b.text = " " + str(up.name)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.clip_text = true                  # the page never scrolls sideways: the tooltip has the full name
+			b.custom_minimum_size.x = 60
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", 13)
+			b.set_meta("retro_icon_tint", true)
+			b.tooltip_text = skill_tip(id)
+			b.pressed.connect(func(): buy_skill(id))
+			card.add_child(b)
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 6)
+			card.add_child(line)
+			var pips = SkillPips.new()
+			line.add_child(pips)
+			var note := Label.new()
+			note.add_theme_font_size_override("font_size", 11)
+			note.modulate.a = 0.75
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			note.custom_minimum_size.x = 40
+			note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(note)
+			skill_cards.append({ "id": id, "button": b, "pips": pips, "note": note })
+	_refreshers.append(refresh_skills)
+	refresh_skills()
+
+
+## Spend a point on upgrade `id` and show it.
+func buy_skill(id: String) -> bool:
+	var ok := Progression.buy(id)
+	refresh_skills()
+	return ok
+
+
+func refresh_skills() -> void:
+	if skill_head == null:
+		return
+	var pts := Progression.points()
+	skill_head.text = "LEVEL %d  %s   %s" % [Progression.level(), RetroUI.bar(Progression.progress_frac(), 10),
+		("%d POINT%s TO SPEND" % [pts, "" if pts == 1 else "S"]) if pts > 0 else "NO POINTS TO SPEND"]
+	for c in skill_cards:
+		var id := str(c.id)
+		var r := Progression.rank(id)
+		c.pips.show_rank(r, Progression.max_rank())
+		var open := Progression.is_open(id)
+		c.button.disabled = not Progression.can_buy(id)
+		c.button.modulate.a = 1.0 if open else 0.45
+		if r >= Progression.max_rank():
+			c.note.text = "Maxed"
+		elif not open:
+			c.note.text = Progression.why_not(id)
+		else:
+			c.note.text = Progression.next_text(id)
+
+
+## The hover line: every rank's numbers.
+func skill_tip(id: String) -> String:
+	var up := Progression.upgrade(id)
+	var stats: Dictionary = up.get("stats", {})
+	if stats.is_empty():
+		return str(up.get("name", id))
+	var first := str(stats.keys()[0])
+	var t := PackedStringArray([str(up.name)])
+	for r in range(1, Progression.max_rank() + 1):
+		t.append("%d/%d  %s" % [r, Progression.max_rank(),
+			str(up.get("says", "%d%%")) % int(round(absf(Progression.value_at(up, first, r, 0)) * 100.0))])
+	return "\n".join(t)
+
+
 func _player_page(page: VBoxContainer) -> void:
 	var v := _group(page, "Cheats", "cheats", "God mode, level up, jetpack, teleport", false, "Free roam only")
 	var god: CheckBox = _cheat(CheckBox.new())
@@ -1811,7 +1913,8 @@ func _player_page(page: VBoxContainer) -> void:
 	lvl.text = "Level up"
 	lvl.pressed.connect(func():
 		Progression.cheat_level_up()
-		CreditToast.settle())                # a cheat is not XP earned
+		CreditToast.settle()                 # a cheat is not XP earned
+		refresh_skills())                    # the point shows on the tree at once
 	_row(v, "Level", lvl, "One level: one skill point.")
 	var give: Button = _cheat(Button.new())
 	give.text = "Give and wear"

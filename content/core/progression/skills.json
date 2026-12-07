@@ -1,0 +1,74 @@
+{
+  "note": "Issue #1124: the skill tree (Progression, drawn on Settings > Player > Skills). Six lanes of three upgrades, each with three ranks bought with the skill points levels give (issue #1123). An upgrade opens once the one before it in its lane has a rank; points are never taken back. 'stats': what each rank adds to a stat's multiplier, signed (0.10 = +10%, -0.15 = 15% less), one number per rank; every place a stat lives asks Progression.mult(stat), which is 1.0 with no ranks. 'says': the next rank's line under the icon, %d is the first stat's size in percent at that rank. 'icon': a line drawing, the inside of an SVG on a 24 by 24 grid, drawn like the menu's icons (content/look/menu.json) in the HUD colour. 'floor': no stat's multiplier goes under this (a stack of stars on a 'less' upgrade). 'prestige' (issue #1127): a lane with every rank bought can start over from 0/3 with a star; each star adds 'star_share' of every upgrade's top rank, for good; 'xp_levels' is the XP given back, in levels' worth at your level; at most 'max_stars' a lane.",
+  "ranks": 3,
+  "floor": 0.1,
+  "prestige": { "star_share": 0.3333, "xp_levels": 1.0, "max_stars": 3 },
+  "lanes": [
+    { "id": "strength", "name": "Strength", "upgrades": [
+      { "id": "thick_hide", "name": "Thick Hide", "says": "+%d%% max health",
+        "stats": { "max_health": [0.10, 0.20, 0.30] },
+        "icon": "<path d='M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6z'/>" },
+      { "id": "second_wind", "name": "Second Wind", "says": "Health back %d%% sooner and faster",
+        "stats": { "regen_rate": [0.10, 0.20, 0.30], "regen_delay": [-0.10, -0.20, -0.30] },
+        "icon": "<path d='M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'/><path d='M12 9v5M9.5 11.5h5'/>" },
+      { "id": "walk_it_off", "name": "Walk It Off", "says": "-%d%% damage from explosions",
+        "stats": { "blast_taken": [-0.15, -0.30, -0.45] },
+        "icon": "<path d='M12 3l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2z'/>" }
+    ] },
+    { "id": "charisma", "name": "Charisma", "upgrades": [
+      { "id": "know_a_guy", "name": "Know a Guy", "says": "Buy %d%% cheaper, sell for more",
+        "stats": { "buy_price": [-0.05, -0.10, -0.15], "sell_price": [0.05, 0.10, 0.15] },
+        "icon": "<circle cx='8' cy='8' r='3'/><circle cx='16' cy='8' r='3'/><path d='M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5'/>" },
+      { "id": "grease_the_palm", "name": "Grease the Palm", "says": "-%d%% on every bribe",
+        "stats": { "bribe": [-0.15, -0.30, -0.50] },
+        "icon": "<circle cx='12' cy='12' r='8'/><path d='M12 6.5v11M14.5 9.5h-3.5a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H9.5'/>" },
+      { "id": "ally_to_all", "name": "Ally to All", "says": "Standing and trust %d%% faster, better pay",
+        "stats": { "standing_gain": [0.15, 0.30, 0.50], "trust_gain": [0.15, 0.30, 0.50], "job_pay": [0.10, 0.20, 0.30] },
+        "icon": "<path d='M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z'/>" }
+    ] },
+    { "id": "sneak", "name": "Sneak", "upgrades": [
+      { "id": "quiet_boots", "name": "Quiet Boots", "says": "Footsteps heard %d%% closer",
+        "stats": { "footstep_range": [-0.3333, -0.5, -0.6667] },
+        "icon": "<path d='M8 3v10l-3 3v3h15v-2c0-2-2-3-5-3l-2-1V3z'/>" },
+      { "id": "part_of_the_wall", "name": "Part of the Wall", "says": "Crouched, seen %d%% closer",
+        "stats": { "crouch_sight": [-0.1667, -0.3333, -0.5] },
+        "icon": "<rect x='3' y='5' width='18' height='14'/><path d='M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4'/>" },
+      { "id": "never_saw_it_coming", "name": "Never Saw It Coming", "says": "+%d%% damage on the unaware",
+        "stats": { "unaware_damage": [0.5, 1.0, 2.0] },
+        "icon": "<path d='M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z'/><circle cx='12' cy='12' r='2.5'/><path d='M4 20L20 4'/>" }
+    ] },
+    { "id": "marksman", "name": "Marksman", "upgrades": [
+      { "id": "steady_hand", "name": "Steady Hand", "says": "-%d%% spread and recoil",
+        "stats": { "gun_spread": [-0.15, -0.30, -0.45], "gun_recoil": [-0.15, -0.30, -0.45] },
+        "icon": "<circle cx='12' cy='12' r='7'/><path d='M12 2v5M12 17v5M2 12h5M17 12h5'/>" },
+      { "id": "fast_hands", "name": "Fast Hands", "says": "-%d%% reload time",
+        "stats": { "reload_time": [-0.15, -0.30, -0.45] },
+        "icon": "<path d='M20 12a8 8 0 1 1-2.3-5.7'/><path d='M20 4v5h-5'/>" },
+      { "id": "friend_of_none", "name": "Friend of None", "says": "+%d%% gun damage",
+        "stats": { "gun_damage": [0.05, 0.10, 0.15] },
+        "icon": "<path d='M9 21V10c0-4 3-7 3-7s3 3 3 7v11z'/><path d='M9 16h6'/>" }
+    ] },
+    { "id": "pilot", "name": "Pilot", "upgrades": [
+      { "id": "punch_it", "name": "Punch It", "says": "Boost back %d%% faster",
+        "stats": { "boost_recharge": [0.10, 0.20, 0.30] },
+        "icon": "<path d='M13 2L5 14h6l-1 8 8-12h-6z'/>" },
+      { "id": "machine_spirit", "name": "Machine Spirit", "says": "+%d%% hull and shields",
+        "stats": { "ship_hull": [0.10, 0.20, 0.30], "ship_shield": [0.10, 0.20, 0.30] },
+        "icon": "<circle cx='12' cy='12' r='3'/><circle cx='12' cy='12' r='6.5'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/>" },
+      { "id": "redline", "name": "Redline", "says": "+%d%% top speed",
+        "stats": { "top_speed": [0.05, 0.10, 0.15] },
+        "icon": "<path d='M4 17a8 8 0 1 1 16 0'/><path d='M12 17l5-5'/><path d='M3 21h18'/>" }
+    ] },
+    { "id": "agility", "name": "Agility", "upgrades": [
+      { "id": "cut_and_run", "name": "Cut and Run", "says": "+%d%% sprint speed",
+        "stats": { "sprint_speed": [0.05, 0.10, 0.15] },
+        "icon": "<path d='M4 6l6 6-6 6M12 6l6 6-6 6'/>" },
+      { "id": "hang_time", "name": "Hang Time", "says": "+%d%% jetpack fuel",
+        "stats": { "jetpack_fuel": [0.15, 0.30, 0.45] },
+        "icon": "<path d='M12 3v11M7 8l5-5 5 5'/><path d='M8 21c1-2 1-3 0-4M12 21c1-2 1-3 0-4M16 21c1-2 1-3 0-4'/>" },
+      { "id": "never_tired", "name": "Never Tired", "says": "Blocks cost %d%% less stamina",
+        "stats": { "block_stamina": [-0.15, -0.30, -0.45] },
+        "icon": "<rect x='3' y='7' width='16' height='10' rx='1'/><path d='M21 10v4M6 10v4M9 10v4M12 10v4M15 10v4'/>" }
+    ] }
+  ]
+}

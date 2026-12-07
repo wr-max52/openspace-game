@@ -45,6 +45,7 @@ static func tier_index(name: String) -> int:
 ## Game-applied trust (verified events). Still capped per visit for gains.
 func add_trust(delta: int, why: String = "") -> int:
 	if delta > 0:
+		delta = maxi(delta, int(delta * Progression.mult("trust_gain")))     # issue #1124: Ally to All, gains only
 		delta = mini(delta, maxi(0, 6 - trust_this_visit))
 		trust_this_visit += delta
 	trust = clampi(trust + delta, 0, 100)

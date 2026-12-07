@@ -464,12 +464,13 @@ func stock() -> Array:
 	return out
 
 
+## What the lot asks you and pays you (issue #1124: Know a Guy on both).
 func price(ship_id: String) -> int:
-	return _price_in(cfg, ship_id)
+	return Progression.scaled(_price_in(cfg, ship_id), "buy_price")
 
 
 func resale(ship_id: String) -> int:
-	return _resale_in(cfg, ship_id)
+	return Progression.scaled(_resale_in(cfg, ship_id), "sell_price")
 
 
 ## Issue #295: his prices without him (Skrugs pays by them too): from t89.json.
@@ -485,8 +486,10 @@ static func list_price(ship_id: String) -> int:
 	return _price_in(config(), ship_id)
 
 
+## What Skrugs pays you for one of the lot's ships (issue #1124: Know a Guy).
+## list_price stays the ship's own: repairs and the stolen rate go by it.
 static func resale_price(ship_id: String) -> int:
-	return _resale_in(config(), ship_id)
+	return Progression.scaled(_resale_in(config(), ship_id), "sell_price")
 
 
 static func _price_in(c: Dictionary, ship_id: String) -> int:

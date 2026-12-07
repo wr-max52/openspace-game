@@ -35,7 +35,7 @@ static var flags: Dictionary = {}          ## name -> true
 static var counters: Dictionary = {}       ## name -> int
 static var events: Array = []              ## [{ t, text, where? }] newest last, capped (issue #188: where = the place it happened)
 static var credits := 60
-static var progress: Dictionary = { "xp": 0, "points": 0 }   ## issue #1123: XP and unspent skill points (Progression); the level comes from the XP
+static var progress: Dictionary = { "xp": 0, "points": 0, "ranks": {}, "stars": {} }   ## issue #1123: XP and unspent skill points (Progression), the level comes from the XP; #1124: skill ranks, #1127: prestige stars
 static var time_of_day := "golden"
 static var day_pick := "auto"              ## issue #381: the F11 picker: "auto" or a preset (DayClock)
 static var day_step := 0                   ## issue #381: where the day is in time_of_day.json "day_order"
@@ -98,7 +98,7 @@ static func reset() -> void:
 	counters = {}
 	events = []
 	credits = 60
-	progress = { "xp": 0, "points": 0 }
+	progress = { "xp": 0, "points": 0, "ranks": {}, "stars": {} }
 	time_of_day = "golden"
 	day_pick = "auto"
 	day_step = 0
@@ -225,7 +225,19 @@ static func count(counter: String) -> int:
 	return int(counters.get(counter, 0))
 
 
+## Issue #1124: a saved { id: count } (skill ranks, stars) as whole numbers, 0s dropped.
+static func _counts(d) -> Dictionary:
+	var out := {}
+	if d is Dictionary:
+		for k in d:
+			if int(d[k]) > 0:
+				out[str(k)] = int(d[k])
+	return out
+
+
 static func change_standing(faction: String, delta: int, why: String = "", where: String = "") -> void:
+	if delta > 0:
+		delta = maxi(delta, int(delta * Progression.mult("standing_gain")))   # issue #1124: Ally to All, gains only
 	var before := int(standing.get(faction, 0))
 	standing[faction] = clampi(before + delta, -100, 100)
 	StandingNews.push(faction, before, int(standing[faction]))
@@ -658,12 +670,18 @@ static func accept_job(id: String) -> bool:
 	return ok
 
 
+## Issue #1124: what a job, bounty, drop or contract really pays you: its own pay
+## times Ally to All (Progression.mult("job_pay"), 1.0 with no ranks).
+static func job_pay(n: int) -> int:
+	return Progression.scaled(n, "job_pay") if n > 0 else n
+
+
 static func _complete_jobs(trigger: String) -> void:
 	for id in jobs_taken.keys():
 		var j := job(id)
 		if jobs_taken[id] == "active" and str(j.get("completes_on", "")) == trigger:
 			jobs_taken[id] = "done"
-			credits += int(j.get("pays", 0))
+			credits += job_pay(int(j.get("pays", 0)))
 			set_flag("job_done_" + id)
 			log_event("Finished the job: " + str(j.get("title", id)))
 			QuestNews.push("job_done", str(j.get("title", id)))
@@ -939,7 +957,7 @@ static func repossession_pay() -> int:
 ## Remnant standing goes up by `standing_gain`, and once nothing contraband is
 ## left on you the next drop can be lined up. Returns the pay, or 0.
 static func hand_over_contraband(standing_gain: int) -> int:
-	var pay := repossession_pay()
+	var pay := job_pay(repossession_pay())
 	if pay <= 0:
 		return 0
 	for id in inventory.item_ids():
@@ -1132,7 +1150,7 @@ static func general_target() -> bool:
 static func collect_bounty() -> int:
 	if not bounty_collectable():
 		return 0
-	var pay := int(bounty.pay)
+	var pay := job_pay(int(bounty.pay))
 	credits += pay
 	bump("bounties_paid")
 	var from := str(bounty.get("job", "j_bounty"))
@@ -1374,7 +1392,8 @@ static func from_save(d: Dictionary) -> void:
 	credits = int(d.get("credits", 60))
 	var pr = d.get("progress", {})      # issue #1123: older saves start at level 1
 	if pr is Dictionary:
-		progress = { "xp": maxi(0, int(pr.get("xp", 0))), "points": maxi(0, int(pr.get("points", 0))) }
+		progress = { "xp": maxi(0, int(pr.get("xp", 0))), "points": maxi(0, int(pr.get("points", 0))),
+			"ranks": _counts(pr.get("ranks", {})), "stars": _counts(pr.get("stars", {})) }
 	time_of_day = str(d.get("time_of_day", "golden"))
 	day_pick = str(d.get("day_pick", "auto"))          # issue #381: older saves are on Auto
 	day_step = int(d.get("day_step", 0))

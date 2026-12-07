@@ -97,7 +97,7 @@ func keep_price(items: Array) -> int:
 	var total := 0.0
 	for it in items:
 		total += float(it.get("value", 0)) * int(it.get("count", 1))
-	return maxi(int(n("found_bribe_min", 30.0)), int(round(total * n("found_bribe_mult", 0.75))))
+	return Progression.scaled(maxi(int(n("found_bribe_min", 30.0)), int(round(total * n("found_bribe_mult", 0.75)))), "bribe")    # issue #1124: Grease the Palm
 
 
 func found_choices(credits: int) -> Array:
@@ -155,9 +155,10 @@ func band_for(standing: int, night: bool, armed_close: bool, recent_shot: bool) 
 
 func bribe_price(b: String, night: bool) -> int:
 	var prices: Dictionary = cfg.get("bribe", { "papers": 10, "search": 25, "night_hostile": 40 })
+	var m := bribe_mult * Progression.mult("bribe")     # issue #1124: Grease the Palm
 	if b == "search" and night:
-		return int(round(int(prices.get("papers", 10)) * bribe_mult))
-	return int(round(int(prices.get(b, 0)) * bribe_mult))
+		return int(round(int(prices.get("papers", 10)) * m))
+	return int(round(int(prices.get(b, 0)) * m))
 
 
 func choices_for(b: String, night: bool, credits: int) -> Array:
