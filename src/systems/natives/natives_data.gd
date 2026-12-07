@@ -62,6 +62,8 @@ static func resolve(planet_id: String, cfg: Dictionary, tcfg: Dictionary, seed: 
 		gen = gen.duplicate(true)
 		for k in own.generate:
 			gen[k] = own.generate[k]
+		# "around_ll" lays the loops out on the ball, so it needs the ball's size.
+		gen["_radius"] = float(cfg.get("sphere_radius", 0.0))
 	if gen.is_empty() or str(tcfg.get("ground", "terrain")) != "terrain":
 		return {}
 	return _generated(planet_id, gen, seed, town_rect)
@@ -126,13 +128,24 @@ static func _generated(planet_id: String, gen: Dictionary, seed: int, town_rect:
 		var a_from := deg_to_rad(float(arc[0])) if arc.size() == 2 else 0.0
 		var a_span := deg_to_rad(float(arc[1]) - float(arc[0])) if arc.size() == 2 else TAU
 		var jitter := minf(0.4, a_span / float(maxi(n, 1)) * 0.25)
+		# "around_ll" [[lat, lon], ...]: instead of a ring round the town, each pack
+		# loops just outside one of these spots (a mountain pocket's middle), "out_m"
+		# metres along the ground from it on the side away from the port, its loop
+		# "loop_m" across. Packs take the spots in turn; two at one spot spread round
+		# its far side. Needs the ball's radius (resolve sets "_radius").
+		var around: Array = gen.get("around_ll", [])
+		var ball_r := float(gen.get("_radius", 0.0))
+		if ball_r <= 0.0:
+			around = []
 		for i in n:
 			var s := rng.randi_range(int(size[0]), int(size[1]))
 			var r := rng.randf_range(float(far[0]), float(far[1]))
 			var a0 := a_from + a_span * float(i) / float(n) + rng.randf_range(-jitter, jitter)
 			var route: Array = []
+			if not around.is_empty():
+				route = _route_round(around, i, n, gen, ball_r, rng)
 			var step := 0.45 if arc.size() != 2 else minf(0.45, a_span / float(maxi(n, 1)) / 4.0)
-			for k in 4:
+			for k in (0 if not route.is_empty() else 4):
 				var a := a0 + k * step
 				var rr := r * rng.randf_range(0.85, 1.15)
 				var m := Vector2(cos(a) * rr, sin(a) * rr)
@@ -154,6 +167,57 @@ static func _generated(planet_id: String, gen: Dictionary, seed: int, town_rect:
 	if out.packs.is_empty() and out.fauna.is_empty():
 		return {}
 	return out
+
+
+## Pack `i` of `n`'s loop (4 map points) round its "around_ll" spot: a ring
+## `loop_m` across, centred `out_m` from the spot on its side away from the port.
+static func _route_round(around: Array, i: int, n: int, gen: Dictionary, ball_r: float, rng: RandomNumberGenerator) -> Array:
+	var spots := around.size()
+	var ll: Array = around[i % spots]
+	var spot := _ll_dir(float(ll[0]), float(ll[1]))
+	# Which of the packs at this spot this is, and how many share it.
+	var nth := i / spots
+	var share := (n - 1 - i % spots) / spots + 1
+	var bearing := 0.0 if share == 1 else deg_to_rad(lerpf(-60.0, 60.0, float(nth) / float(share - 1)))
+	bearing += rng.randf_range(-0.15, 0.15)
+	var out_m := float(gen.get("out_m", 1300.0)) * rng.randf_range(0.95, 1.1)
+	var middle := _step(spot, bearing, out_m / ball_r)
+	var loop_r := float(gen.get("loop_m", 300.0)) * 0.5 / ball_r
+	var b0 := rng.randf_range(0.0, TAU)
+	var route: Array = []
+	for k in 4:
+		var d := _step(middle, b0 + k * TAU / 4.0, loop_r * rng.randf_range(0.8, 1.2))
+		route.append(_dir_map(d, ball_r))
+	return route
+
+
+## Unit direction from the ball's centre for a planet-wide latitude/longitude (as
+## PlanetSphere.map_from_lat_lon: latitude from the port's +Y pole).
+static func _ll_dir(lat_deg: float, lon_deg: float) -> Vector3:
+	var lat := deg_to_rad(lat_deg)
+	var lon := deg_to_rad(lon_deg)
+	return Vector3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon))
+
+
+## The direction `ang` radians round the ball from `from`, heading `bearing`
+## (0: straight away from the port's pole; turning toward +lon as it grows).
+static func _step(from: Vector3, bearing: float, ang: float) -> Vector3:
+	var away := (from * from.y - Vector3.UP)
+	if away.length() < 0.0001:
+		away = Vector3(0, 0, 1) - from * from.z
+	away = away.normalized()
+	var side := from.cross(away).normalized()
+	var t := away * cos(bearing) + side * sin(bearing)
+	return (from * cos(ang) + t * sin(ang)).normalized()
+
+
+## Map (x, z) for a direction from the centre (as PlanetSphere.dir_map).
+static func _dir_map(dir: Vector3, ball_r: float) -> Vector2:
+	var h := Vector2(dir.x, dir.z)
+	var hl := h.length()
+	if hl < 0.0000001:
+		return Vector2.ZERO if dir.y > 0.0 else Vector2(PI * ball_r, 0.0)
+	return h / hl * atan2(hl, dir.y) * ball_r
 
 
 static func _merged(base: Dictionary, over: Dictionary) -> Dictionary:

@@ -385,6 +385,10 @@ people) replaces it, and `false` means none. See `docs/natives/NATIVES.md`.
 Issue #875: a planet's `natives` holding `"generate": {...}` keeps the type's
 generated people and lays those keys over the type's block; `"arc_deg": [a, b]`
 keeps the packs on that side of the town (map angle `atan2(z, x)`).
+`"around_ll": [[lat, lon], ...]` instead loops each pack just outside one of those
+spots in turn (a mountain pocket's middle), `out_m` along the ground from it on the
+side away from the port, its loop `loop_m` across: the red world's packs camp by
+its two southern mountain pockets, on the far side of the ball.
 
 ## What every generated planet has (issue #75)
 

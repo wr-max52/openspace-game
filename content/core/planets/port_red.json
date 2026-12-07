@@ -1,6 +1,6 @@
 {
   "id": "port_red",
-  "note": "Issues #874 and #875: the red system's main world, the planet a warp points you at. A generated ball 80% the home world's size (sphere_radius) on the red_desert type, in the red system (near its sun), so it hangs in no sky of the home system. About half of it (the side the map calls south, longitude -90 to 90) is mountain country: close-packed pockets of the home world's climbable mountains in the planet's red rock, with valleys between them wide enough for a speeder road and six tunnel ranges; the other half is open red dunes, where the native packs camp and the party barge is moored. The port city sits at the north pole, on the edge of the mountain half: a big generated town built tall (town_kit) in the planet's own dark red stone (style), its people in the red locals' look (locals). Five Remnant outposts are a Territory front ('red'); climbing out of the air starts the orbital skirmish. Issue #876 hangs a ring station over the port and a Remnant cruiser in its sky; #877 adds the mountain towns, #882 the roads and races, #878 the worm. See docs/planets/PLANETS.md.",
+  "note": "Issues #874 and #875: the red system's main world, the planet a warp points you at. A generated ball 80% the home world's size (sphere_radius) on the red_desert type, in the red system (near its sun), so it hangs in no sky of the home system. About half of it (the side the map calls south, longitude -90 to 90) is mountain country: close-packed pockets of the home world's climbable mountains in the planet's red rock, with valleys between them wide enough for a speeder road and six tunnel ranges; the other half is open red dunes, where the party barge is moored; the native packs camp on the far side of the ball, by the southern mountain pockets. The port city sits at the north pole, on the edge of the mountain half: a big generated town built tall (town_kit) in the planet's own dark red stone (style), its people in the red locals' look (locals). Five Remnant outposts are a Territory front ('red'); climbing out of the air starts the orbital skirmish. Issue #876 hangs a ring station over the port and a Remnant cruiser in its sky; #877 adds the mountain towns, #882 the roads and races, #878 the worm. See docs/planets/PLANETS.md.",
   "name": "",
   "type": "red_desert",
   "system": "red_reach",
@@ -1187,16 +1187,14 @@
     ]
   },
   "natives": {
-    "note": "Issue #875: generated from the red_desert type (its own people, named by the name engine), but kept to the open desert half: arc_deg is the side of the port their loops keep to (map angle).",
+    "note": "Issue #875: generated from the red_desert type (its own people, named by the name engine). Moved to the far side of the ball, always by the mountains: around_ll are the middles of the two southern mountain pockets (landforms.mountain_clusters south_east_pocket and south_west_pocket, about 8 km round the ball from the port, past the equator), and the packs take them in turn, each looping out_m (metres along the ground) beyond its pocket's middle on the side away from the port, just outside the peaks, its loop loop_m across, its camp on the loop (src/systems/natives/natives_data.gd). Nothing of theirs is near the port, the barge or the worm now.",
     "generate": {
-      "arc_deg": [
-        25,
-        155
+      "around_ll": [
+        [-24, 55],
+        [-20, -60]
       ],
-      "route_radius": [
-        700.0,
-        1700.0
-      ]
+      "out_m": 1100.0,
+      "loop_m": 500.0
     }
   },
   "landmarks": [
@@ -1324,7 +1322,7 @@
     ]
   },
   "beast": {
-    "note": "Issue #878: the red world's beast, a giant sand worm (content/core/hazards/beast.json has the numbers every beast shares; kind worm is the body: a round head with two rings of cone teeth, the beetle's eyes, 28 round segments and no legs, rolling in and out of the sand as it goes). It lives out on the open red dunes, the half of the planet with no mountains: home is a map point 6.6 km from the port on the dunes' side, past the party barge and the native camps, and leash_m keeps it there, away from the mountain country and every road. lore is what everyone says of it; locals_say is each town's own (by its folk, 'port' for the port's), ghosts and curses as much as the worm; the Pilgrims' Rest's storyteller (content/core/npcs/storyteller_card.json) tells the rest.",
+    "note": "Issue #878: the red world's beast, a giant sand worm (content/core/hazards/beast.json has the numbers every beast shares; kind worm is the body: a round head with two rings of cone teeth, the beetle's eyes, 28 round segments and no legs, rolling in and out of the sand as it goes). It lives out on the open red dunes, the half of the planet with no mountains: home is a map point 6.6 km from the port on the dunes' side, past the party barge, and leash_m keeps it there, away from the mountain country and every road. lore is what everyone says of it; locals_say is each town's own (by its folk, 'port' for the port's), ghosts and curses as much as the worm; the Pilgrims' Rest's storyteller (content/core/npcs/storyteller_card.json) tells the rest.",
     "name": "Dool'rey Kah",
     "kind": "worm",
     "what": "a giant sand worm, long as a town, that rolls through the open red dunes like a swimmer, with a round head, a maw ringed with turning teeth and four glowing purple eyes. It never comes into the mountains. Anyone it touches dies; hurt it and it follows you a long way. Every local fears it and tells tales of it, of the ghosts it leaves on the dunes and the curses on its name",
