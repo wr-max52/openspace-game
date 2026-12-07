@@ -778,7 +778,7 @@ func hand_over(uid: int) -> int:
 	WorldState.droids.remove(uid)
 	if demo != null and demo.get("droids") != null:
 		demo.droids._free_companion(uid)
-	var pay := droid_pay(id)
+	var pay := WorldState.job_pay(droid_pay(id))        # issue #1124: Ally to All
 	WorldState.credits += pay
 	WorldState.change_standing("imperial_remnant", int(jc.get("standing", 15)),
 		"Someone sold the Remnant general a %s." % DroidRoster.label(str(d.kind)).to_lower(), "barracks")
@@ -855,7 +855,7 @@ func on_nuisance_killed() -> int:
 	WorldState.jobs_taken[id] = "done"
 	if str(nc.get("flag", "")) != "":
 		WorldState.set_flag(str(nc.flag))
-	var pay := int(nc.get("pay", 0))
+	var pay := WorldState.job_pay(int(nc.get("pay", 0)))
 	WorldState.credits += pay
 	WorldState.change_standing("imperial_remnant", int(nc.get("standing", 15)), "Someone removed a nuisance for the Remnant general.", "barracks")
 	WorldState.log_event("Finished the job: " + str(WorldState.job(id).get("title", id)))

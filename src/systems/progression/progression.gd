@@ -143,3 +143,138 @@ static func cheat_level_up() -> int:
 ## Seconds within which a hit on an NPC still makes its death your kill.
 static func kill_credit_s() -> float:
 	return float(cfg().get("kill_credit_s", 8.0))
+
+
+# ---- the skill tree (issue #1124) ------------------------------------------------
+# content/core/progression/skills.json: six lanes of three upgrades, three ranks
+# each. WorldState.progress.ranks = { upgrade id: 0..3 }, .stars = { lane id: n }
+# (prestige, issue #1127). Every place a stat lives asks mult(stat): 1.0 with no
+# ranks, so a level 1 save plays exactly as before.
+
+const SKILLS_PATH := "res://content/core/progression/skills.json"
+
+static var _skills: Dictionary = {}
+static var _ups: Dictionary = {}          ## upgrade id -> { up, lane, at (0..2) }
+
+
+static func skills() -> Dictionary:
+	if _skills.is_empty():
+		var f := FileAccess.open(SKILLS_PATH, FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text()) if f != null else null
+		_skills = d if d is Dictionary else { "lanes": [] }
+		for lane in _skills.get("lanes", []):
+			var ups: Array = lane.get("upgrades", [])
+			for i in ups.size():
+				_ups[str(ups[i].id)] = { "up": ups[i], "lane": lane, "at": i }
+	return _skills
+
+
+static func lanes() -> Array:
+	return skills().get("lanes", [])
+
+
+## The upgrade's data ({} for no such upgrade).
+static func upgrade(id: String) -> Dictionary:
+	skills()
+	return _ups.get(id, {}).get("up", {})
+
+
+static func lane_of(id: String) -> Dictionary:
+	skills()
+	return _ups.get(id, {}).get("lane", {})
+
+
+static func max_rank() -> int:
+	return int(skills().get("ranks", 3))
+
+
+static func rank(id: String) -> int:
+	return int(WorldState.progress.get("ranks", {}).get(id, 0))
+
+
+static func stars(lane_id: String) -> int:
+	return int(WorldState.progress.get("stars", {}).get(lane_id, 0))
+
+
+## The upgrade before `id` in its lane, or "" for a lane's first.
+static func before(id: String) -> String:
+	skills()
+	var e: Dictionary = _ups.get(id, {})
+	if e.is_empty() or int(e.at) == 0:
+		return ""
+	return str(e.lane.upgrades[int(e.at) - 1].id)
+
+
+## Open: the upgrade before it in its lane has a rank (a lane's first always is).
+static func is_open(id: String) -> bool:
+	var b := before(id)
+	return not upgrade(id).is_empty() and (b == "" or rank(b) > 0)
+
+
+## Why it can not be bought now: "" when it can.
+static func why_not(id: String) -> String:
+	if upgrade(id).is_empty():
+		return "No such upgrade"
+	if rank(id) >= max_rank():
+		return "Maxed"
+	if not is_open(id):
+		return "Needs %s 1/%d" % [str(upgrade(before(id)).name), max_rank()]
+	if points() <= 0:
+		return "No points to spend"
+	return ""
+
+
+static func can_buy(id: String) -> bool:
+	return why_not(id) == ""
+
+
+## Spend a point on `id`: one rank up. Points are never taken back.
+static func buy(id: String) -> bool:
+	if not can_buy(id):
+		return false
+	var r: Dictionary = WorldState.progress.get("ranks", {})
+	r[id] = rank(id) + 1
+	WorldState.progress["ranks"] = r
+	WorldState.progress["points"] = points() - 1
+	WorldState.log_event("%s %d/%d." % [str(upgrade(id).name), rank(id), max_rank()])
+	return true
+
+
+## What the upgrade's stat `stat` adds at `r` ranks and `st` stars (signed share).
+static func value_at(up: Dictionary, stat: String, r: int, st: int) -> float:
+	var per: Array = up.get("stats", {}).get(stat, [])
+	if per.is_empty():
+		return 0.0
+	var v := float(per[clampi(r, 1, per.size()) - 1]) if r > 0 else 0.0
+	var share := float(skills().get("prestige", {}).get("star_share", 0.3333))
+	return v + float(st) * share * float(per[per.size() - 1])
+
+
+## The multiplier on `stat` from every rank and star you have: 1.0 with none.
+static func mult(stat: String) -> float:
+	var m := 1.0
+	for lane in lanes():
+		var st := stars(str(lane.id))
+		for up in lane.get("upgrades", []):
+			var r := rank(str(up.id))
+			if r > 0 or st > 0:
+				m += value_at(up, stat, r, st)
+	return maxf(float(skills().get("floor", 0.1)), m)
+
+
+## `n` scaled by mult(stat), rounded half up (prices, pay, health; the tiny nudge
+## keeps 50 x 1.15 at 58, not the 57 a float's 57.4999 rounds to).
+static func scaled(n: float, stat: String) -> int:
+	return int(round(n * mult(stat) + 0.0001))
+
+
+## The line under an upgrade: what its next rank gives ("" when maxed).
+static func next_text(id: String) -> String:
+	var up := upgrade(id)
+	var r := rank(id)
+	if up.is_empty() or r >= max_rank():
+		return ""
+	var stats: Dictionary = up.get("stats", {})
+	var first := str(stats.keys()[0]) if not stats.is_empty() else ""
+	var pct := absf(value_at(up, first, r + 1, stars(str(lane_of(id).get("id", ""))))) * 100.0
+	return str(up.get("says", "%d%%")) % int(round(pct))

@@ -2918,3 +2918,25 @@ on six skill lanes (#1124 to #1127).
 - **The level badge is drawn, not rendered.** A flat hat-and-goggles silhouette
   in one triangle batch, redrawn only when the level, the bar's step or the HUD
   colour changes.
+
+## Skills are one multiplier per stat (2026-12-07)
+
+Issue #1124 (epic #1122). The skill tree is `content/core/progression/skills.json`:
+six lanes of three upgrades, three ranks each, each rank a signed share on one
+or more named stats (`max_health`, `bribe`, `job_pay`, ...).
+
+- **One question at every stat.** Wherever a number lives, it asks
+  `Progression.mult(stat)` (or `scaled(n, stat)`), which adds every rank's and
+  star's share and is exactly 1.0 with none. A new upgrade is a data entry plus
+  that one call where its number is used. Alternative: each system reading
+  ranks itself. Rejected: eighteen upgrades would mean eighteen ways to read
+  them, and prestige (#1127) would have to touch all of them.
+- **The body is synced, not patched.** Health and regen are set every tick by
+  the gear sync from the numbers the body started with (as armour already did),
+  so buying a rank mid-game, loading a save or reviving all land the same way
+  and nothing stacks.
+- **Gains only, and the player only.** Standing and trust grow faster, losses
+  are untouched. Only the player's own prices, bribes, pay and body change: NPCs
+  and their numbers never ask.
+- **Points are never refunded.** No respec; prestige (#1127) resets a lane and
+  keeps a star instead.

@@ -796,7 +796,7 @@ static func deliver(id: String) -> int:
 	WorldState.control[id].hold = n("hold_s", 900.0)
 	if supply_out() == id:
 		_cancel_supply()
-	var pay := int(cfg().get("supply_pay", 120))
+	var pay := WorldState.job_pay(int(cfg().get("supply_pay", 120)))     # issue #1124: Ally to All
 	WorldState.credits += pay
 	WorldState.bump("supplies_delivered")
 	WorldState.change_standing("locals", int(cfg().get("standing", {}).get("supplied", 3)), "Supplies reached the locals.")
@@ -820,7 +820,7 @@ static func deliver_remnant(id: String) -> int:
 	if not can_deliver_remnant(id):
 		return 0
 	WorldState.control[id].hold = rn("hold_s", 6000.0)
-	var pay := int(rn("pay", 120.0))
+	var pay := WorldState.job_pay(int(rn("pay", 120.0)))                 # issue #1124: Ally to All
 	var st: Dictionary = cfg().get(REMNANT, {}).get("standing", {})
 	WorldState.credits += pay
 	WorldState.bump("remnant_supplies_delivered")

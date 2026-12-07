@@ -247,7 +247,7 @@ static func sell_price(item_cfg: Dictionary, vendor_cfg: Dictionary) -> int:
 		rate = float(vendor_cfg.get("any_rate", rate))
 	if bool(item_cfg.get("contraband", false)):
 		rate *= Territory.fence_mult()     # issue #187: the locals' outposts open the fence's routes
-	return int(round(float(item_cfg.get("value", 0)) * rate))
+	return Progression.scaled(float(item_cfg.get("value", 0)) * rate, "sell_price")    # issue #1124: Know a Guy
 
 
 ## Credits a vendor asks for an item: its own price for it ("prices": { item id:
@@ -255,8 +255,8 @@ static func sell_price(item_cfg: Dictionary, vendor_cfg: Dictionary) -> int:
 static func buy_price(item_cfg: Dictionary, vendor_cfg: Dictionary) -> int:
 	var own = vendor_cfg.get("prices", {}).get(str(item_cfg.get("id", "")), null)
 	if own != null:
-		return int(own)
-	return int(round(float(item_cfg.get("value", 0)) * float(vendor_cfg.get("sell_rate", 1.0))))
+		return Progression.scaled(float(own), "buy_price")      # issue #1124: Know a Guy
+	return Progression.scaled(float(item_cfg.get("value", 0)) * float(vendor_cfg.get("sell_rate", 1.0)), "buy_price")
 
 
 ## Sell one of an item. Returns the credits earned, or -1 when you do not own it or

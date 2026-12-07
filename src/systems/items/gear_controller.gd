@@ -1337,7 +1337,9 @@ func sync_gear() -> void:
 
 
 ## Issue #209: worn armour multiplies the player's health (the hurt share kept),
-## in both modes, whatever the player wears (issue #996).
+## in both modes, whatever the player wears (issue #996). Issue #1124: so do the
+## Strength skills (Thick Hide: health; Second Wind: how soon and how fast it
+## comes back), from the numbers the body started with.
 func _sync_armour() -> void:
 	var id := inv().in_slot(SLOT_ARMOUR)
 	var item: Dictionary = content.get_item(id) if id != "" else {}
@@ -1346,7 +1348,14 @@ func _sync_armour() -> void:
 		return
 	if not player.has_meta("base_health"):
 		player.set_meta("base_health", int(player.max_health))
-	var want := int(round(int(player.get_meta("base_health")) * float(item.get("health_mult", 1.0))))
+	if "regen_per_s" in player:
+		if not player.has_meta("base_regen"):
+			player.set_meta("base_regen", Vector2(player.regen_delay_s, player.regen_per_s))
+		var rg: Vector2 = player.get_meta("base_regen")
+		player.regen_delay_s = rg.x * Progression.mult("regen_delay")
+		player.regen_per_s = rg.y * Progression.mult("regen_rate")
+	var want := int(round(int(player.get_meta("base_health")) * float(item.get("health_mult", 1.0))
+		* Progression.mult("max_health")))
 	if int(player.max_health) != want:
 		var h = player.health
 		var frac := float(h.hp) / maxf(1.0, float(h.max_hp))

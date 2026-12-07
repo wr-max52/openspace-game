@@ -114,7 +114,7 @@ static func hit(t: Object, at: Vector3, cfg: Dictionary, shooter: Node, player: 
 	if player != null and t == player:
 		if "last_hit_from" in t:
 			t.last_hit_from = at
-		t.apply_damage(float(cfg.get("player_damage", 60.0)))
+		t.apply_damage(float(cfg.get("player_damage", 60.0)) * Progression.mult("blast_taken"))    # issue #1124: Walk It Off
 		return true
 	if "peer_id" in t and t.has_method("apply_damage_from"):
 		# Another player on LAN: what a grenade does to you (their game applies it).
