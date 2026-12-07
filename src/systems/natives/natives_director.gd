@@ -1561,7 +1561,9 @@ func _fauna_step(state: Dictionary) -> bool:
 		pig.setup(cfg, ground, surface(m), 1000 + int(state.placed), demo._flat_mats() if demo.use_look else null)
 		pig.target = player
 		add_child(pig)
-		pig.killed.connect(func(_p): WorldState.bump("animals_killed"))
+		pig.killed.connect(func(_p):
+			WorldState.bump("animals_killed")
+			Progression.kill("fauna"))       # issue #1123
 		pigs.append(pig)
 		state.placed = int(state.placed) + 1
 		if int(state.placed) < int(f.get("count", 4)) and int(state.tries) < 200:

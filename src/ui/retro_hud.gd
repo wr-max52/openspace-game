@@ -5,7 +5,8 @@ extends CanvasLayer
 ## VitalBars). Click either, or press F1, for the info screen: where you are, the
 ## time, money, speeders, standing with every faction and the latest news. The
 ## minimap (Minimap) sits bottom left, over the footer.
-## Money in or out also shows as a line under the credits (CreditToast).
+## Money in or out also shows as a line under the credits (CreditToast), and so
+## does XP gained (issue #1123); the level badge sits left of the credits (LevelBadge).
 ##
 ## It only reads: WorldState, the player and the town's look. Styled by RetroSkin.
 
@@ -22,6 +23,7 @@ var _hint: Label
 var minimap: Minimap                  ## bottom left, over the footer
 var _info_text: Label
 var credit_toast: CreditToast         ## +/- credits under the banner's credits, top right
+var level_badge: LevelBadge           ## issue #1123: the level, left of the credits
 var _left := 0.0
 
 
@@ -30,7 +32,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	banner = _strip(Control.PRESET_TOP_WIDE)
 	_place = _cell(banner, HORIZONTAL_ALIGNMENT_LEFT)
+	level_badge = LevelBadge.new()
+	banner.get_child(0).add_child(level_badge)
 	_money = _cell(banner, HORIZONTAL_ALIGNMENT_RIGHT)
+	_money.size_flags_horizontal = Control.SIZE_SHRINK_END    # the place fills; badge and credits sit right
+	_money.custom_minimum_size.x = 8.0
 	footer = _strip(Control.PRESET_BOTTOM_WIDE)
 	vitals = VitalBars.new()
 	footer.get_child(0).add_child(vitals)
@@ -139,6 +145,7 @@ func refresh() -> void:
 			(town if town != "" else "OUTPOST").to_upper()]
 		_last_place = _place.text
 	_money.text = "CR %d" % WorldState.credits
+	level_badge.show_level(Progression.level(), Progression.progress_frac())
 	_show_vitals()
 	if info.visible:
 		_info_text.text = info_text()
@@ -204,6 +211,7 @@ func info_text() -> String:
 	t.append("TOWN      %s" % (str(demo.town_name) if demo != null else "?"))
 	t.append("TIME      %s  %s" % [clock_text(), str(WorldState.time_of_day).to_upper()])
 	t.append("CREDITS   %d" % WorldState.credits)
+	t.append("LEVEL     %d  %s" % [Progression.level(), RetroUI.bar(Progression.progress_frac(), 10)])    # issue #1123
 	var goal := str(Objective.current().get("text", ""))
 	if goal != "":
 		t.append("GOAL      " + goal.left(52))           # issue #327: what the pointer is on

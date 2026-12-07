@@ -173,6 +173,8 @@ static func event(name: String) -> bool:
 			break
 	WorldState.story = { "chapter": next, "told": false }
 	WorldState.log_event("Story: " + next.replace("_", " ") + ".")
+	if str(c.get("job", "")) == "":
+		Progression.on_story("chapter")     # issue #1123: a chapter is a quest (one with a job card is paid by the job)
 	if reached("debrief") and not remnant_gone():
 		# Issue #303: at the kill, not the end card: the locals hold the barracks by
 		# the time you are home (the dark master's oath needs their guards there).
@@ -253,6 +255,7 @@ static func _step_event(c: Dictionary, name: String) -> bool:
 	if not changed:
 		return false
 	WorldState.log_event("Story: %s, %s." % [str(c.id).replace("_", " "), name.replace("_", " ")])
+	Progression.on_story("step")            # issue #1123: a step is an objective
 	var next_line := str(Objective.chapter_objective().get("text", ""))
 	if bool(WorldState.story.get("told", false)) and next_line != "":
 		QuestNews.push("objective", next_line)

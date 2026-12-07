@@ -102,7 +102,7 @@ static func _news(was: Dictionary, now: Dictionary) -> void:
 	if st == "out" and not (same_run and str(was.bounty.get("state", "")) == "out"):
 		QuestNews.push("target_new", str(bo.get("name", "")))
 	elif st == "dead" and not (same_run and str(was.bounty.get("state", "")) == "dead"):
-		QuestNews.push("target_killed", str(bo.get("name", "")))
+		QuestNews.push("target_killed", str(bo.get("name", "")), false)    # issue #1123: their kill, their XP
 
 
 static func _title(id: String) -> String:

@@ -2882,3 +2882,39 @@ it and around it". Then: dark lenses, and "cut it down in triangles too".
 - **The three variants are 1024 px now,** like the teal one already was: the
   old files were 2048 px, from before the piece's `texture_size`.
 
+
+## XP is in: levels from kills, objectives and quests (2026-12-07)
+
+Issue #1123 (epic #1122). An earlier "no XP" call (never written down) is
+reversed: between quests there was nothing that made the smuggler themselves
+better, only credits for ships and gear. Levels give a skill point each, spent
+on six skill lanes (#1124 to #1127).
+
+- **XP is never spent, so the level is never stored.** `WorldState.progress`
+  keeps `xp` and the unspent `points`; `Progression.level()` works the level out
+  from the XP and `xp.json`'s curve (100 to level 2, ten more every level).
+  Points are banked on the level up, so a later prestige or respec only has to
+  change `points` and the lanes, never the XP.
+- **The quest banner is the hook.** Every quest moment already pushes a
+  `QuestNews` key, so `QuestNews.push` tells `Progression` its key and a table
+  in `xp.json` says which keys are objectives (5x) and which quests (10x). A key
+  that is not in the table pays nothing. Alternative: a call at each of the ~20
+  places that finish something. Rejected: the next job kind would forget it.
+- **The story pays its own beats.** The banner key `objective` means "here is
+  what the story wants now", which comes both when a step is done and when a
+  new chapter is told, so it is not in the table. `Story` pays a step as an
+  objective and a chapter as a quest, unless the chapter has a job card, whose
+  `job_done` pays it.
+- **A kill is yours by the last hit, within a few seconds.** An NPC remembers
+  when this game's player (or the ship or speeder they drive) last hit it and
+  when anyone else did; it dies as your kill if yours came last, within
+  `kill_credit_s`. On a LAN guest's game only the guest's own hits are seen, so a
+  guest earns for kills they helped finish and the host does not earn for theirs.
+- **Each player's XP is their own save's, like credits.** Nothing about XP goes
+  over LAN: a guest brings their level and keeps what they earn. News a guest
+  hears from the host (the host's bounty killed) passes `pays = false`.
+- **A load is not XP.** `from_save` holds `Progression` while the story catches
+  up on old flags.
+- **The level badge is drawn, not rendered.** A flat hat-and-goggles silhouette
+  in one triangle batch, redrawn only when the level, the bar's step or the HUD
+  colour changes.

@@ -576,6 +576,7 @@ func _damage(victim: Dictionary, h: Dictionary, kind: String, amount: float, poi
 			killer.kills += 1
 			if killer.is_player:
 				stats.player_kills += 1
+				Progression.kill("ship")    # issue #1123
 		events.append({ "type": "kill", "id": victim.id, "ship_id": victim.ship_id,
 			"by": h.owner, "team": victim.team, "point": victim.flight.position,
 			"who": who(victim), "peer": int(h.get("net_peer", 0)) })

@@ -1,0 +1,33 @@
+{
+  "note": "Issue #1123: XP and levels (Progression). A kill is `base` XP times its kind's weight; an objective is `base` x objective, a quest `base` x quest. XP is never spent: it fills levels, and each level banks one skill point. All numbers are placeholders to tune.",
+  "base": 10,
+  "objective": 5,
+  "quest": 10,
+  "kills_note": "A kill's weight by what it was. Only the player's own kills count. 'beast' is two quests' worth. Mob tiers (issue #982) add mob_easy / mob_medium / mob_hard.",
+  "kills": {
+    "npc": 1,
+    "fauna": 1,
+    "ship": 2,
+    "beast": 20,
+    "mob_easy": 1,
+    "mob_medium": 2,
+    "mob_hard": 3
+  },
+  "kill_credit_s": 8.0,
+  "kill_credit_note": "An NPC counts as your kill if you hit it within this many seconds before it died and nobody else hit it after you.",
+  "news_note": "QuestNews keys that pay XP, and as what. 'objective' (the banner) is not here: Story pays its steps and chapters itself (story).",
+  "news": {
+    "target_killed": "objective",
+    "cargo_found": "objective",
+    "cargo_delivered": "objective",
+    "supplies_delivered": "objective",
+    "droid_delivered": "objective",
+    "job_done": "quest",
+    "quest_done": "quest",
+    "bounty_paid": "quest",
+    "career_rung": "quest"
+  },
+  "story": { "step": "objective", "chapter": "quest" },
+  "levels_note": "XP from level L to L+1 is first + per_level x (L - 1): 100 at level 1 (one small quest), 290 at level 20 (about three).",
+  "levels": { "first": 100, "per_level": 10 }
+}

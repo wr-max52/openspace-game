@@ -21,7 +21,7 @@ extends CanvasLayer
 ##   Player    the outfits you own (issue #910: your own clothes and what the
 ##             garment merchant sold you), the outfit from the kit pieces
 ##             (CharacterBuilder, issue #48), then the cheats: god mode, heal,
-##             jetpack, teleport and guard debug
+##             level up (issue #1123), jetpack, teleport and guard debug
 ##   Standing  faction standing, each individual's trust / mood / tab, and every
 ##             world flag the content reads
 ##   Options   the HUD's colour (issue #52) and text size (issue #71), volume
@@ -33,7 +33,7 @@ extends CanvasLayer
 ## it had happened in play.
 ##
 ## A story save earns what free roam hands out: there the controls that would give
-## it (credits, the space fight switch, standing and trust, god mode, heal, the
+## it (credits, the space fight switch, standing and trust, god mode, heal, a level, the
 ## jetpack, endless fuel, teleport, guard senses, flags) are greyed out, their
 ## section's bar saying so. Game speed, the look, HUD, sound, the AI brain and the
 ## smuggler's own outfit (and the outfits bought for it) stay the player's. A stuck player may still skip ahead a
@@ -1792,7 +1792,7 @@ func _faction_label(id: String) -> String:
 # ------------------------------------------------------------------ player
 
 func _player_page(page: VBoxContainer) -> void:
-	var v := _group(page, "Cheats", "cheats", "God mode, jetpack, teleport", false, "Free roam only")
+	var v := _group(page, "Cheats", "cheats", "God mode, level up, jetpack, teleport", false, "Free roam only")
 	var god: CheckBox = _cheat(CheckBox.new())
 	god.toggled.connect(func(on):
 		_god = on
@@ -1807,6 +1807,12 @@ func _player_page(page: VBoxContainer) -> void:
 		if p != null:
 			p.revive(0.0))
 	_row(v, "Health", heal)
+	var lvl: Button = _cheat(Button.new())      # issue #1123
+	lvl.text = "Level up"
+	lvl.pressed.connect(func():
+		Progression.cheat_level_up()
+		CreditToast.settle())                # a cheat is not XP earned
+	_row(v, "Level", lvl, "One level: one skill point.")
 	var give: Button = _cheat(Button.new())
 	give.text = "Give and wear"
 	give.pressed.connect(_give_jetpack)

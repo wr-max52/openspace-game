@@ -79,6 +79,10 @@ var faction := ""              ## from the profile; bolts from the same faction 
 var last_hit_by: Node          ## who shot us last (null = unknown)
 var cut_unaware := false       ## issue #307: the last hit was the player's sword, before we had noticed them
 var damage_usec := -1000000000         ## Time.get_ticks_usec() of the last accepted hit (hit markers read it)
+## Issue #1123: when this game's player last hit us (msec, -1 = never) and whether
+## the last hit of all was theirs: a death soon after it is their kill (XP).
+var you_hit_ms := -1
+var last_hit_you := false
 ## Issue #65: set by brief() from the brain: true while this NPC is fighting. With
 ## "has taken damage" it decides whether the health bar shows.
 var hostile := false
@@ -1080,10 +1084,12 @@ func apply_damage_from(amount: float, shooter: Node) -> void:
 	if dead:
 		return
 	if net_hit.is_valid():
+		_note_hit(shooter)             # a LAN guest's own hit: the host's game decides the rest
 		net_hit.call(amount, shooter, Vector3.INF)
 		return
 	if shooter != null and is_instance_valid(shooter) and "faction" in shooter and str(shooter.faction) == faction and faction != "":
 		return                         # (issue #187: a droid on the same side too)
+	_note_hit(shooter)
 	last_hit_by = shooter
 	cut_unaware = false
 	if shooter is Node3D and is_instance_valid(shooter):
@@ -1127,6 +1133,8 @@ func apply_blast(amount: float, from: Vector3, shooter: Node, _wreck := 0.0, rea
 func apply_blade_hit(amount: float, sweep: Vector3) -> void:
 	if dead:
 		return
+	you_hit_ms = Time.get_ticks_msec()     # only the player swings a blade at us
+	last_hit_you = true
 	if net_hit.is_valid():
 		net_hit.call(amount, you(), Vector3(sweep.x, 0.0, sweep.z))
 		return
@@ -1165,7 +1173,31 @@ func _on_death() -> void:
 	var st: AudioStreamPlayer3D = _sfx.get("steps")
 	if st != null:
 		st.stop()
+	if killed_by_you():
+		Progression.kill("npc")             # issue #1123
 	died.emit()
+
+
+## Issue #1123: who hit us, for the kill's XP. `shooter` null says nothing.
+func _note_hit(shooter: Node) -> void:
+	if shooter == null or not is_instance_valid(shooter):
+		return
+	var me := you()
+	var ride = me.get("vehicle") if me != null and me.get("piloting") == true else null
+	if shooter == me or (ride is Node and is_instance_valid(ride) and (shooter == ride or (ride as Node).is_ancestor_of(shooter))):
+		you_hit_ms = Time.get_ticks_msec()     # the player, or the ship or speeder they drive
+		last_hit_you = true
+	else:
+		last_hit_you = false
+
+
+## Issue #1123: our death is this game's player's kill: they hit us within
+## Progression.kill_credit_s before it, and nobody hit us after them.
+func killed_by_you(now_ms: int = -1) -> bool:
+	if you_hit_ms < 0 or not last_hit_you:
+		return false
+	var now := Time.get_ticks_msec() if now_ms < 0 else now_ms
+	return float(now - you_hit_ms) <= Progression.kill_credit_s() * 1000.0
 
 
 ## Issue #25: let the look fall as a ragdoll, pushed away from whoever hit us last,
