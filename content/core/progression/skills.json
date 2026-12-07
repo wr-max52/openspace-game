@@ -2,7 +2,7 @@
   "note": "Issue #1124: the skill tree (Progression, drawn on Settings > Player > Skills). Six lanes of three upgrades, each with three ranks bought with the skill points levels give (issue #1123). An upgrade opens once the one before it in its lane has a rank; points are never taken back. 'stats': what each rank adds to a stat's multiplier, signed (0.10 = +10%, -0.15 = 15% less), one number per rank; every place a stat lives asks Progression.mult(stat), which is 1.0 with no ranks. 'says': the next rank's line under the icon, %d is the first stat's size in percent at that rank. 'pair' (issue #1126): an upgrade shown as the other side of another (Ally to All and Friend of None), named on its hover. 'icon': a line drawing, the inside of an SVG on a 24 by 24 grid, drawn like the menu's icons (content/look/menu.json) in the HUD colour. 'floor': no stat's multiplier goes under this (a stack of stars on a 'less' upgrade). 'prestige' (issue #1127): a lane with every rank bought can start over from 0/3 with a star; each star adds 'star_share' of every upgrade's top rank, for good; 'xp_levels' is the XP given back, in levels' worth at your level; at most 'max_stars' a lane.",
   "ranks": 3,
   "floor": 0.1,
-  "prestige": { "star_share": 0.3333, "xp_levels": 1.0, "max_stars": 3 },
+  "prestige": { "star_share": 0.333333, "xp_levels": 1.0, "max_stars": 3 },
   "lanes": [
     { "id": "strength", "name": "Strength", "upgrades": [
       { "id": "thick_hide", "name": "Thick Hide", "says": "+%d%% max health",
