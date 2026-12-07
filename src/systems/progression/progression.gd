@@ -246,7 +246,7 @@ static func value_at(up: Dictionary, stat: String, r: int, st: int) -> float:
 	if per.is_empty():
 		return 0.0
 	var v := float(per[clampi(r, 1, per.size()) - 1]) if r > 0 else 0.0
-	var share := float(skills().get("prestige", {}).get("star_share", 0.3333))
+	var share := float(skills().get("prestige", {}).get("star_share", 1.0 / 3.0))
 	return v + float(st) * share * float(per[per.size() - 1])
 
 
@@ -278,3 +278,71 @@ static func next_text(id: String) -> String:
 	var first := str(stats.keys()[0]) if not stats.is_empty() else ""
 	var pct := absf(value_at(up, first, r + 1, stars(str(lane_of(id).get("id", ""))))) * 100.0
 	return str(up.get("says", "%d%%")) % int(round(pct))
+
+
+
+# ---- prestige (issue #1127) --------------------------------------------------------
+# A lane with every rank bought (9/9) can start over: its upgrades go back to 0/3
+# (the points are not refunded), it keeps a star for good (each star adds a third
+# of every upgrade's top rank, value_at), and about a level's worth of XP comes
+# back. Up to skills.json prestige.max_stars a lane.
+
+static func lane(lane_id: String) -> Dictionary:
+	for l in lanes():
+		if str(l.id) == lane_id:
+			return l
+	return {}
+
+
+## Ranks bought in the lane, and the most it can hold (9/9).
+static func lane_ranks(lane_id: String) -> int:
+	var n := 0
+	for up in lane(lane_id).get("upgrades", []):
+		n += rank(str(up.id))
+	return n
+
+
+static func lane_full(lane_id: String) -> int:
+	return (lane(lane_id).get("upgrades", []) as Array).size() * max_rank()
+
+
+static func max_stars() -> int:
+	return int(skills().get("prestige", {}).get("max_stars", 3))
+
+
+static func can_prestige(lane_id: String) -> bool:
+	var full := lane_full(lane_id)
+	return full > 0 and lane_ranks(lane_id) >= full and stars(lane_id) < max_stars()
+
+
+## XP a prestige gives back: prestige.xp_levels of the level you are on.
+static func prestige_xp() -> int:
+	return int(round(float(skills().get("prestige", {}).get("xp_levels", 1.0)) * step(level())))
+
+
+## The warning the button asks you to confirm.
+static func prestige_warning(lane_id: String) -> String:
+	var names := PackedStringArray()
+	for up in lane(lane_id).get("upgrades", []):
+		names.append(str(up.name))
+	var list := ", ".join(names.slice(0, names.size() - 1)) + " and " + names[names.size() - 1] \
+		if names.size() > 1 else "".join(names)
+	return "%s go back to 0/%d. You keep a star." % [list, max_rank()]
+
+
+## Start the lane over with a star. Returns whether it did.
+static func prestige(lane_id: String) -> bool:
+	if not can_prestige(lane_id):
+		return false
+	var r: Dictionary = WorldState.progress.get("ranks", {})
+	for up in lane(lane_id).get("upgrades", []):
+		r.erase(str(up.id))
+	WorldState.progress["ranks"] = r
+	var st: Dictionary = WorldState.progress.get("stars", {})
+	st[lane_id] = stars(lane_id) + 1
+	WorldState.progress["stars"] = st
+	var label := "%s: Star %d" % [str(lane(lane_id).name), stars(lane_id)]
+	WorldState.log_event("Prestige. %s." % label)
+	QuestNews.push("prestige", label)
+	give(prestige_xp())
+	return true

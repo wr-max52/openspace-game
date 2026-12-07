@@ -248,7 +248,8 @@
     "supplies_delivered": { "head": "Supplies Delivered", "sound": "quest_success" },
     "droid_delivered":    { "head": "Droid Delivered", "sound": "quest_success" },
     "objective":          { "head": "New Objective", "sound": "quest_start" },
-    "level_up":           { "head": "Level Up", "sound": "quest_success" }
+    "level_up":           { "head": "Level Up", "sound": "quest_success" },
+    "prestige":           { "head": "Prestige", "sound": "quest_success" }
   },
   "quests_note": "'talked:<npc id>' is the event for walking up to someone and talking (ConversationHost.start_talk): Oda's first chat offers 'Talk to Skrugs', talking to Skrugs ends it. Issue #201: optional quests (src/systems/flow/quests.gd), in the job log under 'log_quests'. Each is offered on its 'unlocked_by' event and done on its 'done_on' (any Story.event name), with a banner ('quest_news': quest_new) when it is new. 'target' is a pointer target word as in objectives (\"\" = nowhere to point yet). No waypoint until the player switches it on in the log. Issue #303: '{town}' in a quest's text is the town's name, and a quest can fail (the dark master's oath, broken by telling Oda's debrief first).",
   "quests": [

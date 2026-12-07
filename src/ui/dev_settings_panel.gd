@@ -1800,6 +1800,9 @@ func _faction_label(id: String) -> String:
 ## they are earned, not a cheat.
 var skill_head: Label
 var skill_cards: Array = []             ## { id, button, pips, note }
+var skill_lanes: Array = []             ## issue #1127: { id, stars: [TextureRect], prestige: Button }
+var _prestige_ask: ConfirmationDialog
+var _prestige_lane := ""
 
 
 func _skills_page(page: VBoxContainer) -> void:
@@ -1811,11 +1814,36 @@ func _skills_page(page: VBoxContainer) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		v.add_child(row)
+		var side := VBoxContainer.new()             # the lane's name, its stars, its Prestige button
+		side.custom_minimum_size.x = 84
+		side.add_theme_constant_override("separation", 2)
+		row.add_child(side)
+		var ink := lane_color(lane)                  # each lane in its own colour
 		var lane_l := Label.new()
 		lane_l.text = str(lane.name).to_upper()
-		lane_l.custom_minimum_size.x = 84
 		lane_l.add_theme_font_size_override("font_size", 13)
-		row.add_child(lane_l)
+		lane_l.add_theme_color_override("font_color", ink)
+		side.add_child(lane_l)
+		var star_row := HBoxContainer.new()
+		star_row.add_theme_constant_override("separation", 2)
+		side.add_child(star_row)
+		var stars: Array = []
+		for i in Progression.max_stars():
+			var t := TextureRect.new()
+			t.texture = MenuIcons.svg(STAR_ICON, 12, 2.2)
+			t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			t.modulate = ink
+			t.tooltip_text = "Prestige star: every upgrade in the lane starts a third higher"
+			star_row.add_child(t)
+			stars.append(t)
+		var pb := Button.new()
+		pb.text = "Prestige"
+		pb.focus_mode = Control.FOCUS_NONE
+		pb.add_theme_font_size_override("font_size", 11)
+		var lane_id := str(lane.id)
+		pb.pressed.connect(func(): ask_prestige(lane_id))
+		side.add_child(pb)
+		skill_lanes.append({ "id": lane_id, "stars": stars, "prestige": pb })
 		for up in lane.get("upgrades", []):
 			var id := str(up.id)
 			var card := VBoxContainer.new()
@@ -1830,7 +1858,7 @@ func _skills_page(page: VBoxContainer) -> void:
 			b.custom_minimum_size.x = 60
 			b.focus_mode = Control.FOCUS_NONE
 			b.add_theme_font_size_override("font_size", 13)
-			b.set_meta("retro_icon_tint", true)
+			paint_skill_button(b, ink)
 			b.tooltip_text = skill_tip(id)
 			b.pressed.connect(func(): buy_skill(id))
 			card.add_child(b)
@@ -1838,10 +1866,12 @@ func _skills_page(page: VBoxContainer) -> void:
 			line.add_theme_constant_override("separation", 6)
 			card.add_child(line)
 			var pips = SkillPips.new()
+			pips.ink = ink
 			line.add_child(pips)
 			var note := Label.new()
 			note.add_theme_font_size_override("font_size", 11)
 			note.modulate.a = 0.75
+			note.add_theme_color_override("font_color", ink.lerp(Color.WHITE, 0.45))
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size.x = 40
 			note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1849,6 +1879,49 @@ func _skills_page(page: VBoxContainer) -> void:
 			skill_cards.append({ "id": id, "button": b, "pips": pips, "note": note })
 	_refreshers.append(refresh_skills)
 	refresh_skills()
+
+
+## Issue #1127: the prestige star, the same five points as Ally to All's icon.
+const STAR_ICON := "<path d='M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z'/>"
+
+
+## Issue #1127: ask before a lane starts over (the warning names its upgrades).
+func ask_prestige(lane_id: String) -> void:
+	if not Progression.can_prestige(lane_id):
+		return
+	if _prestige_ask == null:
+		_prestige_ask = ConfirmationDialog.new()
+		_prestige_ask.title = "Prestige"
+		_prestige_ask.ok_button_text = "Prestige"
+		_prestige_ask.process_mode = Node.PROCESS_MODE_ALWAYS
+		_prestige_ask.confirmed.connect(func(): prestige_lane(_prestige_lane))
+		add_child(_prestige_ask)
+	_prestige_lane = lane_id
+	_prestige_ask.dialog_text = Progression.prestige_warning(lane_id)
+	_prestige_ask.popup_centered()
+
+
+## Start the lane over with a star, and show it.
+func prestige_lane(lane_id: String) -> bool:
+	var ok := Progression.prestige(lane_id)
+	refresh_skills()
+	return ok
+
+
+## A lane's colour (skills.json "color"); the HUD colour when it names none.
+static func lane_color(lane: Dictionary) -> Color:
+	var c := str(lane.get("color", ""))
+	return Color.html(c) if c != "" and Color.html_is_valid(c) else RetroUI.accent
+
+
+## An upgrade's name and icon in its lane's colour, in every state (a dimmed,
+## locked one is the same colour at less alpha: refresh_skills).
+static func paint_skill_button(b: Button, ink: Color) -> void:
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color",
+			"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(k, ink)
+	b.add_theme_color_override("font_disabled_color", Color(ink, 0.8))
+	b.add_theme_color_override("icon_disabled_color", Color(ink, 0.8))
 
 
 ## Spend a point on upgrade `id` and show it.
@@ -1864,6 +1937,11 @@ func refresh_skills() -> void:
 	var pts := Progression.points()
 	skill_head.text = "LEVEL %d  %s   %s" % [Progression.level(), RetroUI.bar(Progression.progress_frac(), 10),
 		("%d POINT%s TO SPEND" % [pts, "" if pts == 1 else "S"]) if pts > 0 else "NO POINTS TO SPEND"]
+	for l in skill_lanes:
+		var have := Progression.stars(str(l.id))
+		for i in (l.stars as Array).size():
+			l.stars[i].visible = i < have
+		l.prestige.visible = Progression.can_prestige(str(l.id))
 	for c in skill_cards:
 		var id := str(c.id)
 		var r := Progression.rank(id)
