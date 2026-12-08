@@ -129,5 +129,24 @@
       "They say someone killed Old Murk. I'll believe it when I smell it gone.",
       "Old Murk's dead, they're saying. The far flats feel wrong without it."
     ]
+  },
+  "mobs": {
+    "note": "Issue #982: mobs on one of this planet's mountains (src/systems/natives/mountain_mobs.gd; the numbers every planet's mobs share are in content/core/mobs/mobs.json, each tier's in content/core/mobs/<tier>.json). mountain: an index into the planet's mountains (DesertLandforms.mountain_spots: content/look/desert_landforms.json planet_mountains, then course_mountains); 0 is the big rock about 1.8 km east of the port, a short speeder ride out. label: what the player sees and the locals call them. tiers: each tier file's id and how many stand on the mountain; any key of the tier file (hp, credits, size, look colours...) can be set here too. locals_say: what the port's locals mutter about them.",
+    "mountain": 0,
+    "label": "sand dog",
+    "tiers": {
+      "mob_easy": { "count": 4 },
+      "mob_medium": { "count": 3 },
+      "mob_hard": { "count": 2 }
+    },
+    "locals_say": [
+      "Don't go up the big rock east of here. Sand dogs. Knuckles like boulders and teeth like a grave.",
+      "The little dark sand dogs you can handle. The big pale ones up top... [scared] just don't.",
+      "My cousin went up the east rock for sand dog bounty. Came back with half a jacket and twice the credits."
+    ],
+    "lore": [
+      "Sand dogs walk on their knuckles, like a hunched-up brute, and their eyes glow at night.",
+      "The higher you climb the rock, the bigger and paler the sand dogs get."
+    ]
   }
 }

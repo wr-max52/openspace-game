@@ -117,6 +117,7 @@ func setup(town_demo, all: Array) -> void:
 	_beast_cfg = PlanetBeast.config(planet)
 	var natives = planet.get("natives", {})
 	_nomad_lines = natives.get("locals_say", []) if natives is Dictionary else []
+	_nomad_lines = _nomad_lines + MountainMobs.config(planet).get("locals_say", [])    # issue #982: the sand dogs
 	_talk_cfg = _beast_cfg if not _beast_cfg.is_empty() else PlanetBeast.defaults()
 	_beast_next = float(_talk_cfg.get("locals_say_first_s", 6.0))
 	var style := str(town.data.get("club", {}).get("style", "")) if town.data is Dictionary else ""

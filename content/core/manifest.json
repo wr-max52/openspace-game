@@ -21,6 +21,7 @@
   "species": ["dune_nomads", "desert_folk", "frost_folk"],
   "fauna": ["sand_pig"],
   "hazards": ["beast"],
+  "mobs": ["mobs", "mob_easy", "mob_medium", "mob_hard"],
   "barges": ["party_barge"],
   "cruisers": ["remnant_cruiser", "belt_cruiser", "red_cruiser"]
 }

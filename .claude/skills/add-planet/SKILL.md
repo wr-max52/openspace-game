@@ -103,6 +103,7 @@ Each block is data. Copy it from the planet named and change the numbers.
 | `landmarks` | Places on the ground. `kind: "location"` needs a location file in `content/core/locations/` and its manifest line; outposts also need a `"fronts"` block in `content/core/story/territory.json` to be taken. | `cinder_station.json` |
 | `natives` | Native packs and animals: `people` from `content/core/species/`, animals from `content/core/fauna/`. A type's `natives` gives every planet of that type a people; a planet's own block replaces it; `false` means none. See `docs/natives/NATIVES.md`. | `port_desert.json`, `types.json` (`snow`) |
 | `beast` | The centipede, with its numbers from `content/core/hazards/beast.json`. | `port_desert.json` |
+| `mobs` | Mobs on one of its mountains (`mountain`: an index into its mountains), three tiers from `content/core/mobs/` (`mob_easy`, `mob_medium`, `mob_hard`: fight, size, colours, credits), with a `count` each and any key overridden; `label` is what the player sees ("sand dog"), `locals_say` what the locals mutter. Ball planets with mountains only. | `port_desert.json` |
 | `barge` | A party barge, numbers from `content/core/barges/party_barge.json`. | `port_desert.json` |
 | `cantina_owner` | `{ "card": "npcs/<file>.json", "look": "<archetype>" }`. No card: a new Oda. | `grit_station.json` |
 | `station_town` | A station landmark as the whole town (bay only, no deck). | `ringed_giant.json` |
