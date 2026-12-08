@@ -2,6 +2,26 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## New version is 1.8 (2026-12-08)
+
+- Share builds are now **OpenSpace V1.8**. Everything below, down to "New
+  version is 1.7.9", is in it, plus what was merged since that build:
+- **XP and levels:** kills, objectives and quests level you up, with a level
+  badge by your credits. A skill tree on the Player page has six lanes:
+  Strength, Charisma, Sneak, Agility, Marksman and Pilot all work, and
+  prestige starts a full lane over from a higher base.
+- **Red Heights comes to life:** traffic goes round vehicles and stops for
+  you on foot; hijack a traffic speeder; steal one where someone sees and the
+  guards chase you; haulers carry cargo you can spill; a Remnant checkpoint
+  on a skyway ramp; a skyway race for a stake; street events (a grudge, a
+  thief, a stolen speeder). The city plan drops its walls for neighbourhoods,
+  and streets, walls and the skyway each get their own paint.
+- **Red planet:** nomad camps move to the far side, by the southern
+  mountains.
+- **Settings:** sneak as a toggle or a hold.
+- **Fixes:** the hurt flash no longer sticks after boarding a ship; seeker
+  launcher shots do the grenade's splash damage.
+
 ## New version is 1.7.9 (2026-12-06)
 
 - Share builds are now **OpenSpace V1.7.9**. Everything below, down to "New
