@@ -340,3 +340,31 @@ Still to do: the teal skin and neon colourways; torsos and legs that mix (the
 belt needs a socket like the neck's); a little jaggedness under the leather's
 raised sleeve; two small nubs beside the frond head's neck. Review sheet:
 `docs/npc/rave_dancer/dancers.png` (`tools/look/sheets/27_rave_dancers.json`).
+
+## Sand dog (issue #983)
+
+One model for every mob tier (`content/core/mobs/mob_easy|medium|hard.json`
+`look.scene`): `assets/characters/sand_dog/sand_dog.glb`, Rodin Gen-2.5-High, Raw,
+15000 triangles, prompt only (no stand-in renders), generation
+`e2d5cb70-e923-4243-b1e9-6baae51cf236`, used as downloaded (`base_basic_pbr.glb`).
+
+> A hulking desert brute creature for a game, standing on all fours in a
+> knuckle-walking stance: massive hunched shoulders and a high humped back, very
+> long thick arms resting on big knuckled fists, short bowed hind legs, a low heavy
+> head thrust forward under a thick bony brow ridge. A wide jutting jaw with a row
+> of big pale jagged teeth and two long lower fangs showing, mouth slightly open in
+> a snarl. Two large round eyes glowing bright amber. Coarse shaggy pale sand-grey
+> fur over the shoulders, back and arms, darker leathery hide on the face, chest,
+> hands and feet. Ape-like primate build, no tail, no horns, no clothing. Facing
+> straight forward, symmetric, neutral pose. Gritty painterly realism, simple bold
+> shapes, worn dusty finish, matte materials, no greebles, no text, no logos.
+> Original design. Single creature, centred, neutral background.
+
+- "Dog" and "gorilla" are left out of the prompt on purpose: the first pulls a
+  canine, the second a literal gorilla.
+- The fur is asked pale so each tier's `look.tint` multiplies it darker: easy
+  `#6e5a4c`, medium `#b89a7c`, hard untinted.
+- It faces +Z as it comes: `yaw_deg` 180.
+- No emission map came back (the eyes are painted amber). The beast's glow sits in
+  the sockets instead: `look.eyes_at` [side, up, forward] and `eye_r`, in the
+  model's heights.

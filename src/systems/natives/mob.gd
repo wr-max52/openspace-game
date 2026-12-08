@@ -43,6 +43,7 @@ var _torso: Node3D
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
 var _size := Vector3.ONE
+var model := false                  ## issue #983: built from the tier's look.scene, not the placeholder
 ## Far from the player and calm, it moves once every `lod_stride` ticks with the
 ## time of the ticks in between, like the sand pig.
 var lod_stride := 3
@@ -95,6 +96,10 @@ func _build_look(mats: LookMaterials) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Look"
 	var lk: Dictionary = cfg.get("look", {})
+	# Issue #983: the tier's model (look.scene), tinted by look.tint, with the look
+	# layer on; the placeholder below with it off or without one.
+	if mats != null and _build_model(root, lk):
+		return root
 	var fur := _mat(mats, Color(str(lk.get("fur", "#5a4030"))))
 	var skin := _mat(mats, Color(str(lk.get("skin", "#3a2a20"))))
 	var teeth := _mat(mats, Color(str(cfg.get("teeth", "#ece4cc"))))
@@ -143,6 +148,56 @@ func _build_look(mats: LookMaterials) -> Node3D:
 		LookMeshKit.mi(leg, LookMeshKit.box(Vector3(w * 0.24, h * 0.34, w * 0.26)), fur, Vector3(0, -h * 0.17, 0))
 		_legs.append(leg)
 	return root
+
+
+## Issue #983: the model at look.scene (SandPig._build_model: turned by yaw_deg
+## so its face looks down -Z, scaled to the tier's height, centred over its
+## feet), every surface's material tinted by look.tint: one material per model
+## surface and tint, shared by every mob of that tier. Its eyes glow from the
+## model's own emission map. The turn node is the torso the pose leans. False
+## (nothing added) without a model.
+func _build_model(root: Node3D, lk: Dictionary) -> bool:
+	var path := str(lk.get("scene", ""))
+	var pose := Node3D.new()
+	pose.name = "Pose"
+	if not SandPig._build_model(pose, path, float(lk.get("yaw_deg", 0.0)), _size):
+		pose.free()
+		return false
+	root.add_child(pose)
+	model = true
+	_torso = pose
+	var tint := Color(str(lk.get("tint", "#ffffff")))
+	for mi: MeshInstance3D in pose.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _tinted(path, i, mi.mesh.surface_get_material(i), tint))
+	# The beast's glowing eye in each socket: look.eyes_at [side, up, forward] in
+	# the model's heights (its face looks down -Z), look.eye_r the same.
+	var ea: Array = lk.get("eyes_at", [])
+	if ea.size() == 3:
+		var h := _size.y
+		var r := float(lk.get("eye_r", 0.025)) * h
+		var eb := PrimBatch.new()
+		for sx: float in [-1.0, 1.0]:
+			eb.add(LookMeshKit.ball(r, 12, 6), Transform3D(Basis.IDENTITY, Vector3(sx * float(ea[0]) * h, float(ea[1]) * h, -float(ea[2]) * h)))
+		var em := MeshInstance3D.new()
+		em.name = "Eyes"
+		em.mesh = eb.commit()
+		var eyes: Dictionary = cfg.get("eyes", {})
+		em.material_override = _glow(Color(str(eyes.get("glow", "#ffb030"))), float(eyes.get("energy", 5.0)))
+		pose.add_child(em)
+	return true
+
+
+static func _tinted(path: String, surface: int, base: Material, tint: Color) -> Material:
+	var key := "model_%s_%d_%s" % [path, surface, tint.to_html()]
+	if _mats.has(key):
+		return _mats[key]
+	var m: Material = base
+	if base is BaseMaterial3D:
+		m = (base as BaseMaterial3D).duplicate()
+		(m as BaseMaterial3D).albedo_color = (base as BaseMaterial3D).albedo_color * tint
+	_mats[key] = m
+	return m
 
 
 ## The fur body as one mesh (made once a size, shared by every mob that size):
@@ -360,6 +415,9 @@ func _pose(dt: float) -> void:
 		_legs[i].rotation.x = (-sw if i == 0 else sw) * 0.7
 	if _torso != null:
 		_torso.rotation.x = -_lunge * 0.35
+		if model:
+			# One rigid model: the gait is a rolling sway from shoulder to shoulder.
+			_torso.rotation.z = sin(_walk) * (0.09 if chasing else 0.05) if _moving else 0.0
 
 
 # ------------------------------------------------------------------ hurt, dead

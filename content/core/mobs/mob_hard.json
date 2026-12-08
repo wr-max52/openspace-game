@@ -10,5 +10,5 @@
   "size": [2.1, 2.9, 1.8],
   "shelf": [0.6, 1.0],
   "credits": 150,
-  "look": { "fur": "#c9b08c", "skin": "#8a7158" }
+  "look": {"scene": "res://assets/characters/sand_dog/sand_dog.glb", "yaw_deg": 180.0, "tint": "#ffffff", "eyes_at": [0.064, 0.695, 0.38], "eye_r": 0.017, "fur": "#c9b08c", "skin": "#8a7158"}
 }

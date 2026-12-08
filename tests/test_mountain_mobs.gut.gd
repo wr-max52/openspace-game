@@ -165,3 +165,47 @@ func test_a_planet_with_no_mobs_block_builds_none() -> void:
 		else:
 			assert_false(MountainMobs.lives_on(pl), "%s has none" % id)
 	assert_true(MountainMobs.config({}).is_empty())
+
+
+## Issue #983: with the look layer each tier builds the sand dog model at its own
+## height and tint (one material per tier, shared); without it, the placeholder.
+func test_each_tier_builds_the_model_with_the_look_and_the_placeholder_without() -> void:
+	var shared: Dictionary = CoreContent.read_json(MountainMobs.SHARED_PATH)
+	var block := { "tiers": { "mob_easy": {}, "mob_medium": {}, "mob_hard": {} } }
+	var mats := LookMaterials.new()
+	var tints := {}
+	for tid in ["mob_easy", "mob_medium", "mob_hard"]:
+		var c := MountainMobs.tier_cfg(tid, block, shared)
+		var pair: Array[Mob] = []
+		for k in 2:
+			var m := Mob.new()
+			add_child_autofree(m)
+			m.setup(c, null, Vector3(k * 5.0, 0, 0), Vector3.ZERO, 0.0, 1, mats)
+			pair.append(m)
+		var m: Mob = pair[0]
+		assert_true(m.model, "%s: the model, with the look on" % tid)
+		var models := m.find_children("Model", "", true, false)
+		assert_eq(models.size(), 1, "%s: one model" % tid)
+		var box := AABB()
+		var first := true
+		var mat: Material = null
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			if mi.name == "Eyes":
+				continue
+			var b: AABB = mi.global_transform * mi.mesh.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+			mat = mi.get_surface_override_material(0)
+		assert_almost_eq(box.size.y, float(c.size[1]), 0.05, "%s: as tall as its tier" % tid)
+		assert_true(mat is BaseMaterial3D, "%s: a tinted material" % tid)
+		var other: MeshInstance3D = pair[1].find_children("*", "MeshInstance3D", true, false).filter(func(x): return x.name != "Eyes")[0]
+		assert_same(other.get_surface_override_material(0), mat, "%s: one material for the tier" % tid)
+		tints[tid] = (mat as BaseMaterial3D).albedo_color.get_luminance()
+		assert_not_null(m.find_child("Eyes", true, false), "%s: the glowing eyes" % tid)
+		var plain := Mob.new()
+		add_child_autofree(plain)
+		plain.setup(c, null, Vector3.ZERO, Vector3.ZERO, 0.0, 1, null)
+		assert_false(plain.model, "%s: the placeholder with the look off" % tid)
+		assert_not_null(plain.find_child("Torso", true, false))
+	assert_lt(float(tints.mob_easy), float(tints.mob_medium), "easy is darker than medium")
+	assert_lt(float(tints.mob_medium), float(tints.mob_hard), "and medium than hard")
