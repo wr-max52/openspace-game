@@ -225,14 +225,14 @@ func test_groups_added_at_full_detail_are_untouched() -> void:
 
 # ---------------------------------------------------------------- a staged town
 
-func _arrive(staged: bool) -> Node:
+func _arrive(staged: bool, id := "grit_station", from := "port_desert") -> Node:
 	WorldState.reset()
 	GameFlow.reset()
 	GameFlow.change_scene = func(_p: String) -> void: pass
-	GameFlow.planet_id = "grit_station"
+	GameFlow.planet_id = id
 	GameFlow.flown_ship = "interceptor"
 	var b := Basis.looking_at((-HANDOFF_POS).normalized(), Vector3.UP)
-	GameFlow.arrival = { "mode": "handoff", "from": "port_desert", "to": "grit_station", "ship": "interceptor",
+	GameFlow.arrival = { "mode": "handoff", "from": from, "to": id, "ship": "interceptor",
 		"name": "", "pad": "", "hour": 10.0, "preset": "",
 		"handoff": { "position": HANDOFF_POS, "basis": b, "speed": HANDOFF_SPEED, "throttle": HANDOFF_THROTTLE } }
 	var demo = load("res://scenes/town_demo.gd").new()
@@ -290,6 +290,11 @@ func test_a_staged_handoff_ends_like_a_whole_build() -> void:
 	assert_true(demo.staged.done, "the staged build finishes")
 	assert_eq(demo.staged.failed_step, "")
 	assert_lt(worst_jump, 1.5, "the ship never jumps while the rest is built")
+	demo.settle_now()                  # the outposts over the horizon (issue #693): the whole build has them
+	frames = 0
+	while not demo.staged.settled and frames < 3000:
+		await get_tree().physics_frame
+		frames += 1
 	assert_true(demo.pilot.piloting, "still flying")
 	assert_eq(_names(demo), whole_names, "the same scene as a whole build")
 	assert_eq(pt.far_root.get_child_count(), whole_far)
@@ -297,11 +302,55 @@ func test_a_staged_handoff_ends_like_a_whole_build() -> void:
 	assert_eq(pt.far_detail_cells, 64)
 	assert_true(pt.far_refined)
 	assert_not_null(pt.town_body, "the town collider is in")
-	assert_eq(demo.npcs.size() + demo.locals.size() + demo.stage_performers.size(), whole_npcs, "the same people")
+	assert_eq(demo.npcs.size() + demo.locals.size() + demo.stage_performers.size() + _waiting(demo), whole_npcs,
+		"the same people (the ambient ones wait till the ship comes near: issue #715)")
 	assert_eq(demo.detail.groups.get("people", []).size(), whole_people, "all registered for detail")
 	assert_true(demo.detail.hidden_groups().has("people"), "high up: people held off")
 	var npcs: Node3D = demo.get_node_or_null("Npcs")
 	assert_true(npcs != null and not npcs.visible, "and the ones built late stay hidden")
+
+
+## Issue #977: the lava moon, flown into from open space (the giant's side): its
+## domes, five outposts, lava and club built in stages end up as one whole build.
+func test_a_staged_lava_moon_arrival_ends_like_a_whole_build() -> void:
+	var whole = _arrive(false, "cinder_station", "open_space")
+	assert_true(whole.staged.done)
+	var whole_names := _names(whole)
+	var whole_people: int = whole.detail.groups.get("people", []).size()
+	var whole_npcs: int = whole.npcs.size() + whole.locals.size() + whole.stage_performers.size()
+	var whole_outposts: int = whole.outposts.outposts.size() if whole.outposts != null else -1
+	var whole_far: int = whole.terrain.far_root.get_child_count()
+	whole.queue_free()
+	await wait_frames(3)
+
+	var demo = _arrive(true, "cinder_station", "open_space")
+	assert_true(demo.staging)
+	assert_false(demo.staged.done, "only the shell on the first frame")
+	assert_not_null(demo.pilot, "the ship flies from the first frame")
+	var frames := 0
+	while not demo.staged.done and frames < 3000:
+		await get_tree().physics_frame
+		frames += 1
+	demo.settle_now()                  # anything held for sight: the whole build has it too
+	frames = 0
+	while not demo.staged.settled and frames < 3000:
+		await get_tree().physics_frame
+		frames += 1
+	assert_true(demo.staged.done, "the staged build finishes")
+	assert_eq(demo.staged.failed_step, "")
+	assert_true(demo.pilot.piloting, "still flying")
+	assert_eq(str(demo.planet.get("id", "")), "cinder_station")
+	assert_eq(_names(demo), whole_names, "the same scene as a whole build")
+	assert_eq(demo.terrain.far_root.get_child_count(), whole_far, "the whole ball")
+	assert_eq(demo.outposts.outposts.size() if demo.outposts != null else -1, whole_outposts, "the same outposts")
+	assert_eq(demo.npcs.size() + demo.locals.size() + demo.stage_performers.size() + _waiting(demo), whole_npcs,
+		"the same people (the ambient ones wait till the ship comes near: issue #715)")
+	assert_eq(demo.detail.groups.get("people", []).size(), whole_people, "all registered for detail")
+
+
+## Issue #715: the ambient people a handoff from the sky leaves to be built near.
+func _waiting(demo) -> int:
+	return demo.people.waiting() if demo.people != null else 0
 
 
 func test_staging_off_builds_a_handoff_whole() -> void:

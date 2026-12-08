@@ -343,11 +343,26 @@ func build_plan(staged_build: bool) -> Array:
 	if ball_terrain:
 		add.call("desert", SHELL, func(): _build_desert(staged_build); return true)   # issue #99: "ball" (the asteroid) is a real ball too
 	add.call("platform", SHELL, func(): _build_platform(ground_kind); return true)
+	if staged_build and ground_kind == "ball":
+		# Issue #977: a sealed station's colliders (~16 ms) a step after the shell:
+		# the ship flies in a kilometre and more over it.
+		add.call("platform_colliders", LATER, func():
+			if platform is AsteroidWorld:
+				(platform as AsteroidWorld).build_colliders()
+			return true)
 	if use_look:
 		add.call("look", SHELL, func(): _build_look(); return true)
 		# Issue #574: the ship on the pad on the first frame (a ship flying in is
 		# it); the town round it one piece a frame after, hidden until it is dressed.
 		add.call("decor", SHELL, func(): _build_decor(); return true)
+		# Issue #977: a sealed station's outside (the lava moon's domes) is 30+ ms:
+		# on a handoff it comes in a piece a frame, first thing after the shell. It
+		# is only seen from the sky, a kilometre and more off.
+		var dress_later := staged_build and ground_kind == "ball" and bool(planet.get("type_cfg", {}).get("enclosed", false))
+		if dress_later:
+			add.call("dress_platform", LATER, func(st: StagedBuild) -> void:
+				if platform is AsteroidWorld:
+					await (platform as AsteroidWorld).dress_outside(look, decor.mats, st), "sliced")
 		var dressing: Array = decor_steps()
 		for i in dressing.size():
 			var fn: Callable = dressing[i]
@@ -365,12 +380,13 @@ func build_plan(staged_build: bool) -> Array:
 				await _build_landforms(st)
 		add.call("landforms", LATER, landforms_step, "sliced")
 		add.call("gas_ring", SHELL, func(): _dress_gas_ring(); return true)
-		add.call("dress_platform", SHELL, func():
-			if platform is AsteroidWorld:
-				(platform as AsteroidWorld).dress_outside(look, decor.mats)   # what shows from space
-			elif platform != null:
-				platform.dress(look, decor.mats)
-			return true)
+		if not dress_later:
+			add.call("dress_platform", SHELL, func():
+				if platform is AsteroidWorld:
+					(platform as AsteroidWorld).dress_outside(look, decor.mats)   # what shows from space
+				elif platform != null:
+					platform.dress(look, decor.mats)
+				return true)
 		add.call("dress_platform_inside", LATER, func():
 			if platform is AsteroidWorld:
 				(platform as AsteroidWorld).dress_inside()
@@ -685,6 +701,7 @@ func _build_platform(ground_kind: String) -> void:
 		# Issue #99: the sealed station on the asteroid's ball (dome, hallway, pit liner);
 		# issue #949: or on the field's dock rock.
 		platform = AsteroidWorld.new()
+		(platform as AsteroidWorld).defer_colliders = staging
 	elif ground_kind == "platform" or (ground_kind == "ball" and bool(planet.get("deck", false))):
 		platform = PlatformWorld.new()      # a gas ball's town floats on a deck too (the ringed giant)
 	if platform != null:

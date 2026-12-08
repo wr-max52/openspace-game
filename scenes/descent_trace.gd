@@ -19,6 +19,12 @@ extends Node
 ## DESCENT_COLD=1 warms nothing. DESCENT_OUT_M=6000 starts that far outside the
 ## bubble instead of 400 m (time for what the approach starts on workers). DESCENT_PIECES=15 also names every piece of a
 ## sliced step over that many ms (StagedBuild.piece_watch_ms) in the frame notes.
+## DESCENT_FROM=ringed_giant (issue #977) starts in that neighbour's scene, just
+## inside its bubble on the side facing the route's planet, and flies out through
+## open space into the route's bubble: the giant's sky down to the lava moon's pit
+## (DESCENT_FROM=ringed_giant DESCENT_ROUTES=cinder_station). With it the warm-up
+## defaults to the FROM planet alone (you are there; the route loads fresh).
+## DESCENT_IN_M=1200: how far inside FROM's bubble to start.
 ## DESCENT_KINDS=1 records every material kind each route's scene drew (low pass,
 ## start and end) to user://warm_kinds.json: copy it to content/look/ for
 ## ShaderWarmup.
@@ -50,7 +56,8 @@ var _crashes := 0
 var _pipes_seen := 0
 var _pieces_seen := 0
 var _added := {}                        ## DESCENT_PIECES: what joined the tree this frame, by script or class
-var _aim := Vector3.INF                 ## open space's frame: where to steer before the bubble (DESCENT_OUT_M)
+var _aim_dir := Vector3.ZERO            ## from the route's centre to the point on its bubble to steer for (DESCENT_OUT_M, DESCENT_FROM); frames only shift, never turn
+var FROM := OS.get_environment("DESCENT_FROM")
 var PIECE_MS := float(OS.get_environment("DESCENT_PIECES")) if OS.get_environment("DESCENT_PIECES") != "" else 0.0
 
 
@@ -154,12 +161,15 @@ func _physics_process(dt: float) -> void:
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else up.cross(Vector3.RIGHT).normalized()
 	var pitch := 0.0
 	var boost := false
-	if phase == "open" and _aim != Vector3.INF and str(demo.planet.get("id", "")) == PlanetGen.open_space_id():
-		# Started far out: head for a point on the bubble's edge, not straight down.
-		var to: Vector3 = (_aim - p.atmo.position()).normalized()
-		p.atmo.flight.face(to, Vector3.UP if absf(to.y) < 0.95 else Vector3.RIGHT)
-		p.set_external_command({ "throttle": 1.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0, "boost": false })
-		return
+	if phase == "open" and _aim_dir != Vector3.ZERO and str(demo.planet.get("id", "")) != route:
+		# Started far out or in a neighbour's sky: head for a point just inside the
+		# route's bubble, not straight down (its centre as this scene places it).
+		var aim := _route_aim(p)
+		if aim != Vector3.INF:
+			var to: Vector3 = (aim - p.atmo.position()).normalized()
+			p.atmo.flight.face(to, Vector3.UP if absf(to.y) < 0.95 else Vector3.RIGHT)
+			p.set_external_command({ "throttle": 1.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0, "boost": false })
+			return
 	match phase:
 		"open", "descent":
 			var agl: float = p.atmo.agl()
@@ -185,6 +195,17 @@ func _physics_process(dt: float) -> void:
 	var want := (flat * cos(pitch) + up * sin(pitch)).normalized()
 	p.atmo.flight.face(want, up)
 	p.set_external_command({ "throttle": 1.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0, "boost": boost })
+
+
+## Where to steer for, in the current scene: just inside the route's bubble along
+## _aim_dir from its centre. INF when this scene does not list the route.
+func _route_aim(p) -> Vector3:
+	if p.travel == null:
+		return Vector3.INF
+	for b in p.travel.bodies:
+		if str(b.id) == route and float(b.handoff) > 0.0:
+			return (b.at as Vector3) + _aim_dir * (float(b.radius) + float(b.handoff) - 200.0)
+	return Vector3.INF
 
 
 ## DESCENT_KINDS=1: this route's scene's material kinds, added to user://warm_kinds.json.
@@ -223,12 +244,39 @@ func _start_outside(id: String) -> void:
 	var side := to_ground.cross(Vector3.UP).normalized()
 	var facing := (to_ground + side * 0.9).normalized()      # in at a slant, not straight down
 	var b := Basis.looking_at(facing, dir)
-	_aim = Vector3.INF
+	_aim_dir = Vector3.ZERO
 	if out_m > 400.0:
-		_aim = centre + dir * (r - 200.0)          # just inside the bubble, where a 400 m start would be
-		b = Basis.looking_at((_aim - at).normalized(), Vector3.UP)
+		_aim_dir = dir                              # just inside the bubble, where a 400 m start would be
+		b = Basis.looking_at((centre + dir * (r - 200.0) - at).normalized(), Vector3.UP)
 	GameFlow.planet_id = PlanetGen.open_space_id()
 	GameFlow.arrival = { "mode": "handoff", "from": id, "to": GameFlow.planet_id, "ship": "", "name": "",
+		"handoff": { "position": at, "basis": b, "speed": 400.0, "throttle": 1.0 } }
+	var old = get_tree().current_scene
+	var fresh = (load("res://scenes/town_demo.tscn") as PackedScene).instantiate()
+	if old != null and old != self:
+		get_tree().root.remove_child(old)
+		old.queue_free()
+	get_tree().root.add_child(fresh)
+	get_tree().current_scene = fresh
+
+
+## Issue #977: in neighbour `from`'s scene, IN_M inside its bubble on the side
+## facing planet `id`, nose toward a point on `id`'s bubble beside its centre.
+func _start_in(from: String, id: String) -> void:
+	var cc := CoreContent.new()
+	cc.load_from()
+	var port: Vector3 = PlanetGen.system_port(from, cc)
+	var home: Vector3 = PlanetGen.system_centre(from, cc) - port          # from's centre, in its own frame
+	var centre: Vector3 = PlanetGen.system_centre(id, cc) - port         # the route's, in from's frame
+	var dir := (centre - home).normalized()
+	var in_m := float(OS.get_environment("DESCENT_IN_M")) if OS.get_environment("DESCENT_IN_M") != "" else 1200.0
+	var at := home + dir * (PlanetGen.bubble_radius(from, true, cc) - in_m)
+	var side := dir.cross(Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT).normalized()
+	_aim_dir = (-dir + side * 0.6).normalized()     # the near side, in at a slant
+	var aim := centre + _aim_dir * (PlanetGen.bubble_radius(id, false, cc) - 200.0)
+	var b := Basis.looking_at((aim - at).normalized(), dir)
+	GameFlow.planet_id = "" if from == PlanetGen.home_id() else from
+	GameFlow.arrival = { "mode": "handoff", "from": PlanetGen.open_space_id(), "to": from, "ship": "", "name": "",
 		"handoff": { "position": at, "basis": b, "speed": 400.0, "throttle": 1.0 } }
 	var old = get_tree().current_scene
 	var fresh = (load("res://scenes/town_demo.tscn") as PackedScene).instantiate()
@@ -242,7 +290,7 @@ func _start_outside(id: String) -> void:
 func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	await frames(5)
-	var warm_ids: Array = ROUTES
+	var warm_ids: Array = ROUTES if FROM == "" else [FROM]
 	if OS.get_environment("DESCENT_WARM") != "":
 		warm_ids = Array(OS.get_environment("DESCENT_WARM").split(","))
 	if OS.get_environment("DESCENT_COLD") == "1":
@@ -263,8 +311,16 @@ func _run() -> void:
 	for id in ROUTES:
 		route = str(id)
 		phase = "setup"
-		_start_outside(route)
-		await frames(30)
+		if FROM != "":
+			_start_in(FROM, route)
+			await frames(30)
+			var w0 := Time.get_ticks_msec()          # the neighbour's own staged build is not what is measured
+			while (demo == null or demo.staged == null or not demo.staged.done) and Time.get_ticks_msec() - w0 < 20000:
+				await get_tree().process_frame
+			out("FROM", "%s, %s m to go" % [FROM, str(snappedf(demo.pilot.travel.distance_to(route), 1.0)) if demo != null and demo.pilot.travel != null else "?"])
+		else:
+			_start_outside(route)
+			await frames(30)
 		phase = "open"
 		# In: until this planet's scene takes over.
 		var t0 := Time.get_ticks_msec()

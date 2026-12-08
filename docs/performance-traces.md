@@ -44,6 +44,16 @@ DESCENT_ROUTES=port_desert godot --rendering-driver vulkan --path . res://scenes
   `DESCENT_WARM=ringed_giant DESCENT_OUT_M=6000`. Only the giant is warmed, and
   the ship starts 6 km outside home's bubble, so what the approach starts on
   workers (`SpaceTravel._prepare`) has time to run.
+- **From a neighbour's sky (issue #977):** `DESCENT_FROM=ringed_giant
+  DESCENT_ROUTES=cinder_station` starts in the giant's scene, 1.2 km inside
+  its bubble on the side facing the lava moon (`DESCENT_IN_M` to change it),
+  and flies out through open space into the moon's bubble and down. Only the
+  FROM planet is warmed unless `DESCENT_WARM` says otherwise, so the route
+  loads fresh, as it does when you fly over from the giant.
+
+  ~~~sh
+  DESCENT_FROM=ringed_giant DESCENT_ROUTES=cinder_station godot --rendering-driver vulkan --path . res://scenes/descent_trace.tscn
+  ~~~
 - `DESCENT_COLD=1` warms nothing (a fresh session).
 - `DESCENT_PIECES=15` names every piece of a sliced step over 15 ms
   (`StagedBuild.piece_watch_ms`) and the kinds of node added on each slow frame.
