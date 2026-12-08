@@ -31,6 +31,9 @@ signal ship_buy_offered(item: Dictionary)      ## issue #295: Skrugs would buy t
 signal comrade_declared                        ## issue #206: T-89 heard the player hates the Remnant
 signal verdict(kind: String)                   ## the general let them go ("let_go") or had them searched ("search"); issue #303: the dark master heard "join" or "refuse"
 signal vibe_changed(mood: String)              ## issue #261: she had the band change the song
+signal tutorial_asked(id: String)              ## issue #1137: the droid answered from this tutorial topic
+signal waypoint_asked(id: String)              ## issue #1137: the droid set this waypoint (an id it was shown)
+signal safety_asked(on: bool)                  ## issue #1137: the droid set every armed droid's safety
 
 var last_hints: Array = []                     ## the hint lines the last line set off (tests)
 signal ended(reason: String)
@@ -62,6 +65,8 @@ var wares: Callable                  ## issue #305: () -> [{ id, name, price, te
 var ship_offer: Callable             ## issue #295: () -> { id, name, price, stolen } a ship they would buy now, or {}
 var sale_open: Callable              ## () -> bool: whether their card's "sale" is on offer now (Skrugs: not once you own your one speeder)
 var sale_models: Callable            ## issue #627: () -> Array of the card's sale.models ids still for sale to them (all when unset)
+var extra_ids: Callable              ## issue #1137: () -> { lines: [..], ids: {..} } this turn's own briefing lines and the ids the validator may accept for them (the droid's tutorial pages, waypoints, armed droids)
+var canned_hook: Callable            ## issue #1137: (text, topic) -> { say, actions } this character's own canned answer, {} for the usual one
 
 var _turn_id := -1
 var _raw := ""
@@ -338,6 +343,7 @@ func say(text: String) -> bool:
 	# Issue #204: a job is the giver's ("giver" on the board, Oda's by default).
 	var jobs := my_jobs(tier)
 	last_hints = hints_for(text, tier)
+	var own: Dictionary = extra_ids.call() if extra_ids.is_valid() else {}
 	var world := {
 		"flags": WorldState.flags, "standing": WorldState.standing, "time": WorldState.time_of_day,
 		"events": heard_events(), "credits": WorldState.credits,     # issue #188: word travels
@@ -345,7 +351,7 @@ func say(text: String) -> bool:
 		"story": Story.brief(id()),
 		"beast": PlanetBeast.brief(GameFlow.planet()),     # everyone here knows the planet's beast
 		"club_moods": Sound.lib().cfg.get("club", {}).get("moods", []),   # issue #261: what she can ask the band for
-		"extra": (extra_brief.call() if extra_brief.is_valid() else []) + last_hints + _recap_brief(),
+		"extra": (extra_brief.call() if extra_brief.is_valid() else []) + own.get("lines", []) + last_hints + _recap_brief(),
 		"ship_buy": _ship_offer(),
 		"wares": wares.call() if wares.is_valid() else [],
 		"sale_open": _sale_open(),
@@ -354,6 +360,7 @@ func say(text: String) -> bool:
 	var built := builder.build(world, rel, rumors, jobs, history, text)
 	_messages = built.messages
 	_ids = built.ids
+	_ids.merge(own.get("ids", {}), true)
 	_raw = ""
 	_shown = ""
 	_barked = false
@@ -543,6 +550,12 @@ func _apply(kept: Array) -> Array:
 			"club_vibe":
 				Sound.club_vibe(str(a.mood))
 				vibe_changed.emit(str(a.mood))
+			"answer_tutorial":
+				tutorial_asked.emit(str(a.id))
+			"set_waypoint":
+				waypoint_asked.emit(str(a.id))
+			"droid_safety":
+				safety_asked.emit(bool(a.on))
 			"end_conversation", "refuse_topic":
 				pass
 		applied.append(t)
@@ -643,6 +656,10 @@ func _recap_brief() -> Array:
 ## A real answer without a model: keyword topic + true data. Only topics whose
 ## action this character has (no job board at Skrugs's stall, no drinks).
 func canned_reply(text: String, topic: String = "") -> Dictionary:
+	if canned_hook.is_valid():
+		var own: Dictionary = canned_hook.call(text, topic)     # issue #1137: the droid's three things
+		if not own.is_empty():
+			return own
 	var c: Dictionary = card.get("canned", {})
 	if topic == "":
 		topic = _topic(text)

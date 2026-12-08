@@ -2639,6 +2639,7 @@ const KEYS := [
 		["[G]", "Put on / take off your gear"],
 		["[Z]", "Rest, at a tent"],
 		["[I]", "What you carry, the job log, and Call (your ship flies to you)"],
+		["[T]", "Talk to your floating droid, when one is out: the controls, a waypoint, the droids' safeties"],
 	]],
 	["Weapons", [
 		["[1] / [2] / [3] / [8]", "Blaster / rifle / sniper rifle / energy sword (same key again holsters)"],

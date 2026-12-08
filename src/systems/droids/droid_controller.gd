@@ -77,6 +77,7 @@ var cfg: Dictionary = {}
 var labels: Dictionary = {}
 var menu: DroidMenu
 var shop: TalkCard               ## issue #951: the merchant's stall and upgrades (the hold stays on menu)
+var talk: DroidTalk              ## issue #1137: talking to your floating droid (the droid_talk key)
 var companions: Dictionary = {}     ## uid -> DroidUnit (yours, following)
 const HOLD_ICON := "res://assets/ui/menu_icons/droid.svg"         ## the hold menu's "In the droid" heading
 const BACKPACK_ICON := "res://assets/ui/menu_icons/backpack.svg"  ## and its "In your backpack" heading
@@ -126,6 +127,9 @@ func _ready() -> void:
 	add_child(menu)
 	shop = TalkCard.new()
 	add_child(shop)
+	talk = DroidTalk.new()              # issue #1137: the droid_talk key, your floating droid's radio
+	talk.ctl = self
+	add_child(talk)
 	if gear != null and gear.ground_at.is_valid():
 		ground_at = gear.ground_at
 	if ground == null and demo != null and "pilot" in demo and demo.pilot != null:
@@ -263,7 +267,7 @@ func _exit_tree() -> void:
 
 
 func _tick_focus() -> void:
-	if menu.is_open() or shop.is_open():
+	if menu.is_open() or shop.is_open() or (talk != null and talk.menu_open()):
 		return
 	if _was_locked:
 		player.locked = false
@@ -1394,10 +1398,18 @@ func toggle_safety(uid: int) -> bool:
 ## The weapon wheel's droid slot (and key 9): every armed droid's safety at once,
 ## on if any is off, else all off. Returns the new state.
 func toggle_all_safety() -> bool:
-	if roster().armed_owned().is_empty():
+	var armed := roster().armed_owned()
+	var on := armed.any(func(d): return not bool(d.get("safety", false)))
+	return set_all_safety(on) and on
+
+
+## Issue #1137: every armed droid's safety on or off (the wheel's slot 9 toggles
+## through here; your floating droid sets it when told). Same toast and beep
+## either way. Returns false with no armed droid.
+func set_all_safety(on: bool) -> bool:
+	if not roster().set_all_safety(on):
 		_toast(_l("safety_none"))
 		return false
-	var on := roster().toggle_all_safety()
 	for uid in companions:
 		var u: DroidUnit = companions[uid]
 		_paint_safety(u, roster().find(uid))
@@ -1405,7 +1417,27 @@ func toggle_all_safety() -> bool:
 			u.target = null
 			_disengage(u)
 	_toast(_l("safety_all_on" if on else "safety_all_off"))
-	return on
+	var near = nearest_floating(INF)
+	_beep(near if near != null else (companions.values()[0] if not companions.is_empty() else null))
+	return true
+
+
+## Issue #1137: your floating droid nearest the player within `reach` metres (the
+## one that answers the droid_talk key), or null.
+func nearest_floating(reach: float) -> DroidUnit:
+	var best: DroidUnit = null
+	var best_d := reach
+	if player == null:
+		return null
+	for uid in companions:
+		var u: DroidUnit = companions[uid]
+		if u == null or not is_instance_valid(u) or u.kind != "floating" or not u.is_inside_tree() or u.down_left > 0.0:
+			continue                          # knocked out: no radio until it reboots
+		var d := u.global_position.distance_to(player.global_position)
+		if d <= best_d:
+			best = u
+			best_d = d
+	return best
 
 
 ## Whether every armed droid you own has its safety on (false with none).

@@ -29,7 +29,10 @@
               "comrade",
               "let_go",
               "search",
-              "club_vibe"
+              "club_vibe",
+              "answer_tutorial",
+              "set_waypoint",
+              "droid_safety"
             ]
           },
           "id": {
@@ -46,6 +49,9 @@
           },
           "mood": {
             "type": "string"
+          },
+          "on": {
+            "type": "boolean"
           }
         },
         "required": [

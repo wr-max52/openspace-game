@@ -286,6 +286,12 @@ Checked by bots, headless runs and stills only; the numbers are first guesses.
   from a ship. *(2026-10-29 to 2026-11-25)*
 - **The NPC builder:** no AI chat with a player-made keeper, and the GitHub link
   was never opened in a browser. *(2026-11-08)*
+- **Talking to your floating droid ([T]):** checked by a headless test with a
+  scripted model and the talk card's choose(), not played by hand or against a
+  live model. The radio call keeps your camera but still holds you still while
+  the chat box is up (the text field needs the keys). Whisper is not set up in
+  the game, so the radio is typed only; its briefing still carries the rumours
+  and the beast every character gets. *(#1137, 2026-12-08)*
 
 ## 6. Tests and tools
 

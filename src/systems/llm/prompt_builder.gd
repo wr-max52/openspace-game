@@ -120,14 +120,24 @@ func actions() -> Array:
 	return out
 
 
+## Issue #1137: what an action means, from the card's own "tools" (the floating
+## droid's three) when ACTION_DOCS has no line for it. "" when neither has one.
+func tool_doc(action: String) -> String:
+	for t in card.get("tools", []):
+		if str(t.get("name", "")) == action:
+			return str(t.get("doc", ""))
+	return ""
+
+
 ## The static rules + reply contract message.
 func rules_message() -> Dictionary:
 	var r: PackedStringArray = []
 	r.append("RULES:\n- " + "\n- ".join(PackedStringArray(card.get("rules", []))))
 	var docs: PackedStringArray = []
 	for a in actions():
-		if ACTION_DOCS.has(a):
-			docs.append("- " + str(ACTION_DOCS[a]))
+		var doc := str(ACTION_DOCS.get(a, tool_doc(a)))
+		if doc != "":
+			docs.append("- " + doc)
 	r.append("""REPLY FORMAT: answer with ONE JSON object and nothing else, keys in this order:
 {"say": "<what you say out loud, at most 3 sentences>", "then": [ ... actions, at most 3 ... ], "tone": "wary|warm|amused|irritated|scared|sad"}
 Actions you may take (use ids from YOUR BRIEFING only):
