@@ -2035,6 +2035,9 @@ func _attach_body(with_range: bool = true) -> void:
 	training_range.player = _player
 	training_range.blade_out = func(): return player_kit.weapons.holder.current == "energy_blade" and player_kit.weapons.blade_extent > 0.5
 	player_kit.weapons.in_range_zone = training_range.contains
+	training_range.clock_changed.connect(func(t: String):
+		if gear != null and gear.hud != null:
+			gear.hud.set_timer(t))
 
 
 ## In a town, where people hear a shot and it costs standing: this planet's own

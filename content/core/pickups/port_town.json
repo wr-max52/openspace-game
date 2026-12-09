@@ -9,8 +9,9 @@
       "offset": [24.0, 6.0, -10.5],
       "reach": 2.6,
       "taken_flag": "pit_jetpack_taken",
+      "event": "jetpack_taken",
       "inside": "pit_hauler",
-      "note": "Issue #64: rides on the pit hauler, the old cargo droid that roams the pit (droids/droids.json, pit_hauler); its position here is only where it starts. taken_flag: set when someone takes it (Oda's rumor r_pit_hauler stops). Issue #210: 'inside': it is hidden inside the droid, not on it: no look, no glow, '[E] Open the cargo droid' when you reach it.",
+      "note": "Issue #64: rides on the pit hauler, the old cargo droid that roams the pit (droids/droids.json, pit_hauler); its position here is only where it starts. taken_flag: set when someone takes it (Oda's rumor r_pit_hauler stops); 'event': taking it ends the story's jetpack chapter. Issue #210: 'inside': it is hidden inside the droid, not on it: no look, no glow, '[E] Open the cargo droid' when you reach it.",
       "layouts": {
         "port_round": {
           "offset": [0.0, 0.0, -13.0]
@@ -64,7 +65,7 @@
       "story_only": true,
       "event": "blade_taken",
       "taken_flag": "tower_blade_taken",
-      "note": "Issue #210: an energy blade somebody stashed on top of the cantina's stair tower (its top is 15 m up). Story saves only. Oda tells you about it after the droid merchant chapter.",
+      "note": "Issue #210: an energy blade somebody stashed on top of the cantina's stair tower (its top is 15 m up). Story saves only. Oda tells you about it after the droid merchant chapter (the heist's wrap-up), after the jetpack beside it; the sparring droid comes after it.",
       "layouts": {
         "port_round": {
           "offset": [-2.19, 15.0, 15.19]
