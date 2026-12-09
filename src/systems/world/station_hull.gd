@@ -58,6 +58,10 @@ var plate := 1.0
 var gap_r := 12.0
 var walk := 7.0
 var shaft_r := 5.5
+## The config's "solid_core": no gap round the middle and no shaft (a one-floor deck
+## standing on a rock: nothing under it to drop to). The plate and the ceiling run
+## to the middle, with no shields, railing, bridges, elevator doors or keel.
+var solid_core := false
 var tunnel_w := 6.0
 var tunnel_h := 5.0
 var towers: Array = []             ## { id, c: Vector2 (x, z), floors: [{ id, y, r, rooms }] (bottom up) }
@@ -112,6 +116,7 @@ func setup(d: Dictionary) -> void:
 	gap_r = float(d.get("gap_radius", 12.0))
 	walk = float(d.get("walkway", 7.0))
 	shaft_r = float(d.get("shaft_radius", 5.5))
+	solid_core = bool(d.get("solid_core", false))
 	tunnel_w = float(d.get("tunnel", {}).get("width", 6.0))
 	tunnel_h = float(d.get("tunnel", {}).get("height", 5.0))
 	towers = []
@@ -954,8 +959,11 @@ func _floor(t: Dictionary, i: int) -> void:
 		_ring(pre + "_plate", c, gap_r, r, y - plate, y, "floor", "deck")
 	else:
 		_gantry_hatch(t, pre, c, r, y, fh)
-	gap_shields.append({ "tower": str(t.id), "floor": i, "c": c, "r0": shaft_r, "r1": gap_r, "y": y - 0.05 })
-	if i == 0:
+	if solid_core:
+		_ring(pre + "_core", c, 0.0, gap_r, y - plate, y, "floor", "deck", [], 24)
+	else:
+		gap_shields.append({ "tower": str(t.id), "floor": i, "c": c, "r0": shaft_r, "r1": gap_r, "y": y - 0.05 })
+	if i == 0 and not solid_core:
 		_ring(pre + "_pit", c, 0.0, shaft_r, y - plate, y, "floor", "deck", [], 12)
 	# A glowing band round the plate's edge outside, and the underside's trim.
 	_ring(pre + "_edge_glow", c, r + 0.05, r + 0.35, y - 0.75, y - 0.45, "decor", "glow")
@@ -965,7 +973,9 @@ func _floor(t: Dictionary, i: int) -> void:
 	# Issue #702: out on this floor's roof, a low rail round its edge (the roof walk's
 	# own finish, 24 boxes in the station's one body): you stop there, not fall off.
 	_ring(pre + "_roof_rail", c, r - 0.3, r, ceil_y + plate, ceil_y + plate + RAIL_H, "solid", "rail", [], 24)
-	if top:
+	if solid_core:
+		_ring(pre + "_ceiling_core", c, 0.0, gap_r, ceil_y, ceil_y + plate, "solid", "hull", [], 24)
+	elif top:
 		# Over the top floor's gap, a shield too: jetpack up through it onto the roof.
 		gap_shields.append({ "tower": str(t.id), "floor": i, "c": c, "r0": shaft_r, "r1": gap_r, "y": ceil_y + 0.15 })
 		_ring(pre + "_shaft_cap", c, 0.0, shaft_r, ceil_y, ceil_y + plate, "solid", "hull", [], 12)
@@ -996,6 +1006,12 @@ func _floor(t: Dictionary, i: int) -> void:
 				blocked = true
 		if not blocked:
 			_radial("%s_mullion_%d" % [pre, k], c, a, r + 0.1, r + 0.5, y + 1.2, ceil_y - 1.0, 0.35, "decor", "trim")
+	if solid_core:
+		if bool(f.rooms):
+			_rooms(t, i, doors_at)
+		if hatch_here:
+			_hatch_plate(t, i)
+		return
 	# The railing round the gap, open where the bridges cross; the bridges.
 	var bridges := bridge_angles(i)
 	var rail_gaps: Array = bridges.map(func(a): return [a, 1.7])
@@ -1226,9 +1242,12 @@ func _gantry_hatch(t: Dictionary, pre: String, c: Vector2, r: float, y: float, f
 ## the intake pipe down from its middle with a glowing core and a scoop on its end.
 ## The tanks on it are QuantoniumRefinery's (SpaceStation builds them at
 ## skimmer_units()); everything here is boxes in the station's one body.
+## "in_room": true (the rock outposts): no gantry, trusses or intake; the tanks
+## stand on the lowest floor at a_deg, r, inside the room there (skimmer_frame),
+## each grown or shrunk by its unit's "scale" to fit under the ceiling.
 func _skimmer(t: Dictionary) -> void:
 	var sk: Dictionary = t.get("skimmer", {})
-	if sk.is_empty():
+	if sk.is_empty() or bool(sk.get("in_room", false)):
 		return
 	var g := skimmer_frame(t)
 	var size: Array = sk.get("size", [16.0, 26.0])
@@ -1262,14 +1281,17 @@ func _skimmer(t: Dictionary) -> void:
 	box.call("scoop_mouth", Vector3(0, -0.8 - pipe - 3.1, 0), Vector3(3.4, 0.3, 3.4), "decor", "glow")
 
 
-## The skimmer gantry's frame (the station's): +x out along a_deg, on its deck's top.
+## The skimmer gantry's frame (the station's): +x out along a_deg, on its deck's top
+## (in_room: on the lowest floor's top).
 func skimmer_frame(t: Dictionary) -> Transform3D:
 	var sk: Dictionary = t.get("skimmer", {})
 	var fl: Array = t.floors
 	var a := deg_to_rad(float(sk.get("a_deg", 0.0)))
 	var dir := Vector3(cos(a), 0, sin(a))
 	var c: Vector2 = t.c
-	var y := float(fl[0].y) - plate - float(sk.get("depth", 20.0)) if not fl.is_empty() else 0.0
+	var y := 0.0
+	if not fl.is_empty():
+		y = float(fl[0].y) if bool(sk.get("in_room", false)) else float(fl[0].y) - plate - float(sk.get("depth", 20.0))
 	return Transform3D(Basis(dir, UP, dir.cross(UP)), Vector3(c.x, y, c.y) + dir * float(sk.get("r", 29.0)))
 
 
@@ -1284,8 +1306,8 @@ func skimmer_crate_point() -> Vector3:
 	return Vector3.INF
 
 
-## The tanks on every skimmer gantry: [{ tower, style, xf (the station's frame, on the
-## gantry's deck, upright) }].
+## The tanks on every skimmer gantry: [{ tower, style, scale, xf (the station's frame,
+## on the gantry's deck, upright) }].
 func skimmer_units() -> Array:
 	var out: Array = []
 	for t in towers:
@@ -1295,7 +1317,7 @@ func skimmer_units() -> Array:
 		var g := skimmer_frame(t)
 		for u in sk.get("units", []):
 			var at: Array = u.get("at", [0, 0])
-			out.append({ "tower": str(t.id), "style": str(u.get("style", "globe")),
+			out.append({ "tower": str(t.id), "style": str(u.get("style", "globe")), "scale": float(u.get("scale", 1.0)),
 				"xf": g * Transform3D(Basis.IDENTITY, Vector3(float(at[0]), 0.0, float(at[1]))) })
 	return out
 
@@ -1483,16 +1505,18 @@ func _tower_dressing(t: Dictionary) -> void:
 	var y0 := float(low.y) - plate
 	var r0 := float(low.r) * 0.55
 	# Issue #603: open round the gap, so a drop through the lowest floor's gap shield
-	# falls out under the station; the shaft's core runs on down the middle.
-	for k in 4:
+	# falls out under the station; the shaft's core runs on down the middle. A solid
+	# core stands on its rock: no keel.
+	for k in (0 if solid_core else 4):
 		var rr := r0 * (1.0 - k * 0.22)
 		var ky0 := y0 - (k + 1) * 3.0
 		var ky1 := y0 - k * 3.0
 		_ring("%s_keel_core_%d" % [str(t.id), k], c, 0.0, minf(rr, shaft_r), ky0, ky1, "solid", "hull", [], 12)
 		if rr > gap_r + 0.5:
 			_ring("%s_keel_%d" % [str(t.id), k], c, gap_r, rr, ky0, ky1, "solid", "hull", [], 24)
-	_ring("%s_keel_glow" % str(t.id), c, shaft_r - 1.0, shaft_r - 0.4, y0 - 13.0, y0 - 12.0, "decor", "glow", [], 24)
-	_ring("%s_keel_rim" % str(t.id), c, gap_r, gap_r + 0.4, y0 - 0.3, y0, "decor", "glow", [], 24)
+	if not solid_core:
+		_ring("%s_keel_glow" % str(t.id), c, shaft_r - 1.0, shaft_r - 0.4, y0 - 13.0, y0 - 12.0, "decor", "glow", [], 24)
+		_ring("%s_keel_rim" % str(t.id), c, gap_r, gap_r + 0.4, y0 - 0.3, y0, "decor", "glow", [], 24)
 	var roof := float(high.y) + floor_h + plate
 	var mast_h := float(high.r) * 0.45
 	_add("%s_mast" % str(t.id), Transform3D(Basis.IDENTITY, Vector3(c.x, roof + mast_h * 0.5, c.y)),

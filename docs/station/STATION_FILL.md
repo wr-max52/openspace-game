@@ -102,6 +102,20 @@ Room use `skimmer` on the Remnant deck: the engine deck's pumps, a hazard box ro
 the floor hatch (the floor covered round it), two troopers inside the tanks' blast.
 Who holds each deck is Territory's front `belt` (`content/core/story/territory.json`).
 
+### Rock outposts
+
+The asteroid field's four outposts stand on rocks, so nothing can hang under
+them: `content/core/stations/rock_outpost.json` is the skimmer outpost with
+
+| Key | Where | What it changes |
+|---|---|---|
+| `solid_core` | the config | no gap round the middle and no shaft: the plate and ceiling run to the middle; no gap shields, railing, bridges, elevator doors or keel. StationFill covers the middle with the walkway's floor |
+| `skimmer.in_room` | a tower | no gantry, trusses or intake: the `units` stand on the lowest floor at `a_deg`, `r`, inside the room there, each at its own `scale` (0.6 fits under a 14 m ceiling) |
+
+and no `gantry_hatch`. Room use `refinery` on the Remnant deck: a hazard box round
+each tank, drums along the walls by the door, a gauge board on the window, no
+hanging lamps, two troopers by the door.
+
 ## A sister station: its own look and fill (issue #876)
 
 `content/core/stations/dark_station.json`, the red system's ring station over the
