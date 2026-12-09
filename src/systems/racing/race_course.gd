@@ -1004,7 +1004,7 @@ func _build_ramps() -> void:
 		SpeederPost.add_ramp(_ramp_root, b, mat)
 
 
-## Issue #618: a small panel on the start line's left antenna: your best lap.
+## Issue #618: a small panel on top of the start line's left antenna: your best lap.
 func _build_record() -> void:
 	if _gate_roots.is_empty():
 		return
@@ -1014,9 +1014,12 @@ func _build_record() -> void:
 	record_label.pixel_size = 0.01
 	record_label.outline_size = 12
 	record_label.modulate = Color(str(look().get("start", "#ff3b30"))).lightened(0.5)
+	# Sits on top of the post: its bottom edge just above the beacon (which tops
+	# out at height + 0.6), so the mast never runs through the text.
+	record_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var g: Dictionary = gates[0]
-	# On its antenna: from the sand at that mast, not the middle of the line.
-	record_label.position = Vector3(-float(g.half), _sand_y(g, -float(g.half)) + float(course.get("antenna_height", 7.0)) * 0.55, 0.6)
+	var x := -float(g.half)
+	record_label.position = Vector3(x, _sand_y(g, x) + float(course.get("antenna_height", 7.0)) + 0.8, 0.0)
 	(_gate_roots[0] as Node3D).add_child(record_label)
 	refresh_record()
 
