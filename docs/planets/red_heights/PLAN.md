@@ -1007,6 +1007,30 @@ Not done: the barracks view measured slower on some runs (noisy here; the
 physics tick with ~90 people awake is the likely cost), and the three small
 ledges have no room for homes on top.
 
+### Street scenes (issue #1157)
+
+Small scenes on the quarters' streets, about one every 50 to 60 m of street:
+a chai cart (a keeper pouring from high, patrons sipping on stools, steam), a
+smokers' corner (embers, a puff after each drag), a trash heap (a scavenger
+crouched over it, a stray dog that trots off when you walk up), a water tap
+(three queue with jars and the queue moves up). `street_scenes.gd` plans
+where (`content/core/planets/street_scenes.json`; a centre's
+`city_life.*.street_scenes` changes the mix): first an empty lot open to its
+lane (`quarter.yard_share`), then a nook on the street's edge clear of doors,
+parked speeders, squares and gates; a walker whose line ran through it walks
+round it. `street_scene.gd` builds one: boxes and cylinders from the town kit
+merged to a mesh a material, and the centre's own folk as posed looks (no
+brains), moved by `StreetMoves`. QuarterLife builds them by distance, the
+props in one tick and a person a tick after (about 2 ms each). In the
+Crown's streets 5 to 10 are built at once; they add 40 to 400 draws and 0.1
+to 0.9 million triangles, nearly all of it the people.
+
+| | |
+|---|---|
+| ![chai cart](street_chai.jpg) | ![smokers](street_smokers.jpg) |
+| ![trash heap](street_trash.jpg) | ![water tap](street_tap.jpg) |
+| ![a chai cart on the wall street](street_chai_city.jpg) | ![a water tap by the street](street_tap_city.jpg) |
+
 ## The city pieces
 
 ![lantern at dusk](city_lantern_dusk.jpg)

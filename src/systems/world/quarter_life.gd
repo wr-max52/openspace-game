@@ -20,6 +20,12 @@ extends Node3D
 ##     seller's lot and a tuner's bench are the race crews' mechanic's stall
 ##     (SpeederStall) with their own shop. A square is built once, when you
 ##     first come within square_in_m, a piece a tick; its people sleep far off.
+##   - Street scenes (issue #1157): a chai cart, a smokers' corner, a trash heap
+##     and its stray, a water tap's queue, on the streets' edges and in empty
+##     lots (StreetScenes plans where, Heights._scenes_plan). A scene's props
+##     are built in one tick when you come within its in_m and let go past
+##     out_m, its people one a tick after them (StreetScene: posed looks, no
+##     brains), at most `max` at once; they move within move_m.
 ##
 ## One thing is built a tick, never a street at once (docs/RENDER_RULES.md 8,
 ## 9b, 11). Heights makes this node once the top's paving stands (_terrace).
@@ -29,6 +35,8 @@ const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Market := preload("res://src/systems/world/town_market.gd")
 const City := preload("res://src/systems/world/heights_city.gd")
 const Decor := preload("res://src/systems/world/town_decor.gd")
+const Scenes := preload("res://src/systems/world/street_scenes.gd")
+const Scene := preload("res://src/systems/world/street_scene.gd")
 
 var demo                               ## town_demo.gd
 var ground: WorldGround
@@ -51,6 +59,12 @@ var _queue: Array = []
 var _vendors_given := 0
 var _wrapped := false
 var _tick := 0
+var scenes_plan: Array = []           ## StreetScenes.plan: where the street scenes stand
+var scene_cfg: Dictionary = {}         ## StreetScenes.settings of our block
+var scenes: Dictionary = {}            ## scene id -> its StreetScene, built
+var _ck: CharacterKit
+var _scene_eye := Vector3.INF
+var _scene_ms := 0
 var shut_left := 0.0                    ## issue #1104: seconds the market's keepers will not deal with you
 var shut_line := ""                     ## what they say meanwhile
 
@@ -64,6 +78,8 @@ func setup(town_demo, world_ground: WorldGround, heights_node, centre: Dictionar
 	place = "%s_quarter" % str(e.id)
 	name = "%sLife" % str(e.id).to_pascal_case()
 	plan = e.streets if e.has("streets") else Streets.plan(e.quarter, int(e.seed), cfg, e.get("bins", e.get("keep", [])))
+	scene_cfg = Scenes.settings(cfg)
+	scenes_plan = e.get("scenes", [])
 
 
 ## The speeder mechanics' stalls built so far.
@@ -122,7 +138,7 @@ func _physics_process(dt: float) -> void:
 	if eye == Vector3.INF:
 		return
 	_tick += 1
-	match _tick % 4:
+	match _tick % 5:
 		0:
 			_squares_step(eye)
 		1:
@@ -131,6 +147,8 @@ func _physics_process(dt: float) -> void:
 			_parked_step(eye)
 		3:
 			_sleep_step(eye)
+		4:
+			_scenes_step(eye)
 
 
 # ------------------------------------------------------------------ walkers
@@ -499,6 +517,106 @@ func _stall(sq: Dictionary, root: Node3D) -> void:
 func _show(root: Node3D, model: String, paint: String, at: Vector3, nose: Vector3, id: String) -> void:
 	if is_instance_valid(root):
 		_speeder(model, paint, at, nose, "Display_" + id, root)
+
+
+# ------------------------------------------------------------------ street scenes
+
+## Issue #1157: let go of the farthest scene past out_m, wake and show the
+## near ones, and build the nearest one not built within in_m (never right in
+## front of you).
+func _scenes_step(eye: Vector3) -> void:
+	if scenes_plan.is_empty() or scene_cfg.is_empty() or not demo.use_look:
+		return
+	var out_m := float(scene_cfg.get("out_m", 120.0))
+	var hidden_x := float(scene_cfg.get("hidden_x", 1.8))
+	var move_m := float(scene_cfg.get("move_m", 45.0))
+	var people_m := float(scene_cfg.get("people_m", 75.0))
+	var let_go := ""
+	for id in scenes.keys():
+		var sc = scenes[id]
+		if not is_instance_valid(sc):
+			scenes.erase(id)
+			continue
+		var at: Vector3 = (sc as Node3D).global_position
+		if let_go == "" and _reach(eye, at, sc.slot, hidden_x) > out_m:
+			let_go = id
+			continue
+		var d := eye.distance_to(at)
+		if (d < move_m) != bool(sc.awake):
+			sc.set_awake(d < move_m)
+		sc.set_seen(d < people_m)
+		sc.eye = (sc as Node3D).to_local(eye)
+	if let_go != "":
+		(scenes[let_go] as Node3D).queue_free()
+		scenes.erase(let_go)
+		frees += 1
+	# Never build what you outrun (render rules 11): at a speeder's speed, wait.
+	var ms := Time.get_ticks_msec()
+	var fast := _scene_eye != Vector3.INF and ms > _scene_ms and eye.distance_to(_scene_eye) / (float(ms - _scene_ms) / 1000.0) > float(GameFlow.setting("speeder_prefetch_speed", 20.0))
+	_scene_eye = eye
+	_scene_ms = ms
+	if fast or scenes.size() >= int(scene_cfg.get("max", 10)):
+		return
+	var best := {}
+	var best_d := float(scene_cfg.get("in_m", 85.0))
+	var pop_seen := float(scene_cfg.get("pop_seen_m", 30.0))
+	for s in scenes_plan:
+		if scenes.has(s.id):
+			continue
+		var at := world(s.at, float(s.get("floor", 0.0)))
+		var d := _reach(eye, at, { "a": s.a, "b": s.b, "w": s.sw }, hidden_x)
+		if d >= best_d or (eye.distance_to(at) < pop_seen and _in_view(at + _rock().basis.y.normalized())):
+			continue
+		best = s
+		best_d = d
+	if not best.is_empty():
+		_scene(best)
+
+
+## A scene's props (one kit, one mesh a material) and what you bump into, now;
+## its people one a tick after.
+func _scene(s: Dictionary) -> void:
+	var up := _rock().basis.y.normalized()
+	var face := _dir(s.face)
+	var xf := Transform3D(Basis(up.cross(face), up, face).orthonormalized(), world(s.at, float(s.get("floor", 0.0))))
+	var sc = Scene.new()
+	sc.setup(str(s.kind), {}, s.cfg, heights._mats(), float(scene_cfg.get("fps", 15.0)))
+	sc.slot = { "a": s.a, "b": s.b, "w": s.sw }
+	sc.awake = false                  # (woken by the next step when near)
+	add_child(sc)
+	sc.global_transform = xf
+	var kit := Kit.new(heights._mats(), heights._look())
+	sc.spec = Scene.dress(str(s.kind), kit, Transform3D.IDENTITY, Vector2(float(s.w), float(s.d)), int(s.seed))
+	kit.flush_merged(sc, Transform3D.IDENTITY)
+	var solids: Array = sc.spec.get("solids", [])
+	if not solids.is_empty():
+		var body := Kit._props_body()
+		for b in solids:
+			body.add_child(Kit._box_shape(b))
+		sc.add_child(body)
+	sc.start_fx()
+	scenes[s.id] = sc
+	builds += 1
+	_watch(sc)
+	var who: Array = s.people
+	for i in mini(who.size(), (sc.spec.get("people", []) as Array).size()):
+		_queue.append(_scene_person.bind(sc, i, str(who[i])))
+	if sc.spec.get("dog") != null:
+		_queue.append(_scene_dog.bind(sc))
+
+
+func _scene_person(sc, i: int, soldier: String) -> void:
+	if not is_instance_valid(sc):
+		return
+	if _ck == null:
+		_ck = CharacterKit.new(demo._flat_mats(), 0.0)
+	sc.add_figure(i, _ck, demo._content().get_soldier(soldier))
+	builds += 1
+
+
+func _scene_dog(sc) -> void:
+	if is_instance_valid(sc):
+		sc.add_dog()
 
 
 func _watch(root: Node3D) -> void:
