@@ -125,6 +125,33 @@ func test_vital_ticks_go_red_when_low() -> void:
 		assert_eq(VitalBars.tick_color(key, 0.1), low, key + " goes red when low")
 
 
+class FakeHealth:
+	var hp := 250.0
+	var max_hp := 300.0
+
+
+class FakeBody:
+	var piloting := false
+	var health = FakeHealth.new()
+	var jetpack = null
+
+
+class FakeDemo:
+	var _player = FakeBody.new()
+	var player_kit = null
+
+
+func test_footer_bars_drop_in_a_seat() -> void:
+	var hud := RetroHud.new()
+	var d := FakeDemo.new()
+	hud.demo = d
+	assert_eq(hud.readings().size(), 1, "on foot: your health")
+	d._player.piloting = true          # ShipPilot and SpeederNode both set it, either view
+	assert_true(hud.in_seat())
+	assert_eq(hud.readings().size(), 0, "in a ship or speeder its own HUD takes over")
+	hud.free()
+
+
 func test_minimap_places_and_grows() -> void:
 	assert_true(Minimap.to_map(Vector3(0, 0, -25), 50.0, 60.0).is_equal_approx(Vector2(0, -30)), "north is up")
 	assert_eq(Minimap.to_map(Vector3(500, 0, 0), 50.0, 60.0), Vector2.INF, "out of range: dropped")
