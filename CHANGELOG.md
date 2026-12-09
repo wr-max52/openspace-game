@@ -2,6 +2,17 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## Asteroid field outposts: the refinery is a room (2026-12-08)
+
+- The four Remnant outposts on the asteroid field's rocks no longer hang their
+  quantonium refinery under the deck, inside the rock. The two tanks now stand
+  in one of the deck's rooms (the refinery room, where the skimmer's control
+  room was), smaller so they fit under the ceiling, with a hazard box round
+  each. Shoot one and both still go up.
+- No floor hatch and no elevator shaft on those outposts: the middle of the
+  deck is solid floor. The roof ladder and roof hatches are as before.
+- The gas giant's floating skimmer outposts are unchanged.
+
 ## New version is 1.8 (2026-12-08)
 
 - Share builds are now **OpenSpace V1.8**. Everything below, down to "New

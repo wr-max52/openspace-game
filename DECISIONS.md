@@ -2961,3 +2961,21 @@ sells, plus pink slips up to its row (`SpeederPost.owned_cap`).
   (`PlanetGen.add_speeder_line`); the sea town keeps its pad.
 - **A speeder's name is per planet too.** The home planet's keep their old name
   keys, so no names change.
+
+## The field's outposts are their own station file (2026-12-08)
+
+The asteroid field's four outposts used the gas giant's `skimmer_outpost.json`,
+whose refinery hangs on a gantry 21 m under the deck and whose middle is a gap
+you drop through: on a rock both led into stone.
+
+- **A copy, not an override.** `rock_outpost.json` is the skimmer outpost with
+  three changes, as `dark_station.json` is the orbital station's. Alternative:
+  per-landmark overrides in the planet file. Rejected: a station's look and fill
+  are read by station id, and a second id is what the kit already does.
+- **`solid_core` closes the middle.** One flag on the hull: the plate and
+  ceiling run to the middle, with no gap shields, shaft, elevator doors or keel.
+  Any one-floor station on solid ground can use it.
+- **The tanks go in a room, shrunk.** `skimmer.in_room` stands the units on the
+  floor; each unit's `scale` (0.6) brings the 16 to 19 m tanks under the 14 m
+  ceiling. The tank node itself is scaled, so its body, look and smoke all
+  follow without QuantoniumRefinery knowing.

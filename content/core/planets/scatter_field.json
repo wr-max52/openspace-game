@@ -1,6 +1,6 @@
 {
   "id": "scatter_field",
-  "note": "Issue #880: the red system's asteroid field, a place on the field type (content/core/planets/types.json 'field'): no ground, open space's dark sky, a few hundred rocks round a small dock town on the biggest of them. Low gravity everywhere (the field landmark's gravity, as the cruiser's outside: content/core/cruiser/remnant_cruiser.json), one down for the whole field (issue #947): the field sits straight above Mathinilyra (port_red), so down is toward it, hanging below the rocks; drift out of the field and you are pulled back to your ship. Three wrecked cruisers to walk into among the rocks, four Remnant outposts (skimmer outposts, content/core/stations/skimmer_outpost.json) on the biggest rocks as a Territory front ('field'), and jobs on the station's bar board (content/core/board/bar_board.json: the field jobs).",
+  "note": "Issue #880: the red system's asteroid field, a place on the field type (content/core/planets/types.json 'field'): no ground, open space's dark sky, a few hundred rocks round a small dock town on the biggest of them. Low gravity everywhere (the field landmark's gravity, as the cruiser's outside: content/core/cruiser/remnant_cruiser.json), one down for the whole field (issue #947): the field sits straight above Mathinilyra (port_red), so down is toward it, hanging below the rocks; drift out of the field and you are pulled back to your ship. Three wrecked cruisers to walk into among the rocks, four Remnant outposts (skimmer outposts built for a rock, content/core/stations/rock_outpost.json: the refinery tanks in a room, no floor hatch, no shaft) on the biggest rocks as a Territory front ('field'), and jobs on the station's bar board (content/core/board/bar_board.json: the field jobs).",
   "name": "",
   "type": "field",
   "system": "red_reach",
@@ -109,10 +109,10 @@
         "clear_done": "One of the field's rocks is the locals' now."
       }
     },
-    { "id": "field_spur", "kind": "station", "station": "skimmer_outpost", "at": [846.5, 0, 308.1], "altitude": 269.6, "yaw_deg": 0,
+    { "id": "field_spur", "kind": "station", "station": "rock_outpost", "at": [846.5, 0, 308.1], "altitude": 269.6, "yaw_deg": 0,
       "note": "The four Remnant outposts, skimmer outposts on the field's biggest rocks (their rocks: the field's outpost_rocks), about a kilometre out round the dock, level (the field's up is straight up). Places station_<id>: the field's Territory front (content/core/story/territory.json 'field')." },
-    { "id": "field_anvil", "kind": "station", "station": "skimmer_outpost", "at": [-314.9, 0, 865.3], "altitude": 322.8, "yaw_deg": 0 },
-    { "id": "field_hook", "kind": "station", "station": "skimmer_outpost", "at": [-846.9, 0, -308.2], "altitude": 233.6, "yaw_deg": 0 },
-    { "id": "field_lamp", "kind": "station", "station": "skimmer_outpost", "at": [310.4, 0, -852.8], "altitude": 293.3, "yaw_deg": 0 }
+    { "id": "field_anvil", "kind": "station", "station": "rock_outpost", "at": [-314.9, 0, 865.3], "altitude": 322.8, "yaw_deg": 0 },
+    { "id": "field_hook", "kind": "station", "station": "rock_outpost", "at": [-846.9, 0, -308.2], "altitude": 233.6, "yaw_deg": 0 },
+    { "id": "field_lamp", "kind": "station", "station": "rock_outpost", "at": [310.4, 0, -852.8], "altitude": 293.3, "yaw_deg": 0 }
   ]
 }
