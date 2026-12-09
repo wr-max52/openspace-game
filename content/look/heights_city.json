@@ -494,6 +494,27 @@
     "note": "Paving along every shelf inside its rail: width_m wide.",
     "width_m": 4.6
   },
+  "lift": {
+    "note": "Glass lifts from one shelf's street to the next one's up (HeightsCity.lift_spots, the mountain towns' Lift): per_step on each step between two shelves, spread round the rock (each searches search_rad either way for room), never to a centre's top where a town or the port stands. The tube stands on the lower shelf off_wall_m out from the wall above, where a block would be, its door out onto the street (need_m clear past it); its top door opens in onto a deck deck_w wide across the upper shelf's rail onto its paving, where the upper street is at least upper_street_m wide. It keeps off the rock's ramps and jump stairs, its columns, the towers, the roads in the air and a place's gate side. car_radius, speed, wait: the car's; it runs while anyone is within wake_m and sleeps farther off. Looks: the mountain towns' lift colours; its car and doors are drawn to draw_m.",
+    "per_step": 2,
+    "car_radius": 2.2,
+    "speed": 5.0,
+    "wait": 3.0,
+    "wake_m": 120.0,
+    "off_wall_m": 1.8,
+    "need_m": 4.0,
+    "upper_street_m": 7.0,
+    "deck_w": 3.6,
+    "search_rad": 0.8,
+    "panels": 10,
+    "tube_height_extra_m": 3.8,
+    "frame": "#3b3f44",
+    "car": "#c9c2b4",
+    "glow": "#9fe3ff",
+    "glass": "#9fd6e8",
+    "glass_alpha": 0.28,
+    "draw_m": 220.0
+  },
   "far": {
     "note": "A centre is built as `sectors` wedges round its middle. Past far_m from a wedge its plain version stands in (kit pieces without ledges, parapets, rail posts or single windows: a lit strip a storey).",
     "sectors": 6,
