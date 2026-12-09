@@ -2,6 +2,33 @@
 
 Every significant technical choice, the alternative, and why. Newest on top.
 
+## 2026-12-08 — First and later shots rolled per guard, and three of a squad shooting at most
+
+- **The opening volley was the gap.** `hunt_stagger_s` (2026-11-28) already
+  sends a squad out of cover one by one, and the random hide time spreads
+  later bursts. But the alarm calls `engage()` on every guard on one frame,
+  and each one that could see you fired after the same `windup_s`: one block
+  of bolts, too many at once for the frame and not how people shoot.
+- **Same fix as the hunt: one roll per brain.** The first shot at someone a
+  guard has just seen (on `engage()`, or a hunter spotting you) waits
+  `windup_s` plus a random `first_shot_min_s`..`first_shot_max_s` (1 to 3 s in
+  the base profiles, and as the code's fallback so every profile gets it). No
+  garrison hands out turns, so towns, outposts, the cruiser and the station all
+  get it with nothing shared. A guard shot while taking aim shoots back at once.
+- **And at most three shooting at once, per garrison.** Here the squad does
+  share something: each `Garrison` and the town's `Townsfolk` own one
+  `FireTurns`, and a brain needs a turn to start a burst (`squad_fire_cap`, 3
+  in the base profiles). With the turns taken it keeps aiming and asks again
+  0.3 to 0.9 s later. The rest still lives in the brain: the garrison only
+  hands over the object and sets its clock, and a turn nobody asks for in
+  0.6 s lapses, so a guard killed mid-burst or gone hunting never keeps one.
+  The cap is per garrison, so the locals and the Remnant in one town are three
+  each, and a big fight across two garrisons is still at most six.
+- **Later bursts get a roll too.** Up from cover, a guard waits `windup_s`
+  plus a random 0 to `burst_wait_max_s` (0.8 s) before its next burst. The
+  random hide time already spreads them; this keeps two guards whose hide
+  times come out close from falling back into step.
+
 ## 2026-12-03 — The locals forget fast and hide from the guards' fights; an outpost mends standing
 
 - **A face is remembered for 40 s, not 240, and only up close.** After you get
