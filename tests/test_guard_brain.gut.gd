@@ -259,6 +259,7 @@ func test_aim_misses_more_at_range_and_on_the_move() -> void:
 		b.target_vel = vel
 		var total := 0.0
 		for i in 200:
+			b._roll_miss()       # a fresh miss each bolt
 			var a: Vector3 = b._aim_at(at)
 			total += a.distance_to(at + Vector3(0, b.target_chest, 0))
 		return total / 200.0
@@ -267,6 +268,19 @@ func test_aim_misses_more_at_range_and_on_the_move() -> void:
 	var moving: float = spread.call(Vector3(0, 0, 30), Vector3(5, 0, 0))
 	assert_gt(far, near, "worse at range")
 	assert_gt(moving, far, "worse at a moving target")
+
+
+func test_aim_holds_still_between_shots() -> void:
+	# The held gun follows the aim: it must not jump to a new miss every tick
+	# (the red port's locals looked like they were shaking with fear).
+	var b := _brain()
+	b.pos = Vector3.ZERO
+	var at := Vector3(0, 0, 20)
+	var first: Vector3 = b._aim_at(at)
+	for i in 30:
+		assert_eq(b._aim_at(at), first, "same aim point until a bolt leaves")
+	b.on_shot()
+	assert_ne(b._aim_at(at), first, "the next bolt misses somewhere else")
 
 
 func test_no_cover_fights_in_the_open() -> void:
