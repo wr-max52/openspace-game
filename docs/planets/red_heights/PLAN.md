@@ -728,6 +728,53 @@ Phase 7. A centre's look is stone or noir; a noir centre can name a
 - **Not yet:** signs naming the exits, the deck through a centre's towers,
   ramps up to the shelf streets.
 
+### The Low Loop and its zones
+
+The spiral ramps are going: a two-way 9 m lane on a 38 m spiral is tighter than
+a racer turns flat out. In their place, a zone at a time:
+
+- **The Low Loop** (`skyway.low.drop_m`, 20): a second deck on the skyway's own
+  line, 20 m under it, on the same piers (they stand through its middle, so each
+  way round has its own half). Pieces `road_lNNN`.
+- **Arc ramps** (`skyway.arcs`, pieces `road_aK_NNN`): one way each, 10 m wide,
+  beside the two decks and following their curve, so there is no turn to make.
+  An off ramp is a lane beside the skyway with no kerb between (60 m), a slope
+  of about 0.14 (168 m, eased at both ends) and a lane beside the Low Loop
+  (48 m); an on ramp is the same the other way up, with a 72 m lane to merge
+  from. Outside the loop for the outer half's traffic, inside for the inner
+  half's: a ramp from each lane. A top lane ends in a kerb drawn across it over
+  two pieces, shallow enough to slide along (HoverModel's kerb slide).
+- **A ground ramp** (`skyway.grounds`, pieces `road_gK_NNN`, in `sky.ramps` with
+  `kind: "ground"`): two way, 12 m wide, square off the outer low lane at the
+  zone's node and down along the valley road to the ground, on posts.
+
+- **An apron** (`grounds[].apron`, pieces `road_pK_NNN`): at the node the outer
+  low lanes widen by 24 m for 60 m, and the ground ramp starts from its far
+  edge. The turn between a lane and the ground ramp is a sweep of about 25 m
+  across it, not a corner (a square junction stalled a speeder).
+
+Built: all three zones, and no spiral is left. **West** where the Wren road
+leaves the Crown, **East** where the Kiln road does, and **North** (the Market
+ramp) on the loop's north-east bend, its ground ramp down along the Highfold
+road. A zone is one line of the layout tool's `SKY_GAME["zones"]`.
+
+Traffic on them (`skyway_traffic.circuits`, SkywayRoutes):
+
+- `hop` (the valley run): round the skyway's outer half, and at each zone down
+  the outer off ramp, right onto the ground ramp, down it keeping right, round
+  at its foot on the valley road, back up and right onto the outer on ramp.
+  Every turn is a right turn and nothing crosses.
+- `weave` (the low weave): round the inner half, by turns on the skyway and on
+  the Low Loop, down and up every inner arc ramp. It joins the Low Loop before
+  a zone's node and leaves it after, so what comes down and what goes up share
+  only the cruise lane. Nothing passes on the Low Loop: its piers are down the
+  middle.
+- Coming on to either deck a car gives way to what is coming up behind on that
+  half (a zone, as a spiral's was). The passing lane is closed only beside an
+  arc ramp's lane on its own half.
+
+The checkpoint stands at a ground ramp's foot, where the valley run comes down.
+
 ### Traffic on the skyway
 
 ![a speeder passing a hauler on the deck](game_traffic_pass.jpg)

@@ -72,6 +72,7 @@ func _run() -> void:
 	WorldState.system = "red_reach"
 	GameFlow.planet_id = "port_red"
 	GameFlow.arrival = {}
+	load("res://src/systems/world/ramp_checkpoint.gd").force = "off"   # no barrier on a ramp this visit: the ride is the same every run
 	demo = load("res://scenes/town_demo.gd").new()
 	demo.npc_brains = true                       # each town's own folk (their Townsfolk)
 	demo.use_look = false
@@ -561,41 +562,45 @@ func _skyway(h) -> void:
 			if (loop[i] as Vector3).distance_squared_to(p) < (loop[j] as Vector3).distance_squared_to(p):
 				j = i
 		return j
+	# Its line is the traffic's own valley run (SkywayRoutes' `hop`): from the
+	# foot of the first ground ramp up it, right onto the outer on ramp, up to the
+	# deck, round its outer half to the next zone, down that zone's off ramp and
+	# its ground ramp to the valley road.
 	var first: Dictionary = ramps[0]
-	var lane: int = beside.call(first)
-	var fp: PackedVector3Array = first.path
-	var j0: int = nearest.call(fp[lane / 2])
-	var dir := 1 if ((loop[(j0 + 1) % n] as Vector3) - (loop[j0] as Vector3)).dot(fp[0] - fp[lane - 1]) > 0.0 else -1
+	var down: Dictionary = {}
 	var route: Array = []
 	var room := PackedFloat32Array()
-	var part: Array = []                           # 0 a ramp, 1 the deck, 2 crossing between a lane and the deck
-	for i in range(fp.size() - 1, lane / 2 - 1, -1):
-		route.append(fp[i])
-		room.append(float(sky.ramp_width) * 0.5 - 1.0)
-		part.append(0 if i > lane / 2 + 1 else 2)
-	var down: Dictionary = {}
-	var j1 := -1
-	for r in ramps.slice(1):
-		var rp: PackedVector3Array = r.path
-		var l: int = beside.call(r)
-		var j: int = nearest.call(rp[0])
-		if ((loop[posmod(j + dir, n)] as Vector3) - (loop[j] as Vector3)).dot(rp[l - 1] - rp[0]) > 0.0:
-			down = r
-			j1 = j
-			break
-	var count := n + (posmod((j1 - j0) * dir, n) if j1 >= 0 else 0) - 3
-	for k in range(2, count):
-		route.append(loop[posmod(j0 + dir * k, n)])
-		room.append(half - 1.0)
-		part.append(1)
-	if not down.is_empty():
-		var rp: PackedVector3Array = down.path
-		for k in 3:
-			part[part.size() - 1 - k] = 2
-		for i in range(2, rp.size()):
-			route.append(rp[i])
-			room.append(float(sky.ramp_width) * 0.5 - 1.0)
-			part.append(0 if i > 4 else 2)
+	var part: Array = []                           # 0 a ramp, 1 the deck, 2 a turn or a change of lane
+	var Routes = load("res://src/systems/world/skyway_routes.gd")
+	var run: Dictionary = {}
+	for tr in Routes.plan(sky, sp, h.traffic_of(h.planet)):
+		if str(tr.id) == "valley_run":
+			run = tr
+	if not run.is_empty():
+		var tp: PackedVector3Array = run.pts
+		var tn := tp.size()
+		var feet: Array = []                       # [track point, ramp] where it turns at a ramp's foot
+		for r in ramps:
+			var rp: PackedVector3Array = r.path
+			var best := 0
+			for i in tn:
+				if tp[i].distance_squared_to(rp[rp.size() - 1]) < tp[best].distance_squared_to(rp[rp.size() - 1]):
+					best = i
+			feet.append([best, r])
+		var i0: int = feet[0][0] + 8                  # just round the turn at the first foot, heading up
+		var i1 := -1
+		for fe in feet.slice(1):
+			var gap := posmod(int(fe[0]) - i0, tn)
+			if i1 < 0 or gap < posmod(i1 - i0, tn):
+				i1 = int(fe[0])
+				down = fe[1]
+		var i := i0
+		while posmod(i1 - 6 - i, tn) > 4 and route.size() < tn:
+			route.append(tp[i % tn])
+			var kd := int(run.kind[i % tn])
+			room.append(half - 5.0 if kd == Routes.DECK else 2.5)
+			part.append(1 if kd == Routes.DECK else (0 if kd == Routes.RAMP else 2))
+			i += 4
 	out("SKYWAY_DRIVE_UP", str(first.id))
 	out("SKYWAY_DRIVE_DOWN", str(down.get("id", "")))
 	var length := 0.0
