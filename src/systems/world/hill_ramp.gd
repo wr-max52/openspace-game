@@ -34,6 +34,25 @@ static func plan(cfg: Dictionary, foot: float, top: float, top_edge: float, sand
 		y0 = float(sand.call(-sweep))
 	sweep = maxf((top - y0) / grade / r, 0.2)
 	var n := maxi(2, ceili(sweep * r / seg))
+	# Its height by how far along it is: one even climb, or with `flats`
+	# ([[from_m, len_m, y]], in order up the road) level at y for len_m from
+	# from_m on and an even climb between (the same run, so steeper).
+	var run := sweep * r
+	var prof: Array = [Vector2(0.0, y0)]
+	for fl in cfg.get("flats", []):
+		# (Whole pieces: a landing starts and ends where a piece does.)
+		var piece := run / float(n)
+		var f0 := clampf(roundf(float(fl[0]) / piece) * piece, prof[-1].x + piece, run - piece * 2.0)
+		var f1 := clampf(f0 + maxf(1.0, roundf(float(fl[1]) / piece)) * piece, f0, run - piece)
+		prof.append(Vector2(f0, clampf(float(fl[2]), y0, top)))
+		prof.append(Vector2(f1, clampf(float(fl[2]), y0, top)))
+	prof.append(Vector2(run, top))
+	var h_at := func(t: float) -> float:
+		var d := t * run
+		for k in range(1, prof.size()):
+			if d <= prof[k].x or k == prof.size() - 1:
+				return lerpf(prof[k - 1].y, prof[k].y, clampf((d - prof[k - 1].x) / maxf(prof[k].x - prof[k - 1].x, 0.001), 0.0, 1.0))
+		return top
 	var segs: Array = []
 	var path: Array = []
 	var lamps: Array = []
@@ -43,8 +62,8 @@ static func plan(cfg: Dictionary, foot: float, top: float, top_edge: float, sand
 	for i in n:
 		var a0 := -sweep + sweep * float(i) / float(n)
 		var a1 := -sweep + sweep * float(i + 1) / float(n)
-		var p0 := Vector3(cos(a0) * r, lerpf(y0, top, float(i) / float(n)), sin(a0) * r)
-		var p1 := Vector3(cos(a1) * r, lerpf(y0, top, float(i + 1) / float(n)), sin(a1) * r)
+		var p0 := Vector3(cos(a0) * r, float(h_at.call(float(i) / float(n))), sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, float(h_at.call(float(i + 1) / float(n))), sin(a1) * r)
 		var d := Vector2(p1.x - p0.x, p1.z - p0.z)
 		var mid := (p0 + p1) * 0.5
 		var yaw := atan2(-d.y, d.x)

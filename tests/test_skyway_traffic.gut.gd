@@ -153,7 +153,7 @@ func test_the_valley_run_goes_down_to_every_valley_road_and_keeps_right() -> voi
 
 
 ## The low weave: round the inner half, by turns on the skyway and on the Low
-## Loop, up and down every inner arc ramp.
+## Loop, up at West and down at North (East's inner side is the port's road).
 func test_the_low_weave_drives_both_decks() -> void:
 	var t := _by_id("low_weave")
 	assert_false(t.is_empty(), "the red world has a low weave")
@@ -167,9 +167,9 @@ func test_the_low_weave_drives_both_decks() -> void:
 			assert_eq(int(t.pass[i]), 0, "no passing on the Low Loop (its piers are down the middle)")
 		else:
 			top += 1
-	assert_gt(float(top) * float(t.step), 1000.0, "over a kilometre of plain skyway")
+	assert_gt(float(top) * float(t.step), 400.0, "the plain skyway from West to North")
 	assert_gt(float(low) * float(t.step), 1000.0, "and as much of the Low Loop")
-	assert_eq((t.zones as Array).size(), 6, "it gives way coming on to each deck, three times each")
+	assert_eq((t.zones as Array).size(), 2, "it gives way coming on to each deck")
 
 
 ## Two cars in one place: within a car's length nose to tail and less than a

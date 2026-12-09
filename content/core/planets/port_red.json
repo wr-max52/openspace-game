@@ -903,7 +903,7 @@
       { "id": "ring_with", "kind": "ring", "dir": 1, "count": 16 },
       { "id": "ring_against", "kind": "ring", "dir": -1, "count": 16 },
       { "id": "valley_run", "kind": "hop", "zones": ["east", "north", "west"], "count": 9 },
-      { "id": "low_weave", "kind": "weave", "zones": ["east", "west", "north"], "count": 9 }
+      { "id": "low_weave", "kind": "weave", "zones": ["west", "north"], "count": 9 }
     ],
     "models": [
       { "id": "speeder", "weight": 5, "pace": 1.0, "paints": ["steel", "tide", "crimson"] },

@@ -332,8 +332,14 @@ static func quarter_on_top(c: Dictionary, e: Dictionary, lay: Dictionary, life: 
 	var half := float(qc.get("way_half_m", 8.0))
 	var reach := RockMountain.wall(tier, 0.0, float(tier.top)) + 20.0
 	# (The lift and the road's bridge are on the rock's own line, z 0.)
+	# A gate road off the skyway lands beside them (`road_way`: [z, half]).
 	var z0 := minf(main.y, 0.0) - half
-	var clear: Array = [Rect2(minf(main.x, hole.end.x), z0, reach, maxf(main.y, 0.0) + half - z0)]
+	var z1 := maxf(main.y, 0.0) + half
+	var rw: Array = qc.get("road_way", [])
+	if rw.size() >= 2:
+		z0 = minf(z0, float(rw[0]) - float(rw[1]))
+		z1 = maxf(z1, float(rw[0]) + float(rw[1]))
+	var clear: Array = [Rect2(minf(main.x, hole.end.x), z0, reach, z1 - z0)]
 	clear.append_array(yards)
 	var squares: Array = Streets.squares(life, rect, int(e.seed))
 	for s in squares:
@@ -643,7 +649,7 @@ static func _turn_drop(i: int, n: int) -> float:
 ## frame: { id, rock (identity), kerb_h, thick, width, pieces, piers: [[frame,
 ## size, "pier" | "core" | "arm"]], path (the deck's middle, a point a piece),
 ## ramps: [{ id, path, core (its spiral's foot), foot (the first point of
-## path on the ground) }], slip: { at, half, way, from, count } or {} }. `mountains`: the planet's
+## path on the ground) }], slips: [{ at, half, way, from, count, deck }], slip: the skyway's of them or {} }. `mountains`: the planet's
 ## (mountain_spots); `roads`: its valley roads (no pier on one); `ways`: the
 ## roads down (way_of's), for the slip. {} with no skyway.
 static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, roads: Array, ways: Array) -> Dictionary:
@@ -657,7 +663,7 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 	var kerb := float(lk.kerb)
 	var far := 0.0
 	var near := INF
-	for r in [sc] + (sc.get("ramps", []) as Array) + (sc.get("arcs", []) as Array) + (sc.get("grounds", []) as Array):
+	for r in [sc] + (sc.get("ramps", []) as Array) + (sc.get("arcs", []) as Array) + (sc.get("grounds", []) as Array) + (sc.get("gates", []) as Array):
 		for q in r.pts:
 			var d := Vector2(float(q[0]), float(q[1])).length()
 			far = maxf(far, d)
@@ -684,17 +690,26 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 	for r in sc.get("arcs", []):
 		_open(open, r.lane, int(r.side), n)
 		_open(open_low, r.low_lane, int(r.side), n)
-	out.slip = _slip(out, sp, ways)
+	for r in sc.get("gates", []):
+		_open(open, r.lane, int(r.get("side", 1)), n)
+	out["slips"] = _slips(out, sp, ways)
+	for sl in out.slips:
+		var low_deck := str(sl.deck) == "low"
+		if not low_deck and (out.slip as Dictionary).is_empty():
+			out.slip = sl
+		for i in n:
+			var dn := (sp.up_at(loop[i]) * float((sc.get("low", {}) as Dictionary).get("drop_m", 0.0))) if low_deck else Vector3.ZERO
+			var a := loop[i] - dn
+			var b := loop[(i + 1) % n] - dn
+			var mid := (a + b) * 0.5
+			var to: Vector3 = (sl.at as Vector3) - mid
+			var along := (b - a).normalized()
+			# Beside the gap in the road's kerb, measured along the deck.
+			if absf(to.dot(along)) < float(sl.half) + (b - a).length() * 0.5 and to.length() < w * 2.5:
+				(open_low if low_deck else open)[i * 2 + (1 if to.dot(along.cross(sp.up_at(mid))) > 0.0 else 0)] = true
 	for i in n:
 		var a := loop[i]
 		var b := loop[(i + 1) % n]
-		if not (out.slip as Dictionary).is_empty():
-			var mid := (a + b) * 0.5
-			var to: Vector3 = (out.slip.at as Vector3) - mid
-			var along := (b - a).normalized()
-			# Beside the gap in the road's kerb, measured along the deck.
-			if absf(to.dot(along)) < float(out.slip.half) + (b - a).length() * 0.5 and to.length() < w * 2.5:
-				open[i * 2 + (1 if to.dot(along.cross(sp.up_at(mid))) > 0.0 else 0)] = true
 		lane_piece(pieces, sp, "road_s%03d" % i, a, b, w, thick, kerb, not open.has(i * 2), not open.has(i * 2 + 1), _over(loop, i, w, true),
 			_turn_drop(i, n))
 	var low: Array = []                # what stands under the deck: [where, half its width]
@@ -723,6 +738,15 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 		for r in sc.get("grounds", []):
 			_ground_ramp(out, sp, lv, r, drop, float(sc.get("ground_width_m", 12.0)), ak, road_pts)
 			ak += 1
+	# The gate roads: from a lane beside the deck up to a borough's top.
+	out["gates"] = []
+	var gk := 0
+	var gate_pts := _road_pts(roads, far + 60.0)
+	for r in sc.get("gates", []):
+		for m in mountains:
+			if str(m.id) == str(r.get("rock", "")):
+				_gate(out, sp, lv, r, m, float(sc.get("gate_width_m", 12.0)), gk, gate_pts)
+		gk += 1
 	_sky_piers(out, sp, mountains, roads, low, float(lk.pillar_every), lk.pillar)
 	return out
 
@@ -756,6 +780,10 @@ static func _post(sky: Dictionary, sp: PlanetSphere, a: Vector3, b: Vector3, nea
 	var size: Array = City.data().skyway.get("post", [1.6, 1.6])
 	for r: Vector2 in near:
 		if q.distance_to(r) < 9.0 + float(size[0]):
+			return
+	# None in a slip (the way across between a deck and the port's road).
+	for sl in sky.get("slips", []):
+		if q.distance_to(sp.world_to_map(sl.at)) < float(sl.half) + 6.0:
 			return
 	var up := sp.up_at(mid)
 	var tall := (mid - sp.surface_at(q.x, q.y)).dot(up) - Settlements.SLAB + 1.0
@@ -816,6 +844,60 @@ static func _arc(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: Dictionar
 				low_m += pts[i].distance_to(pts[i + 1])
 	(sky.arcs as Array).append({ "id": str(r.id), "path": pts, "way": int(r.way), "side": int(r.side), "half": rw * 0.5, "low_first": low_first,
 		"top_m": top_m, "low_m": low_m })
+
+
+## A gate road into `sky` (the heights file's `gates`): two way, from a lane
+## beside the deck (its first `lane_pieces` pieces, no kerb between) on its own
+## way round rock `m` and over a bridge onto the rock's top, where its last
+## point is `PROUD` over the top as a town's own road's bridge is. Its points'
+## t is how much of that climb they have made. Kerbs both sides past the lane, a
+## shallow kerb across the lane's back end, posts where it is not over the deck.
+## Pieces `road_tK_NNN`; into sky.gates: { id, path, rock (the mountain's id) }.
+static func _gate(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: Dictionary, m: Dictionary, rw: float, k: int, near: Array) -> void:
+	var rp: Array = r.pts
+	var kerb := float(sky.kerb_h)
+	var f := rock_frame(sp, m)
+	var last := level_at(sp, lv, Vector2(float(rp[-1][0]), float(rp[-1][1])))
+	var l := f.affine_inverse() * last
+	# (Up at its end leans a little in the rock's frame: far enough along it to
+	# reach the top's own height there.)
+	var rise := (float(m.plan.height) + Settlements.PROUD - l.y) / maxf((f.basis.inverse() * sp.up_at(last)).y, 0.5)
+	var pts := PackedVector3Array()
+	for q in rp:
+		var p := level_at(sp, lv, Vector2(float(q[0]), float(q[1])))
+		pts.append(p + sp.up_at(p) * (rise * float(q[2])))
+	var loop: PackedVector3Array = sky.path
+	var lane := int(r.get("lane_pieces", 0))
+	var pieces: Array = sky.pieces
+	for i in pts.size() - 1:
+		# (The deck is on the left of the way it is driven up, on either half.)
+		lane_piece(pieces, sp, "road_t%d_%03d" % [k, i], pts[i], pts[i + 1], rw, float(sky.thick) if i < lane else Settlements.SLAB, kerb,
+			i >= lane, true, _over(pts, i, rw, false), _turn_drop(i, 0))
+		if i >= lane and i % 3 == 1:
+			var mid := (pts[i] + pts[i + 1]) * 0.5
+			var clear := true
+			for q in loop:
+				var d := q - mid
+				var u := sp.up_at(mid)
+				if (d - u * d.dot(u)).length() < float(sky.width) * 0.5 + rw * 0.5 + 2.0:
+					clear = false
+					break
+			if clear:
+				_post(sky, sp, pts[i], pts[i + 1], near)
+	if lane >= 2:
+		var up := sp.up_at(pts[0])
+		var along := pts[0] - pts[2]
+		along = (along - up * along.dot(up)).normalized()
+		var to_deck := along.cross(up)                     # (facing back down the lane, the deck is on the right)
+		var p0 := pts[2] - to_deck * (rw * 0.5 - 0.2)
+		var p1 := pts[0] + to_deck * (rw * 0.5)
+		var tx := p1 - p0
+		tx = tx - up * tx.dot(up)
+		var tl := tx.length()
+		tx /= tl
+		pieces.append({ "id": "road_t%d_taper_kerb" % k, "kind": "wall", "min": Vector3(-tl * 0.5, 0.0, -0.2), "max": Vector3(tl * 0.5, kerb, 0.2),
+			"xf": Transform3D(Basis(tx, up, tx.cross(up)), (p0 + p1) * 0.5) })
+	(sky.gates as Array).append({ "id": str(r.id), "path": pts, "rock": str(m.id), "half": rw * 0.5 })
 
 
 ## A ground ramp into `sky` (the heights file's `grounds`): two way, from the
@@ -988,14 +1070,35 @@ static func _ramp(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: Dictiona
 	(sky.ramps as Array).append({ "id": str(r.id), "path": pts, "core": cg, "foot": foot if foot >= 0 else pts.size() - 1 })
 
 
-## Where the road down (a way_of in `ways`) passes the deck's height beside it,
-## the two are joined: that road's outer kerb is left out for `slip.len_m` (its
-## pieces get `open`), a few sloped boxes fill the gap to the deck's edge (into
-## sky.pieces), and the deck's kerb is left out there too (skyway_of, from what
-## this returns: { at, half }). {} when there is no such road or it never comes near.
-static func _slip(sky: Dictionary, sp: PlanetSphere, ways: Array) -> Dictionary:
-	var cfg: Dictionary = (sky.cfg as Dictionary).get("slip", {})
-	var loop: PackedVector3Array = sky.path
+## Where a road down (a way_of in `ways`) is at a deck's height beside it, the
+## two are joined (the heights file's `slips`: { centre, deck: "skyway" or "low",
+## len_m }): that road's outer kerb is left out for len_m (its pieces get
+## `open`), sloped boxes fill the gap to the deck's edge (into sky.pieces:
+## road_x the skyway's, road_y the Low Loop's), and the deck's kerb is left out
+## there too (skyway_of, from what this returns: [{ at, half, way, from, count,
+## deck }], none for a road that never comes near).
+static func _slips(sky: Dictionary, sp: PlanetSphere, ways: Array) -> Array:
+	var sc: Dictionary = sky.cfg
+	var list: Array = sc.get("slips", [sc.slip] if sc.has("slip") else [])
+	var out: Array = []
+	for cfg in list:
+		var low := str(cfg.get("deck", "skyway")) == "low"
+		var loop: PackedVector3Array = sky.path
+		if low:
+			var drop := float((sc.get("low", {}) as Dictionary).get("drop_m", 0.0))
+			if drop <= 0.0:
+				continue
+			loop = PackedVector3Array()
+			for p: Vector3 in sky.path:
+				loop.append(p - sp.up_at(p) * drop)
+		var s := _slip(sky, sp, ways, cfg, loop, "y" if low else "x")
+		if not s.is_empty():
+			s["deck"] = "low" if low else "skyway"
+			out.append(s)
+	return out
+
+
+static func _slip(sky: Dictionary, sp: PlanetSphere, ways: Array, cfg: Dictionary, loop: PackedVector3Array, tag: String) -> Dictionary:
 	for way in ways:
 		if not way.has("ramp") or str(way.id) != str(cfg.get("centre", "")):
 			continue
@@ -1024,8 +1127,19 @@ static func _slip(sky: Dictionary, sp: PlanetSphere, ways: Array) -> Dictionary:
 				best = i
 		if best < 0 or best_dy > 2.0:
 			continue
+		# (On a level landing every piece is as near: the middle one.)
+		var level: Array = []
+		for i in segs.size():
+			var l := inv * loop[beside[i]]
+			var o: Vector3 = (segs[i].xf as Transform3D).origin
+			if Vector2(l.x - o.x, l.z - o.z).length() <= rw + float(sky.width) \
+					and absf(l.y - (float(segs[i].y0) + float(segs[i].y1)) * 0.5) < best_dy + 0.3:
+				level.append(i)
+		best = level[level.size() / 2]
 		var count := maxi(1, roundi(float(cfg.get("len_m", 18.0)) / maxf(1.0, float(segs[best].len) - 0.6)))
 		var from := clampi(best - (count - 1) / 2, 0, segs.size() - count)
+		if level.size() >= count:
+			from = clampi(int(level[(level.size() - count) / 2]), 0, segs.size() - count)
 		var at := Vector3.ZERO
 		for i in range(from, from + count):
 			var sg: Dictionary = segs[i]
@@ -1040,11 +1154,28 @@ static func _slip(sky: Dictionary, sp: PlanetSphere, ways: Array) -> Dictionary:
 				var out_dir := Vector3(edge.x, 0.0, edge.z).normalized()
 				var r_a := Vector2(edge.x, edge.z).length()
 				var r_b := Vector2(deck.x, deck.z).length() - float(sky.width) * 0.5 + 0.2
+				# Where the deck runs at a slant to the road, its edge straight out
+				# from here: where this line out crosses the deck's middle, less
+				# half the deck along the line.
+				var n_l := loop.size()
+				for dk in range(-8, 8):
+					var q0 := inv * loop[posmod(beside[i] + dk, n_l)]
+					var q1 := inv * loop[posmod(beside[i] + dk + 1, n_l)]
+					var side := Vector2(out_dir.x, out_dir.z)
+					var c0 := side.cross(Vector2(q0.x, q0.z))
+					var c1 := side.cross(Vector2(q1.x, q1.z))
+					if (c0 <= 0.0) == (c1 <= 0.0) or Vector2(q0.x, q0.z).dot(side) < 0.0:
+						continue
+					var hit := q0.lerp(q1, c0 / (c0 - c1))
+					var run_dir := Vector2(q1.x - q0.x, q1.z - q0.z).normalized()
+					r_b = Vector2(hit.x, hit.z).length() - float(sky.width) * 0.5 / maxf(absf(run_dir.cross(side)), 0.5) + 0.2
+					deck = hit
+					break
 				var up_hill := deck.y >= h_road
 				var x := out_dir if up_hill else -out_dir
 				var hl := (r_b - r_a) * 0.5 + 0.3
 				var lo := minf(h_road, deck.y)
-				(sky.pieces as Array).append({ "id": "road_x%02d%d" % [i, c], "kind": "floor", "rise": "+x",
+				(sky.pieces as Array).append({ "id": "road_%s%02d%d" % [tag, i, c], "kind": "floor", "rise": "+x",
 					"min": Vector3(-hl, lo, -run * 0.25 - 0.15), "max": Vector3(hl, maxf(maxf(h_road, deck.y), lo + 0.02), run * 0.25 + 0.15),
 					"xf": rock * Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), out_dir * ((r_a + r_b) * 0.5)) })
 			at += rock * Vector3(xf.origin.x, (float(sg.y0) + float(sg.y1)) * 0.5, xf.origin.z) / float(count)
@@ -1390,7 +1521,7 @@ func _sky_look(w: Dictionary) -> void:
 			var sl := HillRamp.slab(len, mn.y, y1, 0.0)
 			kit.part(kit.box(sqrt(len * len + pow(y1 - mn.y, 2.0)), 0.12, 0.14), strip if on_deck else ramp_strip,
 				xf * (sl.origin + sl.basis.y * (kerb + 0.06) + Vector3((mn.x + mx.x) * 0.5, 0, (mn.z + mx.z) * 0.5)), xf.basis * sl.basis)
-		elif on_deck or not str(p.id).begins_with("road_x"):
+		elif on_deck or not (str(p.id).begins_with("road_x") or str(p.id).begins_with("road_y")):
 			var sloped := str(p.get("rise", "")) == "+x"
 			var sl := HillRamp.slab(len, mn.y if sloped else mx.y, mx.y, 0.0)
 			kit.part(kit.box(len * 0.45, 0.04, 0.3), dash, xf * (sl.origin + sl.basis.y * 0.02 + Vector3((mn.x + mx.x) * 0.5, 0, 0)), xf.basis * sl.basis)
