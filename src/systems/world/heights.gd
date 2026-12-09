@@ -64,6 +64,9 @@ var street                         ## issue #1103: street events (StreetEvents),
 var heat                           ## issue #1102: the city's guards after a stolen speeder (CityHeat), null with none
 var checkpoint                     ## issue #1107: the Remnant checkpoint at a ramp's foot (RampCheckpoint), null with no block
 var race                           ## issue #1108: a racer in its traffic who offers you a ring lap (SkywayRace), null with no traffic
+var lifts: Array = []              ## the glass lifts between shelves built so far (Lift)
+var _lift_wake := 120.0
+var _lift_t := 0.0
 var _queue: Array = []
 var _watched: Array = []           ## the centres with `hide` (see _process)
 var _started := false
@@ -161,11 +164,17 @@ func _start() -> void:
 		# No tower through a road in the air.
 		e.towers = (e.towers as Array).filter(func(t): return not City.in_keep(e.keep, Vector2(t.xf.origin.x, t.xf.origin.z),
 			0.0, Vector2.ONE * float(t.w) * 0.7, float(t.xf.origin.y) + float(t.h), true))
+		# Glass lifts from each shelf's street to the next one's up; to the top
+		# only where nothing stands on it (no town, no quarter).
+		e["lifts"] = City.lift_spots(e.plan, int(e.seed), GATE_KEEP_M if e.gate else 0.0, e.bins, e.towers,
+			not e.gate and not e.has("quarter"))
 		_queue.append(_far.bind(e))
 	if not sky.is_empty():
 		_queue.append(_sky_ground.bind(sky))
 	_watched = centres.filter(func(e): return e.has("hide"))
-	set_process(not _watched.is_empty() and demo != null and demo.has_method("sight_eye"))
+	_lift_wake = float(City.data().get("lift", {}).get("wake_m", 120.0))
+	var any_lift := centres.any(func(e): return not (e.get("lifts", []) as Array).is_empty())
+	set_process((not _watched.is_empty() or any_lift) and demo != null and demo.has_method("sight_eye"))
 
 
 ## A centre's or a tower's style for the city kit: its look, or its centre's
@@ -991,8 +1000,20 @@ func _far(e: Dictionary) -> void:
 		kits.append(Kit.new(mats, _look()))
 	var rock: Transform3D = e.rock
 	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e))
+		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("lifts", []))
 	var all: Array = st.boxes
+	# Each lift's tube in the ship's ground and, far off, a plain glass shaft
+	# with its cap (its panes, doors and car come with the wedge's full version).
+	var lm := City.lift_mats(mats)
+	for l in e.get("lifts", []):
+		var rt := float(City.data().lift.car_radius) + 0.35
+		var t := float(l.top) + float(City.data().lift.tube_height_extra_m)
+		var b := float(l.bottom)
+		var kf = kits[int(l.sector)]
+		kf.put(kf.cyl(rt, rt, t - b, 12), lm.glass, rock * (l.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, (t + b) * 0.5, 0)))
+		kf.put(kf.cyl(rt + 0.3, rt + 0.3, 0.4, 12), lm.frame, rock * (l.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, t + 0.2, 0)))
+		all.append([(l.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, (t + b) * 0.5, 0)), Vector3(rt * 2.0, t - b, rt * 2.0)])
+		all.append_array(City.lift_deck(null, mats, rock, l))
 	City.use_frame(rock)
 	for t in e.towers:
 		for b in City.tower(kits[int(t.sector)], mats, rock * (t.xf as Transform3D), float(t.h), float(t.w), str(t.look), int(t.i), true):
@@ -1253,7 +1274,13 @@ func _ready() -> void:
 
 ## The one thing checked a frame, and only for a centre with a wide top (the
 ## Crown): is the eye up on it? Its low parts are drawn or not on the change.
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_lift_t -= dt
+	if _lift_t <= 0.0 and not lifts.is_empty():
+		_lift_t = 0.25
+		_wake_lifts()
+	if _watched.is_empty():
+		return
 	var eye: Vector3 = demo.sight_eye()
 	for e in _watched:
 		var on := on_top(e.hide, to_global_xf(e.rock), eye, bool(e.hide.on))
@@ -1263,6 +1290,46 @@ func _process(_dt: float) -> void:
 				for part in [w.get("low"), w.get("shanty")]:
 					if part != null:
 						(part as Node3D).visible = not on
+
+
+## A lift between shelves: its car and tube (Lift, in a frame of its own: +X
+## out from the rock), its still parts on the wedge's kit and its deck solid
+## there. It sleeps until someone comes within wake_m (_wake_lifts).
+func _lift(e: Dictionary, l: Dictionary, kit) -> void:
+	var lc: Dictionary = City.data().get("lift", {})
+	var holder := Node3D.new()
+	holder.name = "%sLift%d_%d" % [str(e.id).to_pascal_case(), int(l.k), lifts.size()]
+	holder.transform = (e.rock as Transform3D) * (l.xf as Transform3D)
+	add_child(holder)
+	var lift := Lift.new()
+	var who := func() -> Vector3:
+		var p: Node3D = demo._player if demo != null else null
+		return p.global_position if p != null and is_instance_valid(p) and p.is_inside_tree() else Vector3.INF
+	lift.setup(lc, Vector2.ZERO, float(l.bottom), float(l.top), who)
+	holder.add_child(lift)
+	lift.walls(int(lc.get("panels", 10)), float(lc.get("tube_height_extra_m", 3.0)))
+	shapes += 1
+	var mats := _mats()
+	var lm := City.lift_mats(mats)
+	lift.tube_parts(kit, (e.rock as Transform3D) * (l.xf as Transform3D), lm.glass, lm.frame, lm.glow)
+	City.lift_deck(kit, mats, e.rock, l)
+	lift.dress(lm.car, lm.glow, lm.glass, lm.frame, float(lc.get("draw_m", 220.0)), 10.0)
+	lift.set_awake(false)
+	lifts.append(lift)
+
+
+## Each lift runs only while someone is within wake_m of its shaft.
+func _wake_lifts() -> void:
+	var p: Node3D = demo._player if demo != null else null
+	if p == null or not is_instance_valid(p):
+		return
+	var spots := NetSession.players_here(p)
+	for l in lifts:
+		var lift := l as Lift
+		if lift == null or not is_instance_valid(lift):
+			continue
+		var mid := lift.to_global(Vector3(lift.at.x, (float(lift.stops[0]) + float(lift.stops[1])) * 0.5, lift.at.y))
+		lift.set_awake(NetSession.nearest_m(mid, spots) <= _lift_wake)
 
 
 func _take_in_sight() -> void:
@@ -1289,7 +1356,10 @@ func _near(e: Dictionary, j: int) -> void:
 	var rock: Transform3D = e.rock
 	var low = Kit.new(mats, _look()) if e.has("hide") else null
 	City.dress_centre([kit], mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, false, j, GATE_KEEP_M if e.gate else 0.0,
-		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e))
+		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("lifts", []))
+	for l in e.get("lifts", []):
+		if int(l.sector) == j:
+			_lift(e, l, low if low != null and float(l.top) + 6.0 < float(e.hide.low_y) else kit)
 	City.use_frame(rock)
 	for t in e.towers:
 		if int(t.sector) == j:

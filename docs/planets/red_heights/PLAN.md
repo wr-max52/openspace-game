@@ -163,7 +163,8 @@ Each phase is one PR, and the game works after each one.
    and at its foot, a lit road runs down from outside the port's gate to the
    valley floor, and the valley's roads leave from a road round its foot (the
    Underway). Still to come from the first plan for this phase: shelves as town
-   floors with doors on two levels, and stairs and lifts between shelves.
+   floors with doors on two levels, and stairs between shelves (the lifts are
+   in: see "Lifts between shelves").
 5. **The skyway and merge ramps.** Done: see "The skyway" under "In the game".
    One level loop of deck 2.9 km long, 60 m over the valley floor, round the
    Crown and north between the Foundry and Lantern, on piers; three merge ramps
@@ -597,8 +598,19 @@ in now. All of it is data: the planet's `city_life` block, one entry a centre
 - **Cost, measured in the scene.** The whole red world draws 2.1 to 5.4 million
   triangles a frame in these pictures. The city's share is 0.23 to 1.4 million
   and 350 to 870 draws, shadows included; from the port it is 0.33 million.
-- **Not yet:** stairs and lifts between shelves, people in the city streets
-  and the shanty, the six new villages, homesteads.
+- **Lifts between shelves.** Glass lifts (the mountain towns' lift, its car
+  2.2 m across) from one shelf's street to the next one's up, two on each step
+  spread round the rock: 24 in all (the Crown 4, Sootwell 6, the Pilgrims'
+  Rest 6, Lantern Market 8; the villages' shelves are too narrow). Each stands
+  on the lower street where a block would be, against the wall, its door out
+  onto the street; its top door opens onto a short deck across the upper
+  shelf's rail. They keep off the rock's ramps and stairs, its columns, the
+  towers, the roads in the air and a place's gate side, and never land on a
+  top with a town or the port on it (`HeightsCity.lift_spots`, numbers in
+  heights_city.json `lift`). Built with their wedge, asleep until someone is
+  within 120 m.
+- **Not yet:** stairs between shelves, people in the city streets and the
+  shanty, the six new villages, homesteads.
 
 ### Districts
 
