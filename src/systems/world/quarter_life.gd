@@ -324,6 +324,9 @@ func _market(sq: Dictionary, root: Node3D) -> void:
 	var o := world(sq.at, 0.0)
 	var depth := float(sq.depth)
 	var half := float(sq.width) * 0.5
+	# The rock's own up: a borough's top is tilted on the ball (only the Crown's
+	# is level with the world), so the world's up would shear the stalls.
+	var up := _rock().basis.y.normalized()
 	var list: Array = sq.cfg.get("stalls", [])
 	var stalls: Array = []
 	var trades := {}
@@ -331,7 +334,7 @@ func _market(sq: Dictionary, root: Node3D) -> void:
 		var sgn := -1.0 if i % 2 == 0 else 1.0
 		var u := depth * (0.3 if i < 2 else 0.72)
 		var cust := along * -sgn                     # the counter's customer side: the square's middle
-		var xf := Transform3D(Basis(cust, Vector3.UP, cust.cross(Vector3.UP)), o + out * u + along * sgn * (half - 3.2))
+		var xf := Transform3D(Basis(cust, up, cust.cross(up)).orthonormalized(), o + out * u + along * sgn * (half - 3.2))
 		var id := "%s_%d" % [sq.id, i + 1]
 		stalls.append({ "id": id, "xf": xf, "size": sz })
 		if (list[i] as Dictionary).has("wares"):
@@ -452,6 +455,7 @@ func _landing_ship(sq: Dictionary, root: Node3D, ship_id: String, at: Vector3, r
 			return
 		var ship: Node3D = ShipKit.new().build(look_id)
 		ship.name = "Parked_" + str(sq.id)
+		ship.add_to_group(Minimap.SCENERY_SHIPS)   # a ship icon on the minimap
 		root.add_child(ship)
 		# Measured upright at the origin, then stood on the pad.
 		var a := Decor.visual_aabb(ship)
@@ -473,13 +477,14 @@ func _landing_ship(sq: Dictionary, root: Node3D, ship_id: String, at: Vector3, r
 func _stall(sq: Dictionary, root: Node3D) -> void:
 	var out := _dir(sq.out)
 	var cust := -out
-	var side := cust.cross(Vector3.UP)                # the stall's own +z: its pad is that way
+	var up := _rock().basis.y.normalized()           # the rock's up, not the world's (see _market)
+	var side := cust.cross(up)                        # the stall's own +z: its pad is that way
 	var o := world(sq.at, 0.0)
 	var y := o.y
 	var depth := float(sq.depth)
 	var mid := o + out * depth * 0.62
 	var st := SpeederStall.new()
-	st.setup(demo, ground, Transform3D(Basis(cust, Vector3.UP, side), mid - side * 3.5), str(sq.cfg.get("shop", "")),
+	st.setup(demo, ground, Transform3D(Basis(cust, up, side).orthonormalized(), mid - side * 3.5), str(sq.cfg.get("shop", "")),
 		func(p: Vector3) -> Vector3: return Vector3(p.x, y, p.z))
 	root.add_child(st)
 	_stalls.append(st)

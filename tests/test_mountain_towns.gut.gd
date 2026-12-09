@@ -331,6 +331,7 @@ func test_every_place_has_its_pin() -> void:
 	# one for it and its village (tests/test_city_plan.gut.gd).
 	assert_eq(pins.size(), 5)
 	for p in pins:
-		assert_eq(str(p.kind), "village")
 		var id := str(p.id).trim_prefix("settlement_")
+		# The port's boroughs are coloured as the port, the other towns as villages.
+		assert_eq(str(p.kind), "borough" if id in ["sootwell", "pilgrims_rest"] else "village", id)
 		assert_lt(sp.ground_dist(p.map, sites[id].map), 1.0, id + ": its pin is on its peak")

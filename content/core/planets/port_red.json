@@ -962,7 +962,7 @@
   },
   "settlements": {
     "clutter": { "on": true, "goods_odds": 0.8, "washing_odds": 0.5, "note": "Issue #944: the villages' lanes and stalls dressed like the port city's, a little fuller (town_kit.json clutter)." },
-    "note": "Issue #877: the mountain country's towns, each on a flat-topped peak of its own (DesertLandforms.settlement_buttes adds the peak; SettlementGen lays the town out; Settlements builds, dresses and peoples it by sight). kind: town (TownGen with no landing bay, the place's kit laid over the shared one), ring (ranch houses round a yard in one round wall) or ledge (a hamlet on a low shelf). palette: its colours (content/look/settlements.json). folk: its people, <folk>_resident and so on in content/core/soldiers/. lift: a glass lift from the sand by its foot to the top. ramp: a lit road curling up round its peak, speeder wide. butte: its peak's numbers laid over the look file's (radius, top_radius, seed). Issue #944: a ring's houses (up to 8), residents, stalls (1 or 2) and well; a ledge's half (its size), houses (up to 5), residents, stalls and well; a town's size and residents.",
+    "note": "Issue #877: the mountain country's towns, each on a flat-topped peak of its own (DesertLandforms.settlement_buttes adds the peak; SettlementGen lays the town out; Settlements builds, dresses and peoples it by sight). kind: town (TownGen with no landing bay, the place's kit laid over the shared one), ring (ranch houses round a yard in one round wall) or ledge (a hamlet on a low shelf). palette: its colours (content/look/settlements.json). folk: its people, <folk>_resident and so on in content/core/soldiers/. lift: a glass lift from the sand by its foot to the top. ramp: a lit road curling up round its peak, speeder wide. butte: its peak's numbers laid over the look file's (radius, top_radius, seed). Issue #944: a ring's houses (up to 8), residents, stalls (1 or 2) and well; a ledge's half (its size), houses (up to 5), residents, stalls and well; a town's size and residents. pin: its map kind, village unless it says (a borough of the port, Sootwell and the Pilgrims' Rest, is a borough: coloured as the port).",
     "cantinas": {
       "note": "The three cantina sizes, inside: length, width, height and the stage's width (m).",
       "small": {
@@ -1039,6 +1039,7 @@
         "id": "pilgrims_rest",
         "name": "the Pilgrims' Rest",
         "kind": "town",
+        "pin": "borough",
         "lat": 77.395,
         "lon": 0.0,
         "palette": "pilgrim",
@@ -1108,6 +1109,7 @@
         "id": "sootwell",
         "name": "Sootwell",
         "kind": "town",
+        "pin": "borough",
         "lat": 80.833,
         "lon": -58.0,
         "palette": "soot",
