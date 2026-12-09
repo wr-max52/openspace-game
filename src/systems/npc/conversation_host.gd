@@ -407,6 +407,7 @@ func start_talk(s: TalkSpot = null) -> void:
 	var rig = demo._rig
 	if rig != null:
 		rig.input_enabled = false
+	if rig != null and not s.radio:     # issue #1137: a radio call keeps your camera where it is
 		rig.set_override(s.two_shot(p), TWO_SHOT_FOV)
 		# Face them.
 		rig.rig.yaw = atan2(s.body.global_position.x - p.global_position.x, s.body.global_position.z - p.global_position.z)
@@ -430,6 +431,8 @@ func start_talk(s: TalkSpot = null) -> void:
 	var first_line := wrap_up if wrap_up != "" else str(beat.get("line", greeting))
 	panel.open(s.display_name(), first_line)
 	_refresh_menu(s)    # issue #29: the AI notice (only with AI on); issue #328: the topic menu
+	if s.radio:
+		panel.open_say()                # issue #1137: a radio call is for talking: the field is ready
 	panel.set_mood(s.brain.rel.mood)
 	panel.set_money(WorldState.credits, s.brain.rel.tab)
 	var job := WorldState.job(str(beat.job)) if str(beat.get("job", "")) != "" else {}
@@ -473,7 +476,8 @@ func end_talk() -> void:
 	var rig = demo._rig
 	if rig != null:
 		rig.input_enabled = true
-		rig.clear_override()
+		if not s.radio:
+			rig.clear_override()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	s.act("idle")
@@ -660,7 +664,7 @@ func _speak(s: TalkSpot, text: String) -> void:
 	if s == null or text.strip_edges() == "":
 		return
 	var voice_profile := _voice().profile_for_npc(s.id(), s.brain.card)
-	_voice().speak(text, voice_profile, s.brain.rel.mood, s.body, false, true, s.near_voice)
+	_voice().speak(text, voice_profile, s.brain.rel.mood, s.body, false, true, s.near_voice, s.radio)
 
 
 func _end_soon(_reason: String) -> void:

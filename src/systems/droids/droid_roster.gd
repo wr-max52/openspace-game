@@ -367,9 +367,17 @@ func toggle_all_safety() -> bool:
 	if armed.is_empty():
 		return false
 	var on := armed.any(func(d): return not bool(d.get("safety", false)))
+	set_all_safety(on)
+	return on
+
+
+## Issue #1137: every armed droid's safety set to `on` (your floating droid, told
+## "safeties off"). Returns false with no armed droid.
+func set_all_safety(on: bool) -> bool:
+	var armed := armed_owned()
 	for d in armed:
 		d["safety"] = on
-	return on
+	return not armed.is_empty()
 
 
 # ---- cargo ----------------------------------------------------------------------

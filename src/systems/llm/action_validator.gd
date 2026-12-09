@@ -13,7 +13,8 @@ const TRUST_PER_VISIT := 6
 const GUARDS_MAX_TRUST := 15
 
 ## briefing: the ids she was shown { rumors: [..], jobs: [..], secrets: [..], drinks: {id: {name, price}},
-##   ships: {id: {name, price}}, moods: [..] (issue #261: what the club's band can play) }
+##   ships: {id: {name, price}}, moods: [..] (issue #261: what the club's band can play),
+##   issue #1137 (the floating droid): tutorial: [topic ids], waypoints: {id: {label, ..}}, armed: int }
 ## ctx: { trust, trust_this_visit, hostile (bool), insults (int) }
 ## -> { kept: [..], dropped: [{action, why}] }
 static func validate(actions: Array, briefing: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -114,6 +115,30 @@ static func validate(actions: Array, briefing: Dictionary, ctx: Dictionary) -> D
 					why = "not a mood the band plays"
 				else:
 					out["mood"] = mood
+			"answer_tutorial":
+				# Issue #1137: only a tutorial page the droid was shown this turn.
+				if not (briefing.get("tutorial", []) as Array).has(str(a.get("id", ""))):
+					why = "tutorial page not shown"
+				else:
+					out["id"] = str(a.id)
+			"set_waypoint":
+				# Issue #1137: only an open quest or a map pin it was shown this turn.
+				var wps: Dictionary = briefing.get("waypoints", {})
+				var wid := str(a.get("id", ""))
+				if not wps.has(wid):
+					why = "waypoint not shown"
+				else:
+					out["id"] = wid
+					out["label"] = str(wps[wid].get("label", wid))
+			"droid_safety":
+				# Issue #1137: every armed droid at once, on or off; needs an armed droid.
+				var on = _on_off(a.get("on", null))
+				if on == null:
+					why = "safety neither on nor off"
+				elif int(briefing.get("armed", 0)) <= 0:
+					why = "no armed droid"
+				else:
+					out["on"] = on
 			"refuse_topic", "end_conversation", "comrade":
 				pass
 			"let_go", "search", "join", "refuse":
@@ -134,6 +159,19 @@ static func validate(actions: Array, briefing: Dictionary, ctx: Dictionary) -> D
 			seen_types[t] = true
 			kept.append(out)
 	return { "kept": kept, "dropped": dropped }
+
+
+## Issue #1137: a safety's "on" as the model may write it (true, "on", "off"...),
+## or null when it is neither.
+static func _on_off(v) -> Variant:
+	if v is bool:
+		return v
+	var s := str(v).to_lower().strip_edges() if v != null else ""
+	if s in ["true", "on", "yes", "1"]:
+		return true
+	if s in ["false", "off", "no", "0"]:
+		return false
+	return null
 
 
 static func _drink_id(menu: Dictionary, a: Dictionary) -> String:
