@@ -20,7 +20,7 @@ const Moves := preload("res://src/systems/anim/street_moves.gd")
 const BA := preload("res://src/systems/anim/body_animator.gd")
 const CoreData := preload("res://src/systems/dataload/core_content.gd")
 const LOOK_PATH := "res://content/look/street_scenes.json"
-const KINDS := ["chai_cart", "smokers", "trash_heap", "water_tap"]
+const KINDS := ["chai_cart", "smokers", "trash_heap", "water_tap", "wall_shrine", "pocket_garden", "busker"]
 
 static var _look: Dictionary = {}
 static var _held_meshes: Dictionary = {}
@@ -43,6 +43,19 @@ var fps := 15.0
 var awake := true
 var _acc := 0.0
 var _streams := 0                      ## frames the stream has shown (tests)
+var music: AudioStreamPlayer3D         ## the busker's
+var _flame_mat: StandardMaterial3D
+var _flame_energy := 1.0
+var _nod_until := -1.0
+
+
+## A glow in colour `key`, one material a colour for every scene (LookMaterials
+## makes a new one each call).
+static var _glows := {}
+static func glow(m: LookMaterials, key: String) -> Material:
+	if not _glows.has(key):
+		_glows[key] = m.glow(lc(key))
+	return _glows[key]
 
 
 static func look() -> Dictionary:
@@ -92,6 +105,12 @@ static func dress(p_kind: String, kit, xf: Transform3D, size: Vector2, seed: int
 			return _trash(kit, size, rng)
 		"water_tap":
 			return _tap(kit, size, rng)
+		"wall_shrine":
+			return _shrine(kit, size, rng)
+		"pocket_garden":
+			return _garden(kit, size, rng)
+		"busker":
+			return _busker(kit, size, rng)
 	return { "people": [], "fx": [], "solids": [] }
 
 
@@ -111,7 +130,7 @@ static func _chai(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
 	var brass: Material = m.tin(lc("brass"), 0.4, 0.7)
 	var tea: Material = m.glazed(lc("tea"), 0.4)
 	var glass: Material = m.glazed(lc("glass"), 0.25)
-	var coals: Material = m.glow(lc("coals"))
+	var coals: Material = glow(m, "coals")
 	var cloths: Array = lcs("canopy")
 	var canopy: Material = m.cloth(cloths[rng.randi() % cloths.size()])
 	var valance: Material = m.cloth(cloths[(rng.randi() + 1) % cloths.size()])
@@ -170,7 +189,7 @@ static func _chai(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
 		var hips := at - Vector3(dir.x, 0, dir.y) * back
 		kit.part(kit.cyl(0.17, 0.15, 0.48, 10), stool, hips + Vector3(0, 0.24, 0))      # (the seat just under the sit pose's hips)
 		people.append(_person(at, _yaw_to(dir), "sit_sip", "glass", rng.randi()))
-	return { "people": people, "fx": [{ "kind": "steam", "at": bz + Vector3(0, 0.74, 0) }],
+	return { "people": people, "fx": [{ "kind": "steam", "at": bz + Vector3(0, 0.74, 0) }], "use": { "what": "buy", "at": c + Vector3(0.3, 1.0, 0.6) },
 		"solids": [[Transform3D(Basis.IDENTITY, c + Vector3(0, 0.6, 0)), Vector3(1.7, 1.2, 0.9)]], "stream_from": "kettle" }
 
 
@@ -298,6 +317,180 @@ static func _tap(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
 		"queue": { "slots": slots, "yaws": yaws, "loop": loop, "tap": tap + Vector3(0, -0.14, 0) }, "stream_from": "tap" }
 
 
+static func _shrine(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
+	var m: LookMaterials = kit.mats
+	var hz := size.y * 0.5
+	var stone: Material = m.flat(lc("shrine_stone"), 0.95)
+	var paint: Material = m.painted(lc("shrine_paint"), 0.6, 0.5)
+	var trim: Material = m.painted(lc("shrine_trim"), 0.5, 0.5)
+	var brass: Material = m.tin(lc("brass"), 0.4, 0.7)
+	var wax: Material = m.flat(lc("wax"), 0.8)
+	var b := -hz                                    # its back: the wall
+	# A stepped plinth, the niche on it: two posts, a lintel, a little gabled
+	# roof, a painted back.
+	kit.part(kit.box(1.4, 0.5, 0.62), stone, Vector3(0, 0.25, b + 0.32))
+	kit.part(kit.box(1.1, 0.12, 0.42), stone, Vector3(0, 0.56, b + 0.23))
+	for sx in [-0.5, 0.5]:
+		kit.part(kit.box(0.1, 1.1, 0.12), trim, Vector3(sx, 1.17, b + 0.1))
+	kit.part(kit.box(1.24, 0.12, 0.3), trim, Vector3(0, 1.78, b + 0.17))
+	for sx in [-1.0, 1.0]:
+		kit.part(kit.box(0.76, 0.04, 0.42), paint, Vector3(sx * 0.33, 1.98, b + 0.2), Basis(Vector3.BACK, sx * deg_to_rad(-24.0)))
+	kit.part(kit.box(0.9, 1.1, 0.04), paint, Vector3(0, 1.17, b + 0.03))
+	# The figure in it: a base, a robed body, a head and a halo behind it.
+	var fz := b + 0.22
+	kit.part(kit.cyl(0.13, 0.14, 0.08, 12), brass, Vector3(0, 0.66, fz))
+	kit.part(kit.cyl(0.07, 0.14, 0.44, 12), brass, Vector3(0, 0.92, fz))
+	kit.part(kit.ball(0.075, 0.15, false, 10), brass, Vector3(0, 1.2, fz))
+	kit.part(kit.ring(0.13, 0.155, 0.0, 0.02, 20), glow(m, "halo"), Vector3(0, 1.2, fz - 0.08), Basis(Vector3.RIGHT, PI * 0.5))
+	# Offerings on the plinth: bowls of fruit, a garland along its edge, a pot
+	# of incense sticks.
+	var fruit: Array = lcs("fruit")
+	for i in 3:
+		var bx := -0.48 + 0.48 * float(i)
+		kit.part(kit.cyl(0.075, 0.05, 0.05, 10), brass, Vector3(bx, 0.525, b + 0.52))
+		for k in 3:
+			kit.part(kit.ball(0.03, 0.06, false, 8), m.flat(fruit[(i + k) % fruit.size()], 0.7), Vector3(bx - 0.03 + 0.03 * float(k), 0.57 + 0.01 * float(k % 2), b + 0.52 + 0.01 * float(k - 1)))
+	var flowers: Array = lcs("flowers")
+	for i in 15:
+		var u := float(i) / 14.0
+		var x := lerpf(-0.66, 0.66, u)
+		kit.part(kit.ball(0.026, 0.05, false, 6), m.flat(flowers[i % flowers.size()], 0.8), Vector3(x, 0.47 - 0.07 * sin(PI * u), b + 0.635))
+	kit.part(kit.cyl(0.04, 0.035, 0.06, 8), m.flat(lc("pot"), 0.9), Vector3(0.36, 0.65, b + 0.22))
+	for i in 3:
+		kit.part(kit.cyl(0.003, 0.003, 0.18, 4), m.flat(lc("incense_stick"), 0.9), Vector3(0.35 + 0.01 * float(i), 0.77, b + 0.22), Basis(Vector3.BACK, 0.08 * float(i - 1)))
+	# Candles on the plinth and the step; their flames are their own mesh (they flicker).
+	var flames: Array = []
+	var spots := [Vector3(-0.62, 0.5, b + 0.34), Vector3(-0.54, 0.5, b + 0.4), Vector3(0.6, 0.5, b + 0.36), Vector3(0.52, 0.5, b + 0.44),
+		Vector3(-0.38, 0.62, b + 0.3), Vector3(-0.3, 0.62, b + 0.36), Vector3(0.24, 0.62, b + 0.34)]
+	for sp in spots:
+		var h := rng.randf_range(0.06, 0.16)
+		kit.part(kit.cyl(0.018, 0.018, h, 8), wax, sp + Vector3(0, h * 0.5, 0))
+		flames.append(sp + Vector3(0, h + 0.02, 0))
+	# Pennants on a cord across the wall over it.
+	var pen: Array = lcs("pennants")
+	var cord: Material = m.flat(lc("cord"), 0.9)
+	var n := 11
+	for i in n:
+		var u := float(i) / float(n - 1)
+		var x := lerpf(-1.0, 1.0, u)
+		var y := 2.32 - 0.14 * (1.0 - pow(2.0 * u - 1.0, 2.0))
+		if i < n - 1:
+			var x2 := lerpf(-1.0, 1.0, float(i + 1) / float(n - 1))
+			var y2 := 2.32 - 0.14 * (1.0 - pow(2.0 * float(i + 1) / float(n - 1) - 1.0, 2.0))
+			var d := Vector2(x2 - x, y2 - y)
+			kit.part(kit.box(d.length(), 0.01, 0.01), cord, Vector3((x + x2) * 0.5, (y + y2) * 0.5, b + 0.12), Basis(Vector3.BACK, atan2(d.y, d.x)))
+			kit.part(kit.box(0.09, 0.09, 0.006), m.cloth(pen[i % pen.size()]), Vector3((x + x2) * 0.5, (y + y2) * 0.5 - 0.07, b + 0.12), Basis(Vector3.BACK, PI * 0.25))
+	# A mat before it for the one kneeling.
+	kit.part(kit.box(0.62, 0.01, 0.9), m.cloth(lc("mat")), Vector3(0, 0.005, b + 1.05))
+	return { "people": [_person(Vector3(0, 0, b + 1.0), PI, "kneel", "", rng.randi())],
+		"fx": [{ "kind": "incense", "at": Vector3(0.35, 0.86, b + 0.22) }], "flames": flames,
+		"solids": [[Transform3D(Basis.IDENTITY, Vector3(0, 0.3, b + 0.32)), Vector3(1.4, 0.6, 0.62)]] }
+
+
+static func _garden(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
+	var m: LookMaterials = kit.mats
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var edge: Material = m.flat(lc("bed_edge"), 0.95)
+	var soil: Material = m.flat(lc("soil"), 1.0)
+	var greens: Array = lcs("greens")
+	var flowers: Array = lcs("flowers")
+	var solids: Array = []
+	# Three raised beds: one along the back, one down each side, the middle open.
+	var beds := [[Vector3(0, 0, -hz + 0.65), Vector2(size.x - 0.4, 1.1)], [Vector3(-hx + 0.8, 0, 0.35), Vector2(1.2, 2.0)], [Vector3(hx - 0.8, 0, 0.5), Vector2(1.2, 1.7)]]
+	for bd in beds:
+		var c: Vector3 = bd[0]
+		var sz: Vector2 = bd[1]
+		for sg in [-1.0, 1.0]:
+			kit.part(kit.box(sz.x, 0.36, 0.12), edge, c + Vector3(0, 0.18, sg * (sz.y * 0.5 - 0.06)))
+			kit.part(kit.box(0.12, 0.36, sz.y - 0.24), edge, c + Vector3(sg * (sz.x * 0.5 - 0.06), 0.18, 0))
+		kit.part(kit.box(sz.x - 0.24, 0.3, sz.y - 0.24), soil, c + Vector3(0, 0.15, 0))   # (its top 6 cm under the edge's)
+		solids.append([Transform3D(Basis.IDENTITY, c + Vector3(0, 0.2, 0)), Vector3(sz.x, 0.4, sz.y)])
+		# What grows in it: leafy clumps, spiky ones, flowers on stems.
+		var count := int(sz.x * sz.y * 5.0)
+		for i in count:
+			var p := c + Vector3(rng.randf_range(-sz.x * 0.5 + 0.22, sz.x * 0.5 - 0.22), 0.3, rng.randf_range(-sz.y * 0.5 + 0.22, sz.y * 0.5 - 0.22))
+			var kind := rng.randi() % 3
+			var g: Material = m.flat(greens[rng.randi() % greens.size()], 0.85)
+			if kind == 0:
+				var r := rng.randf_range(0.12, 0.25)
+				kit.part(kit.ball(r, r * 1.4, false, 8), g, p + Vector3(0, r * 0.6, 0))
+			elif kind == 1:
+				for k in 3:
+					kit.part(kit.cyl(0.0, 0.035, rng.randf_range(0.25, 0.45), 5), g, p + Vector3(0.04 * float(k - 1), 0.15, 0.03 * float(k % 2)), Basis(Vector3.BACK, 0.2 * float(k - 1)))
+			else:
+				kit.part(kit.cyl(0.006, 0.006, 0.3, 4), g, p + Vector3(0, 0.15, 0))
+				kit.part(kit.ball(0.04, 0.06, false, 6), m.flat(flowers[rng.randi() % flowers.size()], 0.8), p + Vector3(0, 0.32, 0))
+	# A small tree in the back corner.
+	var tc := Vector3(hx - 0.55, 0.3, -hz + 0.6)
+	kit.part(kit.cyl(0.06, 0.08, 1.7, 8), m.wood(lc("trunk"), 0.9), tc + Vector3(0, 0.85, 0))
+	kit.part(kit.ball(0.62, 0.9, false, 12), m.flat(greens[0], 0.85), tc + Vector3(0, 1.95, 0))
+	kit.part(kit.ball(0.45, 0.6, false, 10), m.flat(greens[1 % greens.size()], 0.85), tc + Vector3(-0.3, 2.3, 0.15))
+	# The water channel along the front, a spout at its end into the side bed.
+	var stone: Material = m.flat(lc("trough"), 0.95)
+	var cz := hz - 0.3
+	kit.part(kit.box(2.6, 0.14, 0.08), stone, Vector3(0, 0.07, cz - 0.12))
+	kit.part(kit.box(2.6, 0.14, 0.08), stone, Vector3(0, 0.07, cz + 0.12))
+	kit.part(kit.box(2.6, 0.04, 0.16), stone, Vector3(0, 0.02, cz))
+	kit.part(kit.box(2.58, 0.02, 0.16), m.glazed(lc("water"), 0.08), Vector3(0, 0.1, cz))    # (under the sides' tops)
+	for sx in [-1.0, 1.0]:
+		kit.part(kit.box(0.08, 0.14, 0.32), stone, Vector3(sx * 1.34, 0.07, cz))
+	# A bench in the middle, its back to the back bed.
+	var wood: Material = m.wood(lc("bench"), 0.8)
+	var bz := -hz + 1.55
+	kit.part(kit.box(1.4, 0.06, 0.4), wood, Vector3(0.1, 0.45, bz))
+	kit.part(kit.box(1.4, 0.3, 0.05), wood, Vector3(0.1, 0.7, bz - 0.2), Basis(Vector3.RIGHT, deg_to_rad(-10.0)))
+	for sx in [-0.6, 0.6]:
+		kit.part(kit.box(0.06, 0.42, 0.36), wood, Vector3(0.1 + sx, 0.21, bz))
+	solids.append([Transform3D(Basis.IDENTITY, Vector3(0.1, 0.4, bz)), Vector3(1.4, 0.8, 0.45)])
+	# A watering can and pots by the gardener.
+	kit.part(kit.cyl(0.09, 0.11, 0.22, 10), m.tin(lc("tin")), Vector3(-hx + 1.75, 0.11, 1.05))
+	kit.part(kit.cyl(0.012, 0.016, 0.22, 6), m.tin(lc("tin")), Vector3(-hx + 1.87, 0.18, 1.05), Basis(Vector3.BACK, deg_to_rad(-55.0)))
+	for i in 3:
+		kit.part(kit.cyl(0.11, 0.08, 0.16, 10), m.flat(lc("pot"), 0.9), Vector3(0.9 + 0.26 * float(i), 0.08 + 0.16 * float(i / 2), bz - 0.05 + 0.02 * float(i)))
+	var back := BA.THIGH * sin(deg_to_rad(BA.SIT_HIP)) + BA.SHIN * sin(deg_to_rad(BA.SIT_HIP - BA.SIT_KNEE))
+	return { "people": [_person(Vector3(0.25, 0, bz + back), 0.0, "sit_rest", "", rng.randi()),
+			_person(Vector3(-hx + 1.85, 0, 0.35), _yaw_to(Vector2(-1.0, 0.0)), "tend", "", rng.randi())],
+		"fx": [], "solids": solids }
+
+
+static func _busker(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
+	var m: LookMaterials = kit.mats
+	var hz := size.y * 0.5
+	var back := BA.THIGH * sin(deg_to_rad(BA.SIT_HIP)) + BA.SHIN * sin(deg_to_rad(BA.SIT_HIP - BA.SIT_KNEE))
+	var at := Vector3(0.0, 0.0, -hz + 0.35 + back)            # the busker's feet; the hips on the crate behind
+	var hips := at - Vector3(0, 0, back)
+	var wood: Material = kit.crate_woods[rng.randi() % kit.crate_woods.size()]
+	kit.part(kit.box(0.52, 0.48, 0.42), wood, hips + Vector3(0, 0.24, 0))
+	# The hand drum between the knees: a goblet of wood with a skin head.
+	var dz := at + Vector3(0, 0, -0.22)
+	var shell: Material = m.wood(lc("drum"), 0.7)
+	kit.part(kit.cyl(0.13, 0.1, 0.24, 12), shell, dz + Vector3(0, 0.12, 0))
+	kit.part(kit.cyl(0.175, 0.12, 0.3, 14), shell, dz + Vector3(0, 0.39, 0))
+	kit.part(kit.cyl(0.18, 0.18, 0.012, 14), m.flat(lc("skin"), 0.8), dz + Vector3(0, 0.546, 0))
+	for k in 6:
+		var a := TAU * float(k) / 6.0
+		kit.part(kit.box(0.008, 0.3, 0.008), m.flat(lc("cord"), 0.9), dz + Vector3(cos(a) * 0.15, 0.39, sin(a) * 0.15), Basis(Vector3(-sin(a), 0, cos(a)), 0.18))
+	# The tin for coins in front, a few in it and one by it; the case behind.
+	var tin := at + Vector3(0.62, 0, 0.3)
+	kit.part(kit.ring(0.08, 0.09, 0.0, 0.1, 14), m.tin(lc("tin")), tin)
+	kit.part(kit.cyl(0.08, 0.08, 0.01, 14), m.tin(lc("tin")), tin + Vector3(0, 0.005, 0))
+	var coin: Material = m.tin(lc("coin"), 0.3, 0.9)
+	for k in 4:
+		kit.part(kit.cyl(0.014, 0.014, 0.004, 8), coin, tin + Vector3(-0.03 + 0.02 * float(k), 0.013 + 0.004 * float(k), 0.01 * float(k % 2)))
+	kit.part(kit.cyl(0.014, 0.014, 0.004, 8), coin, tin + Vector3(0.14, 0.002, 0.06))
+	kit.part(kit.box(0.8, 0.13, 0.32), m.painted(lc("case"), 0.6, 0.4), hips + Vector3(-0.85, 0.065, 0.0), Basis(Vector3.UP, 0.25))
+	# Three listening, one of them dancing, turned to the busker.
+	var people: Array = [_person(at, 0.0, "drum", "", rng.randi())]
+	var spots := [Vector3(-0.95, 0, hz - 0.3), Vector3(0.15, 0, hz - 0.15), Vector3(1.05, 0, hz - 0.4)]
+	var moves := ["listen", "dance", "listen"]
+	for i in 3:
+		var d: Vector3 = at - (spots[i] as Vector3)
+		people.append(_person(spots[i], _yaw_to(Vector2(d.x, d.z)), moves[i], "", rng.randi()))
+	return { "people": people, "fx": [], "music": hips + Vector3(0, 0.8, 0), "use": { "what": "tip", "at": tin },
+		"solids": [[Transform3D(Basis.IDENTITY, hips + Vector3(0, 0.24, 0)), Vector3(0.52, 0.48, 0.42)]] }
+
+
 # ------------------------------------------------------------------ people
 
 ## Person `i` of the scene: soldier profile `prof`'s look built by `ck`, posed.
@@ -376,7 +569,7 @@ func _held_mesh(what: String) -> Node3D:
 			sp.position = Vector3(0, 0.15, 0.16)
 		"ember":
 			_mi(root, _cyl(0.006, 0.006, 0.06), mats.flat(lc("butt"), 0.9), Vector3(0, 0.0, 0.0))
-			_mi(root, _cyl(0.0065, 0.0065, 0.01), mats.glow(lc("ember")), Vector3(0, 0.032, 0))
+			_mi(root, _cyl(0.0065, 0.0065, 0.01), glow(mats, "ember"), Vector3(0, 0.032, 0))
 		"jar":
 			var jars: Array = lcs("jar")
 			var c: Color = jars[absi(get_instance_id()) % jars.size()]
@@ -428,15 +621,19 @@ func _breath(f: Dictionary) -> void:
 ## The scene's steam (the chai's boiler), made once the props stand.
 func start_fx() -> void:
 	for e in spec.get("fx", []):
-		if str(e.kind) != "steam":
+		if str(e.kind) != "steam" and str(e.kind) != "incense":
 			continue
-		var st: Array = look().get("steam", [0.16, 6, 2.6, 0.55])
+		var st: Array = look().get(str(e.kind), [0.16, 6, 2.6, 0.55])
 		var p := ExplosionFx.smoke_trail(self, e.at, float(st[0]), int(st[1]), float(st[2]))
 		if p != null:
 			p.name = "Steam"
 			p.color = Color(1, 1, 1, float(st[3]))
 			p.emitting = awake
 			fx.append(p)
+	if spec.has("flames"):
+		_flames()
+	if spec.has("music"):
+		_music(spec.music)
 	if spec.has("stream_from"):
 		stream = MeshInstance3D.new()
 		stream.name = "Stream"
@@ -449,10 +646,62 @@ func start_fx() -> void:
 		add_child(stream)
 
 
+## The candles' flames: one mesh in a material of the scene's own, whose glow
+## flickers (step).
+func _flames() -> void:
+	var kit = load("res://src/systems/world/town_buildings.gd").new(mats, null)
+	for p in spec.flames:
+		kit.part(kit.ball(0.014, 0.04, false, 6), glow(mats, "flame"), p)
+	var node := Node3D.new()
+	node.name = "Flames"
+	add_child(node)
+	kit.flush_merged(node, Transform3D.IDENTITY)
+	var base := glow(mats, "flame")
+	_flame_mat = base.duplicate() as StandardMaterial3D
+	_flame_energy = _flame_mat.emission_energy_multiplier if _flame_mat != null else 1.0
+	for gi: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
+		gi.material_override = _flame_mat
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The busker's music: a club track of the planet's, faint, from the busker,
+## heard only close by.
+func _music(at: Vector3) -> void:
+	var mc: Dictionary = cfg.get("music", {})
+	if mc.is_empty():
+		return
+	var snd := Sound.lib()
+	var list: String = str(snd.club) if str(snd.club) != "" else str(snd._club_cfg().get("default", ""))
+	var tracks: Array = snd.club_tracks(list)
+	if tracks.is_empty():
+		return
+	var stream = load(str(tracks[absi(int(spec.get("seed", get_instance_id()))) % tracks.size()]))
+	if stream == null:
+		return
+	if "loop" in stream:
+		stream.loop = true
+	music = AudioStreamPlayer3D.new()
+	music.name = "Music"
+	music.stream = stream
+	music.bus = "Music"
+	music.volume_db = float(mc.get("volume_db", -12.0))
+	music.unit_size = float(mc.get("unit_m", 3.0))
+	music.max_distance = float(mc.get("max_m", 24.0))
+	music.position = at
+	add_child(music)
+	if awake:
+		music.play(fposmod(float(absi(get_instance_id()) % 997), maxf(stream.get_length() - 10.0, 1.0)))
+
+
 ## Within move_m: the people move and the steam rises; farther they hold still.
 func set_awake(on: bool) -> void:
 	awake = on
 	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if music != null and is_instance_valid(music):
+		if on and not music.playing:
+			music.play(fposmod(t * 7.0, maxf(music.stream.get_length() - 10.0, 1.0)))
+		elif not on:
+			music.stop()
 	# Their shadows too: past move_m a person's shadow is a few pixels and a
 	# draw a mesh piece.
 	var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -491,18 +740,36 @@ func step(dt: float) -> void:
 	else:
 		_pose_all(dt)
 	_dog_step(dt)
+	if _flame_mat != null:
+		# A candle's flicker: a quick wobble over a slow one.
+		_flame_mat.emission_energy_multiplier = _flame_energy * (0.8 + 0.12 * sin(t * 13.0) + 0.08 * sin(t * 31.0 + 1.3))
 
 
 func _pose_all(_dt: float) -> void:
 	var pouring := false
 	for f in figures:
 		var out := Moves.pose(str(f.p.move), t, int(f.p.seed))
+		if t < _nod_until and int(f.i) == 0:
+			var nod := sin(PI * clampf((_nod_until - t) / 2.4, 0.0, 1.0))
+			(out.joints as Dictionary)["head"] = (out.joints.head as Vector3) + Vector3(22.0 * nod * absf(sin(t * 5.0)), -25.0 * nod, 0.0)
 		apply(f, out)
 		if f.has("breath") and is_instance_valid(f.breath):
 			(f.breath as CPUParticles3D).emitting = bool(out.get("puff", false)) and awake
 		pouring = pouring or bool(out.get("pouring", false))
 	if stream != null and kind == "chai_cart":
 		_pour_stream(pouring)
+
+
+## Issue #1157 could-haves: where [E] does something here ({ what, at } in our
+## frame, what is a key of the kind's numbers: `buy`, `tip`), or {}.
+func use_spot() -> Dictionary:
+	return spec.get("use", {})
+
+
+## [E] was done here: the busker nods their thanks for a few seconds.
+func used(what: String) -> void:
+	if what == "tip":
+		_nod_until = t + 2.4
 
 
 ## A pose onto a figure: every joint it names, the hips, the skin after them.

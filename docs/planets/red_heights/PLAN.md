@@ -1013,7 +1013,13 @@ Small scenes on the quarters' streets, about one every 50 to 60 m of street:
 a chai cart (a keeper pouring from high, patrons sipping on stools, steam), a
 smokers' corner (embers, a puff after each drag), a trash heap (a scavenger
 crouched over it, a stray dog that trots off when you walk up), a water tap
-(three queue with jars and the queue moves up). `street_scenes.gd` plans
+(three queue with jars and the queue moves up), a wall shrine (flickering
+candles, offerings, incense, pennants, someone kneeling), a pocket garden in an
+empty lot (raised beds, a small tree, a water channel, a bench sitter, a
+gardener), a busker with a hand drum (three listening, one dancing, a club
+track of the planet's playing faintly from them). [E] at a chai cart buys a
+glass (credits for stamina); [E] by the busker's tin drops a coin.
+`street_scenes.gd` plans
 where (`content/core/planets/street_scenes.json`; a centre's
 `city_life.*.street_scenes` changes the mix): first an empty lot open to its
 lane (`quarter.yard_share`), then a nook on the street's edge clear of doors,
@@ -1030,6 +1036,9 @@ to 0.9 million triangles, nearly all of it the people.
 | ![chai cart](street_chai.jpg) | ![smokers](street_smokers.jpg) |
 | ![trash heap](street_trash.jpg) | ![water tap](street_tap.jpg) |
 | ![a chai cart on the wall street](street_chai_city.jpg) | ![a water tap by the street](street_tap_city.jpg) |
+| ![wall shrine](street_shrine.jpg) | ![pocket garden](street_garden.jpg) |
+| ![busker](street_busker.jpg) | ![a busker on the wall street](street_busker_city.jpg) |
+| ![a garden in an empty lot](street_garden_city.jpg) | |
 
 ## The city pieces
 

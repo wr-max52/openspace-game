@@ -130,6 +130,7 @@ func _physics_process(dt: float) -> void:
 	shut_left = maxf(shut_left - dt, 0.0)
 	if demo == null or plan.is_empty():
 		return
+	_scene_use()
 	_give_vendors()
 	if not _queue.is_empty():
 		(_queue.pop_front() as Callable).call()
@@ -603,6 +604,52 @@ func _scene(s: Dictionary) -> void:
 		_queue.append(_scene_person.bind(sc, i, str(who[i])))
 	if sc.spec.get("dog") != null:
 		_queue.append(_scene_dog.bind(sc))
+
+
+## Issue #1157 could-haves: by a chai cart, [E] buys a glass of tea (credits for
+## a little stamina); by a busker's tin, [E] drops a coin in it. The prompt and
+## the price are the kind's `buy` / `tip` numbers.
+func _scene_use() -> void:
+	if scenes.is_empty():
+		return
+	var p = demo.get("_player")
+	var gear = demo.get("gear")
+	if p == null or not is_instance_valid(p) or gear == null or gear.hud == null or bool(p.get("piloting")) or not (gear.focus as Dictionary).is_empty():
+		return
+	var pos: Vector3 = p.global_position
+	for id in scenes:
+		var sc = scenes[id]
+		if not is_instance_valid(sc) or not sc.awake:
+			continue
+		var u: Dictionary = sc.use_spot()
+		if u.is_empty():
+			continue
+		var uc: Dictionary = (sc.cfg as Dictionary).get(str(u.what), {})
+		var at: Vector3 = (sc as Node3D).to_global(u.at)
+		if uc.is_empty() or Vector2(pos.x - at.x, pos.z - at.z).length() > float(uc.get("reach_m", 2.2)) or absf(pos.y - at.y) > 2.2:
+			continue
+		var price := int(uc.get("price", 1))
+		gear.hud.set_prompt(str(uc.get("prompt", "[E] %d cr")) % price)
+		if not p.locked and InputMap.has_action("interact") and Input.is_action_just_pressed("interact"):
+			gear.hud.toast(use_scene(sc, str(u.what)))
+		return
+
+
+## Pay for what `what` is at scene `sc` and get it. What to tell the player.
+func use_scene(sc, what: String) -> String:
+	var uc: Dictionary = (sc.cfg as Dictionary).get(what, {})
+	var price := int(uc.get("price", 1))
+	if WorldState.credits < price:
+		return str(uc.get("broke", "Not enough credits."))
+	WorldState.credits -= price
+	if what == "buy":
+		var kit = demo.get("player_kit")
+		var w = kit.weapons if kit != null and is_instance_valid(kit) else null
+		var b = w.combo.blade if w != null and w.combo != null else null
+		if b != null:
+			b.stamina = minf(float(b.max_stamina), float(b.stamina) + float(uc.get("stamina", 25.0)))
+	sc.used(what)
+	return str(uc.get("done", ""))
 
 
 func _scene_person(sc, i: int, soldier: String) -> void:
