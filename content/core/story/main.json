@@ -25,7 +25,7 @@
       "modes": ["story"],
       "teller": "t89",
       "done_on": "told:t89",
-      "intro": "Do not mind the general, pilot. I was fixing ships in this pit before there was a war to lose. Before you go anywhere, let me show you how things work here, and then go and see Oda Vell at the cantina: she has work."
+      "intro": "Do not mind the general, pilot.\nI was fixing ships in this pit before there was a war to lose.\nWhen you are ready, go and see Oda Vell at the cantina. She has work."
     },
     {
       "id": "meet_oda",

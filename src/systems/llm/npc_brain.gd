@@ -29,6 +29,7 @@ signal sale_offered(item: Dictionary)          ## issue #42: { id, name, price }
 signal item_offered(item: Dictionary)          ## issue #305: an upgrade or gear from wares { id, name, price }; the player confirms
 signal ship_buy_offered(item: Dictionary)      ## issue #295: Skrugs would buy their ship { id, name, price }; the player confirms
 signal comrade_declared                        ## issue #206: T-89 heard the player hates the Remnant
+signal tutorial_started                        ## T-89 was asked for the basics: his tutorial cards run
 signal verdict(kind: String)                   ## the general let them go ("let_go") or had them searched ("search"); issue #303: the dark master heard "join" or "refuse"
 signal vibe_changed(mood: String)              ## issue #261: she had the band change the song
 signal tutorial_asked(id: String)              ## issue #1137: the droid answered from this tutorial topic
@@ -545,6 +546,8 @@ func _apply(kept: Array) -> Array:
 				WorldState.change_standing("locals", -2, "Someone got thrown out of the cantina.", "cantina")
 			"comrade":
 				comrade_declared.emit()
+			"start_tutorial":
+				tutorial_started.emit()
 			"let_go", "search", "join", "refuse":
 				verdict.emit(t)
 			"club_vibe":
@@ -667,7 +670,7 @@ func canned_reply(text: String, topic: String = "") -> Dictionary:
 	if can.has("offer_ship") and topic in ["buy", "recommend"]:
 		return _canned_ship(text, c)
 	var needs := { "smuggle": "offer_job", "job": "offer_job", "drink": "pour_drink", "buy": "offer_speeder", "rumor": "share_rumor",
-		"vibe": "club_vibe" }
+		"vibe": "club_vibe", "tutorial": "start_tutorial" }
 	if needs.has(topic) and not can.has(needs[topic]):
 		topic = ""
 	var tale := _lore_topic(topic)
@@ -702,6 +705,8 @@ func canned_reply(text: String, topic: String = "") -> Dictionary:
 			return { "say": _pick(c.get("job", ["%s"])) % str(jb.text), "actions": [{ "type": "offer_job", "id": jb.id }] }
 		"war":
 			return { "say": _pick(c.get("war", ["Both sides drink here."])), "actions": [] }
+		"tutorial":
+			return { "say": _pick(c.get("tutorial", ["The basics, then. Here we go."])), "actions": [{ "type": "start_tutorial" }] }
 		"drink":
 			return { "say": "Dust ale. You look like a dust ale.", "actions": [{ "type": "pour_drink", "name": "dust ale" }] }
 		"buy":
@@ -734,7 +739,7 @@ func _topic(text: String) -> String:
 		for w in t.get("words", []):
 			if low.contains(str(w)):
 				return str(t.get("id", ""))
-	for topic in ["bye", "vibe", "recommend", "sell_ship", "buy", "smuggle", "job", "rumor", "drink", "war"]:
+	for topic in ["bye", "vibe", "tutorial", "recommend", "sell_ship", "buy", "smuggle", "job", "rumor", "drink", "war"]:
 		for w in tw.get(topic, []):
 			if low.contains(str(w)):
 				return topic
