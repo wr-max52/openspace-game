@@ -79,6 +79,7 @@ var _look_left := 0.0
 var _look_yaw := 0.0
 
 var _rng := RandomNumberGenerator.new()
+var _miss := Vector3.INF          ## where this shot misses by, as a share of the spread (see _aim_at); rolled per shot
 var _timer := 0.0
 var _burst_left := 0
 var _bursts := 0
@@ -637,6 +638,7 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 
 ## The body reports each bolt that actually left the rifle.
 func on_shot() -> void:
+	_roll_miss()                 # the next bolt misses somewhere else
 	if _burst_left > 0:
 		_burst_left -= 1
 	if fight == Fight.BURST and _burst_left <= 0:
@@ -757,8 +759,16 @@ func _aim_at(at: Vector3) -> Vector3:
 	if _bursts == 0:
 		err *= c("aim_error_first_burst_mult", 1.6)
 	var r := tan(err) * d
-	var off := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1.0, 1.0)) * r
-	return chest + off
+	if _miss == Vector3.INF:
+		_roll_miss()
+	return chest + _miss * r
+
+
+## The miss for the next bolt, rolled once per shot (on_shot), not every tick: the
+## held gun follows the aim point, and a fresh roll each frame shook it several
+## degrees a frame (a local's pistol up to 11), as if the hands were trembling.
+func _roll_miss() -> void:
+	_miss = Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1.0, 1.0))
 
 
 func _say(key: String, cooldown: float) -> void:
