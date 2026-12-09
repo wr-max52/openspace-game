@@ -1,0 +1,14 @@
+{
+  "id": "mob_medium",
+  "kind": "mob",
+  "note": "Issue #982: the medium mob tier, between easy and hard. See mob_easy.json for the keys. XP: content/core/progression/xp.json kills.mob_medium (2x).",
+  "hp": 90,
+  "damage": 14,
+  "walk_speed": 1.5,
+  "run_speed": 5.8,
+  "sight_m": 30.0,
+  "size": [1.5, 2.1, 1.35],
+  "shelf": [0.3, 0.65],
+  "credits": 60,
+  "look": { "fur": "#7a5a40", "skin": "#4e3626" }
+}

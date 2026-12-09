@@ -116,6 +116,7 @@ var gate_chase: GateChase             ## issue #613: the garrison's chase speede
 var harmful_surface: HarmfulSurface    ## issue #298: no air outside without armour (the asteroid)
 var barge: PartyBarge                 ## issue #269: the planet's party barge, if it has one
 var beast: PlanetBeast                ## issue #220: the planet's beast (a deadly purple blob), if it has one
+var mountain_mobs: MountainMobs        ## issue #982: the planet's mobs on one of its mountains (the sand dogs), if it has them
 var islands: VolcanicIsland           ## issue #1028: the look of the planet's islands in its sea (the far isle), if any
 var natives: NativesDirector          ## issue #96: the planet's native packs and wild animals
 var gate_speeders: Array = []         ## issue #82: the Remnant's Sand-boxers parked outside the front gate
@@ -135,6 +136,7 @@ var salesman: ShipSalesman
 @export var resume_saved := true       ## issue #113: open on the save's planet and spot (the real game only, not headless)
 @export var with_barge := true        ## issue #269: the planet's party barge (band, boss, steerage), if it has one
 @export var with_beast := true        ## issue #220: the planet's beast that rolls about the desert (touch = death)
+@export var with_mobs := true         ## issue #982: the planet's mountain mobs (built only near their mountain)
 var general_post: GeneralPost         ## issue #203: the Remnant general (story saves; issue #310: free roam too)
 var heist_crew: HeistCrew             ## issue #310: the crew member and borrowed droid on a heist
 var dark_master: DarkMasterPost       ## issue #303: the dark master (cruiser bay, barracks roof)
@@ -530,6 +532,13 @@ func build_plan(staged_build: bool) -> Array:
 			beast = PlanetBeast.new()
 			beast.setup(self, pilot.ground, planet)
 			add_child(beast)
+		return true)
+	add.call("mobs", LATER, func():
+		if with_mobs and pilot != null and terrain != null and MountainMobs.lives_on(planet):
+			mountain_mobs = MountainMobs.new()
+			mountain_mobs.setup(self, pilot.ground, planet, _flat_mats() if use_look else null)
+			add_child(mountain_mobs)
+			_register_draw_distance()
 		return true)
 	add.call("natives", LATER, func():
 		if with_natives and pilot != null and gear != null and terrain != null:
@@ -1982,7 +1991,7 @@ func _register_draw_distance() -> void:
 	draw_distance.watch("interior", by_name.call(["CantinaDressing"]) + [club_look])
 	draw_distance.watch("orbit", [cruiser])
 	draw_distance.watch("outdoor", by_name.call(["Markers", "Npcs", "TownDecor", "Gear", "Droids", "TrainingRange"])
-		+ [natives, outposts, droid_merchant_outposts, mechanic, speeder_post, salesman, beast] + race_stalls())
+		+ [natives, outposts, droid_merchant_outposts, mechanic, speeder_post, salesman, beast, mountain_mobs] + race_stalls())
 
 
 ## The speeder mechanics' stalls at the race crews' hangouts (Torrin's, Jorrin's)

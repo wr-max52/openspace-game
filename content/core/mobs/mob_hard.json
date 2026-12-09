@@ -1,0 +1,14 @@
+{
+  "id": "mob_hard",
+  "kind": "mob",
+  "note": "Issue #982: the hard mob tier: the biggest and lightest. See mob_easy.json for the keys. XP: content/core/progression/xp.json kills.mob_hard (3x).",
+  "hp": 200,
+  "damage": 24,
+  "walk_speed": 1.4,
+  "run_speed": 6.2,
+  "sight_m": 36.0,
+  "size": [2.1, 2.9, 1.8],
+  "shelf": [0.6, 1.0],
+  "credits": 150,
+  "look": { "fur": "#c9b08c", "skin": "#8a7158" }
+}

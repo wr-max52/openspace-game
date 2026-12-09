@@ -21,6 +21,9 @@ extends RefCounted
 ##                PlanetBeast.config lays it over content/core/hazards/beast.json)
 ##   harmful_surface -- issue #298: you can't breathe on its surface without
 ##                armour ({} = fine): the planet's own block, else its type's
+##   mobs      -- issue #982: its mountain mobs, if it has them: the "mobs" block of
+##                its file ({} if none; MountainMobs lays each tier over
+##                content/core/mobs/)
 ##   barge     -- issue #269: its party barge, if it has one: the "barge" block of its
 ##                file ({} if none; PartyBarge.config lays it over
 ##                content/core/barges/party_barge.json)
@@ -237,6 +240,7 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 		"sky_painting": sky_painting(cfg, near),
 		"natives": natives,
 		"beast": cfg.get("beast", {}),
+		"mobs": cfg.get("mobs", {}),
 		"barge": cfg.get("barge", {}),
 		"harmful_surface": cfg.get("harmful_surface", tcfg.get("harmful_surface", {})),
 	}
@@ -412,7 +416,7 @@ static func _make_open_space(id: String, cfg: Dictionary, type: String, tcfg: Di
 		"size": 1, "town_id": town_id, "town": town, "world": world, "style": str(tcfg.get("default_style", "metallic")),
 		"sky": tcfg.get("sky", {}), "features": [], "cantina": {}, "encounter": null,
 		"name": str(cfg.get("name", "")), "town_name": "", "neighbours": near, "sky_painting": sky_painting(cfg, near),
-		"natives": {}, "beast": {}, "barge": {}, "harmful_surface": {},
+		"natives": {}, "beast": {}, "mobs": {}, "barge": {}, "harmful_surface": {},
 	}
 
 

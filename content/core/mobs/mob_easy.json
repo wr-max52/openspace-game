@@ -1,0 +1,15 @@
+{
+  "id": "mob_easy",
+  "kind": "mob",
+  "note": "Issue #982: the easy mob tier: the smallest and darkest. Any planet's `mobs` block can use it and override any key. size: [width, height, length] m of the standing body. shelf: [lowest, highest] fraction of the mountain's height its spots are on (cave_mouth: one stands at the foot by a cave). XP is in content/core/progression/xp.json (kills: mob_easy, 1x the base kill).",
+  "hp": 40,
+  "damage": 8,
+  "walk_speed": 1.6,
+  "run_speed": 5.2,
+  "sight_m": 24.0,
+  "size": [1.1, 1.5, 1.0],
+  "shelf": [0.0, 0.35],
+  "cave_mouth": true,
+  "credits": 25,
+  "look": { "fur": "#3b2a22", "skin": "#2a1d17" }
+}
