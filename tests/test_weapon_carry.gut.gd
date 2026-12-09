@@ -41,6 +41,16 @@ func test_rest_points_the_muzzle_down() -> void:
 	assert_lt(pistol.x, -0.2, "the pistol hangs by the right side")
 
 
+func test_rest_grips_are_within_the_arms_reach() -> void:
+	# The right shoulder in chest space; the hand only closes on a grip it can reach
+	# (PlayerAvatar._seat_hand), and the skin's arm is shorter than the kit's.
+	var shoulder := Vector3(-0.22, 0.18, 0.0)
+	var reach := CharacterKit.UPPER_ARM + CharacterKit.FOREARM + CharacterKit.HAND_REACH
+	for kind in ["rifle", "pistol"]:
+		var d := ((WeaponCarry.REST[kind][0] as Vector3) - shoulder).length()
+		assert_lt(d, reach - 0.04, kind + " rest grip within the arm's reach")
+
+
 func test_blend_ends_at_each_pose() -> void:
 	var rest := WeaponCarry.rest_xf("rifle", Vector3.ZERO)
 	var aim := Transform3D(Basis(), Vector3(0, 0, 0.4))
