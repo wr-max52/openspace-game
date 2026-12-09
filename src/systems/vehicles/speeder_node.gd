@@ -897,6 +897,7 @@ func seat_npc(body: NpcBody, seat: String = "driver") -> bool:
 	_body_collision(body, false)
 	if (seat == "driver" and bool(cfg.get("show_driver", false))) or (seat != "driver" and bool(cfg.get("sit_riders", false))):
 		_sit_npc(body)                 # issue #883: a racer's rider sits as its driver does
+	_show_look(body, not bool(cfg.get("hide_riders", false)))
 	if not body.died.is_connected(_on_rider_died):
 		body.died.connect(_on_rider_died.bind(body))
 	_carry_riders()
@@ -938,6 +939,7 @@ func _free_body(b: NpcBody, spot: Vector3) -> void:
 		if w != null and is_instance_valid(w):
 			(w as Node3D).visible = true    # their own walk poses them again from here
 	_body_collision(b, true)
+	_show_look(b, true)
 	b.global_position = spot
 	b.velocity = Vector3.ZERO
 	b.controller.velocity = Vector3.ZERO
@@ -945,6 +947,15 @@ func _free_body(b: NpcBody, spot: Vector3) -> void:
 	b.set_physics_process(true)
 	b.set_process(true)
 	b.stop()
+
+
+## A closed cab (hide_riders: the Sand-boxer, the box truck) hides who rides in
+## it, as it hides you: their look goes out of sight while they sit, so they do
+## not stand up through the roof. Their speech line stays, above the roof.
+func _show_look(b: NpcBody, on: bool) -> void:
+	var look := b.get_node_or_null("Look") as Node3D
+	if look != null:
+		look.visible = on
 
 
 func _on_rider_died(b: NpcBody) -> void:

@@ -1407,7 +1407,10 @@ func _tick_hack(dt: float, p: Node3D) -> void:
 	var weapons: PlayerWeapons = kit.weapons if kit != null and is_instance_valid(kit) else null
 	var welder_out := weapons != null and weapons.holder.current == Welder.ITEM and weapons.holder.is_ready()
 	# [RMB] at the vault breaches it too (no holding needed once it starts).
-	var clicked := not busy and InputMap.has_action("alt_fire") and Input.is_action_pressed("alt_fire") \
+	# A tap counts too (just pressed): a trackpad's two-finger click goes down and
+	# up in one frame, so it is never seen held.
+	var clicked := not busy and InputMap.has_action("alt_fire") \
+		and (Input.is_action_pressed("alt_fire") or Input.is_action_just_pressed("alt_fire")) \
 		and not (weapons != null and weapons.wheel.is_open)
 	# A started hack keeps running whatever you are doing, as long as you stay close.
 	var state := "" if busy and running_at == "" else hack_step(dt, held, p.global_position, welder_out, clicked)

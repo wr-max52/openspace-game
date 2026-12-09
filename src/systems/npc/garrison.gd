@@ -55,6 +55,7 @@ var player: CharacterBody3D
 var members: Array = []           ## every NpcBody in the garrison
 var guards: Array = []            ## the ones on the gate checkpoint (role "gate")
 var brains: Dictionary = {}       ## NpcBody -> GuardBrain
+var fire_turns := FireTurns.new()  ## how many of them may be shooting at once (each profile's combat.squad_fire_cap)
 var checkpoint: Checkpoint
 var alarm: TownAlarm
 var hud: CheckpointHud
@@ -241,6 +242,7 @@ func _adopt(g: NpcBody) -> void:
 	if pts.size() >= 2:
 		b.patrol_faces = town.route_faces_3d(str(m.patrol))    # issue #1016
 	b.set_post_facing(g.post_facing)     # issue #1016: and glance round the way the post faces (not world +z)
+	b.turns = fire_turns
 	brains[g] = b
 	for z in _zones_for(g):
 		if not z.guards.has(g):
@@ -339,6 +341,7 @@ func _physics_process(dt: float) -> void:
 	if checkpoint == null or player == null:
 		return
 	_clock += dt
+	fire_turns.now = _clock
 	_drop_freed()
 	_tick_respawns()
 	_check_spots()
