@@ -455,6 +455,7 @@ func _landing_ship(sq: Dictionary, root: Node3D, ship_id: String, at: Vector3, r
 			return
 		var ship: Node3D = ShipKit.new().build(look_id)
 		ship.name = "Parked_" + str(sq.id)
+		ship.add_to_group(Minimap.SCENERY_SHIPS)   # a ship icon on the minimap
 		root.add_child(ship)
 		# Measured upright at the origin, then stood on the pad.
 		var a := Decor.visual_aabb(ship)

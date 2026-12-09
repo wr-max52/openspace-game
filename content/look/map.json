@@ -43,7 +43,7 @@
     "note": "Each pin kind's icon ('shape': an icon in content/look/map_icons.json, or one of the drawn marks: ring, goal, you, planet, cruiser, star) and its 'role' (the colour, from 'roles'); a 'color' wins over the role's.",
     "port": { "shape": "port", "role": "service" },
     "remnant_outpost": { "shape": "bunker", "role": "hostile" },
-    "borough": { "shape": "village", "role": "service" },
+    "borough": { "shape": "port", "role": "service" },
     "village": { "shape": "village", "role": "hostile" },
     "home_ranch": { "shape": "house", "role": "friendly" },
     "outpost": { "shape": "village", "role": "race" },
