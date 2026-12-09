@@ -162,12 +162,13 @@ static func _chai(kit, size: Vector2, rng: RandomNumberGenerator) -> Dictionary:
 	# The stools: one under each sitter's hips (the hips sit back from the feet).
 	var sitters: Array = [[Vector3(0.45, 0, 0.4), Vector2(-1.0, -0.15)], [Vector3(1.05, 0, -0.75), Vector2(-0.7, 0.45)], [Vector3(1.15, 0, 0.95), Vector2(-0.6, -0.6)]]
 	var people: Array = [_person(c + Vector3(0.0, 0.0, -0.78), 0.0, "pour", "kettle", rng.randi())]
-	var back := BA.THIGH * sin(deg_to_rad(BA.SIT_HIP))
+	# (As StreetMoves sit_sip sets the hips: back over the thigh and the shin.)
+	var back := BA.THIGH * sin(deg_to_rad(BA.SIT_HIP)) + BA.SHIN * sin(deg_to_rad(BA.SIT_HIP - BA.SIT_KNEE))
 	for s in sitters:
 		var at: Vector3 = s[0]
 		var dir: Vector2 = (s[1] as Vector2).normalized()
 		var hips := at - Vector3(dir.x, 0, dir.y) * back
-		kit.part(kit.cyl(0.17, 0.15, 0.4, 10), stool, hips + Vector3(0, 0.2, 0))
+		kit.part(kit.cyl(0.17, 0.15, 0.48, 10), stool, hips + Vector3(0, 0.24, 0))      # (the seat just under the sit pose's hips)
 		people.append(_person(at, _yaw_to(dir), "sit_sip", "glass", rng.randi()))
 	return { "people": people, "fx": [{ "kind": "steam", "at": bz + Vector3(0, 0.74, 0) }],
 		"solids": [[Transform3D(Basis.IDENTITY, c + Vector3(0, 0.6, 0)), Vector3(1.7, 1.2, 0.9)]], "stream_from": "kettle" }
