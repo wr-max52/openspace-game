@@ -171,17 +171,13 @@ static func plan(q: Dictionary, streets: Dictionary, life: Dictionary, homes: Ar
 					off += step
 			if not got.is_empty():
 				var kd: Dictionary = got.kind
-				var people: Array = []
-				var i := 0
-				for role in kd.people:
-					var who: Array = folk.resident if str(role) != "merchant" else [folk.merchant]
-					if not who.is_empty():
-						people.append(str(who[absi(hash([sid, i])) % who.size()]))
-					i += 1
+				var people := _people(kd, folk, sid)
 				# What it stands on: a street's slab (HeightsCity.street_paint) or the paving.
 				var floor_y := float(City.STREET_LIFT.get(str(st.kind), 0.0)) if str(got.spot) == "kerb" else 0.0
+				var xf := frame_at(got.at, got.face, float(q.y) + floor_y)
 				out.append({ "id": sid, "kind": str(kd.id), "spot": str(got.spot), "at": got.at, "face": got.face, "w": float(kd.w), "d": float(kd.d),
-					"a": a, "b": b, "sw": sw, "floor": floor_y, "people": people, "seed": hk, "cfg": kd.cfg })
+					"a": a, "b": b, "sw": sw, "floor": floor_y, "people": people, "seed": hk, "cfg": kd.cfg,
+					"xf": xf, "hide": { "a": _flat(xf, a, float(q.y)), "b": _flat(xf, b, float(q.y)), "w": sw } })
 				_add_box(grid, got.at, (got.face as Vector2).orthogonal(), Vector2(float(kd.w), float(kd.d)) * 0.5 + Vector2.ONE * 0.6)
 				# The walkers whose lines ran through it walk round it from now on.
 				var shifts: Dictionary = got.get("shifts", {})
@@ -198,6 +194,156 @@ static func plan(q: Dictionary, streets: Dictionary, life: Dictionary, homes: Ar
 			else:
 				s = at_t + every * lerpf(1.0 - jitter, 1.0 + jitter, City._h(hk, 0, 133))
 			n += 1
+	return out
+
+
+## Who stands in a scene of kind `kd` (slot `sid`): soldier ids from `folk`, a
+## role each.
+static func _people(kd: Dictionary, folk: Dictionary, sid: String) -> Array:
+	var people: Array = []
+	var i := 0
+	for role in kd.people:
+		var who: Array = folk.resident if str(role) != "merchant" else ([folk.merchant] if str(folk.merchant) != "" else [])
+		if not who.is_empty():
+			people.append(str(who[absi(hash([sid, i])) % who.size()]))
+		i += 1
+	return people
+
+
+## A scene's frame in the rock's frame: its middle `at` (the rock's x, z) at
+## height `y`, +Z toward `face` (on the rock's level), +Y the rock's up.
+static func frame_at(at: Vector2, face: Vector2, y: float) -> Transform3D:
+	var f := Vector3(face.x, 0.0, face.y).normalized()
+	return Transform3D(Basis(Vector3.UP.cross(f), Vector3.UP, f), Vector3(at.x, y, at.y))
+
+
+## A point of the rock's level (x, z at height y) in a scene's frame `xf`, flat.
+static func _flat(xf: Transform3D, p: Vector2, y: float) -> Vector2:
+	var l := xf.affine_inverse() * Vector3(p.x, y, p.y)
+	return Vector2(l.x, l.z)
+
+
+## Issue #1157: the scenes before the shelves' blocks (HeightsCity.dress_centre's
+## `fronts`): along each shelf about one every every_m, against a block's front
+## beside its door (never before it, nor on an awning's stall or a lift's
+## landing, nor by a tower standing on the shelf: `towers`, Heights' { xf, w }),
+## the street in front still pass_m wide. Records as plan's, with `xf` and
+## `hide` (no `at`: a shelf has no quarter's plane).
+static func plan_shelves(fronts: Array, life: Dictionary, seed: int, towers: Array = []) -> Array:
+	var cfg := settings(life)
+	var kinds := kinds_of(cfg).filter(func(kd): return (kd.spots as Array).has("kerb"))
+	if cfg.is_empty() or kinds.is_empty() or fronts.is_empty():
+		return []
+	var folk := folk_of(life, cfg)
+	var every := maxf(float(cfg.get("every_m", 50.0)), 8.0)
+	var jitter := clampf(float(cfg.get("jitter", 0.15)), 0.0, 0.9)
+	var pass_m := float(cfg.get("pass_m", 1.6))
+	var door := float(cfg.get("shelf_door_m", 0.9))
+	var out: Array = []
+	var since := {}                 # shelf -> metres walked since its last scene
+	var next := {}                  # shelf -> metres to walk to its next one
+	var prev := {}                  # shelf -> the last front's middle
+	var last := {}                  # shelf -> the last scene's kind
+	var on_shelf := {}              # shelf -> its kinds so far
+	var n := 0
+	for f in fronts:
+		var k := int(f.k)
+		var bx: Transform3D = f.xf
+		var mid := bx.origin
+		if prev.has(k):
+			since[k] = float(since.get(k, 0.0)) + mid.distance_to(prev[k])
+		else:
+			since[k] = 0.0
+			next[k] = City._h(seed, k, 141) * every
+			on_shelf[k] = []
+		prev[k] = mid
+		if float(since[k]) < float(next[k]) or bool(f.land):
+			continue
+		var sid := "shelf%d_%d" % [k, n]
+		n += 1
+		var hk := absi(hash([sid, seed]))
+		var lz := float(f.lz)
+		var hi_z := lz * 0.5 - (3.9 if bool(f.stall) else 0.2)
+		var got := {}
+		var at_z := 0.0
+		for kd in _order(kinds, hk, on_shelf[k], str(last.get(k, ""))):
+			var hw := float(kd.w) * 0.5
+			if float(kd.d) + pass_m > float(f.free):
+				continue
+			# Beside the door: the longer side of it that takes the scene.
+			var left := [-lz * 0.5 + 0.2, float(f.door_z) - door]
+			var right := [float(f.door_z) + door, hi_z]
+			for seg in ([right, left] if right[1] - right[0] >= left[1] - left[0] else [left, right]):
+				if float(seg[1]) - float(seg[0]) >= hw * 2.0:
+					got = kd
+					at_z = (float(seg[0]) + float(seg[1])) * 0.5
+					break
+			if not got.is_empty():
+				break
+		if got.is_empty():
+			continue
+		var d := float(got.d)
+		var face := bx.basis.x.normalized()
+		var c := bx * Vector3(float(f.lx) * 0.5 + d * 0.5 + 0.02, 0.0, at_z)
+		var r := Vector2(float(got.w), d).length() * 0.5
+		if towers.any(func(t): return absf((t.xf as Transform3D).origin.y - c.y) < 3.0 \
+				and Vector2(t.xf.origin.x - c.x, t.xf.origin.z - c.z).length() < float(t.w) * 0.75 + r + 0.5):
+			continue
+		var xf := Transform3D(Basis(Vector3.UP.cross(face), Vector3.UP, face), c)
+		var z0 := float(f.free) * 0.5 - d * 0.5
+		out.append({ "id": sid, "kind": str(got.id), "spot": "shelf", "w": float(got.w), "d": d, "people": _people(got, folk, sid),
+			"seed": hk, "cfg": got.cfg, "xf": xf, "hide": { "a": Vector2(-25.0, z0), "b": Vector2(25.0, z0), "w": float(f.free) } })
+		(on_shelf[k] as Array).append(str(got.id))
+		last[k] = str(got.id)
+		since[k] = 0.0
+		next[k] = every * lerpf(1.0 - jitter, 1.0 + jitter, City._h(hk, 0, 142))
+	return out
+
+
+## Issue #1157: the scenes in the shanty belt's empty lots (HeightsCity.shanty's
+## `lots`), each at least lot_apart_m from the last ones, facing out from the
+## rock, its front by the lot's outer alley.
+static func plan_lots(lots: Array, life: Dictionary, seed: int) -> Array:
+	var cfg := settings(life)
+	var kinds := kinds_of(cfg).filter(func(kd): return (kd.spots as Array).has("yard"))
+	if cfg.is_empty() or kinds.is_empty() or lots.is_empty():
+		return []
+	var folk := folk_of(life, cfg)
+	var apart := float(cfg.get("lot_apart_m", float(cfg.get("every_m", 50.0)) * 0.8))
+	var out: Array = []
+	var placed: Array = []          # [middle, kind]
+	var n := 0
+	for lt in lots:
+		var p: Vector2 = lt.p
+		var near_kind := ""
+		var near_d := INF
+		var crowded := false
+		for pk in placed:
+			var dd := p.distance_to(pk[0])
+			if dd < apart:
+				crowded = true
+				break
+			if dd < near_d:
+				near_d = dd
+				near_kind = str(pk[1])
+		if crowded:
+			continue
+		var sid := "lot_%d" % n
+		n += 1
+		var hk := absi(hash([sid, seed]))
+		var got := {}
+		for kd in _order(kinds, hk, [], near_kind):
+			if float(kd.w) <= float(lt.w) - 0.3 and float(kd.d) <= float(lt.dp) - 0.2:
+				got = kd
+				break
+		if got.is_empty():
+			continue
+		var out_dir := Vector2.from_angle(float(lt.a))
+		var d := float(got.d)
+		var c := p + out_dir * (float(lt.dp) * 0.5 - d * 0.5 - 0.1)
+		out.append({ "id": sid, "kind": str(got.id), "spot": "lot", "w": float(got.w), "d": d, "people": _people(got, folk, sid),
+			"seed": hk, "cfg": got.cfg, "xf": frame_at(c, out_dir, float(lt.y)), "hide": { "a": Vector2(0.0, d * 0.5 + 1.0), "b": Vector2(0.0, d * 0.5 + 1.0), "w": 16.0 } })
+		placed.append([p, str(got.id)])
 	return out
 
 

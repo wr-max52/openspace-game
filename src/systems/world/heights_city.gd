@@ -643,8 +643,13 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 	var c0: Vector2 = t0.centre
 	var fl := float(sh.floor_m)
 	var shove := float(sh.shove_m)
-	var out := { "shacks": 0, "boxes": [] }
+	var out := { "shacks": 0, "boxes": [], "lots": [] }
 	var boxes: Array = out.boxes
+	# Issue #1157: the empty lots (no shack, level enough, off the gate's side and
+	# the roads), for the street scenes (StreetScenes.plan_lots): { p, a (its
+	# angle: +X out from the rock), w (along the row), dp (across it), y }.
+	var lots: Array = out.lots
+	var lot_seat := float(sh.get("lot_seat_m", 0.3))
 	var roof: Material = _finish(mats, sh.roof)
 	var tank: Material = _finish(mats, sh.tank)
 	var rows := maxi(1, int((float(sh.out_m) - float(sh.in_m)) / float(sh.row_m)))
@@ -665,8 +670,9 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 			var r := RockMountain.wall(t0, a, 0.0) + off + dp * 0.5
 			var ac := a + w * 0.5 / r
 			a += (w + lerpf(float(sh.gap[0]), float(sh.gap[1]), _h(n, 2, 32))) / r
-			if a > end or _h(n, 3, 32) < float(sh.alley_share):
-				continue                              # an alley, an empty lot
+			if a > end:
+				continue
+			var lot := _h(n, 3, 32) < float(sh.alley_share)    # an alley, an empty lot
 			var p: Vector2 = c0 + Vector2.from_angle(ac) * r
 			if gate and p.x > 0.0 and absf(p.y) < float(sh.gate_half_m) + w * 0.5:
 				continue
@@ -701,10 +707,17 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 					var g := float(ground.call(p + ux * dp * float(cs[0]) + uz * w * float(cs[1])))
 					lo = minf(lo, g)
 					hi = maxf(hi, g)
+				if lot:
+					if hi - lo <= lot_seat:
+						lots.append({ "p": p, "a": ac, "w": w, "dp": dp, "y": (lo + hi) * 0.5 })
+					continue
 				if hi - lo > float(sh.get("seat_m", 1.5)):
 					out["unseated"] = int(out.get("unseated", 0)) + 1
 					continue
 				gy = lo
+			if lot:
+				lots.append({ "p": p, "a": ac, "w": w, "dp": dp, "y": 0.0 })
+				continue
 			out.shacks += 1
 			var kit = kits[sec if only < 0 else 0]
 			var st := 1 + int(_h(n, 4, 32) * _h(n, 5, 32) * tall * 1.6)
@@ -1398,8 +1411,14 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 	var level := float(d.level_m)
 	var fl := float(d.floor_m)
 	var tiers: Array = plan.tiers
-	var out := { "blocks": 0, "walks": 0, "pipes": 0, "rails": 0, "boxes": [] }
+	var out := { "blocks": 0, "walks": 0, "pipes": 0, "rails": 0, "boxes": [], "fronts": [] }
 	var boxes: Array = out.boxes
+	# Issue #1157: each shelf block's street front, for the street scenes
+	# (StreetScenes.plan_shelves): { k, xf (the block's frame, +X out to the
+	# street), lx, lz, door_z, stall (an awning's stall at +Z's end), free (m of
+	# street before it), land (a lift's landing before it) }.
+	var fronts: Array = out.fronts
+	var street_w := float(d.street.width_m)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
 	var heights: Array = bk.heights
 	var edge_h: Array = bk.edge_heights
@@ -1471,6 +1490,11 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				block(kit, mats, frame * bx, depth, wz, hb, st, n_id, plaza, far)
 				boxes.append([bx * Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(depth, hb, wz)])
 			out.blocks += 1
+			var front_i := -1
+			if k >= 0:
+				front_i = fronts.size()
+				var rail_r: float = RockMountain.wall(tiers[k], ac, y) - EDGE_M
+				fronts.append(_front(k, bx, depth, wz, st, n_id, rail_r - rm - depth * 0.5, _in_ways(land_arcs.get(k, []), ac, half + 0.02)))
 			# The market: lines of lanterns from the block across its street to the rail.
 			var blk: Dictionary = look_of(st) if is_noir(st) else {}
 			if mine and not far and k >= 0 and _h(n_id, 8, 21) < float(blk.get("line_share", 0.0)):
@@ -1517,6 +1541,11 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				if mine and not kept2:
 					block(low_kit if low_kit != null and y + h2 < low_y else high, mats, frame * bx2, d2, wz, h2, st, n_id + 500, false, far)
 					boxes.append([bx2 * Transform3D(Basis.IDENTITY, Vector3(0, h2 * 0.5, 0)), Vector3(d2, h2, wz)])
+				if not kept2:
+					# (The row behind now looks onto an alley: its street is to this one's back.)
+					if front_i >= 0:
+						fronts[front_i]["free"] = (q - p).length() - d2 * 0.5 - depth * 0.5
+					fronts.append(_front(k, bx2, d2, wz, st, n_id + 500, street_w + 0.6, false))
 				out.blocks += 1
 			a += 2.0 * half + gap / maxf(r_in, 20.0)
 	for k in tiers.size():
@@ -1525,6 +1554,15 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 			"noir" if y < noir_below_y - 0.5 else style, k, far, only, keep, minf(gate_keep, float(d.rail.get("gate_half_m", 4.0))),
 			land_arcs.get(k, []))
 	return out
+
+
+## Issue #1157: a shelf block's street front (dress_centre's `fronts`): where
+## its door is (as block puts it) and whether an awning's stall stands at its
+## +Z end (block's market look).
+static func _front(k: int, bx: Transform3D, lx: float, lz: float, style: String, i: int, free: float, land: bool) -> Dictionary:
+	var nr := look_of(style)
+	return { "k": k, "xf": bx, "lx": lx, "lz": lz, "door_z": clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0),
+		"stall": nr.has("awning_share") and _h(i, 29, 0) < float(nr.awning_share), "free": free, "land": land }
 
 
 ## Where a centre's glass lifts stand (heights_city.json `lift`): on each step
