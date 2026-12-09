@@ -1,7 +1,7 @@
 {
   "id": "mob_easy",
   "kind": "mob",
-  "note": "Issue #982: the easy mob tier: the smallest and darkest. Any planet's `mobs` block can use it and override any key. size: [width, height, length] m of the standing body. shelf: [lowest, highest] fraction of the mountain's height its spots are on (cave_mouth: one stands at the foot by a cave). XP is in content/core/progression/xp.json (kills: mob_easy, 1x the base kill).",
+  "note": "Issue #982: the easy mob tier: the smallest and darkest. Any planet's `mobs` block can use it and override any key. size: [width, height, length] m of the standing body. shelf: [lowest, highest] fraction of the mountain's height its spots are on (cave_mouth: one stands at the foot by a cave). XP is in content/core/progression/xp.json (kills: mob_easy, 1x the base kill). look (issue #983): scene is the model (with the look layer on; the simple-shapes placeholder from fur and skin otherwise), yaw_deg turns its face down -Z, tint multiplies its colours (one material per tier), eyes_at [side, up, forward] and eye_r place the glowing eyes, in the model's heights.",
   "hp": 40,
   "damage": 8,
   "walk_speed": 1.6,
@@ -11,5 +11,5 @@
   "shelf": [0.0, 0.35],
   "cave_mouth": true,
   "credits": 25,
-  "look": { "fur": "#3b2a22", "skin": "#2a1d17" }
+  "look": {"scene": "res://assets/characters/sand_dog/sand_dog.glb", "yaw_deg": 180.0, "tint": "#6e5a4c", "eyes_at": [0.064, 0.695, 0.38], "eye_r": 0.017, "fur": "#3b2a22", "skin": "#2a1d17"}
 }
