@@ -40,6 +40,7 @@ const City := preload("res://src/systems/world/heights_city.gd")
 const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Streets := preload("res://src/systems/world/quarter_streets.gd")
 const Life := preload("res://src/systems/world/quarter_life.gd")
+const Scenes := preload("res://src/systems/world/street_scenes.gd")
 const Street := preload("res://src/systems/world/street_events.gd")
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 const RampCheckpoint := preload("res://src/systems/world/ramp_checkpoint.gd")
@@ -1032,7 +1033,10 @@ func _far(e: Dictionary) -> void:
 		# second): the paint on them (_quarter) and the life on them (QuarterLife)
 		# both read this one.
 		e["streets"] = Streets.plan(e.quarter, int(e.seed), (e.quarter as Dictionary).get("life", {}), e.get("bins", e.get("keep", [])))
+		e["home_boxes"] = qr.boxes
+		e["yards"] = qr.yards
 		_queue.push_front(_terrace.bind(e))
+		_queue.push_front(_scenes_plan.bind(e))
 	if ground != null:
 		var i := 0
 		for b in all:
@@ -1049,6 +1053,16 @@ func _far(e: Dictionary) -> void:
 	for j in n:
 		(e.wedges as Array).append({ "far": null, "near": null, "shanty": null, "box": AABB(), "at": Vector3.ZERO, "queued": false })
 		_queue.push_front(_far_mesh.bind(e, n - 1 - j, kits[n - 1 - j]))
+
+
+## Issue #1157: where a centre's street scenes stand (StreetScenes), planned
+## once at load, a step of its own, before its life is made (a scene on a
+## street's edge moves the walkers' lines round it).
+func _scenes_plan(e: Dictionary) -> void:
+	e["scenes"] = Scenes.plan(e.quarter, e.streets, (e.quarter as Dictionary).get("life", {}), e.get("home_boxes", []), e.get("yards", []),
+		int(e.seed), e.get("bins", e.get("keep", [])))
+	e.erase("home_boxes")
+	e.erase("yards")
 
 
 ## The paving a centre's quarter stands on: one mesh, and where it is the

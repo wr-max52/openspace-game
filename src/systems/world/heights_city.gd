@@ -768,7 +768,7 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 	var qd: Dictionary = d.quarter
 	use_frame(frame)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
-	var out := { "homes": 0, "boxes": [] }
+	var out := { "homes": 0, "boxes": [], "yards": [] }
 	var rect: Rect2 = q.rect
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
@@ -818,10 +818,16 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 				var dp: float = lot.dp
 				var at := s + w * 0.5
 				s += w + float(lot.gap)
-				if s - float(lot.gap) + pad * 0.5 > float(sd[2]) or lot.yard:
+				if s - float(lot.gap) + pad * 0.5 > float(sd[2]):
 					continue
 				# A row's fronts stand in line on its lane; its backs wander.
 				var oc := off + dp * 0.5 if facing_in else off + dmax - dp * 0.5
+				if lot.yard:
+					# Issue #1157: an empty lot, open to its lane (StreetScenes puts a scene in some).
+					if _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
+						(out.yards as Array).append({ "at": from + along * at + outw * oc, "u": outw, "front": -outw if facing_in else outw,
+							"w": w, "dp": dp, "row": row })
+					continue
 				lot["row"] = row
 				_quarter_home(kits, mats, frame, q, out, from + along * at + outw * oc, outw, lot, facing_in, far, only, ns, keep)
 			# Round the corner at the side's end: the next side's first corner.
@@ -890,19 +896,13 @@ static func _rect_dist(r: Rect2, p: Vector2) -> float:
 	return Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
 
 
-## One home of the quarter at `p`, its back or its door (`facing_in`) to the
-## town along `u` (out from the wall): built if it is whole inside the rim's
-## walk, off the gates' avenues, off `q.clear` and `keep`.
-static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, out: Dictionary,
-		p: Vector2, u: Vector2, lot: Dictionary, facing_in: bool, far: bool, only: int, ns: int, keep) -> void:
+## Whether a lot `dp` x `w` at `p` (its depth along `u`) is whole inside the
+## rim's walk, off the gates' avenues and off `q.clear` (and, `h` tall, `keep`).
+static func _lot_fits(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, keep, h: float) -> bool:
 	var qd: Dictionary = data().quarter
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
 	var top := float(tier.top)
-	var y := float(q.y)
-	var w: float = lot.w
-	var dp: float = lot.dp
-	var n: int = lot.n
 	var t := u.orthogonal()
 	# Inside the rim's walk: every corner of it.
 	var edge := float(qd.edge_m) + float(qd.terrace.inset_m)
@@ -910,7 +910,7 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		for sz in [-0.5, 0.5]:
 			var pc: Vector2 = p + u * dp * sx + t * w * sz - c
 			if pc.length() + edge > RockMountain.wall(tier, pc.angle(), top):
-				return
+				return false
 	# Off the avenues out from the gates.
 	var street := float(qd.wall_street_m)
 	var ave := float(qd.avenue_m) * 0.5
@@ -920,10 +920,26 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		var perp := gd.orthogonal()
 		var reach := absf(perp.dot(u)) * dp * 0.5 + absf(perp.dot(t)) * w * 0.5
 		if v.dot(gd) > -street and absf(v.dot(perp)) < ave + reach:
-			return
+			return false
 	for cr in q.clear:
 		if (cr as Rect2).grow(Vector2(dp, w).length() * 0.5).has_point(p):
-			return
+			return false
+	return h <= 0.0 or not in_keep(keep, p, u.angle(), Vector2(dp, w) * 0.5, float(q.y) + h)
+
+
+## One home of the quarter at `p`, its back or its door (`facing_in`) to the
+## town along `u` (out from the wall): built if it is whole inside the rim's
+## walk, off the gates' avenues, off `q.clear` and `keep`.
+static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, out: Dictionary,
+		p: Vector2, u: Vector2, lot: Dictionary, facing_in: bool, far: bool, only: int, ns: int, keep) -> void:
+	var qd: Dictionary = data().quarter
+	var c: Vector2 = q.centre
+	var y := float(q.y)
+	var w: float = lot.w
+	var dp: float = lot.dp
+	var n: int = lot.n
+	if not _lot_fits(q, p, u, dp, w, keep, 0.0):
+		return
 	var heights: Array = qd.heights
 	var kinds: Array = qd.looks
 	var kind_sum := 0.0
