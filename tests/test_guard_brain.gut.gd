@@ -135,6 +135,61 @@ func test_a_squad_opens_fire_one_by_one() -> void:
 	assert_gt(spread, 0.5, "and not on the same frame for every guard: %s" % [firsts])
 
 
+## A squad's turns to shoot: at most `cap` at once, a turn handed back lets the
+## next one in, and one nobody asks for lapses.
+func test_fire_turns_cap_and_lapse() -> void:
+	var t := FireTurns.new()
+	assert_true(t.ask(1, 3) and t.ask(2, 3) and t.ask(3, 3), "three get a turn")
+	assert_false(t.ask(4, 3), "the fourth waits")
+	assert_true(t.ask(2, 3), "a holder keeps its turn")
+	t.release(2)
+	assert_true(t.ask(4, 3), "a turn handed back goes to the next")
+	t.now = 1.0
+	assert_true(t.ask(5, 3), "turns nobody asked for in hold_s lapse")
+	assert_true(t.ask(9, 0), "cap 0: no cap")
+
+
+## Eight guards on one garrison's turns: never more than squad_fire_cap firing
+## on a frame, and the turns go round so every one of them gets to shoot.
+func test_a_big_squad_fires_in_turns() -> void:
+	var cap := int(prof["combat"]["squad_fire_cap"])
+	var turns := FireTurns.new()
+	var squad: Array = []
+	for g in 8:
+		var b := GuardBrain.new(prof, 101 + g * 37)
+		b.patrol_points = [Vector3(95 + g, 0, 9)]
+		b.pos = Vector3(95 + g, 0, 9)
+		b.turns = turns
+		b.visible = true
+		b.target_pos = Vector3(110, 0, 1)
+		b.engage()
+		squad.append(b)
+	var most := 0
+	var shot := {}
+	var cd := {}                           # each rifle's time to its next bolt
+	var clock := 0.0
+	for i in 60 * 20:
+		clock += DT
+		turns.now = clock
+		var firing := 0
+		for b in squad:
+			b.update(DT)
+			if b.want_cover:
+				b.want_cover = false
+				b.cover = b.pos            # cover where it stands
+			if b.fire:
+				firing += 1
+				shot[b] = true
+		most = maxi(most, firing)
+		for b in squad:                    # the bolts leave after every brain has thought, at rifle pace
+			cd[b] = maxf(0.0, float(cd.get(b, 0.0)) - DT)
+			if b.fire and cd[b] <= 0.0:
+				cd[b] = 0.15
+				b.on_shot()
+	assert_lte(most, cap, "never more than %d shooting at once" % cap)
+	assert_eq(shot.size(), squad.size(), "but every guard gets its turns")
+
+
 ## Shot while taking aim: it shoots back now, not after its roll.
 func test_shot_while_taking_aim_shoots_back() -> void:
 	var b := _brain()

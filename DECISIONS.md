@@ -2,7 +2,7 @@
 
 Every significant technical choice, the alternative, and why. Newest on top.
 
-## 2026-12-08 — A first shot rolled per guard, so a squad does not fire as one
+## 2026-12-08 — A first shot rolled per guard, and three of a squad shooting at most
 
 - **The opening volley was the gap.** `hunt_stagger_s` (2026-11-28) already
   sends a squad out of cover one by one, and the random hide time spreads
@@ -15,6 +15,15 @@ Every significant technical choice, the alternative, and why. Newest on top.
   the base profiles, and as the code's fallback so every profile gets it). No
   garrison hands out turns, so towns, outposts, the cruiser and the station all
   get it with nothing shared. A guard shot while taking aim shoots back at once.
+- **And at most three shooting at once, per garrison.** Here the squad does
+  share something: each `Garrison` and the town's `Townsfolk` own one
+  `FireTurns`, and a brain needs a turn to start a burst (`squad_fire_cap`, 3
+  in the base profiles). With the turns taken it keeps aiming and asks again
+  0.3 to 0.9 s later. The rest still lives in the brain: the garrison only
+  hands over the object and sets its clock, and a turn nobody asks for in
+  0.6 s lapses, so a guard killed mid-burst or gone hunting never keeps one.
+  The cap is per garrison, so the locals and the Remnant in one town are three
+  each, and a big fight across two garrisons is still at most six.
 
 ## 2026-12-03 — The locals forget fast and hide from the guards' fights; an outpost mends standing
 

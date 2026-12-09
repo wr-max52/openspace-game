@@ -20,7 +20,9 @@ extends RefCounted
 ##            The first shot at someone it has just seen waits a random
 ##            first_shot_min_s..first_shot_max_s on top of the windup (a shot
 ##            guard shoots back at once), so a squad on the alarm does not open
-##            fire on one frame.
+##            fire on one frame. A burst needs one of the squad's turns
+##            (FireTurns, at most squad_fire_cap shooting at once); with them
+##            taken it keeps aiming and asks again turn_wait_min_s..max_s later.
 ##            Nobody in sight for hunt_after_s (plus up to hunt_stagger_s, rolled
 ##            for each guard each fight, so a squad comes out of cover one by
 ##            one): hunt (rifle up, sweeping, walking search points round where
@@ -71,6 +73,7 @@ var want_cover := false           ## ask the director for a (new) cover spot
 var bad_cover: Array = []         ## #978: spots it gave up on this fight (no way there, no shot from there): the director skips them
 var reach: Callable               ## #978: the director's "where can I actually get to on the way to p" (unset: p itself)
 var bark := ""                    ## a line to say this frame ("" = nothing)
+var turns: FireTurns = null       ## the squad's turns to shoot (the garrison's; null = no cap)
 
 ## The loop: points to walk, the first is the post.
 var patrol_points: Array = []
@@ -473,7 +476,9 @@ func _combat(dt: float, hit: bool) -> void:
 			if hit and not _opening:
 				_hide()
 			elif _timer <= 0.0:
-				if visible:
+				if visible and not _may_fire():
+					_timer = _turn_wait()          # the squad's turns are taken: keep aiming
+				elif visible:
 					fight = Fight.BURST
 					_burst_left = _rng.randi_range(int(c("burst_min", 3)), int(c("burst_max", 5)))
 				elif _no_sight >= c("no_sight_reposition_s", 3.0):
@@ -498,6 +503,10 @@ func _combat(dt: float, hit: bool) -> void:
 				_after_burst()
 				return
 			aim = _aim_at(target_pos)
+			if not _may_fire():
+				fight = Fight.WINDUP           # its turn lapsed and the others are taken: wait for one
+				_timer = _turn_wait()
+				return
 			fire = true
 		Fight.OPEN:
 			# No cover to be had: stand, shoot in bursts, sidestep between them.
@@ -518,7 +527,7 @@ func _combat(dt: float, hit: bool) -> void:
 				var gap := Vector3(target_pos.x - pos.x, 0.0, target_pos.z - pos.z)
 				if gap.length() > c("chase_close_m", 12.0):
 					go_to = pos + gap.normalized() * 3.0 + (_strafe_to - pos) * 0.5
-			fire = visible and _burst_left > 0 and not reloading
+			fire = visible and _burst_left > 0 and not reloading and _may_fire()
 			if not visible and _no_sight > (c("chase_lost_s", 0.8) if _chase else c("no_sight_reposition_s", 3.0)):
 				# Close in on where they were (ours, or the alarm's), running.
 				go_to = _reachable(threat)
@@ -623,7 +632,9 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 				_timer = minf(_timer, c("windup_s", 0.35))   # shot while taking aim: shoots back now
 			_timer -= dt
 			if _timer <= 0.0:
-				if visible:
+				if visible and not _may_fire():
+					_timer = _turn_wait()          # the squad's turns are taken: keep aiming
+				elif visible:
 					fight = Fight.BURST
 					_burst_left = _rng.randi_range(int(c("burst_min", 3)), int(c("burst_max", 5)))
 				else:
@@ -637,6 +648,10 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 				_hide()
 				return
 			aim = _aim_at(target_pos)
+			if not _may_fire():
+				fight = Fight.WINDUP           # its turn lapsed and the others are taken: wait for one
+				_timer = _turn_wait()
+				return
 			fire = true
 		_:
 			# TO_COVER / OPEN make no sense up here.
@@ -648,12 +663,15 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 func on_shot() -> void:
 	if _burst_left > 0:
 		_burst_left -= 1
+	if _burst_left <= 0:
+		_done_firing()
 	if fight == Fight.BURST and _burst_left <= 0:
 		_bursts += 1
 		_after_burst()
 
 
 func _after_burst() -> void:
+	_done_firing()
 	if holds_ground():
 		_opening = false
 		_hide()
@@ -743,6 +761,24 @@ func _mark_bad_cover() -> void:
 			bad_cover.pop_front()
 
 
+## A turn to shoot from the squad's FireTurns (none: always), at most
+## combat.squad_fire_cap of the squad at once.
+func _may_fire() -> bool:
+	if turns == null:
+		return true
+	return turns.ask(get_instance_id(), int(c("squad_fire_cap", 3)))
+
+
+func _done_firing() -> void:
+	if turns != null:
+		turns.release(get_instance_id())
+
+
+## How long to keep aiming before asking for a turn again.
+func _turn_wait() -> float:
+	return _rng.randf_range(c("turn_wait_min_s", 0.3), c("turn_wait_max_s", 0.9))
+
+
 ## The wait before a guard's first shot at someone it has just seen: its windup
 ## plus a random first_shot_min_s..first_shot_max_s, rolled each time. The alarm
 ## reaches a whole squad on one frame; with the windup alone every guard with a
@@ -753,6 +789,7 @@ func _first_shot_wait() -> float:
 
 
 func _hide() -> void:
+	_done_firing()
 	fight = Fight.HIDE
 	var t := _rng.randf_range(c("hide_min_s", 1.2), c("hide_max_s", 2.4))
 	if hp_frac < c("low_hp_frac", 0.35):
