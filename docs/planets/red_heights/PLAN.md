@@ -736,11 +736,32 @@ a racer turns flat out. In their place, a zone at a time:
   `kind: "ground"`): two way, 12 m wide, square off the outer low lane at the
   zone's node and down along the valley road to the ground, on posts.
 
-Built: the **West zone** (where the Wren road leaves the Crown; the West spiral
-is gone). To come: the East and North zones, which take the other two spirals,
-and with them the traffic on the ramps (one way on each arc). Until then the
-traffic is the two rings only, a shuttle needing a ramp for each way round, and
-the checkpoint stands at the East or the Market ramp.
+- **An apron** (`grounds[].apron`, pieces `road_pK_NNN`): at the node the outer
+  low lanes widen by 24 m for 60 m, and the ground ramp starts from its far
+  edge. The turn between a lane and the ground ramp is a sweep of about 25 m
+  across it, not a corner (a square junction stalled a speeder).
+
+Built: all three zones, and no spiral is left. **West** where the Wren road
+leaves the Crown, **East** where the Kiln road does, and **North** (the Market
+ramp) on the loop's north-east bend, its ground ramp down along the Highfold
+road. A zone is one line of the layout tool's `SKY_GAME["zones"]`.
+
+Traffic on them (`skyway_traffic.circuits`, SkywayRoutes):
+
+- `hop` (the valley run): round the skyway's outer half, and at each zone down
+  the outer off ramp, right onto the ground ramp, down it keeping right, round
+  at its foot on the valley road, back up and right onto the outer on ramp.
+  Every turn is a right turn and nothing crosses.
+- `weave` (the low weave): round the inner half, by turns on the skyway and on
+  the Low Loop, down and up every inner arc ramp. It joins the Low Loop before
+  a zone's node and leaves it after, so what comes down and what goes up share
+  only the cruise lane. Nothing passes on the Low Loop: its piers are down the
+  middle.
+- Coming on to either deck a car gives way to what is coming up behind on that
+  half (a zone, as a spiral's was). The passing lane is closed only beside an
+  arc ramp's lane on its own half.
+
+The checkpoint stands at a ground ramp's foot, where the valley run comes down.
 
 ### Traffic on the skyway
 

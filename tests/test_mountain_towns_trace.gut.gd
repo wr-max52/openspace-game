@@ -125,13 +125,13 @@ func test_the_skyway_is_a_speeder_s_ground_with_merge_ramps() -> void:
 	assert_lt(_n("SKYWAY_WORST_DH"), 0.1, "and level: no step between its pieces")
 	assert_eq(_n("SKYWAY_BLOCKED"), 0.0, "nothing of the city, no pier and no peak in the deck")
 	assert_eq(_n("SKYWAY_BAD_COLLIDER"), 0.0, "and something to walk on")
-	assert_eq(_n("SKYWAY_RAMPS"), 3.0, "the West, East and Market ramps")
+	assert_eq(_n("SKYWAY_RAMPS"), 3.0, "the West, East and Market ground ramps")
 	assert_gt(_n("SKYWAY_RAMP_POINTS"), 600.0)
 	assert_eq(_n("SKYWAY_RAMP_BAD_GROUND"), 0.0, "a ramp is ground from its lane to its foot")
 	assert_eq(_n("SKYWAY_RAMP_BLOCKED"), 0.0, "with nothing in a speeder's way")
 	assert_eq(_n("SKYWAY_RAMP_BAD_COLLIDER"), 0.0)
 	assert_lte(_n("SKYWAY_WORST_BODY"), 48.0, "its colliders in small bodies (render rules)")
-	assert_lt(_n("SKYWAY_MESHES"), 7.0, "a mesh a material (render rules)")
+	assert_lte(_n("SKYWAY_MESHES"), 7.0, "a mesh a material: deck, ramp, kerb, pier, two glow strips, dashes (render rules)")
 	assert_eq(_n("SKYWAY_LIGHTS"), 0.0, "its strips are glows, never lights")
 
 
@@ -143,10 +143,10 @@ func test_the_port_s_road_slips_onto_the_skyway() -> void:
 
 func test_a_speeder_rides_up_a_ramp_round_the_loop_and_down_another() -> void:
 	assert_ne(t.get("SKYWAY_DRIVE_DOWN", ""), "", "a ramp leaves the way the loop is ridden")
-	assert_gt(_n("SKYWAY_DRIVE_KM"), 4.0, "two ramps and the whole loop")
+	assert_gt(_n("SKYWAY_DRIVE_KM"), 2.2, "a ground ramp and an arc ramp up, the deck to the next zone, and down the same")
 	assert_eq(t.get("SKYWAY_DRIVE_DONE"), "true", "it gets to the foot of the second ramp")
 	assert_eq(t.get("SKYWAY_DRIVE_ALIVE"), "true")
 	assert_eq(_n("SKYWAY_DRIVE_HP_LOST"), 0.0, "without a scratch")
 	assert_lt(_n("SKYWAY_DRIVE_DECK_OFF_M"), 4.0, "it holds the deck's middle")
-	assert_lt(_n("SKYWAY_DRIVE_RAMP_OFF_M"), 3.5, "and a ramp's lane")
+	assert_lt(_n("SKYWAY_DRIVE_RAMP_OFF_M"), 5.0, "and a ramp's lane (10 m and 12 m wide; widest on the sweep across a zone's apron)")
 	assert_lt(_n("SKYWAY_DRIVE_UNDER_M"), 1.0, "and never drops off the road")
