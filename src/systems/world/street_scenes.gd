@@ -108,6 +108,11 @@ static func plan(q: Dictionary, streets: Dictionary, life: Dictionary, homes: Ar
 	if cfg.is_empty() or kinds.is_empty() or streets.is_empty():
 		return []
 	var folk := folk_of(life, cfg)
+	# Walkers moved by a plan before start from their own lines again (pts0), so
+	# planning twice gives the same.
+	for w in streets.get("walkers", []):
+		if w.has("pts0"):
+			w["pts"] = (w.pts0 as Array).duplicate()
 	var grid := _blockers(q, streets, homes, cfg)
 	var walk := _walk_bins(streets)
 	var wr := float(cfg.get("walker_r_m", 0.6))
@@ -181,6 +186,8 @@ static func plan(q: Dictionary, streets: Dictionary, life: Dictionary, homes: Ar
 				# The walkers whose lines ran through it walk round it from now on.
 				var shifts: Dictionary = got.get("shifts", {})
 				for wi in shifts:
+					if not streets.walkers[wi].has("pts0"):
+						streets.walkers[wi]["pts0"] = (streets.walkers[wi].pts as Array).duplicate()
 					streets.walkers[wi]["pts"] = shifts[wi]
 				on_street.append(str(kd.id))
 				last = str(kd.id)

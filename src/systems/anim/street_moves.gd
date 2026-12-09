@@ -14,6 +14,17 @@ extends RefCounted
 ##   queue    waiting in line: weight from foot to foot, a hand on a hip or both
 ##            down, looking about
 ##   fill     crouched at a tap, both hands steadying a jar under it
+##   kneel    on both knees before a shrine, hands together, head bowed, a deeper
+##            bow now and then
+##   sit_rest sat on a bench, hands on the thighs, looking about
+##   tend     crouched at a bed, one hand working the soil, the other on a knee
+##   drum     sat on a crate, a hand drum between the knees, the hands striking
+##            it in turn on the beat (BPM), the head nodding
+##   listen   standing, nodding to the beat, arms folded or hands in front
+##   dance    a dance of FloatDances, by seed
+##
+## The beat moves (drum, listen, dance) are not shifted by the seed: a scene's
+## busker and listeners keep the one beat.
 ##
 ## A crouch and a sit put the hips behind the feet: the feet stay where the
 ## figure stands (its origin), pelvis_z moves the hips back.
@@ -28,7 +39,11 @@ extends RefCounted
 const BA := preload("res://src/systems/anim/body_animator.gd")
 const CM := preload("res://src/systems/anim/club_moves.gd")
 
-const MOVES := ["pour", "sit_sip", "smoke", "rummage", "queue", "fill"]
+const FD := preload("res://src/systems/anim/float_dances.gd")
+
+const MOVES := ["pour", "sit_sip", "smoke", "rummage", "queue", "fill", "kneel", "sit_rest", "tend", "drum", "listen", "dance"]
+const BPM := 104.0              ## the busker's beat
+const DANCES := ["moon_sway", "body_roll"]
 const STAND_Y := 0.965
 const POUR_S := 5.0             ## a pour, up and down
 const SIP_EVERY_S := 7.0
@@ -51,6 +66,18 @@ static func pose(move: String, t: float, seed := 0) -> Dictionary:
 			return _rummage(t + ph)
 		"fill":
 			return _fill(t + ph)
+		"kneel":
+			return _kneel(t + ph)
+		"sit_rest":
+			return _sit_rest(t + ph, seed)
+		"tend":
+			return _tend(t + ph)
+		"drum":
+			return _drum(t)
+		"listen":
+			return _listen(t, seed)
+		"dance":
+			return FD.pose(DANCES[absi(seed) % DANCES.size()], t + float(absi(seed) % 7))
 		_:
 			return _queue(t + ph, seed)
 
@@ -226,3 +253,111 @@ static func _fill(t: float) -> Dictionary:
 	j.neck = Vector3(12.0, 0.0, 0.0)
 	j.head = Vector3(12.0, 0.0, 0.0)
 	return _out(j, float(lg.pelvis_y), -float(lg.ahead))
+
+
+## On both knees: thighs upright, shins flat behind, the toes pointing back.
+static func _kneel(t: float) -> Dictionary:
+	var j := zero()
+	for side in ["l", "r"]:
+		var sg := 1.0 if side == "l" else -1.0
+		j[side + "_hip"] = Vector3(-4.0, 0.0, 6.0 * sg)
+		j[side + "_knee"] = Vector3(92.0, 0.0, 0.0)
+		j[side + "_ankle"] = Vector3(55.0, 0.0, 0.0)
+	var u := fposmod(t, 11.0)
+	var bow := _bump(u, 6.0, 8.6, 1.0)                 # every so often a deep bow
+	var breath := 0.5 + 0.5 * sin(t * 1.3)
+	j.spine = Vector3(8.0 + 26.0 * bow + 1.5 * breath, 0.0, 0.0)
+	j.chest = Vector3(4.0 + 10.0 * bow, 0.0, 0.0)
+	# The hands together before the chest.
+	j.r_shoulder = Vector3(-34.0 - 6.0 * bow, 0.0, 16.0)
+	j.r_elbow = Vector3(-118.0, 0.0, 0.0)
+	j.r_wrist = Vector3(0.0, 0.0, 14.0)
+	j.l_shoulder = Vector3(-34.0 - 6.0 * bow, 0.0, -16.0)
+	j.l_elbow = Vector3(-118.0, 0.0, 0.0)
+	j.l_wrist = Vector3(0.0, 0.0, -14.0)
+	j.neck = Vector3(12.0, 0.0, 0.0)
+	j.head = Vector3(18.0 + 10.0 * bow, 0.0, 0.0)
+	return _out(j, 0.08 + BA.THIGH - BA.HIP_Y - 0.02 * bow)
+
+
+## Sat on a bench, the hands on the thighs, looking about.
+static func _sit_rest(t: float, seed: int) -> Dictionary:
+	var sp := BA.sit_pose()
+	var j: Dictionary = zero()
+	for n in sp.joints:
+		j[n] = sp.joints[n]
+	j.l_shoulder = Vector3(-30.0, 0.0, 4.0)
+	j.l_elbow = Vector3(-44.0, 0.0, 0.0)
+	j.r_shoulder = Vector3(-30.0, 0.0, -4.0)
+	j.r_elbow = Vector3(-44.0, 0.0, 0.0)
+	j.spine = Vector3(-6.0, 0.0, 0.0)                 # sat back
+	j.head = Vector3(4.0 + 4.0 * sin(t * 0.4), 30.0 * sin(t * 0.17 + float(seed % 7)), 0.0)
+	var h := deg_to_rad(BA.SIT_HIP)
+	return _out(j, float(sp.pelvis_y), -(BA.THIGH * sin(h) + BA.SHIN * sin(deg_to_rad(BA.SIT_HIP - BA.SIT_KNEE))))
+
+
+## Crouched at a bed: the right hand works the soil, the left rests on a knee.
+static func _tend(t: float) -> Dictionary:
+	var j := zero()
+	var lg := legs(j, 98.0, 130.0, 16.0)
+	j.spine = Vector3(26.0, 0.0, 0.0)
+	j.chest = Vector3(12.0, 0.0, 0.0)
+	var a := sin(t * TAU / 1.8)
+	var pause := _bump(fposmod(t, 12.0), 8.0, 10.5, 0.6)   # now and then sits back and looks
+	j.r_shoulder = Vector3(lerpf(-62.0 + 10.0 * a, -30.0, pause), 0.0, -4.0)
+	j.r_elbow = Vector3(lerpf(-20.0 - 12.0 * absf(a), -70.0, pause), 0.0, 0.0)
+	j.r_wrist = Vector3(18.0 * a * (1.0 - pause), 0.0, 0.0)
+	j.l_shoulder = Vector3(-40.0, 0.0, 10.0)
+	j.l_elbow = Vector3(-50.0, 0.0, 0.0)
+	j.spine = j.spine.lerp(Vector3(8.0, 0.0, 0.0), pause)
+	j.neck = Vector3(lerpf(16.0, 0.0, pause), 0.0, 0.0)
+	j.head = Vector3(lerpf(14.0, 0.0, pause), 30.0 * pause * sin(t * 0.9), 0.0)
+	return _out(j, float(lg.pelvis_y), -float(lg.ahead))
+
+
+## Sat on a crate, a hand drum between the knees: the hands strike it in turn on
+## the beat, the head nods, the body rocks.
+static func _drum(t: float) -> Dictionary:
+	var sp := BA.sit_pose()
+	var j: Dictionary = zero()
+	for n in sp.joints:
+		j[n] = sp.joints[n]
+	j.l_hip = Vector3(-SIT_DRUM_HIP, 0.0, 16.0)        # knees apart round the drum
+	j.r_hip = Vector3(-SIT_DRUM_HIP, 0.0, -16.0)
+	var beat := t * BPM / 60.0
+	var l := pow(maxf(0.0, sin(PI * beat)), 2.0)       # each hand up, then down on its beat
+	var r := pow(maxf(0.0, -sin(PI * beat)), 2.0)
+	j.spine = Vector3(14.0 + 3.0 * absf(sin(PI * beat)), 0.0, 0.0)
+	j.l_shoulder = Vector3(-30.0 - 16.0 * l, 0.0, -2.0)
+	j.l_elbow = Vector3(-58.0 - 22.0 * l, 0.0, 0.0)
+	j.l_wrist = Vector3(-14.0 * l, 0.0, 0.0)
+	j.r_shoulder = Vector3(-30.0 - 16.0 * r, 0.0, 2.0)
+	j.r_elbow = Vector3(-58.0 - 22.0 * r, 0.0, 0.0)
+	j.r_wrist = Vector3(-14.0 * r, 0.0, 0.0)
+	j.neck = Vector3(6.0, 0.0, 0.0)
+	j.head = Vector3(6.0 + 8.0 * absf(sin(PI * beat)), 10.0 * sin(t * 0.5), 0.0)
+	var h := deg_to_rad(BA.SIT_HIP)
+	return _out(j, float(sp.pelvis_y), -(BA.THIGH * sin(h) + BA.SHIN * sin(deg_to_rad(BA.SIT_HIP - BA.SIT_KNEE))))
+
+const SIT_DRUM_HIP := 78.0
+
+
+## Standing to listen: a nod and a sway on the beat; arms folded or hands
+## clasped in front.
+static func _listen(t: float, seed: int) -> Dictionary:
+	var j := zero()
+	var beat := t * BPM / 60.0
+	var sway := sin(PI * beat * 0.5)
+	var py := _stand(j, signf(sway) if absf(sway) > 0.05 else 1.0, absf(sway) * 0.6)
+	if absi(seed) % 2 == 0:
+		j.r_shoulder = Vector3(-26.0, 0.0, 22.0)        # arms folded
+		j.r_elbow = Vector3(-112.0, 0.0, 0.0)
+		j.l_shoulder = Vector3(-30.0, 0.0, -22.0)
+		j.l_elbow = Vector3(-104.0, 0.0, 0.0)
+	else:
+		j.r_shoulder = Vector3(-12.0, 0.0, 10.0)        # hands together low in front
+		j.r_elbow = Vector3(-34.0, 0.0, 0.0)
+		j.l_shoulder = Vector3(-12.0, 0.0, -10.0)
+		j.l_elbow = Vector3(-34.0, 0.0, 0.0)
+	j.head = Vector3(4.0 + 7.0 * absf(sin(PI * beat)), 8.0 * sin(t * 0.3 + float(absi(seed) % 5)), 0.0)
+	return _out(j, py)

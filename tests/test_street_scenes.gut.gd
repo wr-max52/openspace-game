@@ -242,6 +242,17 @@ func test_each_scene_runs() -> void:
 				assert_gt(sc._streams, 0, "the tap runs into the jar")
 				for i in sc.figures.size():
 					assert_lt((sc.figures[i].holder as Node3D).position.distance_to(sc.spec.queue.slots[0]) + 0.0, 4.0, "the queue stays by the tap")
+			"wall_shrine":
+				assert_not_null(sc._flame_mat, "the candles have their own flame")
+				var e1: float = sc._flame_mat.emission_energy_multiplier
+				sc.step(0.13)
+				assert_ne(sc._flame_mat.emission_energy_multiplier, e1, "and it flickers")
+				assert_eq(sc.fx.size(), 1, "the incense smokes")
+			"busker":
+				assert_not_null(sc.music, "the busker's music is there")
+				if sc.music != null:
+					assert_lt(sc.music.max_distance, 40.0, "heard only close by")
+					assert_eq(sc.music.bus, "Music")
 			"trash_heap":
 				assert_not_null(sc.dog, "the stray is there")
 				var home: Vector3 = sc.dog.position
@@ -257,3 +268,38 @@ func test_each_scene_runs() -> void:
 		var _unused = first_at
 		sc.set_awake(false)
 		assert_eq(sc.process_mode, Node.PROCESS_MODE_DISABLED, "%s: far off it holds still" % kd.id)
+
+
+## The could-haves: a glass of chai and a coin for the busker, paid in credits.
+func test_buy_chai_and_tip_the_busker() -> void:
+	var Life = load("res://src/systems/world/quarter_life.gd")
+	var mats := LookMaterials.new()
+	var ck := CharacterKit.new(mats, 0.0)
+	var life = Life.new()
+	life.demo = Node.new()
+	var kinds := {}
+	for kd in Scenes.kinds_of(Scenes.settings(life_cfg())):
+		kinds[kd.id] = kd
+	var was: int = WorldState.credits
+	var chai = _built(kinds.chai_cart, ck, mats)
+	var busker = _built(kinds.busker, ck, mats)
+	assert_eq(str(chai.use_spot().what), "buy", "the chai cart sells")
+	assert_eq(str(busker.use_spot().what), "tip", "the busker takes tips")
+	WorldState.credits = 10
+	var said: String = life.use_scene(chai, "buy")
+	assert_eq(WorldState.credits, 10 - int(kinds.chai_cart.cfg.buy.price), "a glass costs its price")
+	assert_eq(said, str(kinds.chai_cart.cfg.buy.done))
+	said = life.use_scene(busker, "tip")
+	assert_eq(WorldState.credits, 10 - int(kinds.chai_cart.cfg.buy.price) - int(kinds.busker.cfg.tip.price), "a coin in the tin")
+	assert_gt(busker._nod_until, busker.t, "the busker nods")
+	WorldState.credits = 0
+	said = life.use_scene(busker, "tip")
+	assert_eq(WorldState.credits, 0, "nothing to give, nothing given")
+	assert_eq(said, str(kinds.busker.cfg.tip.broke))
+	WorldState.credits = was
+	life.demo.free()
+	life.free()
+
+
+func life_cfg() -> Dictionary:
+	return life
