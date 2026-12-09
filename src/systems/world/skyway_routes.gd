@@ -145,6 +145,8 @@ static func plan(sky: Dictionary, sp: PlanetSphere, cfg: Dictionary) -> Array:
 	deck["half"] = float(sky.get("width", 16.0)) * 0.5
 	var ramps := {}
 	for r in sky.get("ramps", []):
+		if str(r.get("kind", "")) == "ground":
+			continue                   # a ground ramp meets the Low Loop, which has no traffic yet
 		ramps[str(r.id)] = ramp_of(deck, sp, sky, r)
 	var out: Array = []
 	for c in cfg.get("circuits", []):

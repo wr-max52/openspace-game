@@ -716,6 +716,32 @@ Phase 7. A centre's look is stone or noir; a noir centre can name a
 - **Not yet:** signs naming the exits, the deck through a centre's towers,
   ramps up to the shelf streets.
 
+### The Low Loop and its zones
+
+The spiral ramps are going: a two-way 9 m lane on a 38 m spiral is tighter than
+a racer turns flat out. In their place, a zone at a time:
+
+- **The Low Loop** (`skyway.low.drop_m`, 20): a second deck on the skyway's own
+  line, 20 m under it, on the same piers (they stand through its middle, so each
+  way round has its own half). Pieces `road_lNNN`.
+- **Arc ramps** (`skyway.arcs`, pieces `road_aK_NNN`): one way each, 10 m wide,
+  beside the two decks and following their curve, so there is no turn to make.
+  An off ramp is a lane beside the skyway with no kerb between (60 m), a slope
+  of about 0.14 (168 m, eased at both ends) and a lane beside the Low Loop
+  (48 m); an on ramp is the same the other way up, with a 72 m lane to merge
+  from. Outside the loop for the outer half's traffic, inside for the inner
+  half's: a ramp from each lane. A top lane ends in a kerb drawn across it over
+  two pieces, shallow enough to slide along (HoverModel's kerb slide).
+- **A ground ramp** (`skyway.grounds`, pieces `road_gK_NNN`, in `sky.ramps` with
+  `kind: "ground"`): two way, 12 m wide, square off the outer low lane at the
+  zone's node and down along the valley road to the ground, on posts.
+
+Built: the **West zone** (where the Wren road leaves the Crown; the West spiral
+is gone). To come: the East and North zones, which take the other two spirals,
+and with them the traffic on the ramps (one way on each arc). Until then the
+traffic is the two rings only, a shuttle needing a ramp for each way round, and
+the checkpoint stands at the East or the Market ramp.
+
 ### Traffic on the skyway
 
 ![a speeder passing a hauler on the deck](game_traffic_pass.jpg)
