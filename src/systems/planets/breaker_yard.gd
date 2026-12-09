@@ -103,7 +103,8 @@ func ladder_specs() -> Array:
 func build() -> void:
 	_shell_plates()
 	_ribs()
-	_bulkhead()
+	if str(cfg.get("open_end", "b1")) != "both":
+		_bulkhead()
 	for f in lay.floors:
 		match str(f.draw):
 			"deck":
@@ -120,6 +121,19 @@ func build() -> void:
 		_box(_lamp, Vector3(0.9, 0.25, 0.5), at)
 		_box(_steel, Vector3(0.05, 1.6, 0.05), at + Vector3(0, 0.9, 0))
 		_lamps.append(frame * at)
+
+
+## One more wreck section in the same yard (the fill's "wrecks": a hull block
+## each, usually cut off at both ends with no decks or scaffold), drawn into the
+## same meshes as the first, so the yard costs no more draws for it.
+func build_more(hull: Dictionary) -> void:
+	var keep_cfg := cfg
+	var keep_lay := lay
+	cfg = hull
+	lay = Layout.layout(hull)
+	build()
+	cfg = keep_cfg
+	lay = keep_lay
 
 
 ## A point on the arch's centre line at angle `t` (0: the open side's foot, PI:
@@ -160,6 +174,7 @@ func _shell_plates() -> void:
 	var th := float(r.plate)
 	var b0 := float(r.b0)
 	var b1 := float(r.b1)
+	var both := str(cfg.get("open_end", "b1")) == "both"
 	var open_b1 := str(cfg.get("open_end", "b1")) == "b1"
 	var nseg := int(ceil((b1 - b0) / seg))
 	for j in nseg:
@@ -176,13 +191,12 @@ func _shell_plates() -> void:
 				continue
 			var e0 := sb0
 			var e1 := sb1
-			var at_end := (j == nseg - 1 and open_b1) or (j == 0 and not open_b1)
-			if at_end:
-				var short := _rng.randf_range(0.0, seg * 0.7)
-				if open_b1:
-					e1 -= short
-				else:
-					e0 += short
+			var end_b1 := j == nseg - 1 and (open_b1 or both)
+			var end_b0 := j == 0 and (not open_b1 or both)
+			if end_b1:
+				e1 -= _rng.randf_range(0.0, seg * 0.7)
+			if end_b0:
+				e0 += _rng.randf_range(0.0, seg * 0.7)
 			var p0 := _on_arch(t0)
 			var p1 := _on_arch(t1)
 			var n := _out_at((t0 + t1) * 0.5)
@@ -201,12 +215,11 @@ func _shell_plates() -> void:
 					var paint := edge
 					paint.origin += paint.basis.x * 0.45 + paint.basis.y * (th * 0.5 + 0.02)
 					_box_xf(_hazard, Vector3(0.35, 0.03, e1 - e0 - 0.4), paint)
-			if at_end:
+			for e_b1: bool in ([true] if end_b1 else []) + ([false] if end_b0 else []):
 				var cut := xf
-				var e := e1 if open_b1 else e0
-				cut.origin.z = e
+				cut.origin.z = e1 if e_b1 else e0
 				_box_xf(_cut, Vector3(size.x, th + 0.06, 0.12), cut)
-				cut.origin += cut.basis.y * (th * 0.5 + 0.02) - Vector3(0, 0, 0.35 if open_b1 else -0.35)
+				cut.origin += cut.basis.y * (th * 0.5 + 0.02) - Vector3(0, 0, 0.35 if e_b1 else -0.35)
 				_box_xf(_hazard, Vector3(size.x - 0.2, 0.03, 0.3), cut)
 
 
