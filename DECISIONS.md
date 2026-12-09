@@ -2,6 +2,20 @@
 
 Every significant technical choice, the alternative, and why. Newest on top.
 
+## 2026-12-08 — A first shot rolled per guard, so a squad does not fire as one
+
+- **The opening volley was the gap.** `hunt_stagger_s` (2026-11-28) already
+  sends a squad out of cover one by one, and the random hide time spreads
+  later bursts. But the alarm calls `engage()` on every guard on one frame,
+  and each one that could see you fired after the same `windup_s`: one block
+  of bolts, too many at once for the frame and not how people shoot.
+- **Same fix as the hunt: one roll per brain.** The first shot at someone a
+  guard has just seen (on `engage()`, or a hunter spotting you) waits
+  `windup_s` plus a random `first_shot_min_s`..`first_shot_max_s` (1 to 3 s in
+  the base profiles, and as the code's fallback so every profile gets it). No
+  garrison hands out turns, so towns, outposts, the cruiser and the station all
+  get it with nothing shared. A guard shot while taking aim shoots back at once.
+
 ## 2026-12-03 — The locals forget fast and hide from the guards' fights; an outpost mends standing
 
 - **A face is remembered for 40 s, not 240, and only up close.** After you get

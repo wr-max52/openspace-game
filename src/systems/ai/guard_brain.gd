@@ -17,6 +17,10 @@ extends RefCounted
 ##   ATTEND   stand, face the player, rifle at the ready (a challenge is on);
 ##            with walk_up set, walk up to the player first
 ##   COMBAT   cover, hide, wind up, burst, back down; in the open if no cover.
+##            The first shot at someone it has just seen waits a random
+##            first_shot_min_s..first_shot_max_s on top of the windup (a shot
+##            guard shoots back at once), so a squad on the alarm does not open
+##            fire on one frame.
 ##            Nobody in sight for hunt_after_s (plus up to hunt_stagger_s, rolled
 ##            for each guard each fight, so a squad comes out of cover one by
 ##            one): hunt (rifle up, sweeping, walking search points round where
@@ -154,7 +158,7 @@ func engage() -> void:
 	# for cover; otherwise straight to cover.
 	if visible:
 		fight = Fight.WINDUP
-		_timer = c("windup_s", 0.35)
+		_timer = _first_shot_wait()
 		_opening = true
 	else:
 		fight = Fight.TO_COVER
@@ -409,7 +413,8 @@ func _combat(dt: float, hit: bool) -> void:
 		_hunt_to = Vector3.INF
 		_no_sight = 0.0
 		fight = Fight.WINDUP
-		_timer = c("windup_s", 0.35)
+		# Shot: straight back at them. Spotted: takes aim like anyone seeing you first.
+		_timer = c("windup_s", 0.35) if hit else _first_shot_wait()
 		_opening = true
 	elif not _hunting and not visible and _no_sight >= hunt_delay() and not reloading:
 		_hunting = true
@@ -462,6 +467,8 @@ func _combat(dt: float, hit: bool) -> void:
 		Fight.WINDUP:
 			crouch = false
 			aim = _aim_at(threat)
+			if hit and _opening:
+				_timer = minf(_timer, c("windup_s", 0.35))   # shot while taking aim: shoots back now
 			_timer -= dt
 			if hit and not _opening:
 				_hide()
@@ -612,6 +619,8 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 		Fight.WINDUP:
 			crouch = false
 			aim = _aim_at(threat)
+			if hit and _opening:
+				_timer = minf(_timer, c("windup_s", 0.35))   # shot while taking aim: shoots back now
 			_timer -= dt
 			if _timer <= 0.0:
 				if visible:
@@ -732,6 +741,15 @@ func _mark_bad_cover() -> void:
 		bad_cover.append(cover)
 		if bad_cover.size() > 6:
 			bad_cover.pop_front()
+
+
+## The wait before a guard's first shot at someone it has just seen: its windup
+## plus a random first_shot_min_s..first_shot_max_s, rolled each time. The alarm
+## reaches a whole squad on one frame; with the windup alone every guard with a
+## line on you fired on the same frame, one block of bolts. Rolled per guard, the
+## opening shots trickle in over a couple of seconds.
+func _first_shot_wait() -> float:
+	return c("windup_s", 0.35) + _rng.randf_range(c("first_shot_min_s", 1.0), c("first_shot_max_s", 3.0))
 
 
 func _hide() -> void:
