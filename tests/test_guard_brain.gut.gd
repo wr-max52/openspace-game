@@ -190,6 +190,28 @@ func test_a_big_squad_fires_in_turns() -> void:
 	assert_eq(shot.size(), squad.size(), "but every guard gets its turns")
 
 
+## Up from cover for a later burst: windup plus a random share of
+## burst_wait_max_s, not the same windup every time.
+func test_later_bursts_wait_a_random_bit() -> void:
+	var windup := float(prof["combat"]["windup_s"])
+	var most := windup + float(prof["combat"]["burst_wait_max_s"])
+	var waits: Array = []
+	var b := _brain()
+	b.visible = true
+	b.target_pos = Vector3(110, 0, 1)
+	b.engage()
+	b.fight = GuardBrain.Fight.HIDE
+	for k in 8:
+		b.fight = GuardBrain.Fight.HIDE
+		b._timer = 0.0
+		b.update(DT)                       # stands up: WINDUP with its wait
+		assert_eq(b.fight, GuardBrain.Fight.WINDUP)
+		waits.append(b._timer)
+	for w in waits:
+		assert_between(w, windup - 0.001, most + 0.001)
+	assert_gt(waits.max() - waits.min(), 0.2, "not the same every time: %s" % [waits])
+
+
 ## Shot while taking aim: it shoots back now, not after its roll.
 func test_shot_while_taking_aim_shoots_back() -> void:
 	var b := _brain()

@@ -2,7 +2,7 @@
 
 Every significant technical choice, the alternative, and why. Newest on top.
 
-## 2026-12-08 — A first shot rolled per guard, and three of a squad shooting at most
+## 2026-12-08 — First and later shots rolled per guard, and three of a squad shooting at most
 
 - **The opening volley was the gap.** `hunt_stagger_s` (2026-11-28) already
   sends a squad out of cover one by one, and the random hide time spreads
@@ -24,6 +24,10 @@ Every significant technical choice, the alternative, and why. Newest on top.
   0.6 s lapses, so a guard killed mid-burst or gone hunting never keeps one.
   The cap is per garrison, so the locals and the Remnant in one town are three
   each, and a big fight across two garrisons is still at most six.
+- **Later bursts get a roll too.** Up from cover, a guard waits `windup_s`
+  plus a random 0 to `burst_wait_max_s` (0.8 s) before its next burst. The
+  random hide time already spreads them; this keeps two guards whose hide
+  times come out close from falling back into step.
 
 ## 2026-12-03 — The locals forget fast and hide from the guards' fights; an outpost mends standing
 

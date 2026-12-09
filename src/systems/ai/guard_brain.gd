@@ -23,6 +23,8 @@ extends RefCounted
 ##            fire on one frame. A burst needs one of the squad's turns
 ##            (FireTurns, at most squad_fire_cap shooting at once); with them
 ##            taken it keeps aiming and asks again turn_wait_min_s..max_s later.
+##            Each later burst also waits up to burst_wait_max_s more after
+##            it stands up, so the squad stays out of step.
 ##            Nobody in sight for hunt_after_s (plus up to hunt_stagger_s, rolled
 ##            for each guard each fight, so a squad comes out of cover one by
 ##            one): hunt (rifle up, sweeping, walking search points round where
@@ -466,7 +468,7 @@ func _combat(dt: float, hit: bool) -> void:
 			_timer -= dt
 			if _timer <= 0.0 and not reloading:
 				fight = Fight.WINDUP
-				_timer = c("windup_s", 0.35)
+				_timer = _next_burst_wait()
 		Fight.WINDUP:
 			crouch = false
 			aim = _aim_at(threat)
@@ -624,7 +626,7 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 			_timer -= dt
 			if _timer <= 0.0 and not reloading:
 				fight = Fight.WINDUP
-				_timer = c("windup_s", 0.35)
+				_timer = _next_burst_wait()
 		Fight.WINDUP:
 			crouch = false
 			aim = _aim_at(threat)
@@ -777,6 +779,12 @@ func _done_firing() -> void:
 ## How long to keep aiming before asking for a turn again.
 func _turn_wait() -> float:
 	return _rng.randf_range(c("turn_wait_min_s", 0.3), c("turn_wait_max_s", 0.9))
+
+
+## Up from cover for another burst: its windup plus a random 0..burst_wait_max_s,
+## so guards whose hide times come out close do not drift back into step.
+func _next_burst_wait() -> float:
+	return c("windup_s", 0.35) + _rng.randf() * c("burst_wait_max_s", 0.8)
 
 
 ## The wait before a guard's first shot at someone it has just seen: its windup

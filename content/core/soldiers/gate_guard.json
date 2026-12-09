@@ -92,6 +92,8 @@
     "squad_fire_cap": 3,
     "turn_wait_min_s": 0.3,
     "turn_wait_max_s": 0.9,
+    "burst_wait_note": "Up from cover for a later burst, a guard waits windup_s plus a random 0..burst_wait_max_s, so guards whose hide times come out close do not drift back into firing together.",
+    "burst_wait_max_s": 0.8,
     "chase_lost_s": 0.8,
     "chase_close_m": 12.0,
     "sweep_deg": 60.0,
