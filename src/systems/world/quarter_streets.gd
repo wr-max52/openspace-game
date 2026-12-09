@@ -221,7 +221,9 @@ static func plan(q: Dictionary, seed: int, life: Dictionary, keep = []) -> Dicti
 
 ## A walker a slot along every stretch: there and back along a piece of it, a
 ## little off its middle line so two do not meet nose to nose; some turn up or
-## down an avenue the stretch crosses.
+## down an avenue the stretch crosses. `kerb_m` (by kind of street): on a street
+## with traffic a walker keeps to one kerb or the other, that far from the edge,
+## off the lanes (StreetRoutes), and crosses only to turn up an avenue.
 static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 	if wc.is_empty():
 		return
@@ -229,6 +231,8 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 	var stroll: Array = wc.get("stroll_m", [35.0, 80.0])
 	var who: Array = wc.get("soldiers", [])
 	var turn := float(wc.get("turn_share", 0.3))
+	var kerb_of: Dictionary = wc.get("kerb_m", {})
+	var av_kerb := float(kerb_of.get("avenue", -1.0))
 	var avenues: Array = (out.stretches as Array).filter(func(s): return str(s.kind) == "avenue")
 	# `busy`: within near_m of a square (a market, a lot, a landing field) or of a
 	# gate (where an avenue leaves the wall: the town's own doors) the slots are
@@ -251,6 +255,10 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 		var side := dir.orthogonal()
 		var every := maxf(float(every_of.get(str(st.kind), 45.0)) if every_of is Dictionary else float(every_of), 8.0)
 		var s := City._h(seed, k, 81) * every
+		# With traffic an avenue's walkers start past the wall street (its first
+		# metres cross it), so nobody stands about in its lanes.
+		if str(st.kind) == "avenue" and av_kerb >= 0.0:
+			s += float(City.data().quarter.wall_street_m)
 		k += 1
 		var n := 0
 		while s < length - 12.0:
@@ -258,7 +266,10 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 			var hk := absi(hash(id))
 			var go := lerpf(float(stroll[0]), float(stroll[1]), City._h(hk, 0, 82))
 			var e := minf(s + go, length)
+			var kerb := float(kerb_of.get(str(st.kind), -1.0))
 			var off := side * (City._h(hk, 1, 82) - 0.5) * maxf(float(st.w) - 2.0, 0.0) * 0.8
+			if kerb >= 0.0:
+				off = side * (1.0 if City._h(hk, 1, 82) < 0.5 else -1.0) * (float(st.w) * 0.5 - kerb)
 			var pts: Array = [a + dir * s + off, a + dir * e + off]
 			# The far end by an avenue: on to it, a turn along it and back.
 			if City._h(hk, 2, 82) < turn and str(st.kind) != "avenue":
@@ -266,12 +277,15 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 					var ad: Vector2 = ((av.b as Vector2) - (av.a as Vector2)).normalized()
 					if absf(ad.dot(dir)) > 0.01:
 						continue
-					# Where the avenue's middle crosses the stretch, a little to one side of it.
+					# Where the avenue's middle crosses the stretch, a little to one side of
+					# it (with traffic: on one of its kerbs).
 					var sc := ((av.a as Vector2) - a).dot(dir) + (City._h(hk, 6, 82) - 0.5) * 4.0
+					if av_kerb >= 0.0:
+						sc = ((av.a as Vector2) - a).dot(dir) + (1.0 if City._h(hk, 6, 82) < 0.5 else -1.0) * (float(av.w) * 0.5 - av_kerb)
 					var p1: Vector2 = a + dir * sc + off
 					var t := (p1 - (av.a as Vector2)).dot(ad)
 					var al := (av.a as Vector2).distance_to(av.b)
-					if absf(sc - e) > 22.0 or sc < 2.0 or sc > length - 2.0 or sc - s < 10.0 or t < 2.0 or t > al - 2.0:
+					if absf(sc - e) > 22.0 or sc < 2.0 or sc > length - 2.0 or sc - s < 10.0 or t < (-0.9 if av_kerb >= 0.0 else 2.0) or t > al - 2.0:
 						continue
 					var sgn := 1.0 if City._h(hk, 3, 82) < 0.5 else -1.0
 					var t2 := clampf(t + sgn * lerpf(18.0, 40.0, City._h(hk, 4, 82)), 1.0, al - 1.0)
@@ -279,6 +293,11 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 						continue
 					pts = [pts[0], p1, p1 + ad * (t2 - t), p1]
 					break
+			# With traffic a stroll does not turn round in an avenue's lanes (an
+			# alley runs straight across them): its ends step out to the kerbs.
+			if av_kerb >= 0.0 and str(st.kind) != "avenue":
+				pts[0] = _off_avenues(pts[0], dir, avenues, av_kerb)
+				pts[1] = _off_avenues(pts[1], dir, avenues, av_kerb)
 			if (pts[0] as Vector2).distance_to(pts[1]) >= 10.0:
 				(out.walkers as Array).append({ "id": id, "soldier": str(who[hk % who.size()]) if not who.is_empty() else "", "pts": pts,
 					"a": a, "b": b, "w": float(st.w) })
@@ -292,9 +311,32 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 			n += 1
 
 
+## `p` (on a street running `dir`) moved along that street out of any avenue's
+## lanes it stands in, to the nearer of the avenue's kerbs (`kerb` m in from its edge).
+static func _off_avenues(p: Vector2, dir: Vector2, avenues: Array, kerb: float) -> Vector2:
+	for av in avenues:
+		var a: Vector2 = av.a
+		var ad: Vector2 = ((av.b as Vector2) - a).normalized()
+		if absf(ad.dot(dir)) > 0.01:
+			continue
+		var t := (p - a).dot(ad)
+		if t < 0.0 or t > a.distance_to(av.b):
+			continue
+		var side := (p - a).dot(ad.orthogonal())
+		var edge := float(av.w) * 0.5 - kerb
+		if absf(side) < edge:
+			var to := edge if side >= 0.0 else -edge
+			return p + dir * (to - side) * signf(dir.dot(ad.orthogonal()))
+	return p
+
+
 ## A parked speeder a slot along the wall street (by the homes' doors, off the
 ## gates and the squares' fronts) and up the avenues (by a pair of rows' end
-## walls, not across a lane's mouth); `share` of the slots have one.
+## walls, not across a lane's mouth); `share` of the slots have one. A quarter
+## with street traffic keeps its streets clear: `wall` false parks none on the
+## wall street, and `avenue_end_m` parks them only in that last stretch of each
+## avenue (past where the traffic turns round), down its middle, a slot every
+## `end_every_m`.
 static func _parked(out: Dictionary, q: Dictionary, pc: Dictionary, seed: int, keep, sds: Array, gates_of: Dictionary) -> void:
 	if pc.is_empty():
 		return
@@ -327,7 +369,7 @@ static func _parked(out: Dictionary, q: Dictionary, pc: Dictionary, seed: int, k
 			"model": str(model.id), "paint": str(paints[hk % paints.size()]), "a": a, "b": b, "w": w })
 	var street := float(qd.wall_street_m)
 	var gate_keep := float(qd.avenue_m) * 0.5 + 5.0
-	for sd in sds:
+	for sd in (sds if bool(pc.get("wall", true)) else []):
 		var s := City._h(seed, SIDES.find(str(sd.id)), 92) * every
 		var n := 0
 		while s < float(sd.len):
@@ -341,11 +383,21 @@ static func _parked(out: Dictionary, q: Dictionary, pc: Dictionary, seed: int, k
 			s += every
 			n += 1
 	var ave := float(qd.avenue_m) * 0.5
+	var end_m := float(pc.get("avenue_end_m", 0.0))
+	var end_every := maxf(float(pc.get("end_every_m", 7.0)), 5.0)
 	for av in out.stretches:
 		if str(av.kind) != "avenue":
 			continue
 		var ad: Vector2 = ((av.b as Vector2) - (av.a as Vector2)).normalized()
 		var al := (av.a as Vector2).distance_to(av.b)
+		if end_m > 0.0:
+			var t := al - end_m + 3.5
+			var ei := 0
+			while t < al - 2.5:
+				add.call("park_%s_e%d" % [av.id, ei], (av.a as Vector2) + ad * t, ad, av.a, av.b, ave * 2.0)
+				t += end_every
+				ei += 1
+			continue
 		var bi := 0
 		for band in out.rings.bands:
 			# av.a is 1 m outside the wall: a band's middle, as metres along the avenue.

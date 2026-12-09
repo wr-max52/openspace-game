@@ -1,5 +1,5 @@
 extends RefCounted
-## Traffic lines over a quarter's streets (QuarterStreets.plan): the wall street
+## Traffic lines on a quarter's streets (QuarterStreets.plan): the wall street
 ## and every avenue, for StreetTraffic (a SkywayTraffic on these tracks instead
 ## of the skyway's). Pure: no nodes, the same lines every time.
 ##
@@ -7,13 +7,15 @@ extends RefCounted
 ## town's corners (a chain that comes back to its start is a ring), each avenue
 ## on its own. A chain is driven keeping right:
 ##   ring    two tracks, once round each way
-##   open    one track: out on the right, round at the end (a U-turn over the
+##   open    one track: out on the right, round at the end (a U-turn at the
 ##           street's end), back on the other side, round again at the start
-## Each line rides `ride_m` over the paving (its kind's: `wall`, `avenue`), over
-## the walkers' heads, so traffic never has to stop for a person, a parked
-## speeder or a stall, and the avenues' traffic rides higher than the wall
-## street's, so where they cross they pass over each other. A car keeps
-## `lane_m` right of the street's middle line.
+## Each line runs on the paving (`ride_m` over it by kind, 0 by default), `lane_m`
+## right of the street's middle line, so the two ways pass side by side and the
+## street's walkers keep to the kerbs beside them (QuarterStreets `kerb_m`); a
+## car stops for anyone on foot in its lane. An avenue's line starts
+## `avenue_start_m` out from its gate (past the wall street, so its turn round
+## there stays off the wall street's lanes) and ends `avenue_end_m` short of
+## the rim (where the parked speeders stand: QuarterStreets `avenue_end_m`).
 ##
 ## Lines are in the rock's frame (Vector2(x, z) on the top) until tracks() puts
 ## them in the world and hands them to SkywayRoutes._track.
@@ -24,7 +26,7 @@ const KINDS := ["wall", "avenue"]
 
 
 ## The chains of a plan's streets: [{ id, kind, pts: [Vector2], closed, w }].
-static func chains(plan: Dictionary, kinds: Array = KINDS) -> Array:
+static func chains(plan: Dictionary, kinds: Array = KINDS, av_start := 0.0, av_end := 0.0) -> Array:
 	var out: Array = []
 	if "wall" in kinds:
 		var walls: Array = (plan.get("stretches", []) as Array).filter(func(s): return str(s.kind) == "wall")
@@ -32,7 +34,12 @@ static func chains(plan: Dictionary, kinds: Array = KINDS) -> Array:
 	if "avenue" in kinds:
 		for st in plan.get("stretches", []):
 			if str(st.kind) == "avenue":
-				out.append({ "id": str(st.id), "kind": "avenue", "pts": [st.a, st.b], "closed": false, "w": float(st.w) })
+				var a: Vector2 = st.a
+				var b: Vector2 = st.b
+				var d := (b - a).normalized()
+				if a.distance_to(b) - av_start - av_end < 20.0:
+					continue
+				out.append({ "id": str(st.id), "kind": "avenue", "pts": [a + d * av_start, b - d * av_end], "closed": false, "w": float(st.w) })
 	return out
 
 
@@ -112,7 +119,7 @@ static func _offset(pts: Array, lat: float, closed: bool) -> Array:
 
 
 ## Round from `from` (the end of a lane, `lat` right of `end`) to the other lane,
-## over the street's end: a half circle about a point `lat` + 0.5 m short of it.
+## at the street's end: a half circle about a point `lat` + 0.5 m short of it.
 static func _u_turn(end: Vector2, d: Vector2, lat: float) -> Array:
 	var c := end - d * (lat + 0.5)
 	var r := _right(d)
@@ -154,22 +161,30 @@ static func loops(ch: Dictionary, lat: float) -> Array:
 
 ## The tracks (SkywayRoutes._track's, so TrafficSim drives them) for a plan's
 ## streets, by the planet's `traffic` block of the quarter: `ride_m` and
-## `every_m` (track metres a car) by kind, `lane_m`. `rock`: the rock's frame in
+## `every_m` (track metres a car) by kind, `lane_m`, `avenue_start_m`,
+## `avenue_end_m`. `rock`: the rock's frame in
 ## the world; `y`: the top's paving.
 static func tracks(plan: Dictionary, rock: Transform3D, y: float, sp: PlanetSphere, cfg: Dictionary) -> Array:
 	var out: Array = []
-	var ride: Dictionary = cfg.get("ride_m", { "wall": 3.0, "avenue": 6.0 })
+	var ride: Dictionary = cfg.get("ride_m", {})
 	var every: Dictionary = cfg.get("every_m", { "wall": 45.0, "avenue": 50.0 })
 	var lat := float(cfg.get("lane_m", 1.75))
 	var kinds: Array = cfg.get("streets", KINDS)
-	for ch in chains(plan, kinds):
+	for ch in chains(plan, kinds, float(cfg.get("avenue_start_m", 9.5)), float(cfg.get("avenue_end_m", 0.0))):
 		var kind := str(ch.kind)
-		var h := float(ride.get(kind, 3.0))
+		var h := float(ride.get(kind, 0.0))
 		var k := 0
 		for loop in loops(ch, lat):
+			# Points every few metres down the straights, so the smoothing only
+			# rounds the corners (between two corners far apart it bows the line).
 			var p3 := PackedVector3Array()
-			for p in loop:
-				p3.append(rock * Vector3((p as Vector2).x, y + h, (p as Vector2).y))
+			for i in loop.size():
+				var p: Vector2 = loop[i]
+				var nx: Vector2 = loop[(i + 1) % loop.size()]
+				var parts := maxi(1, ceili(p.distance_to(nx) / 4.0))
+				for j in parts:
+					var pj := p.lerp(nx, float(j) / float(parts))
+					p3.append(rock * Vector3(pj.x, y + h, pj.y))
 			var line := Routes.smooth(p3, true, 2.0)
 			var raw: Array = []
 			for q in line:

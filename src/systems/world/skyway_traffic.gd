@@ -38,6 +38,7 @@ var _drops := 0
 var _tick := 0
 var _speeders: Array = []        ## the rideable speeders in the world, looked up now and then
 var _hover := {}                 ## model -> how high it rides
+var people: Callable             ## street traffic: more people on foot, (eye) -> [[where, velocity, Sim.PERSON]]
 var _basis := {}                 ## car id -> the basis it was last drawn with (eased)
 
 
@@ -55,9 +56,9 @@ func setup(town_demo, world_ground: WorldGround, sky: Dictionary, traffic_cfg: D
 		sim = Sim.new(tracks, cfg)
 
 
-## Issue: street traffic over a quarter's streets (StreetRoutes.tracks): the
-## same driving on tracks made elsewhere. With `see_others` false in `traffic_cfg`
-## the cars stop for nobody (they ride over the walkers' heads and your speeder).
+## Street traffic over a quarter's streets (StreetRoutes.tracks): the same
+## driving on tracks made elsewhere; `people` adds the street's walkers to who it
+## stops for. With `see_others` false in `traffic_cfg` the cars stop for nobody.
 func setup_tracks(town_demo, world_ground: WorldGround, track_list: Array, traffic_cfg: Dictionary, node_name := "StreetTraffic") -> void:
 	demo = town_demo
 	ground = world_ground
@@ -148,6 +149,8 @@ func _others(eye: Vector3) -> Array:
 	var p = demo.get("_player")
 	if p is CharacterBody3D and is_instance_valid(p) and not riding and not bool(p.get("piloting")):
 		out.append([(p as CharacterBody3D).global_position, (p as CharacterBody3D).velocity, Sim.PERSON])
+	if people.is_valid():
+		out.append_array(people.call(eye))
 	for e in crates:
 		out.append([e[2], Vector3.ZERO, 0])    # a crate in the lane: they go round it, as a thing in the road
 	return out

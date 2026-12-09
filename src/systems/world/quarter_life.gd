@@ -11,8 +11,12 @@ extends Node3D
 ##     of their own, walking straight between their points (no navmesh up
 ##     here: NpcBody.free_walk), so hurt one and the street fights back.
 ##   - Parked speeders: the three models in their paints, stock, left along the
-##     wall street and up the avenues. Scenery (SpeederNode, not rideable, not
-##     ticked), built and let go by distance like the walkers.
+##     wall street and up the avenues (with traffic: only at the avenues' far
+##     ends, the streets kept clear for it). Scenery (SpeederNode, not rideable,
+##     not ticked), built and let go by distance like the walkers.
+##   - Traffic (`traffic`): speeders driving the wall street and the avenues on
+##     the paving, keeping right (StreetRoutes); they stop for the walkers and
+##     you on foot in their lane, the walkers keeping to the kerbs.
 ##   - Squares: small squares where a pair of rows of homes would stand
 ##     (Heights.quarter_of keeps the homes off them). A market is TownMarket's
 ##     stalls with a keeper each (a `vendor` trades at it, through the port's
@@ -221,12 +225,14 @@ func _forget(g: NpcBody) -> void:
 
 # ------------------------------------------------------------------ street traffic
 
-## Speeders driving every wall street and avenue, over the walkers' heads (the
+## Speeders driving every wall street and avenue on the paving (the
 ## life block's `traffic`: StreetRoutes for the lines, SkywayTraffic for the
 ## driving and the speeders built by distance). Made once.
 func _traffic() -> void:
 	var tc: Dictionary = (cfg.traffic as Dictionary).duplicate(true)
-	tc["see_others"] = false
+	# Its avenues end where the parked speeders start.
+	if not tc.has("avenue_end_m"):
+		tc["avenue_end_m"] = float(cfg.get("parked", {}).get("avenue_end_m", 0.0))
 	if not tc.has("seed"):
 		tc["seed"] = int(e.seed)
 	if not tc.has("models"):
@@ -234,7 +240,20 @@ func _traffic() -> void:
 	var tracks := StreetRoutes.tracks(plan, _rock(), float(e.quarter.y), ground.sphere(), tc)
 	traffic = Traffic.new()
 	traffic.setup_tracks(demo, ground, tracks, tc, "%sTraffic" % str(e.id).to_pascal_case())
+	traffic.people = _people
 	add_child(traffic)
+
+
+## The walkers up and about near `eye`, for the street traffic to stop for:
+## [where, velocity, a person] each.
+func _people(eye: Vector3) -> Array:
+	var out: Array = []
+	var reach := float((cfg.traffic as Dictionary).get("awake_m", 220.0))
+	for id in walkers:
+		var b = walkers[id]
+		if is_instance_valid(b) and b is CharacterBody3D and not bool(b.get("dead")) and (b as CharacterBody3D).global_position.distance_squared_to(eye) < reach * reach:
+			out.append([(b as CharacterBody3D).global_position, (b as CharacterBody3D).velocity, 1])
+	return out
 
 
 # ------------------------------------------------------------------ parked speeders

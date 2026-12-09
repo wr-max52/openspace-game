@@ -2985,13 +2985,19 @@ you drop through: on a rock both led into stone.
 The red world's city felt empty: a dozen walkers at most, no moving speeders
 off the skyway, and every local fought back.
 
-- **Street traffic rides over the walkers' heads.** Cars on the wall street
-  ride 3 m over the paving and on the avenues 6 m (`city_life.<centre>.traffic`
-  `ride_m`), on TrafficSim tracks built by `StreetRoutes`. Alternative: drive at
-  ground level. Rejected: the 7 m streets already hold the walkers and the
-  parked speeders, so ground cars would stop for someone every few metres.
-  The two heights let wall and avenue traffic cross without seeing each other.
-  The 3–4 m lanes between home rows are footpaths and get no cars.
+- **Street traffic drives on the paving, and the streets are cleared for it.**
+  Cars keep right, `lane_m` 1.25 m either side of the middle of the 7 m wall
+  street and avenues, on TrafficSim tracks built by `StreetRoutes`. Walkers on
+  those streets keep to a kerb (`walkers.kerb_m`), 0.7 m from the edge, and a car
+  stops for anyone on foot in its lane (`see_person_m`), so a walker crossing to
+  turn up an avenue holds it up. Kerb parking is gone from the streets with
+  traffic (`parked.wall` false): what is left stands down the middle of each
+  avenue's last `avenue_end_m`, past where its traffic turns round. On the
+  Crown that is 18 parked speeders where there were 57. Alternative: cars riding
+  3 m and 6 m over the walkers' heads (the first cut). Rejected: the user wants
+  them on the ground, and fewer. An avenue's traffic starts `avenue_start_m`
+  out from its gate, so its turn round stays off the wall street's lanes. The
+  3–4 m lanes between home rows are footpaths and get no cars.
 - **A dead end is a U-turn.** The Crown's wall street is broken where the road
   down leaves, so it is one open chain: out on the right, round, back. A wall
   street that closes is two rings, one each way.
