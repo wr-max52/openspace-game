@@ -106,6 +106,8 @@
   },
   "checkpoint": {
     "zone_radius": 11.0,
+    "quiet_near_general_m": 14.0,
+    "quiet_note": "No papers asked within quiet_near_general_m of General Vask (you are there on his business), nor while any conversation or menu holds you (Garrison.quiet_here).",
     "talk_dist": 2.2,
     "card_wait_s": 6.0,
     "face_turn_s": 0.4,

@@ -141,7 +141,7 @@ func test_t89_tiles_then_ships_by_class() -> void:
 	s.talk()
 	assert_true(s.menu is TalkCard)
 	assert_eq(s.menu.mode, "tiles", "his first pick is tiles")
-	s.menu.choose("group:buy")
+	s.menu.choose("group:shop")
 	assert_eq(s.menu.mode, "cards")
 	var want: Array = []
 	for id in s.stock():
@@ -159,15 +159,18 @@ func test_t89_tiles_then_ships_by_class() -> void:
 	assert_true(s.menu.is_open(), "still in the shop")
 	assert_eq(str(s.menu.options[s.menu.selected].id), "buy:interceptor", "on the same card")
 	s.menu.back()
-	assert_eq(_ids(s.menu.options), ["group:buy", "group:sell", "group:upgrades", "tutorial"],
-		"Buy, Sell (a ship on the pad), Upgrade, Tutorial")
+	assert_eq(_ids(s.menu.options), ["group:buy", "group:sell", "group:upgrades", "back"],
+		"Ships and upgrades: Buy, Sell (a ship on the pad), Upgrade")
 	assert_eq(s.menu.mode, "tiles")
 	s.menu.choose("group:sell")
 	assert_eq(s.menu.mode, "cards")
 	var sale: Dictionary = s.menu.options.filter(func(o): return str(o.id) == "sell")[0]
 	assert_true(bool(sale.gain), "the price is what you get")
 	s.menu.back()
-	assert_true(s.menu.is_open(), "Esc once: his tiles")
+	assert_true(s.menu.is_open(), "Esc once: the shop's tiles")
+	s.menu.back()
+	assert_true(s.menu.is_open(), "Esc again: his tiles")
+	assert_true(_ids(s.menu.options).has("group:shop"))
 	s.menu.back()
 	assert_false(s.menu.is_open(), "Esc again: walk away")
 
