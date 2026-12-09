@@ -272,7 +272,7 @@ func test_each_scene_runs() -> void:
 
 ## The could-haves: a glass of chai and a coin for the busker, paid in credits.
 func test_buy_chai_and_tip_the_busker() -> void:
-	var Life = load("res://src/systems/world/quarter_life.gd")
+	var Life = load("res://src/systems/world/street_scene_life.gd")
 	var mats := LookMaterials.new()
 	var ck := CharacterKit.new(mats, 0.0)
 	var life = Life.new()
@@ -303,3 +303,75 @@ func test_buy_chai_and_tip_the_busker() -> void:
 
 func life_cfg() -> Dictionary:
 	return life
+
+
+func _box2(b: Array) -> Array:
+	var xf: Transform3D = b[0]
+	var ax := Vector2(xf.basis.x.x, xf.basis.x.z).normalized()
+	return [Vector2(xf.origin.x, xf.origin.z), ax, Vector2((b[1] as Vector3).x, (b[1] as Vector3).z) * 0.5, xf.origin.y - (b[1] as Vector3).y * 0.5, xf.origin.y + (b[1] as Vector3).y * 0.5]
+
+
+## Whether scene record `s` stands in any of `boxes` (rock frame [xf, size]).
+func _in_boxes(s: Dictionary, boxes: Array) -> String:
+	var xf: Transform3D = s.xf
+	var c := Vector2(xf.origin.x, xf.origin.z)
+	var ax := Vector2(xf.basis.x.x, xf.basis.x.z).normalized()
+	var half := Vector2(float(s.w), float(s.d)) * 0.5 - Vector2.ONE * 0.05
+	for b in boxes:
+		var bb := _box2(b)
+		if float(bb[3]) > xf.origin.y + 2.0 or float(bb[4]) < xf.origin.y + 0.3:
+			continue
+		if Scenes._obb_hit(c, ax, half, bb[0], bb[1], bb[2]):
+			return "a box at %s" % bb[0]
+	return ""
+
+
+## The shelves' block fronts and the shanty's empty lots have scenes too, clear
+## of every block, shack and tower, one about every every_m along a shelf.
+func test_shelves_and_the_shanty_have_scenes() -> void:
+	var sp: PlanetSphere = PlanetTerrain.for_planet(planet).sphere
+	var rock: Transform3D = e.rock
+	var inv := rock.affine_inverse()
+	var ground := func(p: Vector2) -> float:
+		var m := sp.world_to_map(rock * Vector3(p.x, 0.0, p.y))
+		return (inv * sp.surface_at(m.x, m.y)).y
+	var mats := LookMaterials.new()
+	mats.style = TownStyle.parse("red_rock")
+	var kits: Array = []
+	for i in int(City.data().far.sectors):
+		kits.append(Kit.new(mats, null))
+	var gate_keep: float = Heights.GATE_KEEP_M if e.gate else 0.0
+	var lifts := City.lift_spots(e.plan, int(e.seed), gate_keep, keep, e.towers, false)
+	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
+		gate_keep, keep, null, -INF, ground, lifts)
+	var sh: Dictionary = City.shanty(kits, mats, e.plan, rock, e.look, e.seed, true, -1, e.gate, keep, ground)
+	var t0 := Time.get_ticks_msec()
+	var shelf := Scenes.plan_shelves(st.fronts, life, int(e.seed), e.towers)
+	var lots := Scenes.plan_lots(sh.lots, life, int(e.seed))
+	gut.p("shelves: %d fronts, %d scenes; shanty: %d lots, %d scenes (%d ms)" % [st.fronts.size(), shelf.size(), sh.lots.size(), lots.size(), Time.get_ticks_msec() - t0])
+	assert_gt(shelf.size(), 10, "the shelves have scenes")
+	assert_gt(lots.size(), 3, "the shanty has scenes")
+	var towers: Array = []
+	for t in e.towers:
+		towers.append([t.xf, Vector3(float(t.w), 40.0, float(t.w))])
+	var kinds := {}
+	for s in shelf + lots:
+		kinds[s.kind] = true
+		assert_eq(_in_boxes(s, st.boxes + sh.boxes + towers), "", "%s (%s) stands clear" % [s.id, s.kind])
+		assert_eq((s.people as Array).size(), (Scenes.kinds_of(Scenes.settings(life)).filter(func(k): return k.id == s.kind)[0].people as Array).size(), "%s has its people" % s.id)
+		assert_true((s.xf as Transform3D).basis.y.is_equal_approx(Vector3.UP), "%s stands up" % s.id)
+	assert_gt(kinds.size(), 4, "of many kinds (%s)" % [kinds.keys()])
+	var prev := {}
+	for s in shelf:
+		var k := str(s.id).get_slice("_", 0)
+		assert_ne(str(prev.get(k, "")), str(s.kind), "%s: the next one along a shelf is another kind" % s.id)
+		prev[k] = str(s.kind)
+	for s in lots:
+		for o in lots:
+			if o != s:
+				assert_gt((s.xf as Transform3D).origin.distance_to((o.xf as Transform3D).origin), 20.0, "lots' scenes apart")
+	# A centre with no quarter (no city_life of its own but the scenes') has its own folk.
+	var lantern := Heights.life_of(planet, "lantern")
+	var folk := Scenes.folk_of(lantern, Scenes.settings(lantern))
+	assert_false((folk.resident as Array).is_empty(), "the Lantern's scenes have people")
+	assert_ne(str(folk.merchant), "", "and a keeper")
