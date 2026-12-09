@@ -300,12 +300,16 @@ static func vendors() -> Array:
 static func log_entries() -> Array:
 	var out: Array = []
 	if home():
+		# The story's entry is the chapter's objective in a few words, not the teller's
+		# whole reminder (that is talk, and named side quests in the same breath: they
+		# have their own entries). Once its job is taken (told, and its card is off
+		# the board: the drop, the contract, the heist, a plain job) the job's entry
+		# says it: no story entry at all.
 		var c := Story.chapter_cfg()
-		var say := str(c.get("remind", ""))
-		if str(c.get("id", "")) == "debrief" and DarkPact.joined() and DarkPact.oath_open():
-			say = str(chapter_objective().get("text", ""))
-		if say == "":
-			say = str(chapter_objective().get("text", ""))
+		var job := str(c.get("job", ""))
+		var taken := job != "" and (WorldState.jobs_taken.has(job) or (bool(WorldState.story.get("told", false)) \
+			and not WorldState.open_jobs("confidant").any(func(j): return str(j.id) == job)))
+		var say := "" if taken else str(chapter_objective().get("text", ""))
 		var title := line("log_story")
 		if str(c.get("title", "")) != "":
 			title += ": " + str(c.title).to_upper()

@@ -5,7 +5,9 @@ extends Node3D
 ##
 ## - Targets: a plate on a post. Shoot or cut them; at 0 hp they tip over and
 ##   stand back up a few seconds later. Knock all of them down inside the record
-##   time and WorldState hears about it (the bar has a standing bet on that).
+##   time and WorldState hears about it (the bar has a standing bet on that). The
+##   first one down starts the bet's clock (clock_changed, on the HUD); while it
+##   runs a fallen target stays down, and when it runs out they all stand up.
 ## - Sparring remote: a hovering drone that fires slow stun bolts at you while
 ##   your blade is out (and only then), so deflection can be practiced. Bolts
 ##   you send back knock it around and count.
@@ -19,6 +21,7 @@ const DATA := "res://content/core/locations/training_range.json"
 
 signal target_down(id: String)
 signal record_set(seconds: float)
+signal clock_changed(text: String)       ## the bet's clock for the HUD; "" hides it
 signal remote_tamed
 
 var spec: Dictionary = {}
@@ -31,7 +34,9 @@ var remote_shots := 0
 var remote_hits := 0
 var _remote_cd := 2.0
 var _chirp_cd := 3.0                      ## issue #16: seconds to the remote's next idle chirp
-var _first_down_at := -1.0
+var _first_down_at := -1.0               ## the bet's clock started here (-1: not running)
+var _clock_text := ""
+var _clock_hide_at := -1.0               ## a won/lost line stays up till then
 var _time := 0.0
 var _mats: LookMaterials
 
@@ -72,10 +77,15 @@ func contains(p: Vector3) -> bool:
 	return p.x >= mn.x and p.x <= mx.x and p.y >= mn.y and p.y <= mx.y and p.z >= mn.z and p.z <= mx.z
 
 
+func record_seconds() -> float:
+	return float(spec.get("record_seconds", 30.0))
+
+
 func _on_down(id: String) -> void:
 	target_down.emit(id)
-	if _first_down_at < 0.0 or _time - _first_down_at > float(spec.get("record_seconds", 20.0)):
-		_first_down_at = _time
+	if _first_down_at < 0.0:
+		_first_down_at = _time             # the clock starts with the first one down
+		_hold(true)
 	var all_down := true
 	for t in targets:
 		if not t.is_down:
@@ -83,13 +93,49 @@ func _on_down(id: String) -> void:
 	if all_down:
 		WorldState.on_range_cleared()      # issue #64: the story's target practice
 		var secs := _time - _first_down_at
-		if secs <= float(spec.get("record_seconds", 20.0)):
+		if secs <= record_seconds():
+			_end_run(str(spec.get("clock_won", "%s")) % [RaceCrew.clock(secs), RaceCrew.clock(record_seconds())])
 			record_set.emit(secs)
 			WorldState.on_range_record(secs)
 
 
+## While the clock runs a fallen target stays down; let go, each stands back up on
+## its own reset time (at once if it has been down longer).
+func _hold(on: bool) -> void:
+	for t in targets:
+		t.hold = on
+		if not on:
+			t._down_left = minf(t._down_left, 1.0)     # up a moment after the clock ends
+
+
+func _end_run(line: String) -> void:
+	_first_down_at = -1.0
+	_hold(false)
+	_clock_hide_at = _time + float(spec.get("clock_end_s", 3.0))
+	_set_clock(line)
+
+
+func _set_clock(text: String) -> void:
+	if text != _clock_text:
+		_clock_text = text
+		clock_changed.emit(text)
+
+
+func _tick_clock() -> void:
+	if _first_down_at >= 0.0:
+		var t := _time - _first_down_at
+		if t > record_seconds():
+			_end_run(str(spec.get("clock_lost", "%s")) % RaceCrew.clock(record_seconds()))
+		else:
+			_set_clock(str(spec.get("clock", "%s / %s")) % [RaceCrew.clock(t), RaceCrew.clock(record_seconds())])
+	elif _clock_hide_at >= 0.0 and _time >= _clock_hide_at:
+		_clock_hide_at = -1.0
+		_set_clock("")
+
+
 func _physics_process(dt: float) -> void:
 	_time += dt
+	_tick_clock()
 	if player != null and contains(player.global_position):
 		WorldState.on_range_visited()      # issue #64: Oda's practice, on your honour
 	if remote == null or player == null:
@@ -232,6 +278,7 @@ class RangeTarget extends StaticBody3D:
 	var max_hp := 30.0
 	var hp := 30.0
 	var is_down := false
+	var hold := false                   ## the bet's clock is running: stay down
 	var reset_after := 4.0
 	var hits := 0
 	var damage_usec := -1000000000      ## Time.get_ticks_usec() of the last accepted hit (hit markers read it)
@@ -306,8 +353,9 @@ class RangeTarget extends StaticBody3D:
 	func _physics_process(dt: float) -> void:
 		if is_down:
 			_pivot.rotation.x = move_toward(_pivot.rotation.x, -PI * 0.47, dt * 6.0)
-			_down_left -= dt
-			if _down_left <= 0.0:
+			if not hold:
+				_down_left -= dt
+			if _down_left <= 0.0 and not hold:
 				is_down = false
 				hp = max_hp
 		else:

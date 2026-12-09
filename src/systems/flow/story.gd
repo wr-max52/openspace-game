@@ -3,10 +3,11 @@ extends RefCounted
 ## The main story line (issue #64). Pure and static, like WorldState, and its
 ## state lives there (WorldState.story, saved with the world):
 ##
-##   T-89 says talk to Oda -> she tells you about the sparring droid in the pit
-##   (optional: go to the pit and come back, on your honour) -> two smuggling runs
-##   (the first with her old jetpack if she is amused or warm) -> Skrugs and a
-##   bounty at a Remnant outpost -> the Remnant fleet in orbit (the port's ships
+##   T-89 says talk to Oda -> one thing at a time from her: the range bet in the
+##   pit (and new clothes, optional) -> a drop for the fence (and Skrugs, optional)
+##   -> the jetpack on the cantina tower -> a cargo droid for her friend -> the
+##   heist (and the blade on the tower) -> the sparring droid in the pit (on your
+##   honour: go and have a look) -> a bounty at a Remnant outpost -> the Remnant fleet in orbit (the port's ships
 ##   unlock): one mission, the general on the bridge of their star cruiser far out
 ##   east (issue #193; the fleet's fighters meet you on the way up, and beating
 ##   them is not the mission) -> back to Oda (issue #303: the debrief; the kill is
@@ -296,7 +297,7 @@ static func catch_up() -> void:
 
 ## What `teller` says when the player walks up, if the story has something to
 ## say: { say, job } (job = a job id whose card goes with it, or ""), else {}.
-## Talking to Oda for the first time finishes "meet_oda" and starts the sparring droid.
+## Talking to Oda for the first time finishes "meet_oda" and starts her range bet.
 static func beat(teller: String) -> Dictionary:
 	if teller == "cantina_owner" and chapter() == "meet_oda":
 		event("met_oda")
@@ -315,22 +316,29 @@ static func beat(teller: String) -> Dictionary:
 		event("told:" + str(c.id))
 		if chapter() == before and str(c.get("job", "")) == "":
 			_told_news(c)
+		elif chapter() == before:
+			_drop_talk_banner()             # the job card is the news; "talk to her" is answered
 	return out
 
 
 ## Told a chapter that sends you somewhere, with no job card to be the news: the
 ## banner says the objective it wants now, after a "New Quest" with the chapter's
 ## title when it has one (the fleet). A "talk to the teller" banner still waiting
-## from the chapter before (met Oda, and she told the sparring droid in the same breath)
+## from the chapter before (met Oda, and she told her first job in the same breath)
 ## is dropped: it is answered.
 static func _told_news(c: Dictionary) -> void:
 	var o := Objective.chapter_objective()
 	if str(o.get("target", "")) == "" or str(o.get("text", "")) == "":
 		return
-	QuestNews.retract("objective", str(data().get("objectives", {}).get("teller", {}).get("text", "")))
+	_drop_talk_banner()
 	if str(c.get("title", "")) != "":
 		QuestNews.push("quest_new", str(c.title))
 	QuestNews.push("objective", str(o.text))
+
+
+## A "talk to the teller" banner still waiting: dropped once they have told it.
+static func _drop_talk_banner() -> void:
+	QuestNews.retract("objective", str(data().get("objectives", {}).get("teller", {}).get("text", "")))
 
 
 static func _tell(c: Dictionary, first: bool) -> Dictionary:
@@ -380,10 +388,7 @@ static func brief(teller: String) -> String:
 	var c := chapter_cfg()
 	if str(c.get("teller", "")) != teller:
 		return ""
-	var out := line_of(c, "remind")
-	if chapter() == "smuggle_1" and not WorldState.has_flag("pit_jetpack_taken"):
-		out += " " + str(c.get("jetpack_hint", ""))
-	return out.strip_edges()
+	return line_of(c, "remind").strip_edges()     # only this chapter's: nothing later is named early
 
 
 ## A chapter's line; "%d" in it is how many droids the droid merchant still needs.
