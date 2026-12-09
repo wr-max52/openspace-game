@@ -230,6 +230,18 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 	var who: Array = wc.get("soldiers", [])
 	var turn := float(wc.get("turn_share", 0.3))
 	var avenues: Array = (out.stretches as Array).filter(func(s): return str(s.kind) == "avenue")
+	# `busy`: within near_m of a square (a market, a lot, a landing field) or of a
+	# gate (where an avenue leaves the wall: the town's own doors) the slots are
+	# x times as close, so the crowd is thickest where the city's business is.
+	var busy: Dictionary = wc.get("busy", {})
+	var busy_m := float(busy.get("near_m", 0.0))
+	var busy_x := maxf(float(busy.get("x", 1.0)), 1.0)
+	var hot: Array = []
+	if busy_m > 0.0 and busy_x > 1.0:
+		for sq in out.squares:
+			hot.append((sq.at as Vector2) + (sq.out as Vector2) * float(sq.depth) * 0.5)
+		for av in avenues:
+			hot.append(av.a)
 	var k := 0
 	for st in out.stretches:
 		var a: Vector2 = st.a
@@ -270,7 +282,13 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 			if (pts[0] as Vector2).distance_to(pts[1]) >= 10.0:
 				(out.walkers as Array).append({ "id": id, "soldier": str(who[hk % who.size()]) if not who.is_empty() else "", "pts": pts,
 					"a": a, "b": b, "w": float(st.w) })
-			s += every * lerpf(0.7, 1.3, City._h(hk, 5, 82))
+			var here := a + dir * s
+			var x := 1.0
+			for h in hot:
+				if here.distance_to(h) < busy_m:
+					x = busy_x
+					break
+			s += every * lerpf(0.7, 1.3, City._h(hk, 5, 82)) / x
 			n += 1
 
 

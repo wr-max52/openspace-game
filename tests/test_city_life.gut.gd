@@ -172,7 +172,7 @@ func test_walkers_have_slots_along_every_street() -> void:
 	assert_gt((plan.walkers as Array).size(), 120, "enough slots to fill the top (%d)" % (plan.walkers as Array).size())
 	assert_lt(float(wc.pop_m), float(wc.in_m), "built out of your face, inside reach")
 	assert_gt(float(wc.out_m), float(wc.in_m) + 20.0, "and not let go the moment they are built")
-	assert_between(int(wc.max), 8, 30, "a street's worth at once, not the whole city")
+	assert_between(int(wc.max), 8, 48, "a few streets' worth at once, not the whole city")
 	var ids := {}
 	var turns := 0
 	var who := {}

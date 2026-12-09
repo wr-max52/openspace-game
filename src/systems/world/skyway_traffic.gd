@@ -55,6 +55,19 @@ func setup(town_demo, world_ground: WorldGround, sky: Dictionary, traffic_cfg: D
 		sim = Sim.new(tracks, cfg)
 
 
+## Issue: street traffic over a quarter's streets (StreetRoutes.tracks): the
+## same driving on tracks made elsewhere. With `see_others` false in `traffic_cfg`
+## the cars stop for nobody (they ride over the walkers' heads and your speeder).
+func setup_tracks(town_demo, world_ground: WorldGround, track_list: Array, traffic_cfg: Dictionary, node_name := "StreetTraffic") -> void:
+	demo = town_demo
+	ground = world_ground
+	cfg = traffic_cfg
+	name = node_name
+	tracks = track_list
+	if not tracks.is_empty():
+		sim = Sim.new(tracks, cfg)
+
+
 ## A ramp's foot runs out onto the open ground, which is not as flat as the plan:
 ## where a track turns round there, lift it onto whatever is under it.
 func _seat(t: Dictionary) -> void:
@@ -121,7 +134,7 @@ func _physics_process(dt: float) -> void:
 ## (stopped for), a speeder is a vehicle (gone round; you riding it, too).
 func _others(eye: Vector3) -> Array:
 	var out: Array = []
-	if eye == Vector3.INF:
+	if eye == Vector3.INF or not bool(cfg.get("see_others", true)):
 		return out
 	if _tick % 30 == 1 or _speeders.is_empty():
 		_speeders = get_tree().get_nodes_in_group(SpeederNode.GROUP)

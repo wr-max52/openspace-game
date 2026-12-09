@@ -403,9 +403,16 @@ static func add_speeder_line(town: Dictionary, line: Dictionary) -> void:
 static func _swap_locals(town: Dictionary, locals: Dictionary) -> void:
 	if locals.is_empty():
 		return
+	# `civilians`: { share, <profile>: <civilian profile> }: that share of the
+	# people the town places as <profile> (picked by a hash of their marker, so the
+	# same ones every visit) are the civilian instead: no gun, they run and hide.
+	var civ: Dictionary = locals.get("civilians", {})
+	var share := float(civ.get("share", 0.0))
 	for m in town.get("markers", []):
 		var s := str(m.get("soldier", ""))
-		if locals.has(s):
+		if share > 0.0 and civ.has(s) and float(absi(hash(str(m.get("id", "")) + "civ")) % 1000) / 1000.0 < share:
+			m["soldier"] = str(civ[s])
+		elif locals.has(s) and locals[s] is String:
 			m["soldier"] = str(locals[s])
 
 

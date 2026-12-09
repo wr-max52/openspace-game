@@ -1,0 +1,7 @@
+{
+  "id": "pilgrim_civilian",
+  "base": "pilgrim_resident",
+  "sidearm": false,
+  "noncombat": true,
+  "note": "A civilian of the city: pilgrim_resident ('base') with no gun. 'noncombat': when the locals' alarm goes up they run from the trouble along their own street and crouch there, and when shots are fired nearby they run and hide the same way (Townsfolk._flee); they never shoot back. 'sidearm' off: no pistol. Half the city's walkers are these (port_red city_life walkers' soldiers, and the port town's own walkers by the planet's locals 'civilians' block)."
+}

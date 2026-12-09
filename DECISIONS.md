@@ -2979,3 +2979,27 @@ you drop through: on a rock both led into stone.
   floor; each unit's `scale` (0.6) brings the 16 to 19 m tanks under the 14 m
   ceiling. The tank node itself is scaled, so its body, look and smoke all
   follow without QuantoniumRefinery knowing.
+
+## City streets: crowds, civilians and street traffic (2026-12-08)
+
+The red world's city felt empty: a dozen walkers at most, no moving speeders
+off the skyway, and every local fought back.
+
+- **Street traffic rides over the walkers' heads.** Cars on the wall street
+  ride 3 m over the paving and on the avenues 6 m (`city_life.<centre>.traffic`
+  `ride_m`), on TrafficSim tracks built by `StreetRoutes`. Alternative: drive at
+  ground level. Rejected: the 7 m streets already hold the walkers and the
+  parked speeders, so ground cars would stop for someone every few metres.
+  The two heights let wall and avenue traffic cross without seeing each other.
+  The 3–4 m lanes between home rows are footpaths and get no cars.
+- **A dead end is a U-turn.** The Crown's wall street is broken where the road
+  down leaves, so it is one open chain: out on the right, round, back. A wall
+  street that closes is two rings, one each way.
+- **Half the city is unarmed.** Civilian profiles (`*_civilian`: no sidearm,
+  `noncombat`) are half of each walker list and half the port town's walkers
+  and patrons (`locals.civilians`). In a fight they run to the far end of the
+  stretch of street they are on (Townsfolk.run_from), then crouch, so they never
+  cut through a wall.
+- **Street events try the next one.** An event that cannot start (no thief
+  runner, no traffic) now gives way to the next by weight instead of blocking
+  every event behind it, and a called-off one retries in 30 s, not a full gap.

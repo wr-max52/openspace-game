@@ -29,6 +29,8 @@ const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Market := preload("res://src/systems/world/town_market.gd")
 const City := preload("res://src/systems/world/heights_city.gd")
 const Decor := preload("res://src/systems/world/town_decor.gd")
+const StreetRoutes := preload("res://src/systems/world/street_routes.gd")
+const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 
 var demo                               ## town_demo.gd
 var ground: WorldGround
@@ -51,6 +53,7 @@ var _queue: Array = []
 var _vendors_given := 0
 var _wrapped := false
 var _tick := 0
+var traffic                            ## speeders driving the wall street and the avenues (a SkywayTraffic on StreetRoutes' tracks), null with none
 var shut_left := 0.0                    ## issue #1104: seconds the market's keepers will not deal with you
 var shut_line := ""                     ## what they say meanwhile
 
@@ -115,6 +118,8 @@ func _physics_process(dt: float) -> void:
 	if demo == null or plan.is_empty():
 		return
 	_give_vendors()
+	if traffic == null and not cfg.get("traffic", {}).is_empty() and ground != null:
+		_traffic()
 	if not _queue.is_empty():
 		(_queue.pop_front() as Callable).call()
 		return
@@ -212,6 +217,24 @@ func _forget(g: NpcBody) -> void:
 	if folk != null and is_instance_valid(folk):
 		folk.remove_member(g)
 	demo.locals.erase(g)
+
+
+# ------------------------------------------------------------------ street traffic
+
+## Speeders driving every wall street and avenue, over the walkers' heads (the
+## life block's `traffic`: StreetRoutes for the lines, SkywayTraffic for the
+## driving and the speeders built by distance). Made once.
+func _traffic() -> void:
+	var tc: Dictionary = (cfg.traffic as Dictionary).duplicate(true)
+	tc["see_others"] = false
+	if not tc.has("seed"):
+		tc["seed"] = int(e.seed)
+	if not tc.has("models"):
+		tc["models"] = cfg.get("parked", {}).get("models", [])
+	var tracks := StreetRoutes.tracks(plan, _rock(), float(e.quarter.y), ground.sphere(), tc)
+	traffic = Traffic.new()
+	traffic.setup_tracks(demo, ground, tracks, tc, "%sTraffic" % str(e.id).to_pascal_case())
+	add_child(traffic)
 
 
 # ------------------------------------------------------------------ parked speeders

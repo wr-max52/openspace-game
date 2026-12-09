@@ -70,6 +70,7 @@ var kills := 0
 var _rng := RandomNumberGenerator.new()
 var _attacked := false
 var scared: Dictionary = {}       ## issue #605: NpcBody -> { until (_clock), at (the noise), cover (or INF) }
+var fleeing: Dictionary = {}      ## a civilian (profile "noncombat") running from the alarm: NpcBody -> where to
 var scares := 0                   ## times someone was sent to hide (traces, tests)
 var _noise_id := -1
 var unfound: Array = []         ## issue #307: bodies of silent sword kills nobody has found yet
@@ -167,6 +168,7 @@ func remove_member(g: NpcBody) -> void:
 	members.erase(g)
 	brains.erase(g)
 	claimed.erase(g)
+	fleeing.erase(g)
 	# Ours no more: let go of their signals too, so they can join again (issue #1103).
 	if is_instance_valid(g):
 		for sig in [g.died, g.hit_by]:
@@ -215,9 +217,10 @@ func _physics_process(dt: float) -> void:
 	alarm.update(dt, _alarm_in)
 	_handle(alarm.drain())
 	if alarm.active():
-		scared.clear()                                 # up in arms: they fight, as ever
+		scared.clear()                                 # up in arms: they fight, as ever (the civilians run: _flee)
 		_noise_id = NoiseEvents.last_id()
 	else:
+		fleeing.clear()
 		_hear(alive)
 	for g in alive:
 		var b: GuardBrain = brains[g]
@@ -251,7 +254,7 @@ func _run_brain(g: NpcBody, dt: float, ppos: Vector3) -> void:
 	if scared.has(g):
 		_cower(g, b)
 	elif alarm.active() and bool(g.profile.get("noncombat", false)):
-		_hunker(g, b)
+		_flee(g, b)
 	g.carry_out(b, dt)
 	if b.bark != "":
 		_say(g, b.bark)
@@ -399,7 +402,10 @@ func _scare(g: NpcBody, at: Vector3) -> void:
 	var b: GuardBrain = brains.get(g)
 	var posted: bool = b == null or b.patrol_points.size() < 2 \
 		or bool(g.profile.get("combat", {}).get("hold_ground", false))
-	scared[g] = { "until": until, "at": at, "cover": Vector3.INF if posted else _scatter_cover(g, at) }
+	var cover: Vector3 = Vector3.INF if posted else _scatter_cover(g, at)
+	if cover == Vector3.INF and not posted:
+		cover = run_from(g, b, at)      # no cover spot near (a city street up on a rock): down the street, away
+	scared[g] = { "until": until, "at": at, "cover": cover }
 
 
 ## A free cover spot (the garrison's grid) within cover_m of `g`, away from `at`; INF if none.
@@ -437,6 +443,50 @@ func _cower(g: NpcBody, b: GuardBrain) -> void:
 		b.sprint = false
 		b.crouch = true
 		b.face = g.global_position * 2.0 - (s.at as Vector3)
+
+
+## Where `g` runs to get away from `at`: the end of the stretch of its own walk
+## (its patrol points) it is on that is farther from the trouble, so it stays on
+## its street and never cuts through a wall. INF when it has no walk, or both
+## ends are nearer the trouble than it is.
+static func run_from(g: NpcBody, b: GuardBrain, at: Vector3) -> Vector3:
+	if b == null or b.patrol_points.size() < 2 or at == Vector3.INF:
+		return Vector3.INF
+	var pts: Array = b.patrol_points
+	var here := g.global_position
+	var best_i := 0
+	var best_d := INF
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var c: Vector3 = pts[i + 1]
+		var d := here.distance_to(Geometry3D.get_closest_point_to_segment(here, a, c))
+		if d < best_d:
+			best_d = d
+			best_i = i
+	var ends: Array = [pts[best_i], pts[best_i + 1]]
+	var far: Vector3 = ends[0] if (ends[0] as Vector3).distance_to(at) > (ends[1] as Vector3).distance_to(at) else ends[1]
+	if far.distance_to(at) <= here.distance_to(at) + 2.0:
+		return Vector3.INF
+	return far
+
+
+## A civilian (profile "noncombat": no gun) while the alarm is up: runs from the
+## trouble along its own street (run_from), then crouches there facing away; with
+## no walk to run along (at a post), it crouches where it stands. No gun, no shouting.
+func _flee(g: NpcBody, b: GuardBrain) -> void:
+	if not fleeing.has(g):
+		fleeing[g] = run_from(g, b, alarm.last_known)
+	var to: Vector3 = fleeing[g]
+	if to == Vector3.INF or Vector2(g.global_position.x - to.x, g.global_position.z - to.z).length() <= 0.9:
+		_hunker(g, b)
+		return
+	b.fire = false
+	b.aim = Vector3.INF
+	b.bark = ""
+	b.go_to = to
+	b.sprint = true
+	b.crouch = false
+	b.face = Vector3.INF
 
 
 ## Issue #1014: someone who never fights (profile "noncombat": the prison farm's
