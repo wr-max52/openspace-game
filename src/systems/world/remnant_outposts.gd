@@ -744,6 +744,12 @@ func _build_ground(o: Dictionary) -> void:
 	hm.map_depth = n
 	var c: Vector3 = o.origin
 	var job: Dictionary = _heights.get(str(o.id), {})
+	if not _whole and not job.is_empty() and not WorkerThreadPool.is_task_completed(int(job.task)):
+		# Issue #977: its heights are still queued behind other workers' jobs, and a
+		# wait here runs that queue on the main thread (~650 ms on the lava moon):
+		# try again next frame. Its people come after it, so they wait too.
+		_queue.push_front(_build_ground.bind(o))
+		return
 	_heights.erase(str(o.id))
 	var heights: PackedFloat32Array
 	if not job.is_empty() and (job.at as Vector3).is_equal_approx(c):

@@ -99,6 +99,15 @@ func has_any() -> bool:
 	return not _markers.is_empty()
 
 
+## Markers waiting to be built when someone comes near (deferred, not built, not dead).
+func waiting() -> int:
+	var n := 0
+	for id in _markers:
+		if not built.has(id) and not dead.has(id):
+			n += 1
+	return n
+
+
 func _physics_process(_dt: float) -> void:
 	if demo == null or _markers.is_empty():
 		return

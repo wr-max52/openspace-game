@@ -34,15 +34,23 @@ each PR checked and measured, are in the archive under "The per-PR log".
    compiled out in open space (ShaderWarmup): ~15 frames of 45-53 ms there,
    from 30 km out, in place of 40-85 ms frames on the way down. Only the home
    planet builds by sight. *(#573, #574, #693, #714, #716, 2026-11-28; fix: #717)*
+   Coming down to the lava moon from the giant's sky (`DESCENT_FROM=ringed_giant
+   DESCENT_ROUTES=cinder_station`, the moon loading fresh): 8 frames over,
+   worst ~63 ms (the player's body ~42, the bar ~46, then 33-42 ms frames round
+   the town's nav tiles and droids); the switch ~85 ms (the ship ~22, the ball
+   ~16, its 96 far-mesh uploads, the boxes). Was 14 over, worst ~630 ms, switch
+   ~134. *(#977, 2026-12-08)*
 2. **A first descent on a fresh install** had ~14 s of ~450 ms frames between
    2.1 and 1.4 km: shader compiles, once per install. Godot compiles a new
    kind of material on the main thread when the material is made, so they
    cannot be moved off it, only earlier: home's 71 kinds (content/look/
    warm_kinds.json) are now made one a frame from 30 km out in open space, so
    a fresh install's compiles land there, one a frame (not measured on a fresh
-   install: each could be a few hundred ms). Kinds another planet draws that
-   home does not, and planets with no list, still compile on the way down
-   (record one with `DESCENT_KINDS=1`). *(#574, 2026-11-24; #714, 2026-11-28)*
+   install: each could be a few hundred ms). The lava moon's 46 kinds are listed
+   too (#977). Kinds another planet draws that neither lists, and planets with
+   no list (Grit Station, the red and tide worlds), still compile on the way
+   down (record one with `DESCENT_KINDS=1`). *(#574, 2026-11-24; #714,
+   2026-11-28; #977, 2026-12-08)*
 3. **Godot's default Metal driver crashed at launch on this Mac**, inside the GPU
    driver, even for an empty project. Everything since has been rendered with
    `--rendering-driver vulkan`. Not rechecked on Godot 4.7.2; check which driver

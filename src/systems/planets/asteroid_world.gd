@@ -63,6 +63,8 @@ func setup(town_scene, p: Dictionary) -> void:
 
 
 var exterior_only := false             ## issue #99: seen from another planet's sky (no colliders)
+var defer_colliders := false           ## issue #977: a staged handoff builds the colliders a step after the shell (build_colliders)
+var _colliders_built := false
 
 
 ## Issue #99: the station as seen from space, from the home planet's scene: the
@@ -150,8 +152,16 @@ func _ready() -> void:
 	if exterior_only:
 		return
 	name = "Platform"
-	if st.is_empty():
+	if st.is_empty() or defer_colliders:
 		return
+	build_colliders()
+
+
+## The station's colliders (the walls, domes, liner, halls, boulders), once.
+func build_colliders() -> void:
+	if _colliders_built or st.is_empty() or exterior_only:
+		return
+	_colliders_built = true
 	_build_colliders()
 
 
@@ -494,9 +504,11 @@ func dress(env: LookEnvironment, mats: LookMaterials) -> void:
 
 
 ## What shows from space: the walls' outsides, the dome, the pit's liner, the
-## hallway and the shields. A handoff builds this on its first frame (it is what
-## the parent's sky was already drawing) and dress_inside() a few frames later.
-func dress_outside(env: LookEnvironment, mats: LookMaterials) -> void:
+## hallway and the shields, then dress_inside() a few frames later. Issue #977: a
+## staged handoff builds it in the first steps after the shell, and `sb` cuts it
+## into a piece per dome, so the lava moon's three domes, liner and halls never
+## land on one frame.
+func dress_outside(env: LookEnvironment, mats: LookMaterials, sb: StagedBuild = null) -> void:
 	if st.is_empty():
 		return
 	var metal := mats.hull(-50.0, 3.0)
@@ -522,11 +534,13 @@ func dress_outside(env: LookEnvironment, mats: LookMaterials) -> void:
 		_shield(_nm("GateShield", i), (dm.c as Vector3) + Vector3(g.x, 0.0, g.y) * float(dm.r) + Vector3(0, h * 0.5, 0),
 			Vector3(0.08, h, gate_half * 2.0), _turn_to(g))
 		_dress_back_door(dm, metal, trim)
+		await StagedBuild.slice_of(sb)
 	_mesh("Liner", _cylinder(pit_c, pit_r, 0.0, liner_h, LINER_SEG, 6, _liner_gap), metal, true)
 	_mesh("LinerCap", _cylinder(pit_c, pit_r + 0.02, liner_h - 0.3, liner_h + 0.2, LINER_SEG, 1, Callable()), metal, true)
 	_panelled_wall("LinerExteriorPanels", pit_c, pit_r, liner_h, LINER_SEG / 2, _liner_doors(), panel, trim, dark, status, 1)
 	_pit_shield()
 	for i in halls.size():
+		await StagedBuild.slice_of(sb)
 		_dress_hall(halls[i], i, metal, glass, env, mats)
 	# Issue #272: heat shimmer over a lava ball, near the ground.
 	var haze = surface.get("haze", {})
