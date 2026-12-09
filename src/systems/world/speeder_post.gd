@@ -32,7 +32,9 @@ extends Node3D
 ##     spot in the row outside the back gate (line_spot), his mood warm. Dorrin
 ##     sells the same models at the same prices (sell_speeder, SpeederShop), one
 ##     of each to a customer whoever sold it, and his wait in the same row. Speeders you own are saved
-##     (WorldState counter "speeders_owned"); next time, and whenever you respawn
+##     per planet (WorldState counter "speeders_owned" and speeder_fits are the planet
+##     you are on's, the others' in speeder_garages: WorldState.speeders_on), so each
+##     planet has its own one of each and its own row; next time, and whenever you respawn
 ##     (ShipPilot.woke), yours waits in the row outside the back gate (the town's
 ##     speeder_spot markers, one spot per LAN player: line_up). Nothing else
 ##     brings one back: left in the desert, it stays there. A destroyed one is

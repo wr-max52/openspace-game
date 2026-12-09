@@ -2940,3 +2940,24 @@ or more named stats (`max_health`, `bribe`, `job_pay`, ...).
   and their numbers never ask.
 - **Points are never refunded.** No respec; prestige (#1127) resets a lane and
   keeps a star instead.
+
+## Speeders are kept per planet (2026-12-08)
+
+A speeder you buy, win on pink slips or keep after a chase waits on the planet
+you got it on. Every planet has its own limits: one of each model its seller
+sells, plus pink slips up to its row (`SpeederPost.owned_cap`).
+
+- **The live list is the planet you are on's.** `WorldState.speeder_fits` and
+  the `speeders_owned` counter keep meaning "your speeders", so the seller, the
+  mechanic, the races, the HUD and the map need no change. `speeders_on(planet)`
+  swaps them on arrival (TownDemo, as the planet is built) and keeps every other
+  planet's list in `speeder_garages`. Alternative: one list with a planet on
+  each fit. Rejected: every reader of the list would have to filter it, and slot
+  numbers (parking, names, Call) would mean different things per planet.
+- **Older saves: every speeder is on the home planet.** That is where they were
+  bought; other planets were only showing copies of them.
+- **The red port has a row.** Five spots beside the Crown's main gate, the home
+  row's numbers, from the planet file's `speeder_line`
+  (`PlanetGen.add_speeder_line`); the sea town keeps its pad.
+- **A speeder's name is per planet too.** The home planet's keep their old name
+  keys, so no names change.

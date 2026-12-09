@@ -53,7 +53,9 @@ static var ships_destroyed: Array = []     ## issue #64: town boxes whose parked
 static var native_packs: Dictionary = {}       ## issue #96: pack id -> { rep, friendly, locked, trades, kills }
 static var native_camps: Dictionary = {}       ## issue #96: camp id -> { wrecked_h, looted: { box id -> game hour } }
 static var game_hours := 0.0               ## issue #96: in-game hours played (camps come back, boxes refill, rest)
-static var speeder_fits: Array = []        ## issue #95: one SpeederUpgrades fit per owned speeder, by parking slot
+static var speeder_fits: Array = []        ## issue #95: one SpeederUpgrades fit per owned speeder, by parking slot (the planet you are on's: speeders_on)
+static var speeder_planet := ""            ## the planet speeder_fits and the "speeders_owned" counter belong to ("" = the home planet)
+static var speeder_garages: Dictionary = {} ## planet id -> [fit]: the speeders you own on every other planet (speeders_on)
 static var race_rides: Dictionary = {}     ## issue #617: crew id -> the fit their leader rides now (won off you on pink slips); absent = their own
 static var bounty: Dictionary = {}         ## issue #64: { run, key, name, crime, outpost, pay, state: "rolled"|"out"|"dead" }
 static var mode := FREEPLAY                ## issue #200: STORY or FREEPLAY, picked on New Game, kept in the save
@@ -117,6 +119,8 @@ static func reset() -> void:
 	bounty = {}
 	ships_destroyed = []
 	speeder_fits = []
+	speeder_planet = ""
+	speeder_garages = {}
 	race_rides = {}
 	native_packs = {}
 	native_camps = {}
@@ -1360,6 +1364,8 @@ static func to_save() -> Dictionary:
 		"bounty": bounty.duplicate(),
 		"ships_destroyed": ships_destroyed.duplicate(),
 		"speeder_fits": speeder_fits.duplicate(true),
+		"speeder_planet": speeder_planet,
+		"speeder_garages": speeder_garages.duplicate(true),
 		"race_rides": race_rides.duplicate(true),
 		"native_packs": native_packs.duplicate(true),
 		"native_camps": native_camps.duplicate(true),
@@ -1419,6 +1425,8 @@ static func from_save(d: Dictionary) -> void:
 	bounty = d.get("bounty", {}).duplicate()
 	ships_destroyed = d.get("ships_destroyed", []).duplicate()
 	speeder_fits = d.get("speeder_fits", []).duplicate(true)
+	speeder_planet = str(d.get("speeder_planet", ""))     # older saves: every speeder you own is on the home planet
+	speeder_garages = d.get("speeder_garages", {}).duplicate(true) if d.get("speeder_garages", {}) is Dictionary else {}
 	race_rides = d.get("race_rides", {}).duplicate(true)
 	native_packs = d.get("native_packs", {}).duplicate(true)
 	native_camps = d.get("native_camps", {}).duplicate(true)
@@ -1444,6 +1452,39 @@ static func from_save(d: Dictionary) -> void:
 	if story.has("chapter"):
 		Story.catch_up()       # the general dead in a save from when the fleet chapter waited on a dogfight
 	Progression.hold = false
+
+
+# ------------------------------------------------------------------ speeders per planet
+
+## Your speeders are kept per planet: a speeder bought, won on pink slips or kept
+## after a chase on one planet waits there, and every planet has its own limits
+## (one of each model its seller sells, plus pink slips up to its row: SpeederPost).
+## speeder_fits and the "speeders_owned" counter are always the planet you are on's;
+## arriving on `planet` puts the last planet's in speeder_garages and takes this
+## one's out (TownDemo, as the planet is built).
+static func speeders_on(planet: String) -> void:
+	var here := speeder_planet if speeder_planet != "" else PlanetGen.home_id()
+	if planet == "" or planet == here:
+		speeder_planet = here
+		return
+	var n := count("speeders_owned")
+	var fits: Array = speeder_fits.duplicate(true)
+	while fits.size() < n:
+		fits.append(SpeederUpgrades.new_fit())      # an old save's speeder with no fit yet: a stock Sand-boxer
+	fits.resize(n)
+	if n > 0:
+		speeder_garages[here] = fits
+	else:
+		speeder_garages.erase(here)
+	speeder_fits = (speeder_garages.get(planet, []) as Array).duplicate(true)
+	speeder_garages.erase(planet)
+	counters["speeders_owned"] = speeder_fits.size()
+	speeder_planet = planet
+
+
+## The speeders you own on planets other than this one: planet id -> [fit].
+static func speeders_elsewhere() -> Dictionary:
+	return speeder_garages
 
 
 # ------------------------------------------------------------------ native packs (issue #96)

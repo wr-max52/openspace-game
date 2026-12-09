@@ -185,6 +185,13 @@
     ]
   },
   "landing_bay": "pits",
+  "speeder_line": {
+    "count": 5,
+    "out": 3.5,
+    "first": 5.5,
+    "step": 4.0,
+    "note": "Where the speeders you own on this planet wait (each planet keeps its own: WorldState.speeders_on): a row on the paved apron by the Crown's main gate, out metres past the town's edge, spot 1 first metres north of the gate, spot 2 as far south, then on out step apart, turn about, noses out east (PlanetGen.add_speeder_line, SpeederPost.line_spot). The home port's row, the same numbers; clear of the gate's road and the speeder seller's post north of it."
+  },
   "salesman": { "npc": "t88", "note": "The Crown's ship salesman: T-89's shop from his own file (content/core/npcs/t88.json, ShipSalesman.cfg_path), at the town kit's `pit.markers` spot in the north pit." },
   "fixer": { "id": "fixer", "soldier": "red_broker", "card": "res://content/core/npcs/red_broker_card.json", "near": "cantina_door", "offset": [-21.5, -10.8], "face": "cantina_door", "reach": 2.6, "note": "Issue #901: the fixer at the far end of the bar, watching the cantina door (PlanetGen.add_talker): [E] to talk; she hands out the red career (board/bar_board.json careers.red_broker)." },
   "locals": {

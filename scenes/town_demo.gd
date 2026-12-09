@@ -172,6 +172,7 @@ func _ready() -> void:
 	if planet.is_empty():
 		push_error("TownDemo: no planet " + GameFlow.current_planet_id())
 		return
+	WorldState.speeders_on(str(planet.get("id", GameFlow.current_planet_id())))   # this planet's own speeders
 	world = planet.world
 	style = TownStyle.parse(str(planet.get("style", "")))
 	Dressing.use((planet.get("cfg", {}) as Dictionary).get("dressing", ""))   # issue #542: its palette variant(s), if any
