@@ -646,3 +646,18 @@ on a ball of lava rock (type `lava_moon`, built on `asteroid`).
 - Not yet: the issue's three domes, outposts, red nomads and lava squids.
 
 A sheet (moon left, lava moon right) is in `docs/planets/issue_272_lava_moon.jpg`.
+
+## Player-made planets (issue #1187)
+
+A player's planet is one small file in `content/community/planets/` (copy
+`ember_hollow.json`), in a frontier system's orbit (`types.json` `space.frontier`,
+issue #1186). It holds only what the planet builder offers: kind of world, how it
+looks from space, the main town (a generated town at a size, the square port, the
+round port, or a sealed station), the town's style and seed, the cantina, the
+mountains and the places, the name, the author, the system and the orbit.
+`CommunityPlanet.planet` reads it through `community_planet_template.json`, so a
+file can not switch on anything else. The limits are in
+`content/core/flow/community.json` `planets`. `CoreContent` adds every valid file
+beside the manifest's planets, so everything downstream sees an ordinary planet,
+with its own Oda. Two files asking for one orbit go by id; the later takes the
+next free one. The system chart's card says "Community Built: @handle".

@@ -1,0 +1,113 @@
+{
+  "id": "community_planet_template",
+  "note": "Issue #1187: what a player-made planet gets beyond the fields its file holds (CommunityPlanet.planet). 'base' goes into every planet; 'town_kinds' are the four main towns the builder offers, each with the types it fits and what it adds (a saved layout, or a generated town; a sealed station is the generated town on a type that is enclosed); 'acts' are the club nights (a band on a cantina's stage, or a DJ in a sealed station's dome), each with the town kinds it fits. Never part of the story: no encounter, no story flags.",
+  "base": {
+    "encounter": "",
+    "features": [],
+    "community": true
+  },
+  "town_kinds": {
+    "generated": {
+      "label": "A generated town",
+      "types": [
+        "sand",
+        "red_desert",
+        "water_ball"
+      ],
+      "sized": true
+    },
+    "port_square": {
+      "label": "The square port",
+      "types": [
+        "sand",
+        "red_desert"
+      ],
+      "layout": "port_square"
+    },
+    "port_round": {
+      "label": "The round port",
+      "types": [
+        "sand",
+        "red_desert"
+      ],
+      "layout": "port_round"
+    },
+    "station": {
+      "label": "A sealed station",
+      "types": [
+        "asteroid",
+        "lava_moon"
+      ],
+      "size": 1,
+      "why": "A sealed station sits on an asteroid or a lava moon."
+    }
+  },
+  "acts": {
+    "band": {
+      "label": "A band on the stage",
+      "kinds": [
+        "generated"
+      ],
+      "cantina_band": {
+        "players": [
+          {
+            "id": "band_dj",
+            "soldier": "club_dj",
+            "prop": "dj_desk",
+            "at": [
+              1.2,
+              0.0
+            ],
+            "face": [
+              8.0,
+              0.0
+            ]
+          },
+          {
+            "id": "band_drums",
+            "soldier": "club_drummer",
+            "prop": "drum_kit",
+            "at": [
+              -0.9,
+              1.6
+            ],
+            "face": [
+              8.0,
+              3.2
+            ]
+          },
+          {
+            "id": "band_bass",
+            "soldier": "club_bassist",
+            "prop": "upright_bass",
+            "at": [
+              -0.9,
+              -1.6
+            ],
+            "face": [
+              8.0,
+              -3.2
+            ]
+          }
+        ],
+        "club": {
+          "style": "jazz",
+          "bpm": 100
+        }
+      }
+    },
+    "dj": {
+      "label": "A DJ in the dome",
+      "kinds": [
+        "station"
+      ],
+      "club_dome": {
+        "style": "rave",
+        "bpm": 126,
+        "dim": 0.25,
+        "droid_merchant": true
+      },
+      "stage_dancer": true
+    }
+  }
+}

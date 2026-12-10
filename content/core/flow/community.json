@@ -34,5 +34,20 @@
     "build": { "min": 0.9, "max": 1.15, "default": 1.0 }
   },
   "base_height": 1.72,
-  "default_voice": "man_casual"
+  "default_voice": "man_casual",
+  "planets": {
+    "note": "Issue #1187: player-made planets (src/systems/community/community_planet.gd), one file each in 'folder', each in a frontier system's orbit (types.json space.frontier). The file holds only what a player may pick; 'template' adds everything else (CommunityPlanet.planet), so a file can not switch on a block the builder does not offer. Every field has its limits here. Two files asking for one orbit go by id: the later takes the next free orbit in that system; a full system leaves it waiting. A planet is never part of the story.",
+    "schema": 1,
+    "folder": "res://content/community/planets",
+    "template": "res://content/core/planets/community_planet_template.json",
+    "id": { "min": 3, "max": 40 },
+    "name": { "max": 24 },
+    "types": ["sand", "red_desert", "water_ball", "asteroid", "lava_moon"],
+    "town_size": { "min": 1, "max": 50 },
+    "seed": { "min": 0, "max": 99999 },
+    "mountains": ["none", "some", "many", "country"],
+    "mixes": ["dust_lounge", "salvage_rave"],
+    "owner_looks": ["cantina_owner", "cantina_owner_station"],
+    "bands_max": 12.0
+  }
 }

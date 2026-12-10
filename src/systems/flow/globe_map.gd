@@ -925,8 +925,11 @@ static func system(sys := "") -> Array:
 		var cfg: Dictionary = cfgs[id]
 		var n := PlanetGen._neighbour(cfg, c, cc)
 		var built := PlanetGen.build(str(id), cc)
+		var kind := str(built.get("type_cfg", {}).get("label", ""))
+		if str(cfg.get("author", "")) != "" and bool(cfg.get("community", false)):
+			kind += "  ·  " + line("community_built") % str(cfg.author)     # issue #1187: only here
 		out.append({ "id": str(id), "label": planet_name(str(id)),
-			"kind": str(built.get("type_cfg", {}).get("label", "")),
+			"kind": kind,
 			"centre": c, "port": c + Vector3(0, float(n.radius), 0), "radius": float(n.radius),
 			"cloud_radius": float(n.cloud_radius), "color": n.color, "dark": n.dark,
 			"bands": float(n.bands), "ring": n.ring, "near": str(cfg.get("near", "")),
