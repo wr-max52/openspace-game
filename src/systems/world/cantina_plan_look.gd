@@ -18,7 +18,8 @@ extends RefCounted
 ##                               velvet, brushed
 ##   the town's                  stone, stucco (its wall), metal (its hull),
 ##                               paving, trim
-##   plain                       flat, glow, window_glow, door_glow
+##   plain                       flat, glow, window_glow, door_glow, haze (the
+##                               club's light beam: glass with a lamp behind it)
 ## The station's room finishes are its own shader's, which a town has not
 ## compiled (render rule 4), so their names stand for the nearest of the above:
 ## tile is checker, woodfloor is boards, pavers is paving, marble is glaze.
@@ -89,7 +90,7 @@ func _dress(lay: Dictionary) -> Dictionary:
 	for l: Dictionary in look.get("lights", []):
 		lights.append({ "at": origin + _v3(l.at), "colour": Color(str(l.get("colour", "#ffb46a"))),
 			"energy": float(l.get("energy", 1.2)), "range": float(l.get("range", 8.0)) })
-	return { "lights": lights }
+	return { "lights": lights, "beams": _beams() }
 
 
 # ------------------------------------------------------------------ finishes
@@ -151,6 +152,8 @@ func mat(name: String) -> Material:
 			m = kit.window_glow
 		"door_glow":
 			m = kit.door_glow
+		"haze":                                # issue #1224: lit glass, a lamp's beam (the club's beam material)
+			m = ClubTextures.beam(c, float(f.get("alpha", 0.1)))
 		"glow":
 			m = mats.glow(c)
 			(m as StandardMaterial3D).emission_energy_multiplier = float(f.get("energy", 2.0))
@@ -412,6 +415,50 @@ func _gable(p: Dictionary, m: Material, at: Vector3) -> void:
 		var y := -inward
 		var basis := Basis(x, y, x.cross(y))
 		kit.part(kit.box(slope, deep, thick), m, at + (eave + ridge) * 0.5 + inward * (deep * 0.5 + under), basis)
+
+
+# ------------------------------------------------------------------ the beam
+
+## Issue #1224: the look file's "beam" (a lighthouse lamp's), for the caller to
+## stand with beam_node: { at (the lamp, in the layout's frame), length, radius
+## [at the lamp, at the far end], colour, alpha, turn_s }. None: [].
+func _beams() -> Array:
+	var out: Array = []
+	if look.has("beam"):
+		var b: Dictionary = (look.beam as Dictionary).duplicate()
+		b["at"] = origin + _v3(b.at)
+		out.append(b)
+	return out
+
+
+## One beam of `_beams()`: a cone of haze (ClubTextures.beam) lying level from the
+## lamp, turned slowly about it by a looping tween (no script, nothing per frame
+## of ours). One node and one draw: it moves, so it is not in the kit's batches.
+static func beam_node(b: Dictionary) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = "LampBeam"
+	pivot.position = b.at
+	var r: Array = b.get("radius", [0.4, 1.6])
+	var length := float(b.get("length", 24.0))
+	var cone := CylinderMesh.new()
+	cone.top_radius = float(r[1])
+	cone.bottom_radius = float(r[0])
+	cone.height = length
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var mi := MeshInstance3D.new()
+	mi.mesh = cone
+	mi.material_override = ClubTextures.beam(Color(str(b.get("colour", "#fff0c0"))), float(b.get("alpha", 0.07)))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(length * 0.5, 0.0, 0.0))     # its axis along +x, the narrow end at the lamp
+	pivot.add_child(mi)
+	var turn := float(b.get("turn_s", 0.0))
+	if turn > 0.0:
+		pivot.ready.connect(func() -> void:
+			pivot.create_tween().set_loops().tween_property(pivot, "rotation:y", TAU, turn).as_relative())
+	return pivot
 
 
 static func _v3(a) -> Vector3:

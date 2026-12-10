@@ -49,7 +49,9 @@ extends RefCounted
 ##             (opts "band": { players: [{ id, soldier, prop }] })
 ##   party     [{ pos, face }]: "cantina_party_1".., party-goers filling the room
 ##             (the place's cantina_build.party names their profile; _party)
-##   markers   any other marker, as town data ("pos" and "face" in the plan's frame)
+##   markers   any other marker, as town data ("pos" and "face" in the plan's frame).
+##             "bar_seat_1".. (issue #1224) are where the bar's regulars stand
+##             (CommunityNpc.seats), for a bar that is not a straight counter on the ground
 
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const DIR := "res://content/core/cantinas/%s.json"
