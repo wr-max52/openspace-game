@@ -437,6 +437,25 @@ func _turning(at: Vector3, items: Array, mat: Material, period: float) -> void:
 	draws += 1
 
 
+## Issue #1245: a light that changes: `items` ([mesh, where] in the current frame)
+## as one small mesh of its own, `free` or `taken` (both shared glows) by
+## StationHull.set_private_taken. A look only, no real light, no collider.
+func _switch_light(items: Array, free: Material, taken: Material) -> void:
+	if solids_only:
+		return
+	var acc := { "v": [], "n": [], "uv": [] }
+	_append(acc, items.map(func(it): return [it[0], Transform3D(Basis.IDENTITY, it[1])]))
+	var mi := MeshInstance3D.new()
+	mi.name = "Fill_private_light"       # "Fill_": merge_cloth leaves it be
+	mi.mesh = _mesh_of(acc)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = kit._xf
+	_parent.add_child(mi)
+	StationHull.register_private_light(hull.id, mi, free, taken)
+	draws += 1
+	_count("private_light")
+
+
 func _finish() -> void:
 	kit.flush(_parent)                 # nothing left to draw: only the Props body
 	if not solids_only:
@@ -3446,6 +3465,9 @@ func _undertow_room_signs(ut: Dictionary, half: float) -> void:
 	var was := kit._xf
 	var rows: Array = ut.rows
 	var num := 0
+	# Issue #1245: the room kept free for the player (the first room's only): its
+	# door frame is a mesh of its own that StationHull.set_private_taken turns red.
+	var mine: Array = hull.private_room_id() if float(ut.get("s", 1.0)) > 0.0 else []
 	for ri in rows.size():
 		var row: Dictionary = rows[ri]
 		var w := float(row.side)
@@ -3461,9 +3483,14 @@ func _undertow_room_signs(ut: Dictionary, half: float) -> void:
 			var taken := (ut.taken as Array).has([ri, k])
 			var tube: Material = lit if taken else _neon(num)
 			_number(num, Vector3(uc, door_h + 0.48, head + inn * 0.015), 0.4, -w, warm)
-			_p(kit.box(gap * 2.0 + 0.16, 0.05, 0.04), tube, Vector3(uc, door_h + 0.12, head + inn * 0.02))
+			var frame := [[kit.box(gap * 2.0 + 0.16, 0.05, 0.04), Vector3(uc, door_h + 0.12, head + inn * 0.02)]]
 			for e: float in [-1.0, 1.0]:
-				_p(kit.box(0.05, door_h - 0.1, 0.04), tube, Vector3(uc + e * (gap + 0.055), (door_h - 0.1) * 0.5 + 0.1, face + inn * 0.02))
+				frame.append([kit.box(0.05, door_h - 0.1, 0.04), Vector3(uc + e * (gap + 0.055), (door_h - 0.1) * 0.5 + 0.1, face + inn * 0.02)])
+			if mine == [ri, k]:
+				_switch_light(frame, tube, lit)
+				continue
+			for part in frame:
+				_p(part[0], tube, part[1])
 		for k in range(1, n):
 			var u := u0 + k * rw
 			_p(kit.box(0.2, 0.06, 0.2), gun, Vector3(u, 1.62, face + inn * 0.1))
