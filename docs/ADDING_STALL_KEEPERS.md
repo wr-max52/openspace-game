@@ -25,7 +25,10 @@ sell nothing and pour no drinks.
    them as you would to anyone. **Back to the builder** over the chat box opens
    it again. A try-out is never written to your save, and what you make is kept
    as a draft for that stall (`user://community_npcs/drafts/`).
-4. **Open pull request on GitHub** opens GitHub's new-file page with the path and
+4. **Connect GitHub** (on Check & send, or Settings > Community) once: the game
+   shows a short code, opens `github.com/login/device`, and connects when you
+   approve (issue #1175). Connected, the handle is your account's.
+   **Open pull request on GitHub** opens GitHub's new-file page with the path and
    the file filled in. Sign in, click **Propose new file**, then **Create pull
    request**. Without write access GitHub forks the repo for you first; the pull
    request is from your account.

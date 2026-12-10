@@ -3044,3 +3044,29 @@ off the skyway, and every local fought back.
 - **Street events try the next one.** An event that cannot start (no thief
   runner, no traffic) now gives way to the next by weight instead of blocking
   every event behind it, and a called-off one retries in 30 s, not a full gap.
+
+## Connecting GitHub in the game: device sign-in, a fork on the player's account (2026-12-09)
+
+- **GitHub's device sign-in, not a browser hand-off.** Issue #1175 takes up what
+  the stall keepers' note above left for later. The game shows a short code and
+  opens `github.com/login/device`; the player approves once. Alternative: a bot
+  service that opens pull requests for players with no account. Rejected: it
+  needs hosting and abuse limits, and the pull request would not be theirs.
+- **An app id, no secret.** The repo owner's GitHub OAuth App (device flow on)
+  gives `community.json` `github.client_id`. Device sign-in needs no secret, so
+  nothing private ships in the build. Empty id: the builder keeps the browser
+  route and says sign-in is not set up.
+- **Scope `public_repo`, a fork on the player's account.** It is the standard
+  open-source route: the pull request is theirs and attribution is free. The
+  approve screen says the game can write to their public repositories, and the
+  connect box says what it is used for. Alternative: an app limited to this one
+  repo, with an Action turning submissions into pull requests. Rejected for now:
+  the pull request would be a bot's.
+- **The account is the player's, not a world's.** The token and handle live in
+  one encrypted file under `user://community/`, outside every save and draft, so
+  a new game or another world keeps the sign-in. Not `WorldState`, which is
+  what is true in one world.
+- **Pure requests, one thin sender.** `GitHubAuth` builds every request and reads
+  every answer; `GitHubClient` only sends them (an `HTTPRequest`, as the AI
+  brain's health check does). A fake transport runs the whole flow in tests.
+
