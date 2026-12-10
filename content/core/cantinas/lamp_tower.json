@@ -1,0 +1,66 @@
+{
+  "id": "lamp_tower",
+  "label": "The Lamp Tower",
+  "note": "Issue #1224: a lighthouse bar, the tide world's cantina (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/lamp_tower.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for the full cantina's plot (32 by 28). The tower's middle is u 14.5, v 0: a round tower (three round solids, 4.2, 3.9 and 3.6 out, drawn as one tapering one) 10.3 tall, a round balcony 6 out at 10.5 with a rail (a ring, open toward the door side where the ramp lands), and on it the lamp room 3.2 out: glass all round (a ring, open front and back), the bar a ring counter round the lamp with the owner inside it (bar_counter is its straight front piece, so the owner stands behind it and bar_front is before it), a round roof (three round steps under the drawn cone). Getting up: four straight flights round the tower, one turn, 0.32 up a metre: north side (from the door side, 0 to 2.8), west side (to 5.6), then out past the balcony's edge along the south side (to 8.95) and the east side to a landing against the balcony at 10.5; a level landing at each corner on a post. The first two flights hug the tower under the balcony (2 m and more of headroom); the last two stand outside it. The tower's top solid and the posts are 'under_roof' so the navmesh keeps the floors over them. At the foot a round plank terrace (the floor disc, 12.5 out): three tables, two drum plinths for dancers (cantina_stage and cantina_plinth) either side of the way in, two totems at the entrance. People: the owner in the bar, a patron at the bar and one at a table, dancers on the two plinths then three on the balcony, the band (drums, then bass) on the terrace's north side.",
+  "plot": [32, 28],
+  "boxes": [
+    { "id": "cantina_tower_1", "kind": "solid", "min": [10.3, 0, -4.2], "max": [18.7, 3.5, 4.2], "shape": "round" },
+    { "id": "cantina_tower_2", "kind": "solid", "min": [10.6, 3.5, -3.9], "max": [18.4, 7.0, 3.9], "shape": "round" },
+    { "id": "cantina_tower_3", "kind": "solid", "min": [10.9, 7.0, -3.6], "max": [18.1, 10.3, 3.6], "shape": "round", "under_roof": true },
+
+    { "id": "cantina_ramp_1", "kind": "ramp", "min": [10.1, 0, 4.4], "max": [18.9, 2.8, 6.2], "rise_toward": "-x" },
+    { "id": "cantina_landing_1", "kind": "floor", "min": [8.3, 2.6, 4.4], "max": [10.1, 2.8, 6.2] },
+    { "id": "cantina_ramp_2", "kind": "ramp", "min": [8.3, 2.8, -4.4], "max": [10.1, 5.6, 4.4], "rise_toward": "-z" },
+    { "id": "cantina_landing_2", "kind": "floor", "min": [8.3, 5.4, -7.8], "max": [10.1, 5.6, -4.4] },
+    { "id": "cantina_ramp_3", "kind": "ramp", "min": [10.1, 5.6, -7.8], "max": [20.5, 8.95, -6.0], "rise_toward": "+x" },
+    { "id": "cantina_landing_3", "kind": "floor", "min": [20.5, 8.75, -7.8], "max": [22.3, 8.95, -6.0] },
+    { "id": "cantina_ramp_4", "kind": "ramp", "min": [20.5, 8.95, -6.0], "max": [22.3, 10.5, -1.2], "rise_toward": "+z" },
+    { "id": "cantina_landing_4", "kind": "floor", "min": [20.5, 10.3, -1.2], "max": [22.3, 10.5, 1.2] },
+    { "id": "cantina_post_1", "kind": "solid", "min": [8.3, 0, 5.9], "max": [8.6, 2.6, 6.2], "under_roof": true },
+    { "id": "cantina_post_2", "kind": "solid", "min": [8.3, 0, -7.8], "max": [8.6, 5.4, -7.5], "under_roof": true },
+    { "id": "cantina_post_3", "kind": "solid", "min": [22.0, 0, -7.8], "max": [22.3, 8.75, -7.5], "under_roof": true },
+    { "id": "cantina_post_4", "kind": "solid", "min": [22.0, 0, 0.9], "max": [22.3, 10.3, 1.2], "under_roof": true },
+
+    { "id": "cantina_balcony", "kind": "floor", "min": [8.5, 10.3, -6], "max": [20.5, 10.5, 6], "shape": "round" },
+    { "id": "cantina_rail", "kind": "ring", "min": [8.5, 10.5, -6], "max": [20.5, 11.5, 6], "thickness": 0.12, "hollow": true, "piece": 1.0,
+      "gaps": [{ "id": "ramp", "deg": 0, "half": 1.1 }] },
+    { "id": "cantina_lamp_glass", "kind": "ring", "min": [11.3, 10.5, -3.2], "max": [17.7, 13.5, 3.2], "thickness": 0.1, "hollow": true, "piece": 0.9,
+      "gaps": [{ "id": "front", "deg": 0, "half": 0.9 }, { "id": "back", "deg": 180, "half": 0.9 }] },
+    { "id": "cantina_roof", "kind": "roof", "min": [11.1, 13.5, -3.4], "max": [17.9, 13.8, 3.4], "shape": "round" },
+    { "id": "cantina_roof_2", "kind": "roof", "min": [11.5, 13.8, -3.0], "max": [17.5, 14.6, 3.0], "shape": "round" },
+    { "id": "cantina_roof_3", "kind": "roof", "min": [12.9, 14.6, -1.6], "max": [16.1, 15.5, 1.6], "shape": "round" },
+    { "id": "bar_ring", "kind": "ring", "min": [12.8, 10.5, -1.7], "max": [16.2, 11.58, 1.7], "thickness": 0.45, "hollow": true, "piece": 0.7,
+      "gaps": [{ "id": "front", "deg": 0, "half": 0.9 }] },
+    { "id": "bar_counter", "kind": "counter", "min": [15.7, 10.5, -0.9], "max": [16.2, 11.6, 0.9] },
+
+    { "id": "cantina_stage", "kind": "cover", "min": [23.03, 0, 3.5], "max": [24.83, 0.55, 5.3], "shape": "round", "standable": true },
+    { "id": "cantina_plinth", "kind": "cover", "min": [23.03, 0, -5.3], "max": [24.83, 0.55, -3.5], "shape": "round", "standable": true },
+    { "id": "cantina_table_1", "kind": "cover", "min": [19.64, 0, 7.59], "max": [20.84, 0.75, 8.79], "shape": "round" },
+    { "id": "cantina_table_2", "kind": "cover", "min": [19.05, 0, -9.52], "max": [20.25, 0.75, -8.32], "shape": "round" },
+    { "id": "cantina_table_3", "kind": "cover", "min": [5.67, 0, 4.15], "max": [6.87, 0.75, 5.35], "shape": "round" },
+    { "id": "cantina_totem_1", "kind": "solid", "min": [25.1, 0, 2.2], "max": [25.9, 2.8, 3.0] },
+    { "id": "cantina_totem_2", "kind": "solid", "min": [25.1, 0, -3.0], "max": [25.9, 2.8, -2.2] }
+  ],
+  "floors": [
+    { "disc": [14.5, 0, 12.5] }
+  ],
+  "doors": [],
+  "door": [33, 0, 0],
+  "owner": [15.0, 10.5, 0],
+  "bar_front": [16.95, 10.5, 0],
+  "patrons": [
+    { "pos": [14.5, 10.5, 2.42], "face": [14.5, 10.5, 0] },
+    { "pos": [18.3, 0, -8.92], "face": [19.65, 0, -8.92] }
+  ],
+  "dancers": [
+    { "pos": [23.93, 0.55, 4.4], "face": [30.0, 0.55, 4.4] },
+    { "pos": [23.93, 0.55, -4.4], "face": [30.0, 0.55, -4.4] },
+    { "pos": [17.75, 10.5, 3.25], "face": [22.0, 10.5, 7.5] },
+    { "pos": [17.75, 10.5, -3.25], "face": [22.0, 10.5, -7.5] },
+    { "pos": [12.93, 10.5, 4.32], "face": [11.0, 10.5, 9.5] }
+  ],
+  "band": [
+    { "pos": [12.5, 0, 9.8], "face": [20.0, 0, 9.8] },
+    { "pos": [9.9, 0, 9.0], "face": [20.0, 0, 9.0] }
+  ]
+}
