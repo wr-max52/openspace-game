@@ -565,6 +565,7 @@ func trade_options(v: Dictionary, page: String = PAGE_TOP) -> Array:
 		return _paged_options(v, page)
 	var sells := _sell_rows(v)
 	var out: Array = sells.filter(func(r): return bool(r.get("job", false)))    # a run's goods, above Talk
+	out += drink_rows(v)                                  # issue #1245: a bar's drinks
 	if v.has("offers") and vendor_talk.has(str(v.get("id", ""))):
 		out.append({ "id": "talk", "text": _l("talk") })     # issue #188: the fence is an AI character
 	out += sells.filter(func(r): return not bool(r.get("job", false)))
@@ -583,6 +584,36 @@ func trade_options(v: Dictionary, page: String = PAGE_TOP) -> Array:
 			out.append({ "id": "locked:" + str(o.id), "text": _l("offer_locked") % [str(o.label), int(o.price), str(o.locked)],
 				"art": _art(content.get_item(str(o.get("item", "")))) })
 	return out
+
+
+## Issue #1245: a bar's drinks (its vendor's "drinks": the cantina's list), one
+## "drink:<id>" row each, by name and price, with your credits when it is too dear.
+func drink_rows(v: Dictionary) -> Array:
+	var out: Array = []
+	for d in v.get("drinks", []):
+		var cost := int(d.get("price", 0))
+		var text := _l("buy_row") % [str(d.get("name", d.get("id", ""))), cost]
+		if cost > WorldState.credits:
+			text = _l("buy_row_poor") % [str(d.get("name", d.get("id", ""))), cost, WorldState.credits]
+		out.append({ "id": "drink:" + str(d.get("id", "")), "text": text })
+	return out
+
+
+## Issue #1245: buy drink `id` at bar `v` (CantinaDrinks.buy: the credits, a little
+## health back). "drank", "cant_afford" or "" (not on its list).
+func buy_drink(id: String, v: Dictionary) -> String:
+	var d := CantinaDrinks.find(v.get("drinks", []), id)
+	if d.is_empty():
+		return ""
+	var r := CantinaDrinks.buy(d, player)
+	if not bool(r.ok):
+		_trade_said = _l("cant_afford") % [str(d.get("name", id)), int(r.price), WorldState.credits]
+		return "cant_afford"
+	var said := str(r.line) if str(r.line) != "" else str(d.get("name", id)).capitalize() + "."
+	_trade_said = said
+	if hud != null:
+		hud.toast("%s  (-%d cr)" % [str(d.get("name", id)).capitalize(), int(r.price)])
+	return "drank"
 
 
 ## A gear trader's pages (a stall with "sections"). The first asks Buy or Sell (Talk
@@ -1013,6 +1044,8 @@ func _on_trade(id: String, v: Dictionary) -> void:
 		last_trade = sell_item(id.substr(5), v)
 	elif id.begins_with("buy:"):
 		last_trade = buy_item(id.substr(4), v)
+	elif id.begins_with("drink:"):
+		last_trade = buy_drink(id.substr(6), v)
 	elif id.begins_with("offer:"):
 		last_trade = buy_offer(id.substr(6))
 	elif id == "heist_off":

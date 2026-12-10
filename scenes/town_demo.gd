@@ -94,6 +94,7 @@ var built_markers := 0
 var nav: TownNav                      ## the walkable surface NPCs path on
 var npcs: Array = []                  ## NpcBody, one per Remnant soldier marker (the garrison)
 var stage_performers: Array = []      ## ambient NPCs (dance, do not join a combat group)
+var club_music: ClubMusic              ## issue #1242: the main town's cantina's music (null without one); its band's own "alive"
 var club_look: ClubDressing           ## issue #261: the club's room and the band's instruments (null without one)
 var garrison: Garrison                ## M15: runs every trooper in town (null with npc_brains off)
 var locals: Array = []                ## NpcBody, one per marker whose profile is in the "locals" faction
@@ -148,6 +149,7 @@ var outposts: RemnantOutposts
 var ranches: Ranches                  ## the ranch villages round three far outposts (their houses, stands and locals)
 var woke_at_ranch := false            ## issue #918: this town opened with you waking at your ranch (a save opened)
 var settlements: Settlements          ## issue #877: the mountain towns on their peaks (a planet's "settlements")
+var resorts: IslandResorts            ## issue #1240: the resorts on its islands (an island's "resort": the far isle's tiki bar)
 @export var with_cruiser := true      ## issue #193: the Remnant's star cruiser in orbit (needs with_ship and the home ball)
 var cruiser: RemnantCruiser
 @export var with_stations := true     ## space stations in this planet's sky (its "station" landmarks: content/core/stations/)
@@ -250,6 +252,8 @@ func _build_by_sight() -> void:
 		return droid_merchant_outposts != null and is_instance_valid(droid_merchant_outposts) and droid_merchant_outposts.late_step())
 	staged.add_trickle("settlements_late", func() -> bool:   # issue #877
 		return settlements != null and is_instance_valid(settlements) and settlements.late_step())
+	staged.add_trickle("resorts_late", func() -> bool:       # issue #1240
+		return resorts != null and is_instance_valid(resorts) and resorts.late_step())
 	staged.add_trickle("heights_late", func() -> bool:       # the Red Heights' city wedges
 		return heights != null and is_instance_valid(heights) and heights.late_step())
 
@@ -447,6 +451,7 @@ func build_plan(staged_build: bool) -> Array:
 			add.call("outpost_sites", LATER, func(_left): return (outposts == null or outposts.build_step()) \
 				and (ranches == null or ranches.build_step()) \
 				and (settlements == null or settlements.build_step()) \
+				and (resorts == null or resorts.build_step()) \
 				and (heights == null or heights.build_step()), true)
 		add.call("npc_brains", LATER, func(st: StagedBuild) -> void: await _npc_brains(st), "sliced")
 		add.call("interceptor", LATER, func(): _build_interceptor(); return true)
@@ -795,6 +800,8 @@ func _build_club_look(st: StagedBuild = null) -> void:
 	club_look = ClubDressing.new()
 	add_child(club_look)
 	await club_look.dress(town, self, st)
+	if club_look.props != null and club_music != null:
+		club_look.props.live_fn = club_music.is_live      # issue #1242: this club's own band, not the scene's
 
 
 func _build_shot_camera() -> void:
@@ -1016,6 +1023,8 @@ func _add_club_music() -> void:
 		if str(z.get("id", "")) == "cantina":
 			var id := str(planet.get("cfg", {}).get("club", Sound.lib().cfg.get("club", {}).get("default", "")))
 			var music := ClubMusic.new().setup(id, z, _player)
+			music.host = self              # issue #1242: the player, if this step ran before they were made
+			club_music = music
 			# Issue #392: the dome is the club: its mix plays in the hall and the pit too.
 			if not (town.data.get("club", {}) as Dictionary).is_empty() and not (town.data.get("station", {}) as Dictionary).is_empty():
 				music.also_inside(town.zones().filter(func(o): return str(o.get("id", "")) in ["hall", "landing_bay"]))
@@ -1207,6 +1216,7 @@ func _build_npc(m: Dictionary, by_people := false) -> NpcBody:
 ## host, it waits for it (_build_bar).
 var _talk_wait: Array = []
 var talkers: Dictionary = {}               ## marker id -> TalkSpot
+var cantina_interactions: CantinaInteractions   ## issue #1245: the cantinas' regulars and their interactions
 
 
 func _talker(m: Dictionary, npc: NpcBody) -> void:
@@ -1241,6 +1251,12 @@ func _build_outposts(now: bool = true) -> void:
 		add_child(settlements)
 		if now:
 			settlements.build()
+	if pilot != null and pilot.ground != null and IslandResort.on_planet(planet):
+		resorts = IslandResorts.new()         # issue #1240: the resorts on its islands
+		resorts.setup(self, pilot.ground, planet)
+		add_child(resorts)
+		if now:
+			resorts.build()
 	if pilot != null and pilot.ground != null and pilot.ground.sphere() != null and not RoadNetwork.cfg_of(planet).is_empty():
 		roads = RoadNetwork.new()             # issue #882: the speeder roads between them
 		roads.setup(self, pilot.ground.sphere(), planet)
@@ -1345,6 +1361,8 @@ func _npc_brains(st: StagedBuild = null) -> void:
 		ranches.start_brains()           # each ranch's locals, their own alarm; its stands' open rule
 	if npc_brains and settlements != null:
 		settlements.start_brains()       # issue #877: each mountain town's folk, likewise
+	if npc_brains and resorts != null:
+		resorts.start_brains()           # issue #1240: an island resort's folk, likewise
 	if npc_brains and outposts != null:
 		# Issue #187: the locals at each outpost they hold have their own alarm.
 		for o in outposts.outposts:
@@ -1357,6 +1375,8 @@ func _npc_brains(st: StagedBuild = null) -> void:
 		ranches.late = true              # issue #717: a ranch likewise
 	if settlements != null:
 		settlements.late = true          # issue #877: a mountain town likewise
+	if resorts != null:
+		resorts.late = true              # issue #1240: an island resort likewise
 	if npc_brains:
 		# Issue #541: the town's own people think less far off and sleep past the
 		# draw distance (content/core/npcs/wake_rings.json).
@@ -1542,7 +1562,11 @@ func make_soldier(soldier_id: String, here: Vector3, yaw: float, post_id: String
 	if bool(soldier.get("ambient", false)):
 		stage_performers.append(npc)
 		if bool(soldier.get("band", false)):
-			npc.died.connect(func(): Sound.set_club_live(false))   # issue #261: kill the band, the music stops
+			# Issue #261: kill the band, the music stops. Issue #1242: in the club they
+			# stood in, and no other (the whole scene's only where no club is near).
+			npc.died.connect(func():
+				if not ClubMusic.band_died(npc.global_position):
+					Sound.set_club_live(false))
 	elif npc.faction == "locals":
 		locals.append(npc)
 	else:
@@ -2066,6 +2090,8 @@ func in_street(p: Vector3) -> bool:
 	var up := float(c.get("up_m", 30.0))
 	if TownNav.in_street(town, p, m, up):
 		return true
+	if resorts != null and is_instance_valid(resorts) and resorts.in_street(p, m, up):
+		return true                       # issue #1240: an island resort is a place too
 	return settlements != null and is_instance_valid(settlements) and settlements.in_street(p, m, up)
 
 
@@ -2084,6 +2110,10 @@ func _build_bar(scripted = null, save_path = null) -> void:
 		if is_instance_valid(w[1]):
 			_talker(w[0], w[1])
 	_talk_wait.clear()
+	# Issue #1245: each cantina's regular and their interaction (CantinaIndex data).
+	cantina_interactions = CantinaInteractions.new()
+	cantina_interactions.setup(self)
+	add_child(cantina_interactions)
 
 
 ## M13: gear in the town. Pickups and vendors come from content/core; the gear
