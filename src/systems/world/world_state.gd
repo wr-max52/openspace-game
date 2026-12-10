@@ -551,6 +551,8 @@ static func job(id: String) -> Dictionary:
 					return _supply_job(j)
 				"heist":
 					return Heist.job_view(j)       # issue #310: the outpost, the crew, the pay
+				"escort":
+					return Escort.job_view(j)      # issue #1170: where to, the pay
 			return j
 	return {}
 
@@ -591,6 +593,8 @@ static func open_jobs(tier: String) -> Array:
 			continue
 		if kind == "heist" and not Heist.can_offer(j):
 			continue                       # issue #310: one at a time, somewhere to hit
+		if kind == "escort" and not Escort.can_offer(j):
+			continue                       # issue #1170: one escort at a time, on its own planet
 		if kind == "field" and GameFlow.current_planet_id() != str(j.get("planet", "")):
 			continue                       # issue #880: the field's own jobs, on its own board
 		if kind == "field" and str(j.get("field_job", "")) == "clear" \
@@ -661,6 +665,8 @@ static func accept_job(id: String) -> bool:
 			ok = Territory.start_supply()
 		"heist":
 			ok = Heist.start(j)            # issue #310
+		"escort":
+			ok = Escort.start(j)           # issue #1170
 		_:
 			ok = not j.is_empty() and not jobs_taken.has(id)
 			if ok:

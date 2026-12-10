@@ -170,6 +170,8 @@ func where(target: String) -> Vector3:
 				return r.remote.global_position
 		"field":
 			return FieldWorld.goal.get("at", Vector3.INF)    # issue #880: the field job's next place
+		"escort":
+			return EscortRun.goal.get("at", Vector3.INF)     # issue #1170: the courtier, then where it goes
 		"pad":
 			if not demo.pads.is_empty() and is_instance_valid(demo.pads[0]):
 				return demo.pads[0].global_position
