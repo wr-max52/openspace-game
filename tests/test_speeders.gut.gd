@@ -109,6 +109,37 @@ func test_buildings_stop_it_but_never_hurt_it() -> void:
 	assert_eq(m.hp, m.max_hp, "no crash damage")
 
 
+## A road's kerb along z at x = 20, as the skyway's are named.
+func _kerbed() -> HoverModel:
+	var g := WorldGround.new()
+	g.setup({ "terrain": { "extent": 2000.0 } })
+	g.add_box("road_s000_kerb_r", "solid", Vector3(20, 0, -400), Vector3(20.4, 0.9, 400))
+	var m := HoverModel.new(cfg, g)
+	m.place(Vector3(10, 0, 0), 0.0)
+	return m
+
+
+func test_a_glancing_hit_on_a_road_kerb_slides_along_it() -> void:
+	var m := _kerbed()
+	m.yaw = -deg_to_rad(15.0)         # down the road, drifting into the kerb
+	var ev := _drive(m, 4.0, 1.0)
+	var types: Array = ev.map(func(e): return str(e.type))
+	assert_has(types, "scrape")
+	assert_does_not_have(types, "bump", "never stopped dead")
+	assert_gt(m.speed, float(cfg.max_speed) * 0.8, "kept its speed")
+	assert_lt(m.position.x, 20.0, "stayed on the road")
+	assert_lt(m.position.z, -80.0, "and went on down it")
+	assert_eq(m.hp, m.max_hp)
+
+
+func test_a_square_hit_on_a_road_kerb_is_still_a_bump() -> void:
+	var m := _kerbed()
+	m.yaw = -PI * 0.5
+	var ev := _drive(m, 2.0, 1.0)
+	assert_has(ev.map(func(e): return str(e.type)), "bump")
+	assert_lt(m.position.x, 20.0)
+
+
 ## Two rocks with a 2 m slot between them, narrower than the speeder (its body is
 ## 2.6 m across), the speeder sitting in it: how it ends up after a Grav Lifter
 ## hop down between two crag pillars on the Crooked Mile.

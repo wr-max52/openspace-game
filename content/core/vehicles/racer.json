@@ -25,6 +25,8 @@
   "boost_recharge": 0.45,
   "body_radius": 1.2,
   "bump_bounce": 0.25,
+  "kerb_slide_deg": 27.0,
+  "kerb_slide_loss": 0.35,
   "unwedge_s": 0.5,
   "unwedge_m": 30.0,
   "unwedge_climb": 3.0,
