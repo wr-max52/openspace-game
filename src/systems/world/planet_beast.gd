@@ -35,6 +35,15 @@ extends StaticBody3D
 ## follows the trail as ever; touching it still kills you in your own game. Hits
 ## from you go to the host's (net_hit) and it dies when the host's does (net_die).
 ##
+## Issue #981: kind "serpent" is the worm made to swim, for a round sea (the tide
+## world). Its head and body ride swim_depth_m under the still sea
+## (OceanSphere.sea_level), only the fin row and a wake of foam breaking the
+## surface; every leap_every_s the head comes up in an arc leap_height_m high and
+## leap_len_m long and dives back in, each segment following the head's own path
+## through the air, with a burst of foam where it breaks the surface. Chasing, it
+## leaps at you. It keeps to the open sea (OceanSphere.open_water: past every
+## pad's calm zone), and dead it rolls belly up and floats.
+##
 ## Issue #914: in the host's game a guest's hit (NetWorld.beast_hit, with their
 ## body) sets it chasing too. It goes after the nearest of those who hurt it (you
 ## or a guest), gives up by that one's distance, and drops each who goes down.
@@ -118,6 +127,19 @@ var _net_vel := Vector3.ZERO
 var _net_t := 0.0
 ## Issue #914: who it chases: the player and (LAN host) guests' bodies that hurt it.
 var chasers: Array = []
+## Issue #981, the serpent: leaps made, times its head broke the surface (up or
+## down), its head's height over the still sea, and the leap it is in.
+var leaps := 0
+var splashes := 0
+var head_alt := 0.0
+var _leap_left := 0.0                 ## s to the next leap
+var _leap_at := -1.0                  ## m into the leap (-1: swimming)
+var _leap_len := 0.0
+var _above := false
+var _wake_m := 0.0                    ## m swum since the last fleck of wake
+var _foam: MultiMeshInstance3D        ## every fleck of foam: one mesh, one material
+var _foam_bits: Array = []            ## { at, vel, basis, age, life, r0, r1, flat, a }
+const FOAM_MAX := 64
 
 
 static func defaults() -> Dictionary:
@@ -210,7 +232,8 @@ func _ready() -> void:
 	sph.radius = radius
 	_shape.shape = sph
 	add_child(_shape)
-	_place(home)
+	_leap_left = _range("leap_every_s", 14.0, 30.0)
+	_place(_path_at(home))
 	_pose()
 	var path := str(cfg.get("fart_sound", ""))
 	_sfx = AudioStreamPlayer3D.new()
@@ -255,12 +278,203 @@ func _flat(v: Vector3, at: Vector3) -> Vector3:
 func _ground_at(at: Vector3) -> Vector3:
 	if ground == null:
 		return Vector3(at.x, 0.0, at.z)
+	var sea := _ocean()
+	if sea != null:                   # issue #981: the serpent's ground is the still sea
+		return sea.center + (at - sea.center).normalized() * (sea.radius + sea.sea_level())
 	var sp := ground.sphere()
 	if sp != null:
 		var q := at + _up(at) * 6.0
 		return q - _up(q) * sp.height_above_ground(q)
 	var hgt := ground.terrain.height_at(at.x, at.z) if ground.terrain != null else 0.0
 	return Vector3(at.x, hgt, at.z)
+
+
+# ------------------------------------------------------------------ the sea (issue #981)
+
+## The round sea a serpent swims in (null for any other beast, or off a sea).
+func _ocean() -> OceanSphere:
+	if not is_serpent() or ground == null:
+		return null
+	return ground.sphere() as OceanSphere
+
+
+## Where its head (or a point of its trail) is for the ground point under `at`:
+## the ground itself, or for a serpent swim_depth_m under the still sea.
+func _path_at(at: Vector3) -> Vector3:
+	var g := _ground_at(at)
+	return g - _up(g) * float(cfg.get("swim_depth_m", 3.0)) if is_serpent() else g
+
+
+## Dead, it floats: the point on the water over `p` (the swell under it), for a
+## part of radius `r` lying float_r of that out of the water.
+func _float_at(p: Vector3, r: float) -> Vector3:
+	var sea := _ocean()
+	if sea == null:
+		return _ground_at(p) + _up(p) * r * 0.3
+	var dir := (p - sea.center).normalized()
+	return sea.center + dir * (sea.radius + sea.sea_level() + sea.swell(dir) + r * float(cfg.get("float_r", 0.3)))
+
+
+## Out on the open sea: past every pad's calm zone and the town's keep.
+func _open_sea(at: Vector3) -> bool:
+	return not _by_town(at)
+
+
+## The serpent's head height over the still sea this tick, `moved` metres on from
+## the last: swim_depth_m under while it swims; in a leap, an arc from there up to
+## leap_height_m over the sea and back under, leap_len_m long.
+func _swim_alt(at: Vector3, moved: float, dt: float) -> float:
+	var deep := float(cfg.get("swim_depth_m", 3.0))
+	if _leap_at < 0.0:
+		_leap_left -= dt
+		if _leap_left <= 0.0:
+			_try_leap(at)
+		if _leap_at < 0.0:
+			return -deep
+	_leap_at += moved
+	var k := _leap_at / maxf(1.0, _leap_len)
+	if k >= 1.0:
+		_leap_at = -1.0
+		_leap_left = _range("chase_leap_every_s", 5.0, 9.0) if chasing else _range("leap_every_s", 14.0, 30.0)
+		return -deep
+	return -deep + (float(cfg.get("leap_height_m", 12.0)) + deep) * 4.0 * k * (1.0 - k)
+
+
+## Start a leap if the whole of it is over open sea (else look again in a moment).
+## Chasing, its far end is aimed at whoever it is after.
+func _try_leap(at: Vector3) -> void:
+	var length := float(cfg.get("leap_len_m", 55.0))
+	if chasing:
+		var who := quarry(at)
+		if who != null:
+			length = clampf(_flat(who.global_position - at, at).length(), length * 0.5, length * 1.5)
+	for i in 5:
+		if not _open_sea(_ground_at(at + heading * length * i / 4.0)):
+			_leap_left = float(cfg.get("leap_retry_s", 2.0))
+			return
+	_leap_at = 0.0
+	_leap_len = length
+	leaps += 1
+
+
+## In a leap (the serpent's head is on its arc)?
+func leaping() -> bool:
+	return _leap_at >= 0.0
+
+
+## Leap now (tests, and the lookdev shots): true if it could.
+func leap_now() -> bool:
+	if not is_serpent() or dead or leaping():
+		return false
+	_try_leap(_ground_at(global_position))
+	return leaping()
+
+
+## Foam where its head breaks the surface, going up and coming down, and a wake of
+## it over the head while it swims.
+func _tick_surface(moved: float) -> void:
+	var sea := _ocean()
+	if sea == null:
+		return
+	head_alt = (global_position - sea.center).length() - sea.radius - sea.sea_level()
+	var above := head_alt > 0.0
+	if above != _above:
+		_above = above
+		splashes += 1
+		_splash(_ground_at(global_position), float(cfg.get("foam", {}).get("burst", 14)))
+	if above or dead:
+		return
+	_wake_m += moved
+	if _wake_m >= float(cfg.get("foam", {}).get("wake_step_m", 5.0)):
+		_wake_m = 0.0
+		_fleck(_float_at(global_position, 0.0), Vector3.ZERO, 3.5, radius * 0.5, radius * 1.4, 0.25, 0.45)
+
+
+## A burst of `n` flecks of spray thrown up and out from sea point `at`, and the
+## ring it leaves on the water.
+func _splash(at: Vector3, n: float) -> void:
+	if not _looks():
+		return
+	var u := _up(at)
+	var side := u.cross(heading).normalized()
+	for i in int(n):
+		var a := _rng.randf() * TAU
+		var out := heading * cos(a) + side * sin(a)
+		_fleck(at + out * radius * _rng.randf(), out * _rng.randf_range(2.0, 7.0) + u * _rng.randf_range(4.0, 11.0),
+			_rng.randf_range(1.2, 2.2), radius * 0.35, radius * _rng.randf_range(0.7, 1.2), 1.0, 0.8)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var out := heading * cos(a) + side * sin(a)
+		_fleck(_float_at(at + out * radius, 0.0), out * 3.0, 3.0, radius * 0.6, radius * 1.5, 0.25, 0.55)
+
+
+## One fleck of foam: a white ball from r0 to r1 across over `life` seconds,
+## squashed to `flat` of that high, fading from alpha `a`. Only with the look on
+## and you near enough to see it (foam.show_m); the oldest goes when all are out.
+func _fleck(at: Vector3, vel: Vector3, life: float, r0: float, r1: float, flat: float, a: float) -> void:
+	if not _looks() or player == null or not is_instance_valid(player):
+		return
+	if player.global_position.distance_to(at) > float(cfg.get("foam", {}).get("show_m", 700.0)):
+		return
+	if _foam == null:
+		_build_foam()
+	if _foam_bits.size() >= FOAM_MAX:
+		_foam_bits.pop_front()
+	var u := _up(at)
+	var x := u.cross(heading).normalized()
+	_foam_bits.append({ "at": at, "vel": vel, "basis": Basis(x, u, x.cross(u)), "age": 0.0, "life": life,
+		"r0": r0, "r1": r1, "flat": flat, "a": a })
+	_foam.custom_aabb = AABB(global_position - Vector3.ONE * 300.0, Vector3.ONE * 600.0)
+
+
+## Render rules 1 and 2: every fleck is one MultiMesh of the shared unit ball in
+## one material (its fade is the instance's colour), built the first time it foams.
+func _build_foam() -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = LookMeshKit.ball(1.0, 10, 6)
+	mm.instance_count = FOAM_MAX
+	mm.visible_instance_count = 0
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	_foam = MultiMeshInstance3D.new()
+	_foam.name = "Foam"
+	_foam.multimesh = mm
+	_foam.material_override = m
+	_foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_foam)
+	_foam.top_level = true
+	_foam.global_transform = Transform3D.IDENTITY
+
+
+func _tick_foam(dt: float) -> void:
+	if _foam == null or (_foam_bits.is_empty() and _foam.multimesh.visible_instance_count == 0):
+		return
+	var c := Color(str(cfg.get("foam", {}).get("color", "#e6f1f2")))
+	var fall := float(cfg.get("foam", {}).get("fall", 12.0))
+	var mm := _foam.multimesh
+	for i in range(_foam_bits.size() - 1, -1, -1):
+		var old: Dictionary = _foam_bits[i]
+		old.age += dt
+		if old.age >= old.life:
+			_foam_bits.remove_at(i)
+	var n := 0
+	for b: Dictionary in _foam_bits:
+		var v: Vector3 = b.vel
+		var bs: Basis = b.basis
+		if float(b.flat) >= 1.0:
+			v -= bs.y * fall * dt       # spray falls back
+			b.vel = v
+		b.at = (b.at as Vector3) + v * dt
+		var k: float = float(b.age) / float(b.life)
+		var r := lerpf(float(b.r0), float(b.r1), k)
+		mm.set_instance_transform(n, Transform3D(Basis(bs.x * r, bs.y * r * float(b.flat), bs.z * r), b.at))
+		mm.set_instance_color(n, Color(c.r, c.g, c.b, float(b.a) * (1.0 - k)))
+		n += 1
+	mm.visible_instance_count = n
 
 
 # ------------------------------------------------------------------ look
@@ -388,9 +602,14 @@ func _add_eye_light(glow: Color, eyes: Dictionary, at: Vector3) -> void:
 
 
 ## Issue #878: what kind of beast the data asks for ("beetle", the default, or
-## "worm").
+## "worm"). Issue #981: a "serpent" has the worm's body too.
 func is_worm() -> bool:
-	return str(cfg.get("kind", "beetle")) == "worm"
+	return str(cfg.get("kind", "beetle")) in ["worm", "serpent"]
+
+
+## Issue #981: the worm made to swim (a round sea's beast).
+func is_serpent() -> bool:
+	return str(cfg.get("kind", "beetle")) == "serpent"
 
 
 ## Issue #878: a giant sand worm, made of simple shapes in the beast's rock
@@ -412,6 +631,9 @@ func _build_worm() -> void:
 	var pupil := _eye_mats(glow, eyes)
 	var r := radius
 	var mw: Dictionary = cfg.get("maw", {})
+	# Issue #981: the serpent's pale belly and the row of low fins down its back.
+	var fins: Dictionary = cfg.get("fins", {}) if is_serpent() else {}
+	var belly: Material = _stone("belly", Color(str(lk.get("belly", "#c9d8c4"))), 0.0, 0.5) if is_serpent() else null
 	# ---- the head (forward is -Z): one round ball, the throat a dark disc in front
 	_ball = Node3D.new()
 	_ball.name = "Head"
@@ -452,6 +674,8 @@ func _build_worm() -> void:
 		for e in [[0.18, Vector3(sx * 0.45 * r, 0.72 * r, -0.56 * r)], [0.11, Vector3(sx * 0.24 * r, 0.9 * r, -0.36 * r)]]:
 			_eye(_ball, r * float(e[0]), e[1], Vector3(sx * 0.45, 0.6, -1.0).normalized(), pupil)
 	_add_eye_light(glow, eyes, Vector3(0, 0.3 * r, -1.4 * r))
+	if belly != null:
+		_sphere(_ball, r * 0.8, Vector3(0.85, 0.6, 1.0), Vector3(0, -0.5 * r, 0.1 * r), belly)
 	# ---- the body: round segments, a ball and a ridged band each, no legs
 	var n := int(cfg.get("segments", 28))
 	for i in n:
@@ -463,6 +687,13 @@ func _build_worm() -> void:
 		seg.top_level = true
 		_sphere(seg, sr, Vector3(1.0, 0.95, 1.2), Vector3.ZERO, _shell_mat)
 		_sphere(seg, sr * 1.06, Vector3(1.06, 1.0, 0.42), Vector3(0, 0.02 * sr, 0.45 * sr), _mat)
+		if belly != null:
+			_sphere(seg, sr * 0.86, Vector3(0.86, 0.62, 1.25), Vector3(0, -0.46 * sr, 0), belly)
+		if not fins.is_empty() and i % maxi(1, int(fins.get("every", 1))) == 0:
+			var fh := sr * float(fins.get("height_r", 1.0))
+			var fin := _limb(seg, Vector3(0, 0.7 * sr, -0.1 * sr), Vector3(0, 0.7 * sr + fh, sr * float(fins.get("rake_r", 0.8))),
+				sr * float(fins.get("base_r", 0.5)), 0.0, _mat)
+			fin.basis = fin.basis * Basis.from_scale(Vector3(float(fins.get("thin", 0.3)), 1.0, 1.0))     # a blade, not a cone
 		if i == n - 1:
 			_limb(seg, Vector3(0, 0, 0.8 * sr), Vector3(0, 0.2 * sr, 2.6 * sr), sr * 0.5, 0.0, _mat)    # the tail's point
 		var cs := CollisionShape3D.new()
@@ -570,8 +801,8 @@ static func _limb(parent: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, 
 func _seed_trail() -> void:
 	_trail.clear()
 	for i in int(_body_len() / TRAIL_STEP) + 6:
-		_trail.append(_ground_at(home - heading * (i + 1) * TRAIL_STEP))
-	_head_ground = home
+		_trail.append(_path_at(home - heading * (i + 1) * TRAIL_STEP))
+	_head_ground = _path_at(home)
 
 
 func _body_len() -> float:
@@ -593,11 +824,20 @@ func _pose() -> void:
 	if _ball == null:
 		return
 	var up := _up(global_position)
-	var pitch := 0.08 * sin(_t * 1.7) - 0.5 * _sink
-	if is_worm() and chasing and not dead:
+	var serpent := is_serpent()
+	var pitch := 0.08 * sin(_t * 1.7) - (0.0 if serpent else 0.5 * _sink)
+	if is_worm() and not serpent and chasing and not dead:
 		pitch += float(cfg.get("rear_chase", 0.3))       # issue #878: it rears its maw at you
 	var fwd := (heading * cos(pitch) + up * sin(pitch)).normalized()
-	_ball.global_transform = Transform3D(Basis.looking_at(fwd, up), global_position)
+	if serpent and not dead and _trail.size() > 3:
+		# Issue #981: its head points along its own path, up out of the sea and back down.
+		var along: Vector3 = _head_ground - _trail[3]
+		if along.length() > 0.5 and absf(along.normalized().dot(up)) < 0.95:
+			fwd = along.normalized()
+	var head := Basis.looking_at(fwd, up)
+	if serpent and _sink > 0.0:
+		head = head * Basis(Vector3.FORWARD, PI * _sink)        # dead, it rolls belly up
+	_ball.global_transform = Transform3D(head, global_position)
 	var open := 1.0 if dead else 0.5 + 0.5 * sin(_t * (3.0 if chasing else 1.3))
 	for m in _mandibles:
 		(m as Node3D).rotation = Vector3(0, signf((m as Node3D).position.x) * (-0.15 + 0.55 * open), 0)
@@ -634,7 +874,11 @@ func _pose() -> void:
 			prev = q
 			p = q
 			ti += 1
-		pts.append(p + _up(p) * (float(s.r) * (1.0 - 0.65 * _sink) + _roll(pts.size(), float(s.r))))
+		if serpent:        # issue #981: the trail is its head's own path, through the air too
+			var q := p + _up(p) * _roll(pts.size(), float(s.r))
+			pts.append(q.lerp(_float_at(p, float(s.r)), _sink) if _sink > 0.0 else q)
+		else:
+			pts.append(p + _up(p) * (float(s.r) * (1.0 - 0.65 * _sink) + _roll(pts.size(), float(s.r))))
 		want += gap
 	var stride := float(cfg.get("stride_m", 4.0))
 	for i in segments.size():
@@ -649,7 +893,10 @@ func _pose() -> void:
 			tan = _flat(-node.global_basis.z, pts[i])
 			if tan.length() < 0.01:
 				tan = heading
-		node.global_transform = Transform3D(Basis.looking_at(tan.normalized(), u), pts[i])
+		var sb := Basis.looking_at(tan.normalized(), u)
+		if serpent and _sink > 0.0:
+			sb = sb * Basis(Vector3.FORWARD, PI * _sink)
+		node.global_transform = Transform3D(sb, pts[i])
 		if i == segments.size() - 1:
 			node.scale = Vector3.ONE * (1.0 + 0.25 * _squash)
 		(s.shape as CollisionShape3D).position = pts[i] - global_position
@@ -677,19 +924,23 @@ func _roll(i: int, r: float) -> float:
 func _physics_process(dt: float) -> void:
 	_t += dt
 	_tick_wake(dt)
+	_tick_foam(dt)
 	if dead:
 		_place(_head_ground)
 		_pose()
 		return
+	var from := global_position
 	if net_copy:
 		_follow(dt)
 		_squash = move_toward(_squash, 0.0, dt * 1.6)
 		_pose()
+		_tick_surface(global_position.distance_to(from))
 		_touch()
 		return
 	_wander(dt)
 	_squash = move_toward(_squash, 0.0, dt * 1.6)
 	_pose_lod()
+	_tick_surface(global_position.distance_to(from))
 	_touch()
 	_tick_fart(dt)
 
@@ -716,15 +967,20 @@ func _pose_lod() -> void:
 ## at its chase speed. Either way it turns along a curve (radius at least
 ## min_turn_radius_m, chase_turn_radius_m in a chase), never on the spot.
 func _wander(dt: float) -> void:
-	var at := global_position - _up(global_position) * radius
+	var serpent := is_serpent()
+	var at := _ground_at(global_position) if serpent else global_position - _up(global_position) * radius
 	_speed_left -= dt
 	if _speed_left <= 0.0:
 		_new_pace()
 	var pace := float(cfg.get("chase_speed", 5.5)) if chasing else speed
+	if leaping():
+		pace = maxf(pace, float(cfg.get("leap_speed", 14.0)))       # issue #981: a leap is a lunge
 	if chasing:
 		_chase(at)
 	else:
 		_roam(at, dt)
+		if leaping():
+			_curve = 0.0             # and straight, unless it is after you
 	_look_ahead(at, dt)
 	if _avoid_left > 0.0:
 		_avoid_left -= dt
@@ -733,6 +989,8 @@ func _wander(dt: float) -> void:
 	var step := heading * pace * dt
 	var next := _ground_at(at + step)
 	travelled += step.length()
+	if serpent:
+		next += _up(next) * _swim_alt(next, step.length(), dt)
 	_place(next)
 	_push_trail(next)
 	if not chasing:
@@ -861,6 +1119,16 @@ func _look_ahead(at: Vector3, dt: float) -> void:
 	if _look_left > 0.0 or ground == null:
 		return
 	_look_left = 1.0 / maxf(0.5, float(cfg.get("look_ahead_hz", 4.0)))
+	var sea := _ocean()
+	if sea != null and not sea.open_water(at):
+		# Issue #981: inside a pad's calm zone (it gave up a chase there): straight
+		# back out, away from the pad, rather than turning about on the spot.
+		var pad := sea.pad_nearest(at)
+		if pad != Vector3.INF:
+			avoids += 1
+			_avoid_dir = _flat(at - (sea.center + pad), at).normalized()
+			_avoid_left = float(cfg.get("avoid_s", 3.0))
+			return
 	_look_far = not _look_far
 	var ahead := _body_len() * (1.0 if _look_far else 0.5)
 	if not _blocked(at, heading, ahead):
@@ -882,8 +1150,14 @@ func _blocked(at: Vector3, dir: Vector3, dist: float) -> bool:
 	return ground.hit(p + _up(p) * radius, radius) != "" or _by_town(p)
 
 
-## Within town_keep_m of the town's walls (the ball's town site), where it never goes.
+## Within town_keep_m of the town's walls (the ball's town site), where it never
+## goes. Issue #981: nor does a serpent go inside any pad's calm zone.
 func _by_town(at: Vector3) -> bool:
+	var sea := _ocean()
+	return _by_walls(at) or (sea != null and not sea.open_water(at))
+
+
+func _by_walls(at: Vector3) -> bool:
 	var sp := ground.sphere() if ground != null else null
 	if sp == null or not sp.under_rect.has_area():
 		return false
@@ -919,6 +1193,8 @@ func net_hear(at: Vector3, head: Vector3, chase: bool, health: float) -> void:
 		home = at                  # first word, or far off: it is there, body and all
 		heading = _flat(head, at).normalized()
 		_seed_trail()
+		if is_serpent():
+			_head_ground = at
 		_place(at)
 	_net_at = at
 	_net_t = now
@@ -932,10 +1208,13 @@ func _follow(dt: float) -> void:
 	if _net_at == Vector3.INF:
 		return
 	var since := clampf(Time.get_ticks_msec() / 1000.0 - _net_t, 0.0, 0.3)
-	var want := _ground_at(_net_at + _net_vel * since)
+	# Issue #981: a serpent's head is heard where it is, its height over the sea
+	# with it, so the copy leaps as the host's does.
+	var serpent := is_serpent()
+	var want := _net_at + _net_vel * since if serpent else _ground_at(_net_at + _net_vel * since)
 	var step := (want - _head_ground) * (1.0 - exp(-8.0 * dt))
 	travelled += step.length()
-	var next := _ground_at(_head_ground + step)
+	var next := _head_ground + step if serpent else _ground_at(_head_ground + step)
 	_place(next)
 	_push_trail(next)
 
@@ -947,6 +1226,9 @@ func net_die() -> void:
 
 
 func _place(ground_point: Vector3) -> void:
+	if is_serpent():           # issue #981: its head's own point, under the sea or over it; dead, afloat
+		global_position = ground_point.lerp(_float_at(ground_point, radius), _sink) if _sink > 0.0 else ground_point
+		return
 	var u := _up(ground_point)
 	global_position = ground_point + u * radius * (1.0 - 0.6 * _sink)
 
@@ -1002,6 +1284,8 @@ func _hurt(amount: float, by_player: bool, by: Node3D = null) -> void:
 		chasers.append(who)
 	if not chasing:
 		chasing = true
+		if is_serpent():           # issue #981: and it comes up at you soon
+			_leap_left = minf(_leap_left, _range("chase_leap_every_s", 5.0, 9.0))
 		if by_player:
 			_toast(line("provoked"))
 		provoked.emit()
@@ -1013,6 +1297,7 @@ func _die() -> void:
 	hp = 0.0
 	dead = true
 	chasing = false
+	_leap_at = -1.0
 	if _shape != null:
 		_shape.set_deferred("disabled", true)
 	var key := slain_key if slain_key != "" else planet_id
@@ -1152,6 +1437,8 @@ func _puff() -> void:
 	var c := Color(str(cfg.get("puff", "#9a8a4a")))
 	var tail: Node3D = segments[-1].node if not segments.is_empty() else self
 	var base := tail.global_position + tail.global_basis.z * (float(segments[-1].r) * 1.4 if not segments.is_empty() else radius)
+	if is_serpent():
+		base = _float_at(base, 0.0)        # issue #981: it bubbles up to the surface
 	for i in 6:
 		var mi := MeshInstance3D.new()
 		var sm := SphereMesh.new()

@@ -195,6 +195,42 @@ func calm_at(p: Vector3) -> float:
 	return _calm((p - center).normalized() * radius)
 
 
+## Issue #981: metres of open water between world point p and the nearest pad's
+## reach, counting every pad on the ball (the town's deck, the speeder pad, the
+## outposts, an island), not only those near the focus as calm_at does. The tide
+## world's beast keeps out of the calm zone by this, wherever you are.
+func pad_gap(p: Vector3) -> float:
+	if _pads_for != flat_sites.size():
+		_index_pads()
+	var q := (p - center).normalized() * radius
+	var near := INF
+	for i in _pad_points.size():
+		near = minf(near, q.distance_to(_pad_points[i]) - _pad_reach[i])
+	return near
+
+
+## Issue #981: is p out on the open sea, past every pad's calm zone (where the
+## waves are at full height)?
+func open_water(p: Vector3) -> bool:
+	return pad_gap(p) >= wave_calm_near + wave_calm
+
+
+## Issue #981: the pad nearest world point p, as a point on the ball in this
+## sphere's frame (add `center` for the world), or Vector3.INF if there is none.
+func pad_nearest(p: Vector3) -> Vector3:
+	if _pads_for != flat_sites.size():
+		_index_pads()
+	var q := (p - center).normalized() * radius
+	var best := Vector3.INF
+	var near := INF
+	for i in _pad_points.size():
+		var d := q.distance_to(_pad_points[i]) - _pad_reach[i]
+		if d < near:
+			near = d
+			best = _pad_points[i]
+	return best
+
+
 func _calm(q: Vector3) -> float:
 	var near := INF
 	for i in wave_pads.size():

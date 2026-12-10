@@ -419,6 +419,17 @@ if [ ! -f test_results/sea_trace.txt ]; then
 fi
 echo "CI: sea trace present ($(wc -l < test_results/sea_trace.txt) lines)"
 
+# Issue #981: the tide world's sea serpent: it swims under the still sea, leaps
+# out and back in with its body following, keeps clear of every pad, kills a
+# speeder's rider where it comes down, and floats when dead.
+echo "CI: generating serpent trace..."
+within_budget "$GODOT_BIN" --headless --fixed-fps 60 --path . -s res://scenes/serpent_trace.gd >/dev/null 2>&1 || true
+if [ ! -f test_results/serpent_trace.txt ]; then
+  echo "CI: ERROR -- serpent trace was not generated" >&2
+  exit 1
+fi
+echo "CI: serpent trace present ($(wc -l < test_results/serpent_trace.txt) lines)"
+
 # Issue #880: the asteroid field: a run and a jump off one rock lands on the next,
 # your ship reels you back, a ship bumps and crashes into rocks, the four outposts
 # are taken and the salvage run pays.
