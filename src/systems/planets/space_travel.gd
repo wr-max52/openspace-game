@@ -57,6 +57,8 @@ var here_id := ""                    ## issue #573: the place this scene is (a p
 var open := false                    ## issue #573: this scene is open space
 var _open_body: Dictionary = {}      ## open space as a handoff target: its origin here (offset)
 var _with_looks := false
+var beacons: Array = []              ## issue #1186: a frontier system's free orbits here: { index, at }
+var _beacon_root: Node3D = null
 var recentres := 0                   ## times open space's origin moved under the ship (tests, traces)
 
 ## Open space's floating origin (types.json space.recentre): how far this scene's
@@ -83,6 +85,11 @@ func setup(ship_pilot, neighbours: Array, with_looks: bool) -> void:
 		if here != Vector3.INF:
 			var open_port := PlanetGen.system_port(PlanetGen.open_space_id()) - here    # issue #576: the sun
 			_open_body = { "id": PlanetGen.open_space_id(), "offset": open_port, "name": "", "at": open_port, "radius": 0.0 }
+	# Issue #1186: in a frontier system's open space, a beacon at every free orbit.
+	if open and PlanetGen.is_frontier(PlanetGen.current_system()):
+		var origin := PlanetGen.system_port(PlanetGen.open_space_id())
+		for o in PlanetGen.free_orbits(PlanetGen.current_system()):
+			beacons.append({ "index": int(o.index), "at": (o.centre as Vector3) - origin })
 	var eye := _eye()
 	var near_ok := float(PlanetGen.space_cfg().get("real_ball_within", 6000.0))
 	for n in neighbours:
@@ -117,9 +124,15 @@ func _ready() -> void:
 			look.track_material(m)
 		_look = look
 		_share_parent_sky(look)
+	if not beacons.is_empty() and _with_looks:
+		_beacon_root = beacon_node(beacons)
+		add_child(_beacon_root)
 	_layer = CanvasLayer.new()
 	_layer.layer = 4
 	add_child(_layer)
+	for o in beacons:
+		o["label"] = _marker_label()
+		_layer.add_child(o.label)
 	for b in bodies:
 		var l := Label.new()
 		l.add_theme_font_size_override("font_size", 16)
@@ -144,6 +157,54 @@ func distance_to(id: String) -> float:
 		if b.id == id:
 			return (pilot.atmo.position() as Vector3).distance_to(b.at) - float(b.radius) - CAPTURE
 	return INF
+
+
+## Issue #1186: the free orbit within `reach` metres of `pos` (this scene's
+## frame), nearest first: { index, at }, or {} (the planet builder's Z, #1188).
+func free_orbit_near(pos: Vector3, reach: float) -> Dictionary:
+	var best := {}
+	var best_d := reach
+	for o in beacons:
+		var d := pos.distance_to(o.at)
+		if d <= best_d:
+			best_d = d
+			best = o
+	return best
+
+
+## Issue #1186: every free orbit's beacon, one node: a glowing core and a flat
+## ring each, two shared meshes and one unshaded material (frontier.beacon).
+static func beacon_node(list: Array) -> Node3D:
+	var b: Dictionary = PlanetGen.frontier_cfg().get("beacon", {})
+	var root := Node3D.new()
+	root.name = "FrontierBeacons"
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(str(b.get("color", "#7fe0ff")))
+	mat.emission_enabled = true
+	mat.emission = mat.albedo_color
+	mat.emission_energy_multiplier = float(b.get("energy", 3.0))
+	var core := SphereMesh.new()
+	core.radius = float(b.get("core_m", 60.0))
+	core.height = core.radius * 2.0
+	core.radial_segments = 16
+	core.rings = 8
+	var ring := TorusMesh.new()
+	var rr := float(b.get("ring_m", 420.0))
+	var w := float(b.get("ring_w_m", 18.0))
+	ring.inner_radius = rr - w
+	ring.outer_radius = rr + w
+	ring.rings = 48
+	ring.ring_segments = 6
+	for o in list:
+		for m in [core, ring]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = m
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = o.at
+			root.add_child(mi)
+	return root
 
 
 ## The real ringed giant fades into the daylight sky the way its painting did
@@ -235,6 +296,8 @@ func recentre(d: Vector3) -> void:
 		return
 	shift += d
 	recentres += 1
+	for o in beacons:
+		o.at = (o.at as Vector3) - d
 	for b in bodies:
 		b.at = (b.at as Vector3) - d
 		b.offset = (b.offset as Vector3) - d
@@ -436,6 +499,29 @@ func _update_labels(flying: bool) -> void:
 		var sp := cam.unproject_position(b.at)
 		l.position = sp + Vector2(14, -10)
 		l.visible = true
+	# Issue #1186: each free orbit's marker, as a planet's.
+	for o in beacons:
+		var bl: Label = o.get("label")
+		if bl == null:
+			continue
+		if cam == null or not flying or cam.is_position_behind(o.at):
+			bl.visible = false
+			continue
+		var d := (pilot.atmo.position() as Vector3).distance_to(o.at)
+		bl.text = GameFlow.label("travel_to") % ["◌ " + GameFlow.label("free_orbit") % int(o.index), "%.1f km" % (d / 1000.0)]
+		bl.position = cam.unproject_position(o.at) + Vector2(14, -10)
+		bl.visible = true
+
+
+func _marker_label() -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_color_override("font_color", Color(str(PlanetGen.frontier_cfg().get("beacon", {}).get("color", "#7fe0ff"))))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 5)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	return l
 
 
 ## Issue #573: one sky for the whole system. Up in space every scene but the home

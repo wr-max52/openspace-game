@@ -518,6 +518,11 @@ static func system_centre(id: String, cc = null, depth := 0):
 		return null
 	if id == home_id():
 		return Vector3(0, -ball_radius(cfg, cc), 0)
+	# Issue #1186: a planet in a frontier orbit sits at that orbit's centre.
+	if cfg.has("orbit") and is_frontier(str(cfg.get("system", ""))):
+		var os := orbits(str(cfg.system))
+		var k := int(cfg.orbit) - 1
+		return os[k].centre if k >= 0 and k < os.size() else null
 	var near := str(cfg.get("near", ""))
 	if not cfg.has("at"):
 		return null
@@ -646,8 +651,78 @@ static func main_planet(system := "") -> String:
 
 
 ## Issue #874: the system's name for the picker and the chart.
+## Issue #1186: a frontier system has no label: the name engine names it.
 static func system_label(system: String) -> String:
-	return str(systems().get(system, {}).get("label", system))
+	var s: Dictionary = systems().get(system, {})
+	if s.has("label"):
+		return str(s.label)
+	if bool(s.get("frontier", false)) and WorldState.names != null:
+		return WorldState.names.name_for(str(frontier_cfg().get("star_kind", "star")), "system:" + system)
+	return system
+
+
+# ------------------------------------------------------------------ frontier systems (issue #1186)
+
+## The frontier block (types.json space.frontier): orbits, beacons, trip times.
+static func frontier_cfg() -> Dictionary:
+	return space_cfg().get("frontier", {})
+
+
+## A system with a sun and free orbits, empty until players build in it.
+static func is_frontier(system: String) -> bool:
+	return bool(systems().get(system, {}).get("frontier", false))
+
+
+static func frontier_ids() -> Array:
+	return system_ids().filter(func(s): return is_frontier(str(s)))
+
+
+## A frontier system's orbits, in its frame: [{ index (1 based), centre }]. Orbit
+## n is first_m + (n-1) * step_m from the sun, turned (n-1) * turn_deg from the
+## system's orbit_deg. [] for a system that is not frontier.
+static func orbits(system: String) -> Array:
+	if not is_frontier(system):
+		return []
+	var key := "_orbits/" + system
+	if _cache.has(key):
+		return _cache[key]
+	var o: Dictionary = frontier_cfg().get("orbits", {})
+	var sun := system_sun(null, system)
+	var base := float(systems()[system].get("orbit_deg", 0.0))
+	var out: Array = []
+	for i in int(o.get("count", 5)):
+		var r := float(o.get("first_m", 34000.0)) + i * float(o.get("step_m", 16000.0))
+		var a := deg_to_rad(base + i * float(o.get("turn_deg", 144.0)))
+		out.append({ "index": i + 1, "centre": sun + Vector3(cos(a), 0.0, sin(a)) * r })
+	_cache[key] = out
+	return out
+
+
+## The biggest bubble a planet a player may build has (frontier.types, at each
+## type's own ball): what the orbits are spaced for.
+static func frontier_bubble(cc = null) -> float:
+	var best := 0.0
+	for t in frontier_cfg().get("types", []):
+		var h := handoff_altitude(str(t))
+		if h > 0.0:
+			best = maxf(best, ball_radius({ "type": str(t) }, cc) + h + hysteresis())
+	return best
+
+
+## The planet in orbit `index` of `system` (its file's "system" and "orbit"), or "".
+static func orbit_planet(system: String, index: int, cc = null) -> String:
+	if cc == null:
+		cc = _content()
+	for id in cc.planets:
+		var cfg: Dictionary = cc.planets[id]
+		if str(cfg.get("system", "")) == system and int(cfg.get("orbit", 0)) == index:
+			return str(id)
+	return ""
+
+
+## The orbits nobody has built in yet.
+static func free_orbits(system: String, cc = null) -> Array:
+	return orbits(system).filter(func(o): return orbit_planet(system, int(o.index), cc) == "")
 
 
 ## Where a place's own origin (a planet's port, on top of its ball) is in the

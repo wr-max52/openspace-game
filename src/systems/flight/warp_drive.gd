@@ -70,7 +70,7 @@ static func destinations() -> Array:
 	var here := PlanetGen.current_system()
 	var out: Array = []
 	for sys in PlanetGen.system_ids():
-		if str(sys) != here and PlanetGen.main_planet(str(sys)) != "":
+		if str(sys) != here and (PlanetGen.main_planet(str(sys)) != "" or PlanetGen.is_frontier(str(sys))):
 			out.append(str(sys))
 	return out
 
@@ -257,6 +257,8 @@ static func arrival(sys: String) -> Dictionary:
 	var s: Dictionary = PlanetGen.systems().get(sys, {})
 	var sun := PlanetGen.system_sun(null, sys)
 	var origin := sun if sun.is_finite() else Vector3.ZERO     # open space's origin is its sun
+	if main == "" and PlanetGen.is_frontier(sys):
+		return frontier_arrival(sys, origin)
 	var centre = PlanetGen.system_centre(main)
 	if centre == null:
 		centre = origin + Vector3(0, 0, 30000)
@@ -277,6 +279,17 @@ static func arrival(sys: String) -> Dictionary:
 		"speed": setting("speed_after", 300.0), "throttle": 0.6 }
 
 
+## Issue #1186: a frontier system has no main planet: you arrive near its sun
+## (frontier.arrive_m out), on the way to orbit 1 and nose on it.
+static func frontier_arrival(sys: String, origin: Vector3) -> Dictionary:
+	var os := PlanetGen.orbits(sys)
+	var first: Vector3 = (os[0].centre if not os.is_empty() else origin + Vector3(0, 0, 30000)) - origin
+	var dir := Vector3(first.x, 0.0, first.z).normalized() if Vector2(first.x, first.z).length() > 1.0 else Vector3.BACK
+	var at := dir * float(PlanetGen.frontier_cfg().get("arrive_m", 9000.0))
+	return { "position": at, "basis": Basis.looking_at((first - at).normalized(), Vector3.UP),
+		"speed": setting("speed_after", 300.0), "throttle": 0.6 }
+
+
 ## Issue #874: just out of a warp into system `sys` (this scene's first frame):
 ## the flash fades, the stars and the field of view settle, and a line names the
 ## system and its main planet ahead.
@@ -290,6 +303,9 @@ func arrived(sys: String) -> void:
 	_tunnel(1.0, 0.0)
 	var main := PlanetGen.main_planet(sys)
 	var pname := PlanetGen.display_name(PlanetGen.build(main)) if main != "" else ""
+	if main == "" and PlanetGen.is_frontier(sys):
+		pilot.hud.toast(GameFlow.label("warp_arrived_frontier") % [PlanetGen.system_label(sys), PlanetGen.free_orbits(sys).size()], 4.0)
+		return
 	pilot.hud.toast(GameFlow.label("warp_arrived") % [PlanetGen.system_label(sys), pname], 4.0)
 
 

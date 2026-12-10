@@ -1388,6 +1388,7 @@ func _refresh_system(centre: bool, sys := "") -> void:
 				"status": GlobeMap.line("cruiser_at") % [GlobeMap.planet_name(str(c.planet)), GlobeMap.cruiser_status(c)] })
 		_chart_stations(sys)
 		system_view.sun = PlanetGen.system_sun(null, sys)
+		system_view.free_orbits = GlobeMap.free_orbits(sys)      # issue #1186
 		system_view.sun_name = PlanetGen.sun_id(sys)
 		system_view.sun_color = _star_color(sys)
 		system_view.player = Vector3.INF
@@ -1408,6 +1409,7 @@ func _refresh_system(centre: bool, sys := "") -> void:
 			"status": GlobeMap.line("cruiser_at") % [GlobeMap.planet_name(str(c.planet)), GlobeMap.cruiser_status(c)] })
 	_chart_stations()
 	system_view.sun = PlanetGen.system_sun()
+	system_view.free_orbits = GlobeMap.free_orbits()             # issue #1186
 	system_view.sun_name = ""
 	system_view.sun_color = _star_color(PlanetGen.current_system())
 	system_view.player = Vector3.INF
