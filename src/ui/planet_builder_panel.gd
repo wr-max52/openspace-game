@@ -189,6 +189,12 @@ static func settle(p: Dictionary) -> Dictionary:
 		can["act"] = ""
 		can["mix"] = ""
 	p["cantina"] = can
+	# Mountains (#1190) and camps and posts (#1191) only on dune ground.
+	var type := str(p.get("type", ""))
+	if not CommunityPlanet.mountain_types().has(type):
+		p["mountains"] = "none"
+	if PlanetPlaces.type_problem(type) != "":
+		p["places"] = {}
 	return p
 
 

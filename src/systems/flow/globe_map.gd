@@ -717,6 +717,12 @@ static func vehicles(demo) -> Array:
 		var stolen = se.enemy_speeder()
 		if _speeder_ok(stolen) and not stolen in mine:
 			out.append(_speeder(stolen, "speeder_enemy", line("enemy_vehicle")))
+	# Issue #1170: the escort's speeder gang, while they ride.
+	var esc = demo.get("escort_run")
+	if esc != null and is_instance_valid(esc):
+		for s in esc.gang_speeders():
+			if _speeder_ok(s) and not s in mine:
+				out.append(_speeder(s, "speeder_enemy", line("enemy_vehicle")))
 	var crews = demo.get("race_crews")
 	if crews is Array:
 		for c in crews:

@@ -430,6 +430,7 @@ func start_talk(s: TalkSpot = null) -> void:
 	# With a card up the line is only their pitch: the card has the details.
 	var first_line := wrap_up if wrap_up != "" else str(beat.get("line", greeting))
 	panel.open(s.display_name(), first_line)
+	panel.set_credit(s.credit, s.credit_url)   # issue #1180: only player-made characters have one
 	_refresh_menu(s)    # issue #29: the AI notice (only with AI on); issue #328: the topic menu
 	if s.radio:
 		panel.open_say()                # issue #1137: a radio call is for talking: the field is ready

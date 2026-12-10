@@ -22,7 +22,10 @@ extends GateChase
 ## Heights makes one when the planet has the block; it costs nothing until the
 ## first theft.
 
+const Players := preload("res://src/systems/world/city_players.gd")
+
 var heat_cfg: Dictionary = {}
+var chase_peer := 0                   ## issue #1173: who they come after (0 you, else a LAN guest's peer id)
 var thefts := 0                       ## speeders stolen here (traces, tests)
 var witnessed := 0                    ## of those, seen
 var spots := 0                        ## times a hot speeder was spotted
@@ -99,14 +102,37 @@ func _spawn_riders() -> void:
 
 ## Speeder `s` was just stolen at `at` (Hijack). Seen: hot, and the alarm.
 func on_theft(s: SpeederNode, at: Vector3) -> bool:
+	if not on_theft_by(Players.LOCAL, at):
+		return false
+	set_hot(s, true)
+	return true
+
+
+## Issue #1173: player `peer` (0 you, else a LAN guest: the host's game runs this)
+## stole a speeder at `at`. Seen: theirs is hot (on their game) and the chase is on them.
+func on_theft_by(peer: int, at: Vector3) -> bool:
 	thefts += 1
 	if seen_by(at) == null:
 		return false
 	witnessed += 1
-	set_hot(s, true)
+	if state != State.CHASE and state != State.PULL_UP:
+		chase_peer = peer
+	if peer != Players.LOCAL:
+		Players.apply(demo, peer, { "hot": true })
 	_alarm(at, "speeder_stolen")
 	_toast(_line("seen"))
 	return true
+
+
+## Who they come after: you, or the LAN guest it is on.
+func _target() -> Dictionary:
+	if chase_peer == Players.LOCAL:
+		return super._target()
+	return Players.guest(chase_peer)
+
+
+func _toast(text: String) -> void:
+	Players.toast(demo, chase_peer, text, 3.5)
 
 
 ## Whoever sees `at` now: a guard of the port's or a local on the street, alive,
@@ -198,23 +224,32 @@ func _line(key: String) -> String:
 # ------------------------------------------------------------------ frame
 
 func tick(dt: float) -> void:
-	if not armed:
+	if not armed or Players.guest_here(demo):
 		return
 	var was := state
 	super.tick(dt)
 	if was != State.CHASE and state == State.CHASE:
-		WorldState.change_standing("locals", int(h("chased_standing", -3)), _line("standing"))
+		Players.apply(demo, chase_peer, { "standing": [["locals", int(h("chased_standing", -3)), _line("standing")]] })
 	_spot_t -= dt
 	if _spot_t > 0.0 or state == State.CHASE or state == State.PULL_UP:
 		return
 	_spot_t = 0.5
-	var p = demo._player
-	if p == null or not (p.vehicle is SpeederNode) or not p.vehicle.riding or not is_hot(p.vehicle):
-		return
-	var at: Vector3 = p.vehicle.model.position
-	if seen_by(at, h("spot_m", 25.0), true) != null and not alarm_up():
-		spots += 1
-		_alarm(at, "speeder_spotted")
-		_toast(_line("spotted"))
-		if state == State.RETURN:
-			state = State.IDLE            # home or not, after you again
+	# Anyone riding a hot speeder: you (its mark), a LAN guest (their game says so).
+	for who in Players.all(demo):
+		if not bool(who.riding):
+			continue
+		if int(who.peer) == Players.LOCAL:
+			var p = demo._player
+			if p == null or not (p.vehicle is SpeederNode) or not is_hot(p.vehicle):
+				continue
+		elif not Players.riding_hot(int(who.peer)):
+			continue
+		var at: Vector3 = who.at
+		if seen_by(at, h("spot_m", 25.0), true) != null and not alarm_up():
+			spots += 1
+			chase_peer = int(who.peer)
+			_alarm(at, "speeder_spotted")
+			_toast(_line("spotted"))
+			if state == State.RETURN:
+				state = State.IDLE            # home or not, after them again
+			return

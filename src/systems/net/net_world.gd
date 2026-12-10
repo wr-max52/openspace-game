@@ -191,6 +191,8 @@ func _host_tick(dt: float) -> void:
 	for i in range(0, rows.size(), chunk):
 		npc_snap.rpc(GameFlow.current_planet_id(), rows.slice(i, i + chunk))
 	_send_gone(scene)
+	if _round % far_every == 0:
+		_send_left_town()
 	_send_beast(scene)
 	_send_natives(scene, near, far_m, _round % far_every == 0)
 	_send_droids(ctl, near, far_m, far_every)
@@ -271,6 +273,10 @@ func npc_ask(ids: Array) -> void:
 		if n.has_meta("net_rouse"):
 			m["rouse"] = n.get_meta("net_rouse")     # a crowd's fighter: [crowd, place in it]
 			m["look"] = n.get_meta("net_look", {})
+		if n.free_walk:
+			m["free"] = true                         # issue #1172: walks straight (a city walker: no navmesh up there)
+		if n.has_meta("name_key"):
+			m["nk"] = str(n.get_meta("name_key"))    # made with the same name and look
 		out.append(m)
 	if not out.is_empty():
 		npc_meta.rpc_id(_mp().get_remote_sender_id(), out)
@@ -441,10 +447,13 @@ func _copy(id: int) -> NpcBody:
 	if not (own is NpcBody) or own.dead or own.soldier_id != str(m.soldier) or _claimed.has(own.get_instance_id()):
 		own = null
 	if own == null and _scene.has_method("make_soldier"):
-		own = _scene.make_soldier(str(m.soldier), m.pos, float(m.yaw), str(m.post), "lan:%s" % str(m.key))
+		own = _scene.make_soldier(str(m.soldier), m.pos, float(m.yaw), str(m.post), str(m.get("nk", "lan:%s" % str(m.key))))
 		if own != null:
 			own.post_pos = m.home
 			own.post_facing = float(m.home_yaw)
+			if bool(m.get("free", false)):
+				own.free_walk = true
+				own.nav = null
 	if own == null:
 		return null
 	own.display_name = str(m.get("name", own.display_name))
@@ -1417,6 +1426,24 @@ func _send_gone(scene: Node) -> void:
 	_fighting = now
 	if not gone.is_empty():
 		npc_gone.rpc(GameFlow.current_planet_id(), gone)
+
+
+## Issue #1172: people the host's game let go (a city walker left behind by
+## everyone) go from the guests' towns too, as a crowd's fighter does.
+func _send_left_town() -> void:
+	var left: Array = []
+	for id in _bodies.keys():
+		if not is_instance_valid(_bodies[id]):
+			left.append(id)
+			_bodies.erase(id)
+			_shots.erase(id)
+			_acts.erase(id)
+	if left.is_empty():
+		return
+	for k in _ids.keys():
+		if left.has(_ids[k]):
+			_ids.erase(k)
+	npc_gone.rpc(GameFlow.current_planet_id(), left)
 
 
 ## Host -> guests: these crowd fighters went back to dancing or walking.

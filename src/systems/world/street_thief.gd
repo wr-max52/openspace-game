@@ -14,6 +14,7 @@ extends Node
 ##             they are, once.
 ##   gone      past got_away_m from you: removed, not built again this visit.
 
+const Players := preload("res://src/systems/world/city_players.gd")
 enum State { RUN, DROPPED, GONE }
 
 var events                      ## the StreetEvents
@@ -77,8 +78,8 @@ func local(p: Vector3) -> Vector2:
 
 
 func _you() -> Vector3:
-	var p = events._player()
-	return p.global_position if p != null else thief.global_position
+	var at: Vector3 = events._at()           # whoever it is happening to (issue #1173)
+	return at if at != Vector3.INF else thief.global_position
 
 
 ## The quarter's streets as corners and the stretches between them: every
@@ -212,11 +213,17 @@ func _drop() -> void:
 	if drops > 0:
 		return
 	drops += 1
+	var at := thief.global_position
+	var id := "street_goods_%d_%d" % [thief.get_instance_id(), events.started]
+	if int(events.peer) != 0:
+		# Issue #1173: a LAN guest's event: the goods drop on their street (their game).
+		goods["pickup_id"] = id
+		goods["at"] = at
+		Players.apply(events.demo, int(events.peer), { "drop": { "id": id, "goods": goods.duplicate(), "at": at } })
+		return
 	var gear = events.demo.get("gear")
 	if gear == null:
 		return
-	var at := thief.global_position
-	var id := "street_goods_%d_%d" % [thief.get_instance_id(), events.started]
 	if goods.has("credits"):
 		drop = gear.drop_credits(id, int(goods.credits), at)
 	else:

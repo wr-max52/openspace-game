@@ -208,7 +208,10 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 		# moon: content/core/stations/). Moving one to another planet is moving the block.
 		world = world.duplicate()
 		world["landmarks"] = (world.get("landmarks", []) as Array) + (cfg.landmarks as Array)
-	if (cfg.get("features", []) as Array).has("speeders") and not has_landmark(world, SpeederPost.LANDMARK):
+	var features: Array = cfg.get("features", [])
+	if PlanetPlaces.count(cfg, "speeder_post") > 0 and not features.has("speeders") and PlanetPlaces.type_problem(type) == "":
+		features = features + ["speeders"]       # issue #1191: a speeder post asked for in its places block
+	if features.has("speeders") and not has_landmark(world, SpeederPost.LANDMARK):
 		# Issue #940: a speeder post of its own, at an open spot in this town (not on
 		# the home layout's origin, inside its buildings).
 		world = world.duplicate()
@@ -224,6 +227,12 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 	if not bd.is_empty():
 		trect = Rect2(float(bd.min[0]), float(bd.min[1]), float(bd.max[0]) - float(bd.min[0]), float(bd.max[1]) - float(bd.min[1]))
 	var natives := NativesData.resolve(id, cfg, tcfg, int(cfg.get("seed", NameEngine.fnv(id) % 100000)), trect)
+	# Issue #1191: the camps and posts its `places` block asks for, spread from its
+	# seed, as landmarks like any authored place (no file per place).
+	var placed := PlanetPlaces.landmarks(cfg, town, natives)
+	if not placed.is_empty():
+		world = world.duplicate()
+		world["landmarks"] = (world.get("landmarks", []) as Array) + placed
 	var near := neighbours(id, cc, cfg)
 	return {
 		"id": id,
@@ -238,7 +247,7 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 		"world": world,
 		"style": style,
 		"sky": tcfg.get("sky", {}),
-		"features": cfg.get("features", []),
+		"features": features,
 		"cantina": cfg.get("cantina_owner", {}),
 		"encounter": cfg.get("encounter", null),
 		"name": str(cfg.get("name", "")),

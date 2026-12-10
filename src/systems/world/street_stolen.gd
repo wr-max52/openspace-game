@@ -14,6 +14,7 @@ extends Node
 ##            witness: hot, CityHeat) or wrecked.
 
 const Heat := preload("res://src/systems/world/city_heat.gd")
+const Players := preload("res://src/systems/world/city_players.gd")
 
 enum State { RUN, TAKEN, BACK, WRECKED, GONE, KEPT }
 
@@ -28,6 +29,7 @@ var paint := ""
 var slot: Dictionary = {}       ## the owner's parked slot (QuarterStreets.plan parked)
 var door := Vector3.INF         ## where it is parked, in the world
 var ridden: SpeederNode         ## the rideable one you took it back as
+var by_guest := 0               ## issue #1173: a LAN guest took it back (their peer id; they ride it on their game)
 var thief: NpcBody              ## who was thrown off it
 var _was: Dictionary = {}       ## the car's own model, paint, cruise, to give back
 var _laps0 := 0
@@ -45,9 +47,9 @@ func setup(street_events, quarter_life, event: Dictionary, owner_slot: Dictionar
 		return false
 	model = str(slot.get("model", ev.get("model", "speeder")))
 	paint = str(slot.get("paint", ev.get("paint", "steel")))
-	door = life.world(slot.at, 0.0) if slot.has("at") else events._player().global_position
+	var you: Vector3 = events._at()          # whoever it is happening to (issue #1173)
+	door = life.world(slot.at, 0.0) if slot.has("at") else you
 	# The car: one on the road not drawn now (so nothing changes before your eyes), nearest you.
-	var you: Vector3 = events._player().global_position
 	var best := INF
 	for c in traffic.sim.cars:
 		if c.out_s > 0.0 or traffic.nodes.has(c.id):
@@ -64,6 +66,7 @@ func setup(street_events, quarter_life, event: Dictionary, owner_slot: Dictionar
 	car.paint = paint
 	car.cruise *= float(ev.get("pace", 1.3))
 	_laps0 = car.laps
+	traffic.mark_stolen(car_id)
 	# Gone from outside their door this visit.
 	if slot.has("id"):
 		var s = life.parked.get(slot.id)
@@ -106,7 +109,16 @@ func _physics_process(dt: float) -> void:
 				traffic.take(car_id)          # off the skyway
 				state = State.GONE
 		State.TAKEN:
-			if ridden == null or not is_instance_valid(ridden) or ridden.is_queued_for_deletion():
+			if by_guest != 0:
+				# Their speeder is on their game: where the host hears they ride.
+				var g: Dictionary = Players.guest(by_guest)
+				if not g.is_empty() and bool(g.riding) and (g.at as Vector3).distance_to(door) <= float(ev.get("door_m", 10.0)):
+					_park()
+					state = State.BACK
+				elif _t > float(ev.get("keep_s", 300.0)):
+					_keep()
+					state = State.KEPT
+			elif ridden == null or not is_instance_valid(ridden) or ridden.is_queued_for_deletion():
 				state = State.WRECKED
 			elif ridden.global_position.distance_to(door) <= float(ev.get("door_m", 10.0)):
 				_park()
@@ -127,12 +139,24 @@ func on_retaken(r: SpeederNode, g: NpcBody) -> void:
 	_t = 0.0
 
 
+## Issue #1173: LAN guest `p` took it back (riding it on their game), `g` thrown off here.
+func on_retaken_by(p: int, g: NpcBody) -> void:
+	_give_car_back()
+	ridden = null
+	by_guest = p
+	thief = g
+	state = State.TAKEN
+	_t = 0.0
+
+
 func _on_ridden_wrecked(_at: Vector3) -> void:
 	if state == State.TAKEN:
 		state = State.WRECKED
 
 
 func _give_car_back() -> void:
+	if traffic != null and is_instance_valid(traffic) and traffic.stolen_id == car_id:
+		traffic.mark_stolen(-1)
 	if car_id < 0 or _was.is_empty():
 		return
 	var car = traffic.sim.cars[car_id]
@@ -144,13 +168,24 @@ func _give_car_back() -> void:
 
 ## Back at the door: off it, and it stands in its slot again (as the street parks them).
 func _park() -> void:
+	if by_guest != 0:
+		Players.apply(events.demo, by_guest, { "park": true })   # off it there, and it goes
+	else:
+		_park_mine()
+	_restore_slot()
+
+
+func _park_mine() -> void:
 	var p = events._player()
 	if ridden.riding:
 		ridden.dismount()
 	if p != null:
 		p.global_position = ridden.global_position + ridden.global_basis.x * 1.6
-	var at := door
 	ridden.queue_free()
+
+
+func _restore_slot() -> void:
+	var at := door
 	if slot.has("id"):
 		life.gone.erase(slot.id)
 		var s = life._speeder(model, paint, at, life._dir(slot.dir), "Parked_" + str(slot.id))
@@ -162,6 +197,9 @@ func _park() -> void:
 ## Not brought back: a stolen speeder (yours if there is room), and the owner saw
 ## you: hot.
 func _keep() -> void:
+	if by_guest != 0:
+		Players.apply(events.demo, by_guest, { "kept": true })
+		return
 	var hj = events.demo.get("hijack")
 	if hj != null and hj.has_method("_mark_stolen"):
 		hj._mark_stolen(ridden)
