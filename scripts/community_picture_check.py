@@ -15,10 +15,13 @@ game uses when it takes the picture. Nothing else may go in docs/community/.
 The workflow (.github/workflows/community.yml) runs it on every community
 pull request. Run it by hand from the repo root:
 
-  python3 scripts/community_picture_check.py FILE...
+  python3 scripts/community_picture_check.py [--association OWNER] FILE...
 
 FILE is every file the pull request changes. Files outside docs/community/
-are only used to find the stall keeper files.
+are only used to find the stall keeper and planet files. A maintainer's pull
+request (author association OWNER, MEMBER or COLLABORATOR) may add or change
+a picture for a file that is already in the repo (issue #1193: the example
+planet's pictures came after its file); the other rules still apply.
 Exit 0: all good. Exit 1: something failed, and each line says the file and
 why.
 """
@@ -37,6 +40,7 @@ KINDS = {
     "planets": ("content/community/planets/", ["_orbit", "_town"]),
 }
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+MAINTAINERS = ("OWNER", "MEMBER", "COLLABORATOR")
 
 
 def limits():
@@ -55,8 +59,9 @@ def png_size(path):
     return struct.unpack(">II", head[16:24])
 
 
-def check(files):
-    """Every problem, one plain line each. [] is good."""
+def check(files, maintainer=False):
+    """Every problem, one plain line each. [] is good. `maintainer`: a picture
+    may go with a file that is already in the repo."""
     max_w, max_h, max_bytes = limits()
     changed = set(files)
     problems = []
@@ -82,7 +87,7 @@ def check(files):
             continue
         pid = stem[:len(stem) - len(suffix)]
         partner = folder + pid + ".json"
-        if partner not in changed or not os.path.exists(partner):
+        if not os.path.exists(partner) or (partner not in changed and not maintainer):
             problems.append("%s: there is no %s in this pull request. The picture's name must be "
                             "the id of the file it shows%s." % (
                                 path, partner, "" if suffixes == [""] else
@@ -103,8 +108,12 @@ def check(files):
 
 
 def main(argv=None):
-    files = sys.argv[1:] if argv is None else argv
-    problems = check(files)
+    files = list(sys.argv[1:] if argv is None else argv)
+    association = ""
+    if files[:1] == ["--association"] and len(files) >= 2:
+        association = files[1].upper()
+        files = files[2:]
+    problems = check(files, association in MAINTAINERS)
     for line in problems:
         print("picture rule: FAILED -- " + line, file=sys.stderr)
     if problems:

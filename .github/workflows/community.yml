@@ -101,7 +101,7 @@ jobs:
       - name: Picture rule (a PNG named by the file's id, within the size limits)
         run: |
           mapfile -t changed < "$RUNNER_TEMP/changed.txt"
-          python3 scripts/community_picture_check.py "${changed[@]}"
+          python3 scripts/community_picture_check.py --association "$ASSOCIATION" "${changed[@]}"
 
       # Issue #1193: one planet per pull request, so each one is read and
       # merged by itself. Counts the planet files the pull request adds or

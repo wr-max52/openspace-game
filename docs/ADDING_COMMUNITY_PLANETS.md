@@ -115,7 +115,8 @@ What the tick covers:
   else's planet is changed or removed.
 - **The pictures are sane** (`scripts/community_picture_check.py`): only
   `<id>_orbit.png` and `<id>_town.png` for a planet file in the same pull
-  request, real PNGs within the `still` size.
+  request, real PNGs within the `still` size. A maintainer's pull request may
+  add pictures for a planet that is already in.
 - **One planet per pull request.** More than one planet file goes red.
 
 What is still yours to read:
