@@ -95,7 +95,8 @@ func test_opening_on_a_free_orbit_gives_a_blank_for_it() -> void:
 	assert_eq(str(p.name), "", "no name: the name engine names it")
 	assert_eq(panel.tabs.get_tab_count(), 5, "World, Town, Cantina, Name, Check & send")
 	assert_eq(panel.try_button.disabled, not panel.errors.is_empty(), "Try it waits for a file with no errors (#1189)")
-	assert_true(panel.send_button.disabled, "Send is #1193's")
+	assert_true(panel.send_button.disabled, "Send waits for a connected GitHub account (#1193)")
+	assert_eq(panel.send_button.text, CommunityPlanet.label("send_connect"))
 	panel.close()
 	assert_false(get_tree().paused, "closing lets the game go on")
 

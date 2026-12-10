@@ -14,6 +14,8 @@ extends RefCounted
 ##   planet    the full planet config PlanetGen builds from (a file + the template)
 ##   add_to    every valid file in the folder, as planet configs, beside the
 ##             manifest's (CoreContent): from there on it is an ordinary planet
+##   submission  issue #1193: one planet's pull request (its file, its two
+##             pictures and a planet sheet as the body), sent by CommunitySubmission
 ##
 ## A player's planet is a full free-play world (its own Oda, merchants, contracts)
 ## and never part of the story.
@@ -424,3 +426,133 @@ static func open_draft(system: String, orbit: int) -> Dictionary:
 	if d.is_empty() or str(d.get("system", "")) != system or int(d.get("orbit", 0)) != orbit:
 		d = blank(system, orbit, CommunityNpc.saved_author())
 	return d
+
+
+# ------------------------------------------------------------------ send (issue #1193)
+
+## community.json "planets" "send": the sheet, the pictures, the title.
+static func send_cfg() -> Dictionary:
+	return config().get("send", {})
+
+
+## The planet's name as players see it: its own, else the name engine's.
+static func display_name(p: Dictionary) -> String:
+	var nm := str(p.get("name", "")).strip_edges()
+	if nm != "":
+		return nm
+	var id := str(p.get("id", ""))
+	var given := WorldState.names.name_for("planet", "planet:" + id) if id != "" else ""
+	return given if given != "" else id.capitalize()
+
+
+## "Red desert world", as the builder names the kind.
+static func type_label(p: Dictionary) -> String:
+	var type := str(p.get("type", ""))
+	return str(builder().get("type_labels", {}).get(type, type.capitalize()))
+
+
+## The pull request's label: "Ember Hollow, red desert world (<system>, orbit 3)".
+static func send_label(p: Dictionary) -> String:
+	return str(send_cfg().get("title", "{name}, {kind} ({system}, orbit {orbit})")) \
+		.replace("{name}", display_name(p)).replace("{kind}", type_label(p).to_lower()) \
+		.replace("{system}", PlanetGen.system_label(str(p.get("system", "")))).replace("{orbit}", str(int(p.get("orbit", 0))))
+
+
+## The pictures a send takes, in order ("orbit", "town").
+static func stills() -> Array:
+	return send_cfg().get("stills", ["orbit", "town"])
+
+
+## Where picture `which` goes in the repo: docs/community/planets/<id>_<which>.png.
+static func still_path(p: Dictionary, which: String) -> String:
+	return "%s/%s_%s.png" % [str(send_cfg().get("still_folder", "docs/community/planets")), str(p.get("id", "")), which]
+
+
+## One planet's pull request: its file and the pictures taken ({ which: PNG
+## bytes }; an empty one, as when headless, is left out and the sheet says so).
+static func submission(p: Dictionary, pictures: Dictionary = {}) -> Dictionary:
+	var files: Array = [{ "path": repo_path(p), "text": to_json(p) }]
+	var shown: Array = []
+	for which in stills():
+		var png = pictures.get(which, PackedByteArray())
+		if png is PackedByteArray and not (png as PackedByteArray).is_empty():
+			files.append({ "path": still_path(p, str(which)), "bytes": png })
+			shown.append(str(which))
+	return CommunitySubmission.make("planet", str(p.get("id", "")), send_label(p), files, pr_body(p, shown))
+
+
+## The pull request's body, a planet sheet the reviewer reads without opening the
+## file: content/core/flow/community_planet_sheet.md filled from it. `shown`: the
+## pictures in the pull request (their links are filled in once the commit is
+## made: CommunitySubmission's {fork} and {commit}).
+static func pr_body(p: Dictionary, shown: Array = []) -> String:
+	var t := template()
+	var b := builder()
+	var sc := send_cfg()
+	var town: Dictionary = p.get("town", {}) if p.get("town") is Dictionary else {}
+	var tk: Dictionary = t.get("town_kinds", {}).get(str(town.get("kind", "")), {})
+	var can: Dictionary = p.get("cantina", {}) if p.get("cantina") is Dictionary else {}
+	var look: Dictionary = p.get("look", {}) if p.get("look") is Dictionary else {}
+	var who := display_name(p)
+	var club := "none"
+	if bool(can.get("club", false)):
+		club = "%s, %s" % [str(t.get("acts", {}).get(str(can.get("act", "")), {}).get("label", can.get("act", ""))),
+			str(b.get("mix_labels", {}).get(str(can.get("mix", "")), can.get("mix", ""))).to_lower()]
+	var colours := "its usual colours"
+	if look.has("color"):
+		colours = ("%s with %s" % [str(look.color), str(look.dark)]) if look.has("dark") else str(look.color)
+	if float(look.get("bands", 0.0)) > 0.0:
+		colours += ", %d bands" % int(look.bands)
+	if bool(look.get("ring", false)):
+		colours += ", a ring"
+	var pic := func(which: String, alt: String) -> String:
+		return ("![%s](https://raw.githubusercontent.com/{fork}/{commit}/%s)" % [alt, still_path(p, which)]) if shown.has(which) \
+			else "_No picture: the game could not take one._"
+	var nm := str(p.get("name", "")).strip_edges()
+	var ctx := {
+		"who": who, "author": str(p.get("author", "")), "id": str(p.get("id", "")), "file": repo_path(p),
+		"system": PlanetGen.system_label(str(p.get("system", ""))), "orbit": str(int(p.get("orbit", 0))),
+		"kind": type_label(p), "kind_lower": type_label(p).to_lower(), "look": colours,
+		"name": nm if nm != "" else "none: the name engine names it (%s in the sender's game)" % who,
+		"town_kind": str(tk.get("label", town.get("kind", ""))),
+		"town_size": ("%d of %d" % [int(town.get("size", 0)), int(config().get("town_size", {}).get("max", 50))]) if bool(tk.get("sized", false)) else "one size",
+		"town_style": str(town.get("style", "")), "seed": str(int(town.get("seed", 0))),
+		"mountains": str(sc.get("mountains", {}).get(str(p.get("mountains", "")), p.get("mountains", ""))),
+		"club": club, "owner": str(b.get("owner_labels", {}).get(str(can.get("owner_look", "")), can.get("owner_look", ""))),
+		"places": places_text(p),
+		"picture_orbit": pic.call("orbit", "%s from orbit" % who),
+		"picture_town": pic.call("town", "The town on %s" % who),
+	}
+	var sheet := FileAccess.get_file_as_string(str(sc.get("sheet", "res://content/core/flow/community_planet_sheet.md")))
+	return CommunityNpc.fill(sheet, ctx)
+
+
+## The camps and posts the file holds, with their counts ("2 camps, 1 posts"), or
+## "none". A place kind's value is a count, a list, or a block with a "count".
+static func places_text(p: Dictionary) -> String:
+	var places = p.get("places", {})
+	if not (places is Dictionary):
+		return "none"
+	var words: Dictionary = send_cfg().get("places", {})
+	var out: PackedStringArray = []
+	var keys: Array = (places as Dictionary).keys()
+	keys.sort()
+	for k in keys:
+		var v = places[k]
+		var n := 0
+		if v is int or v is float:
+			n = int(v)
+		elif v is Array:
+			n = (v as Array).size()
+		elif v is Dictionary:
+			n = int((v as Dictionary).get("count", (v as Dictionary).size()))
+		if n > 0:
+			out.append("%d %s" % [n, str(words.get(k, str(k).replace("_", " ")))])
+	return ", ".join(out) if not out.is_empty() else "none"
+
+
+## After a send: the pull request in Settings > Community > My submissions
+## (CommunityMine). The planet itself goes in your game with Try it.
+static func record_sent(p: Dictionary, url: String, number: int = 0) -> void:
+	CommunityMine.record("planet", str(p.get("id", "")), display_name(p),
+		"%s, orbit %d" % [PlanetGen.system_label(str(p.get("system", ""))), int(p.get("orbit", 0))], url, number)

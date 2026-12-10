@@ -15,8 +15,10 @@ extends CommunityBuilderPanel
 ##   Name            your handle and the planet's name (empty: the name engine's)
 ##   Check & send    every check (CommunityPlanet.validate) in plain words, the
 ##                   file as it will go in, Try it (#1189: in your game at once,
-##                   and you in orbit over it), Remove from my game, Send (#1193),
-##                   Export file and Copy file
+##                   and you in orbit over it), Remove from my game, Connect
+##                   GitHub and Send (#1193: a pull request from your account
+##                   with the file, two pictures and a planet sheet; again
+##                   while it is open, it is updated), Export file and Copy file
 ##
 ## Every change is kept as the orbit's draft (CommunityPlanet.save_draft), so
 ## coming back to the orbit carries on. The game is paused while it is open. The
@@ -27,6 +29,7 @@ const MAP_WAIT := 0.15               ## seconds after the last change before the
 
 signal tried(planet: Dictionary)     ## issue #1189: Try it was pressed (the builder is closed): PlanetTry.go
 signal removed(planet: Dictionary)   ## issue #1189: Remove from my game was pressed (the file goes right after)
+signal sent(planet: Dictionary, url: String)   ## issue #1193: its pull request is open (or updated)
 
 var planet: Dictionary = {}          ## the file being made
 var others: Array = []               ## the planet files already in (their ids are taken)
@@ -34,8 +37,13 @@ var authored: Array = []             ## the manifest's planet ids
 var _files: Array = []               ## the planet files in the folder, read when it opens
 var try_button: Button
 var remove_button: Button            ## issue #1189: shown while this orbit's planet is in your game
-var send_button: Button
-var ball: Control                    ## the World page's preview
+var send_button: Button              ## issue #1193: the game opens the pull request for you
+var connect_box: GitHubConnectBox    ## issue #1193: connect GitHub, on the Check & send page
+var sent_row: HBoxContainer          ## "Sent" and Open on GitHub, after a send
+var sent_url := ""
+var _sent_label: Label
+var _sending := false
+var ball: Control                   ## the World page's preview
 var town_map: Control                ## the Town page's map
 var map_builds := 0                  ## times the town map was rebuilt (tests)
 var _counts: Dictionary = {}         ## field -> Label "18 / 50"
@@ -44,7 +52,7 @@ var _act_why: Label
 var _name_check: Label
 var _seed_label: Label
 var _map_due := -1.0                 ## when the town map is next rebuilt (-1: it is up to date)
-var _off: Label                      ## why Send (and in a LAN world Try it) is greyed out
+var _off: Label                      ## why Try it is greyed out (in a LAN world)
 
 
 func _builder_name() -> String:
@@ -79,6 +87,9 @@ func open_on(data: Dictionary) -> void:
 	authored = CommunityPlanet.authored()
 	_fit()
 	_fill()
+	sent_row.visible = false
+	connect_box.refresh()
+	_use_account()
 	_pull()
 	_after_pull()
 	_show(L("title") % [PlanetGen.system_label(str(planet.get("system", ""))), int(planet.get("orbit", 0))])
@@ -341,10 +352,17 @@ func _send_page() -> Control:
 	remove_button.visible = false
 	remove_button.pressed.connect(remove_it)
 	h.add_child(remove_button)
+	# Issue #1193: Connect GitHub sits between the checks and the buttons, as in
+	# the stall keeper's builder; Send opens the pull request from that account.
+	connect_box = GitHubConnectBox.new()
+	connect_box.changed.connect(func(_login): _use_account(); _changed())
+	page.add_child(connect_box)
+	page.move_child(connect_box, h.get_index())
 	send_button = Button.new()
 	send_button.text = L("send")
-	send_button.disabled = true         # issue #1193
-	send_button.tooltip_text = L("send_off")
+	send_button.disabled = true         # until connected and the file has no errors (_sync_send)
+	send_button.tooltip_text = L("send_tip")
+	send_button.pressed.connect(send)
 	h.add_child(send_button)
 	var export_b := Button.new()
 	export_b.text = L("export")
@@ -357,10 +375,25 @@ func _send_page() -> Control:
 		DisplayServer.clipboard_set(CommunityPlanet.to_json(planet))
 		status.text = L("copied"))
 	h.add_child(copy)
-	# Why Send is greyed out (and Try it, in a LAN world), where a pad player can read it.
-	_off = _dim(L("send_off"))
+	# Why Try it is greyed out in a LAN world, where a pad player can read it.
+	_off = _dim("")
 	page.add_child(_off)
 	page.move_child(_off, h.get_index() + 1)
+	# Issue #1193: after a send, "Sent" and Open on GitHub, under the buttons.
+	sent_row = HBoxContainer.new()
+	sent_row.add_theme_constant_override("separation", 10)
+	sent_row.visible = false
+	page.add_child(sent_row)
+	page.move_child(sent_row, _off.get_index() + 1)
+	_sent_label = _label("")
+	_sent_label.add_theme_color_override("font_color", GREEN)
+	_sent_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sent_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sent_row.add_child(_sent_label)
+	var open_b := Button.new()
+	open_b.text = L("open_github")
+	open_b.pressed.connect(func(): OS.shell_open(sent_url))
+	sent_row.add_child(open_b)
 	return scroll
 
 
@@ -623,7 +656,65 @@ func _checked() -> void:
 	try_button.disabled = not errors.is_empty() or why != ""
 	try_button.tooltip_text = why if why != "" else L("try_tip")
 	remove_button.visible = PlanetTry.in_game(planet)
-	_off.text = (why + "  " if why != "" else "") + L("send_off")
+	_off.text = why
+	_off.visible = why != ""
+	_sync_send()
+
+
+## Issue #1193: Send needs a connected account and a file with no errors.
+func _sync_send() -> void:
+	if send_button == null:
+		return
+	var on := GitHubAuth.connected()
+	send_button.text = L("sending") if _sending else (L("send") if on else L("send_connect"))
+	send_button.disabled = _sending or not on or not errors.is_empty()
+
+
+## Issue #1193: connected, the handle is the account's and can not be typed over
+## (the check on GitHub wants the file's author to be who opens the pull request).
+func _use_account() -> void:
+	var le: LineEdit = _f.get("author")
+	if le == null:
+		return
+	var login := GitHubAuth.login()
+	le.editable = login == ""
+	if login != "":
+		le.text = login                  # read in by the next _pull
+
+
+## Issue #1193: Send. Two pictures (empty when headless: the sheet says so), then
+## fork, commit and open the pull request (CommunitySubmission), or update the
+## open one. The draft is kept whatever happens; pressing again carries on.
+func send() -> void:
+	_pull()
+	errors = _validate()
+	if not errors.is_empty() or _sending:
+		_refresh_checks()
+		return
+	_sending = true
+	sent_row.visible = false
+	_sync_send()
+	status.text = L("pictures")
+	var data := planet.duplicate(true)
+	var pics := {}
+	pics["orbit"] = await StillShot.planet_orbit(self, data)
+	pics["town"] = await StillShot.planet_town(self, data)
+	var res: Dictionary = await CommunitySubmission.send(connect_box.client, CommunityPlanet.submission(data, pics), func(t: String): status.text = t)
+	_sending = false
+	if bool(res.get("ok", false)):
+		sent_url = str(res.url)
+		_sent_label.text = (L("sent_again") if bool(res.get("updated", false)) else L("sent")) % sent_url
+		sent_row.visible = true
+		status.text = L("sent_status")
+		CommunityPlanet.record_sent(data, sent_url, int(res.get("number", 0)))
+		sent.emit(data, sent_url)
+	else:
+		status.text = str(res.get("text", L("send_failed")))
+		if bool(res.get("connect_again", false)):
+			GitHubAuth.forget()
+			connect_box.refresh()
+			_use_account()
+	_sync_send()
 
 
 ## Try it: keep the draft, close, and hand the file to whoever opened the builder
