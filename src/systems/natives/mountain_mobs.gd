@@ -118,7 +118,7 @@ func _player_pos() -> Vector3:
 	if bool(player.get("piloting")):
 		var v = player.get("vehicle")
 		if v is SpeederNode:
-			return (v as SpeederNode).model.global_position
+			return (v as SpeederNode).model.position
 		if v is Node3D:
 			return (v as Node3D).global_position
 		return Vector3.INF

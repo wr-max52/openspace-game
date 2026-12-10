@@ -139,6 +139,7 @@ var salesman: ShipSalesman
 @export var with_mobs := true         ## issue #982: the planet's mountain mobs (built only near their mountain)
 var general_post: GeneralPost         ## issue #203: the Remnant general (story saves; issue #310: free roam too)
 var heist_crew: HeistCrew             ## issue #310: the crew member and borrowed droid on a heist
+var escort_run: EscortRun             ## issue #1170: the escort job's courtier and speeder gang (Escort)
 var dark_master: DarkMasterPost       ## issue #303: the dark master (cruiser bay, barracks roof)
 var barracks_locals: Dictionary = {}  ## issue #303: barracks post id -> the locals' guard on it (NpcBody)
 @export var with_natives := true      ## issue #96: native packs and wild animals (when the planet has any)
@@ -491,6 +492,12 @@ func build_plan(staged_build: bool) -> Array:
 			add_child(heist_crew)
 			if bar != null:
 				heist_crew.attach_host(bar)
+		return true)
+	add.call("escort_run", LATER, func():
+		if gear != null:
+			escort_run = EscortRun.new()       # issue #1170: idle while no escort is on (and loses one flown off-planet)
+			escort_run.setup(self, _player, gear)
+			add_child(escort_run)
 		return true)
 	add.call("dark_master", LATER, func():
 		if gear != null and str(planet.get("id", PlanetGen.home_id())) == PlanetGen.home_id():
@@ -1925,7 +1932,8 @@ func _build_dark_master() -> void:
 
 
 ## Issue #147: the market's player-made stall keepers (content/community/npcs),
-## and the NPC builder at every free stall. Made the first time a body asks.
+## and the NPC builder at every free stall (issue #1182: and the cantina's
+## regulars at the bar, their bodies made in attach). Made the first time a body asks.
 func _community() -> CommunityStalls:
 	if community == null:
 		community = CommunityStalls.new()

@@ -24,6 +24,8 @@ extends CanvasLayer
 ##             level up (issue #1123), jetpack, teleport and guard debug
 ##   Standing  faction standing, each individual's trust / mood / tab, and every
 ##             world flag the content reads
+##   Community your GitHub account (issue #1175: connect once, and the builders
+##             open pull requests for you)
 ##   Options   the HUD's colour (issue #52) and text size (issue #71), volume
 ##             (issue #16), graphics, the AI characters' brain (issue #80) and
 ##             every key
@@ -320,6 +322,9 @@ func _build_tabs() -> void:
 	_standing_page(standing)
 	_flags_page(standing)
 	tabs.add_child(standing.get_parent())
+	var community := _tab("Community")
+	_community_page(community)
+	tabs.add_child(community.get_parent())
 	var options := _tab("Options")
 	_hud_page(options)
 	_sound_page(options)
@@ -2623,6 +2628,59 @@ func _llm_page(page: VBoxContainer) -> void:
 		var l := Label.new()
 		l.text = "No AI characters in this scene."
 		v.add_child(l)
+
+
+# ------------------------------------------------------------------ Community (issue #1174)
+
+## Issue #1175: connect GitHub (GitHubConnectBox, the same box the NPC builder shows).
+func _community_page(page: VBoxContainer) -> void:
+	var v := _group(page, "GitHub", "github", "Connect your account", true)
+	_anchors["Community"] = v
+	var box := GitHubConnectBox.new()
+	v.add_child(box)
+	_refreshers.append(func(): box.refresh())
+	# Issue #1179: every pull request sent from this computer, for good.
+	var mine := _group(page, "My submissions", "community", "Links to what you sent")
+	_anchors["Submissions"] = mine
+	_fill_submissions(mine)
+	_refreshers.append(func(): _fill_submissions(mine))
+
+
+## Issue #1179: the rows of My submissions (CommunityMine), newest first: what it
+## is, where, the day it was sent, and Check status on GitHub. The game never
+## fetches the status. Then any file of yours that no longer passes the checks.
+func _fill_submissions(v: VBoxContainer) -> void:
+	for c in v.get_children():
+		c.queue_free()
+	var rows := CommunityMine.submissions()
+	if rows.is_empty():
+		var none := Label.new()
+		none.text = "Nothing sent yet. Make a stall keeper at a free market stall, then Send."
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.modulate.a = 0.7
+		v.add_child(none)
+	for r in rows:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var l := Label.new()
+		l.text = "%s  ·  %s  ·  %s  ·  %s" % [str(r.get("name", r.get("id", ""))), str(r.get("kind", "")).to_upper(), str(r.get("where", "")), CommunityMine.date_of(r)]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		l.tooltip_text = str(r.get("url", ""))
+		h.add_child(l)
+		var b := Button.new()
+		b.text = "Check status on GitHub"
+		var url := str(r.get("url", ""))
+		b.pressed.connect(func(): OS.shell_open(url))
+		h.add_child(b)
+		v.add_child(h)
+	var bad := CommunityNpc.mine_problems()
+	for file in bad:
+		var w := Label.new()
+		w.text = "%s is not in your game: %s" % [file, bad[file]]
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.add_theme_color_override("font_color", Color("#e07060"))
+		v.add_child(w)
 
 
 # ------------------------------------------------------------------ HUD (issue #52)
