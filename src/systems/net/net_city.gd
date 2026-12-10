@@ -28,6 +28,15 @@ extends Node
 ## A guest -> host: wallet (their credits, the goods they hold, riding hot),
 ## street_choose (a choice on the card), race_accept, heat_theft (they stole a
 ## speeder: seen, the chase is on them), ride_hit (a shot on a chase speeder copy).
+##
+## The city jobs (#1170 escort, #1171 market run) are everyone's through NetJobs'
+## book (jobs_taken, the drop). The host's game runs the escort's courtier and its
+## gang (the courtier is shared as one of the town's locals, the gang's speeders as
+## rides, the bandits as soldiers); escort_goal sends its pointer, and whether it
+## rides that guest's speeder, to the guests. A market run is picked up and handed
+## over in the game of whoever does it; the host's guards halt and search a guest
+## who carries it (city_fx). The wallet carries the guest's speeder hull (a share
+## of each hit lands on a courtier riding it) and whether they hold the run's goods.
 
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 
@@ -38,7 +47,7 @@ var _wallet_t := 0.0
 var _city_t := 0.0
 var snaps_sent := 0              ## tests
 var snaps_heard := 0             ## tests
-var wallets := {}                ## host: peer -> { credits, has, hot } as that guest's game last said
+var wallets := {}                ## host: peer -> { credits, has, hot, run, ride_hp } as that guest's game last said
 var fx_heard := 0                ## tests
 var rides := {}                  ## a guest: host's speeder key -> { node, at, quat, v, t }
 
@@ -266,11 +275,13 @@ func _guest_city(dt: float) -> void:
 		_wallet_t = 0.5
 		var sc := _scene()
 		var hot := false
+		var hp := -1.0
 		var p = sc.get("_player") if sc != null else null
 		var v = p.get("vehicle") if p != null else null
 		if v is SpeederNode and bool(p.get("piloting")) and is_instance_valid(v):
 			hot = bool(v.get_meta("hot", false))
-		wallet.rpc_id(1, WorldState.credits, Players.holding(sc), hot)
+			hp = float(v.model.hp)
+		wallet.rpc_id(1, WorldState.credits, Players.holding(sc), hot, { "run": MarketRun.held_here(), "ride_hp": hp })
 	_drive_rides(dt)
 
 
@@ -293,9 +304,38 @@ var _round := 0
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func wallet(credits: int, has: bool, hot: bool) -> void:
+func wallet(credits: int, has: bool, hot: bool, more: Dictionary = {}) -> void:
 	if _mp().is_server():
-		wallets[_mp().get_remote_sender_id()] = { "credits": maxi(0, credits), "has": has, "hot": hot }
+		wallets[_mp().get_remote_sender_id()] = { "credits": maxi(0, credits), "has": has, "hot": hot,
+			"run": bool(more.get("run", false)), "ride_hp": float(more.get("ride_hp", -1.0)) }
+
+
+## The host: the escort's pointer (EscortRun.goal) and the guest it rides with
+## (`seated`, 0: none) to every guest.
+func send_escort(goal: Dictionary, seated: int) -> void:
+	if not _live() or not _mp().is_server():
+		return
+	var to := str(goal.get("text", ""))
+	var at: Vector3 = goal.get("at", Vector3.INF)
+	var key := "%s|%d|%d|%d" % [to, int(at.x) if at != Vector3.INF else 0, int(at.z) if at != Vector3.INF else 0, seated]
+	if goal.is_empty() and _escort_sent == "":
+		return
+	if key == _escort_sent and _escort_round % 6 != 0:
+		_escort_round += 1
+		return
+	_escort_round += 1
+	_escort_sent = "" if goal.is_empty() else key
+	escort_goal.rpc(to, at, seated)
+
+
+var _escort_sent := ""
+var _escort_round := 0
+
+
+@rpc("authority", "call_remote", "reliable")
+func escort_goal(text: String, at: Vector3, seated: int) -> void:
+	EscortRun.goal = {} if text == "" or at == Vector3.INF else { "text": text, "at": at }
+	EscortRun.lan_seated = seated != 0 and seated == _mp().get_unique_id()
 
 
 ## What happens to guest `peer` (CityPlayers.apply_fx's keys), on their game.

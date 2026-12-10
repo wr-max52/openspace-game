@@ -23,7 +23,16 @@ extends Node
 ##              is lost (MarketRun.check). Goods gone from you at all: lost.
 ##
 ## One at a time with the street events (StreetEvents.busy) and never while a talk
-## is open. Off in a LAN game (#1173). Numbers and lines: MarketRun.cfg().
+## is open. Numbers and lines: MarketRun.cfg().
+##
+## LAN (#1173): every game runs the keepers for its own player (a guest's finds the
+## keeper by its post among the host's people it shows) and checks the goods on
+## whoever holds them (MarketRun.mine). The halts are the host's: its guards halt
+## the host, and a guest who holds the goods (their wallet says so) the same way,
+## once a guard a run: the guard watches that guest (NpcBody.held_on) and walks up;
+## the guest stands still for lan_wait_s and is searched in their own game
+## (CityPlayers fx "search"), or goes past run_m and the heat's chase is on them.
+## A guest gets no card: standing for it is complying.
 
 enum Halt { NONE, WALK, CARD, TALK }
 
@@ -50,6 +59,9 @@ var _lines := 0
 var _insults := 0
 var _insults_seen := 0
 var _was_talking := false
+var lan := {}                     ## host: guest peer -> { guard, t, still } while a guard has them halted
+var lan_rolled := {}              ## host: "peer:guard id" -> true, rolled this run
+const Players := preload("res://src/systems/world/city_players.gd")
 
 
 static func n(key: String, fallback: float) -> float:
@@ -75,7 +87,19 @@ static func life_of(heights_node, post: String):
 ## Where the keeper at `post` stands (ObjectiveHud's "keeper:<post>"), INF when unknown.
 static func keeper_pos(heights_node, post: String) -> Vector3:
 	var l = life_of(heights_node, post)
-	return l.keeper_pos(post) if l != null else Vector3.INF
+	if l != null:
+		return l.keeper_pos(post)
+	var g := _shown_keeper(heights_node, post)
+	return g.global_position if g != null else Vector3.INF
+
+
+## A LAN guest: the keeper at `post` among the host's people this game shows.
+static func _shown_keeper(heights_node, post: String) -> NpcBody:
+	var d = heights_node.get("demo") if heights_node != null and is_instance_valid(heights_node) else null
+	if d == null or not d.has_method("npc"):
+		return null
+	var g = d.npc(post)
+	return g if g is NpcBody and is_instance_valid(g) and not g.dead else null
 
 
 func setup(town_demo, heights_node) -> void:
@@ -112,11 +136,12 @@ func _speed() -> float:
 
 
 func _physics_process(dt: float) -> void:
-	if demo == null or NetSession.active():
+	if demo == null:
 		return
 	if not MarketRun.on():
 		if halt != Halt.NONE:
 			_end_halt("")
+		_end_lan_all()
 		return
 	var s := WorldState.smuggle
 	if int(s.get("run", 0)) != _run_key:
@@ -130,6 +155,10 @@ func _physics_process(dt: float) -> void:
 		_end_halt("")
 		return
 	_tick_prompt()
+	if Players.guest_here(demo):
+		return                            # a LAN guest: the host's guards do the halting
+	if NetSession.is_host():
+		_tick_lan(dt)
 	match halt:
 		Halt.WALK:
 			_walk_step(dt)
@@ -150,7 +179,9 @@ func _physics_process(dt: float) -> void:
 func keeper_body() -> NpcBody:
 	var post := str(MarketRun.keeper().get("post", ""))
 	var l = life_of(heights, post) if post != "" else null
-	return l.keeper_body(post) if l != null else null
+	if l != null:
+		return l.keeper_body(post)
+	return _shown_keeper(heights, post) if post != "" else null
 
 
 func _tick_prompt() -> void:
@@ -220,7 +251,7 @@ func holder_faction() -> String:
 
 ## A guard who sees you may call a halt: their roll, once a run.
 func try_halt() -> bool:
-	if halt != Halt.NONE or not MarketRun.picked():
+	if halt != Halt.NONE or not MarketRun.held_here():
 		return false
 	var h = _heat()
 	if h == null or h.alarm_up() or h.state == GateChase.State.CHASE:
@@ -391,6 +422,123 @@ func _end_halt(why: String) -> void:
 	halt = Halt.NONE
 	guard = null
 	_t = 0.0
+
+
+# ------------------------------------------------------------------ a LAN guest's halts (#1173)
+
+## The host: a guard who sees a guest holding the goods may halt them (their own
+## roll, once a guard a run); a halted guest is walked up to, then searched or chased.
+func _tick_lan(dt: float) -> void:
+	for peer in lan.keys():
+		_lan_step(int(peer), dt)
+	_lan_look_t += dt
+	if _lan_look_t < n("look_s", 0.5):
+		return
+	_lan_look_t = 0.0
+	var h = _heat()
+	var c := Players._city()
+	if h == null or c == null or h.alarm_up() or h.state == GateChase.State.CHASE:
+		return
+	for peer in c.wallets:
+		if lan.has(peer) or not bool(c.wallets[peer].get("run", false)):
+			continue
+		var t := Players.guest(int(peer))
+		if t.is_empty():
+			continue
+		var g: NpcBody = h.seen_by(t.at, n("spot_m", 18.0), true)
+		if g == null or _busy_guard(g):
+			continue
+		var key := "%d:%d" % [int(peer), g.get_instance_id()]
+		if lan_rolled.has(key):
+			continue
+		lan_rolled[key] = true
+		if not force_halt and randf() >= n("halt_chance", 0.35):
+			continue
+		force_halt = false
+		start_lan_halt(int(peer), g)
+
+
+var _lan_look_t := 0.0
+
+
+func _busy_guard(g: NpcBody) -> bool:
+	if g == guard:
+		return true
+	for e in lan.values():
+		if e.guard == g:
+			return true
+	return false
+
+
+## Guard `g` halts guest `peer`: watches them and walks up.
+func start_lan_halt(peer: int, g: NpcBody) -> bool:
+	var h = _heat()
+	var gar = h.garrison() if h != null else null
+	var b := Players.body(demo, peer)
+	if g == null or gar == null or not gar.members.has(g) or b == null:
+		return false
+	garrison = gar
+	g.held_on = b
+	garrison.halts[g] = n("talk_m", 2.2)
+	lan[peer] = { "guard": g, "t": 0.0, "still": 0.0 }
+	halts += 1
+	_say(g, line("halt"), true)
+	Players.toast(demo, peer, line("halt"))
+	return true
+
+
+func _lan_step(peer: int, dt: float) -> void:
+	var e: Dictionary = lan[peer]
+	var g: NpcBody = e.guard
+	var t := Players.guest(peer)
+	if g == null or not is_instance_valid(g) or g.dead or g.hostile or t.is_empty():
+		_end_lan(peer)
+		return
+	e.t = float(e.t) + dt
+	var d := g.global_position.distance_to(t.at)
+	if d > n("run_m", 30.0):
+		runs += 1
+		var h = _heat()
+		var at := g.global_position
+		_end_lan(peer)
+		if h != null:
+			if h.state != GateChase.State.CHASE:
+				h.chase_peer = peer
+			h._alarm(at, "market_run")
+		Players.toast(demo, peer, line("run"))
+		return
+	var near := d <= n("talk_m", 2.2) + 1.5
+	if near and (t.vel as Vector3).length() < n("stop_ms", 1.6):
+		if float(e.still) == 0.0:
+			_say(g, line("ask"))
+			Players.toast(demo, peer, line("lan_stand"))
+		e.still = float(e.still) + dt
+		if float(e.still) >= n("lan_wait_s", 3.0):
+			searches += 1
+			verdict = "search"
+			Players.apply(demo, peer, { "search": {
+				"faction": holder_faction(), "found": int(MarketRun.cfg().get("standing", {}).get("search_found", -4)),
+				"clean": 0, "why": line("standing_found"), "took": line("search_took"), "none": line("search_clean") } })
+			_end_lan(peer)
+	elif float(e.t) > n("walk_up_s", 20.0):
+		verdict = "gave_up"
+		_end_lan(peer)
+
+
+func _end_lan(peer: int) -> void:
+	var e: Dictionary = lan.get(peer, {})
+	lan.erase(peer)
+	var g = e.get("guard")
+	if g is NpcBody and is_instance_valid(g):
+		g.held_on = null
+		if garrison != null and is_instance_valid(garrison):
+			garrison.halts.erase(g)
+
+
+func _end_lan_all() -> void:
+	for peer in lan.keys():
+		_end_lan(int(peer))
+	lan_rolled.clear()
 
 
 func _guard_name() -> String:

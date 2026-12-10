@@ -166,6 +166,7 @@ static func apply(demo, peer: int, fx: Dictionary) -> void:
 ##   drop     { id, goods, at }: a street thief's goods down on your street
 ##   park     off the speeder you ride, and it goes (brought back to its door)
 ##   kept     the speeder you ride is stolen and hot (not brought back)
+##   bump     [keep, damage]: the speeder you ride is rammed (an escort's gang)
 static func apply_fx(demo, fx: Dictionary) -> void:
 	if fx.has("credits"):
 		WorldState.credits = maxi(0, WorldState.credits + int(fx.credits))
@@ -231,6 +232,11 @@ static func apply_fx(demo, fx: Dictionary) -> void:
 					v0.dismount()
 				(p0 as Node3D).global_position = v0.global_position + v0.global_basis.x * 1.6
 				v0.queue_free()
+	if fx.has("bump"):
+		var pb = demo.get("_player") if demo != null else null
+		var vb = pb.get("vehicle") if pb != null else null
+		if vb is SpeederNode and is_instance_valid(vb) and bool(pb.get("piloting")):
+			vb.bump(float(fx.bump[0]), float(fx.bump[1]))
 	if bool(fx.get("hot", false)):
 		var p = demo.get("_player") if demo != null else null
 		var v = p.get("vehicle") if p != null else null

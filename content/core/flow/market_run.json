@@ -1,5 +1,5 @@
 {
-  "note": "Issue #1171: the market run, the red port fixer's drop that stays inside the city (src/systems/world/market_run.gd for the job, market_run_street.gd for the street). The job itself, its keepers, its goods and its pay are its entry in content/core/board/bar_board.json (deliver_to keeper). Here: the street. [E] within reach_m of the keeper the run wants (on foot). While you carry the goods, a guard of whoever holds the port who sees you within spot_m (facing you, CityHeat.seen_by) rolls halt_chance, once each guard each run; with standing 100 with the holder the chance is cut by standing_cut (half). look_s: how often a guard is looked for. Halted, the guard walks up to talk_m from you; stand still (slower than stop_ms) near them and the card opens: comply (searched: the goods found, the run lost and standing.search_found with the holder), talk (the bluff: the guard's card, talk.card, on the bar's host: let_go or search; with AI characters off after talk.turns_offline lines the game gives talk.default; talk.search_after insults, each talk.insult standing, and they search you; headless: bluff_chance), run (the holder's alarm and the city heat chase, city_heat in the planet; lose them and the run goes on). Walking off past run_m from the guard while halted is running. A guard who never reaches you gives up after walk_up_s. keep_m: a cargo droid holding the goods left further away than this and the run is lost. The ramp checkpoint (skyway_checkpoint) searches as it always does and finds the goods. lines: the toasts, the prompts, the card, the pointer (pick, hand, fly) and the log.",
+  "note": "Issue #1171: the market run, the red port fixer's drop that stays inside the city (src/systems/world/market_run.gd for the job, market_run_street.gd for the street). The job itself, its keepers, its goods and its pay are its entry in content/core/board/bar_board.json (deliver_to keeper). Here: the street. [E] within reach_m of the keeper the run wants (on foot). While you carry the goods, a guard of whoever holds the port who sees you within spot_m (facing you, CityHeat.seen_by) rolls halt_chance, once each guard each run; with standing 100 with the holder the chance is cut by standing_cut (half). look_s: how often a guard is looked for. Halted, the guard walks up to talk_m from you; stand still (slower than stop_ms) near them and the card opens: comply (searched: the goods found, the run lost and standing.search_found with the holder), talk (the bluff: the guard's card, talk.card, on the bar's host: let_go or search; with AI characters off after talk.turns_offline lines the game gives talk.default; talk.search_after insults, each talk.insult standing, and they search you; headless: bluff_chance), run (the holder's alarm and the city heat chase, city_heat in the planet; lose them and the run goes on). Walking off past run_m from the guard while halted is running. A guard who never reaches you gives up after walk_up_s. LAN (issue #1173): the run is everyone's job; whoever picks the goods up holds them. The host's guards halt a guest who holds them the same way; the guest gets no card: standing still near the guard for lan_wait_s is a search (in their own game), past run_m is running. keep_m: a cargo droid holding the goods left further away than this and the run is lost. The ramp checkpoint (skyway_checkpoint) searches as it always does and finds the goods. lines: the toasts, the prompts, the card, the pointer (pick, hand, fly) and the log.",
   "reach_m": 2.6,
   "spot_m": 18.0,
   "halt_chance": 0.35,
@@ -11,6 +11,7 @@
   "walk_up_s": 20.0,
   "keep_m": 40.0,
   "bluff_chance": 0.4,
+  "lan_wait_s": 3.0,
   "standing": { "search_found": -4 },
   "talk": {
     "card": "res://content/core/npcs/city_guard_halt_card.json",
@@ -42,6 +43,7 @@
     "choice_talk": "Talk your way out",
     "choice_run": "Run for it",
     "hold": "The guard hasn't let you go.",
+    "lan_stand": "Stand still. The guard is going through your pockets.",
     "let_go": "Fine. Move along.",
     "search_took": "Turn out your pockets ... Took: %s.",
     "search_clean": "Turn out your pockets ... Clean. Move along.",
