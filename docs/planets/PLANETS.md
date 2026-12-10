@@ -661,3 +661,19 @@ file can not switch on anything else. The limits are in
 beside the manifest's planets, so everything downstream sees an ordinary planet,
 with its own Oda. Two files asking for one orbit go by id; the later takes the
 next free one. The system chart's card says "Community Built: @handle".
+
+### The planet builder (issue #1188)
+
+In a frontier system's open space, flying within `space.frontier.chart_reach_m`
+of a free orbit's beacon shows **[Z] Chart a planet here**, and Z opens the
+builder (`src/ui/planet_builder_panel.gd`) with the game paused. Its pages are
+World, Town, Cantina, Name and Check & send. Every choice comes from the
+template and `community.json` `planets` (the labels and preview sizes are in its
+`builder` block), so a pick the pages offer always makes a file that passes
+`CommunityPlanet.validate`. A kind of town or a club act that does not fit is
+greyed out with the reason. Each orbit keeps its own draft in
+`user://community_planets/drafts/<system>_<orbit>.json`. The ball and the town
+map are drawn once per change: the ball as the system chart draws it
+(`SystemView.paint_body`), the town as the map draws a town
+(`GlobeMap.town_details`). The frame, the checks list and the send page's layout
+are `CommunityBuilderPanel`'s, which the stall keeper's builder sits on too.

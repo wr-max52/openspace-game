@@ -262,7 +262,7 @@ static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
 		cfg["club"] = str(can.get("mix", ""))
 		var act: Dictionary = t.get("acts", {}).get(str(can.get("act", "")), {})
 		for k in act:
-			if not ["label", "kinds"].has(k):
+			if not ["label", "kinds", "why"].has(k):
 				cfg[k] = (act[k] as Variant) if not (act[k] is Dictionary or act[k] is Array) else act[k].duplicate(true)
 	cfg["mountains"] = str(p.get("mountains", "none"))
 	cfg["places"] = (p.get("places", {}) as Dictionary).duplicate(true) if p.get("places") is Dictionary else {}
@@ -298,3 +298,118 @@ static func add_to(planets: Dictionary, dir: String = "") -> Array:
 		planets[id] = planet(p, int(orbits[id]))
 		added.append(id)
 	return added
+
+
+# ------------------------------------------------------------------ the builder (issue #1188)
+
+## community.json "planets" "builder": drafts, labels, sizes.
+static func builder() -> Dictionary:
+	return config().get("builder", {})
+
+
+static func label(key: String) -> String:
+	return str(builder().get("labels", {}).get(key, key))
+
+
+## The id a builder's file gets: from its name when that gives one long enough,
+## else from the handle, the system and the orbit (so it is the same each time).
+static func id_for(p: Dictionary) -> String:
+	var lid: Dictionary = config().get("id", {})
+	var from_name := CommunityNpc.slug(str(p.get("name", "")))
+	if from_name.length() >= int(lid.get("min", 3)):
+		return from_name
+	return CommunityNpc.slug("%s %s %d" % [str(p.get("author", "")), str(p.get("system", "")), int(p.get("orbit", 0))])
+
+
+## The planet files already in (their ids are taken), but not this planet sent
+## before (the same id, system and orbit). `files`: load_files(), read once.
+static func others_of(p: Dictionary, files = null) -> Array:
+	var list: Array = files if files != null else load_files()
+	return list.map(func(e): return e.data).filter(func(d): return not (str(d.get("id", "")) == str(p.get("id", ""))
+		and str(d.get("system", "")) == str(p.get("system", "")) and int(d.get("orbit", 0)) == int(p.get("orbit", 0))))
+
+
+## The manifest's planet ids (a player's id may not be one of them).
+static func authored(cc = null) -> Array:
+	var c = cc if cc != null else load("res://src/systems/dataload/core_content.gd").shared()
+	return c.planets.keys().filter(func(k): return not bool(c.planets[k].get("community", false)))
+
+
+## The file as it goes in the repo: the fields in KEYS order, whole numbers as
+## whole numbers, two-space indents.
+static func to_json(p: Dictionary) -> String:
+	var ordered := {}
+	for k in KEYS:
+		if p.has(k):
+			ordered[k] = p[k]
+	for k in ["schema", "orbit"]:
+		if ordered.has(k):
+			ordered[k] = int(ordered[k])
+	if ordered.get("town") is Dictionary:
+		var t: Dictionary = (ordered.town as Dictionary).duplicate()
+		for k in ["size", "seed"]:
+			if t.has(k):
+				t[k] = int(t[k])
+		ordered["town"] = t
+	if ordered.get("look") is Dictionary and (ordered.look as Dictionary).has("bands"):
+		var l: Dictionary = (ordered.look as Dictionary).duplicate()
+		l["bands"] = int(l.bands)
+		ordered["look"] = l
+	return JSON.stringify(ordered, "  ", false) + "\n"
+
+
+static func repo_path(p: Dictionary) -> String:
+	return "%s/%s.json" % [str(builder().get("repo_folder", "content/community/planets")), str(p.get("id", ""))]
+
+
+## Write the file where the player can find it: the Desktop (or the builder's
+## export_dir). Returns the path written, "" if it could not be.
+static func export_file(p: Dictionary) -> String:
+	var where := str(builder().get("export_dir", "desktop"))
+	var dir := OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP) if where == "desktop" else ProjectSettings.globalize_path(where)
+	if dir == "" or not DirAccess.dir_exists_absolute(dir):
+		dir = ProjectSettings.globalize_path(drafts_dir().get_base_dir())
+		DirAccess.make_dir_recursive_absolute(dir)
+	var path := dir.path_join(str(p.get("id", "planet")) + ".json")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_string(to_json(p))
+	f.close()
+	return path
+
+
+# ------------------------------------------------------------------ drafts
+
+static func drafts_dir() -> String:
+	return str(builder().get("drafts", "user://community_planets/drafts"))
+
+
+## The draft kept for an orbit: "<system>_<orbit>.json", so coming back to the
+## same orbit carries on where you left off.
+static func draft_path(system: String, orbit: int) -> String:
+	return drafts_dir().path_join("%s_%d.json" % [system, orbit])
+
+
+static func save_draft(p: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(drafts_dir())
+	var f := FileAccess.open(draft_path(str(p.get("system", "")), int(p.get("orbit", 0))), FileAccess.WRITE)
+	if f != null:
+		f.store_string(to_json(p))
+
+
+static func load_draft(system: String, orbit: int) -> Dictionary:
+	return _read(draft_path(system, orbit))
+
+
+static func has_draft(system: String, orbit: int) -> bool:
+	return FileAccess.file_exists(draft_path(system, orbit))
+
+
+## What the builder opens on at an orbit: its draft, else a blank with the handle
+## the player last typed.
+static func open_draft(system: String, orbit: int) -> Dictionary:
+	var d := load_draft(system, orbit)
+	if d.is_empty() or str(d.get("system", "")) != system or int(d.get("orbit", 0)) != orbit:
+		d = blank(system, orbit, CommunityNpc.saved_author())
+	return d

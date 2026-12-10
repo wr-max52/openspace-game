@@ -60,6 +60,8 @@ var _with_looks := false
 var beacons: Array = []              ## issue #1186: a frontier system's free orbits here: { index, at }
 var _beacon_root: Node3D = null
 var recentres := 0                   ## times open space's origin moved under the ship (tests, traces)
+var builder: PlanetBuilderPanel = null    ## issue #1188: the planet builder, made the first time Z opens it
+var _drafts_seen: Dictionary = {}    ## orbit index -> it has a draft (the prompt's words), until the builder closes
 
 ## Open space's floating origin (types.json space.recentre): how far this scene's
 ## origin has moved from the sun, in whole steps. Zero on every planet and at the
@@ -170,6 +172,46 @@ func free_orbit_near(pos: Vector3, reach: float) -> Dictionary:
 			best_d = d
 			best = o
 	return best
+
+
+## Issue #1188: the free orbit whose beacon is in reach for [Z] Chart a planet
+## here, or {}. Only in a frontier system's open space (the only place with
+## beacons), flying, not on the bay or dock autopilot, the builder shut.
+func chart_orbit() -> Dictionary:
+	if not open or beacons.is_empty() or pilot == null or traveling != "" or not is_inside_tree():
+		return {}
+	if builder != null and builder.visible:
+		return {}
+	if not pilot.piloting or pilot.atmo.state != AtmoFlight.State.FLYING or pilot.bay_landing or pilot.docking:
+		return {}
+	return free_orbit_near(pilot.atmo.position(), chart_reach())
+
+
+## How close to a free orbit's beacon Z charts a planet (types.json frontier).
+static func chart_reach() -> float:
+	return float(PlanetGen.frontier_cfg().get("chart_reach_m", 2500.0))
+
+
+## The [Z] prompt for the free orbit in reach, or "".
+func chart_prompt() -> String:
+	var o := chart_orbit()
+	if o.is_empty():
+		return ""
+	var i := int(o.index)
+	if not _drafts_seen.has(i):
+		_drafts_seen[i] = CommunityPlanet.has_draft(PlanetGen.current_system(), i)
+	return GameFlow.label("chart_planet_draft" if bool(_drafts_seen[i]) else "chart_planet")
+
+
+## Z: open the planet builder on free orbit `o` (its draft, or a blank).
+func chart(o: Dictionary) -> void:
+	if o.is_empty():
+		return
+	if builder == null:
+		builder = PlanetBuilderPanel.new()
+		add_child(builder)
+		builder.closed.connect(func(): _drafts_seen.clear())
+	builder.open(PlanetGen.current_system(), int(o.index))
 
 
 ## Issue #1186: every free orbit's beacon, one node: a glowing core and a flat
