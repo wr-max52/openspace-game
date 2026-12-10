@@ -244,7 +244,7 @@ func test_the_city_builds_in_wedges_with_every_block_in_the_ship_s_ground() -> v
 		var what := str(g.hit(at + up * 2.6, 2.0))
 		if what != "" and not what.contains("/road_"):
 			in_way += 1
-		# (The road's last piece runs under the bridge's first: half a 9 m piece at 1 in 8, 0.6 m.)
+		# (The road's last piece runs under the bridge's first: half a 9 m piece at 0.13, 0.6 m.)
 		if absf(g.height_above(at + up * 1.5) - 1.5) > 0.65:
 			off_deck += 1
 	assert_eq(in_way, 0, "no block, tower or shack in the road down")
@@ -371,7 +371,7 @@ func test_the_port_s_road_goes_down_to_the_valley_roads() -> void:
 	assert_almost_eq(start.y, sp.surface_at(start.x, start.z).y, 0.3, "its bridge leaves from the port's ground")
 	assert_almost_eq(float(w.ramp.y0), 0.0, 0.3, "and its foot is on the valley floor")
 	for sg in w.ramp.segments:
-		assert_lt((float(sg.y1) - float(sg.y0)) / float(sg.len), float(c.road.grade) + 0.01, "never steeper than its grade")
+		assert_lt((float(sg.y1) - float(sg.y0)) / float(sg.len), 0.17, "never steeper than an arc ramp (it is level beside each deck, so steeper than its grade between)")
 	Heights.way_piers(w, sp, RoadNetwork.plan(planet, sp))
 	assert_gt((w.piers as Array).size(), 20, "it stands on piers")
 	for r in RoadNetwork.plan(planet, sp):
@@ -504,11 +504,24 @@ func test_the_skyway_is_a_level_loop_with_merge_ramps_and_a_slip() -> void:
 	for sg in way.ramp.segments:
 		if sg.get("open", false):
 			open += 1
-	assert_eq(open, int(slip.count))
+	# (Two of them: onto the skyway and onto the Low Loop under it.)
+	var slips: Array = sky.slips
+	assert_eq(slips.size(), 2, "onto each deck")
+	assert_eq(str(slips[0].deck), "skyway")
+	assert_eq(str(slips[1].deck), "low")
+	var opened := 0
+	for sl in slips:
+		opened += int(sl.count)
+		var from := int(sl.from)
+		assert_gt(float(sl.half) * 2.0, 30.0, "%s: over 30 m of it (it was 18)" % sl.deck)
+		for i in range(from, from + int(sl.count)):
+			var sg: Dictionary = way.ramp.segments[i]
+			assert_almost_eq(float(sg.y0), float(sg.y1), 0.01, "%s: the road is level beside the deck (piece %d)" % [sl.deck, i])
+	assert_eq(open, opened)
 	var joins := 0
 	var kerbs := {}
 	for p in sky.pieces:
-		if str(p.id).begins_with("road_x"):
+		if str(p.id).begins_with("road_x") or str(p.id).begins_with("road_y"):
 			joins += 1
 		elif str(p.id).begins_with("road_s") and str(p.kind) == "wall":
 			kerbs[str(p.id)] = true
@@ -1131,6 +1144,47 @@ func test_the_cantina_is_beside_the_palace_with_the_home_port_s_band() -> void:
 ## 20 m under it; four one-way arc ramps beside the two that follow their curve,
 ## never steep, each with a lane beside the deck it joins and no kerb between;
 ## and a wide ground ramp from the Low Loop down to the Wren road.
+## Step 4 of the skyways: a gate road from the skyway up to each borough that
+## stands on its own rock, landing on its top beside the lift's way.
+func test_a_gate_road_climbs_from_the_skyway_to_sootwell_and_the_pilgrims_rest() -> void:
+	var roads := RoadNetwork.plan(planet, sp)
+	var sky: Dictionary = Heights.skyway_of(data, sp, spots.values(), roads, [])
+	var loop: PackedVector3Array = sky.path
+	var gates: Array = sky.gates
+	assert_eq(gates.size(), 2)
+	var kerbs := {}
+	for p in sky.pieces:
+		if str(p.kind) == "wall":
+			kerbs[str(p.id)] = true
+	var k := 0
+	for g in gates:
+		var path: PackedVector3Array = g.path
+		var m: Dictionary = spots[str(g.rock)]
+		var beside := INF
+		for q in loop:
+			beside = minf(beside, q.distance_to(path[1]))
+		assert_almost_eq(beside, float(sky.width) * 0.5 + float(g.half), 1.5, "%s: its lane is against the deck, at the deck's height" % g.id)
+		assert_false(kerbs.has("road_t%d_001_kerb_l" % k), "%s: no kerb between the lane and the deck" % g.id)
+		assert_true(kerbs.has("road_t%d_%03d_kerb_l" % [k, path.size() - 3]) and kerbs.has("road_t%d_%03d_kerb_r" % [k, path.size() - 3]), "%s: kerbs both sides on its own way" % g.id)
+		var steep := 0.0
+		for i in path.size() - 1:
+			var u := sp.up_at(path[i])
+			var d := path[i + 1] - path[i]
+			steep = maxf(steep, absf(d.dot(u)) / (d - u * d.dot(u)).length())
+		assert_lt(steep, 0.17, "%s: no steeper than an arc ramp (%.3f)" % [g.id, steep])
+		var l := Heights.rock_frame(sp, m).affine_inverse() * path[path.size() - 1]
+		assert_almost_eq(l.y, float(m.plan.height) + Settlements.PROUD, 0.01, "%s: it lands on the rock's top" % g.id)
+		assert_lt(Vector2(l.x, l.z).length(), RockMountain.wall((m.plan.tiers as Array)[-1], atan2(l.z, l.x), float(m.plan.height)), "%s: inside the top's edge" % g.id)
+		assert_gt(absf(l.z), float(g.half) + 6.0, "%s: beside the lift's way, not on it" % g.id)
+		# The quarter on the top keeps its landing clear.
+		for c in data.centres:
+			if str(c.rock) == str(g.rock):
+				var rw: Array = (c.quarter as Dictionary).get("road_way", [])
+				assert_eq(rw.size(), 2, "%s: the quarter keeps a way clear" % g.id)
+				assert_lt(absf(l.z - float(rw[0])) + float(g.half), float(rw[1]) + 0.5, "%s: as wide as the road, where it lands" % g.id)
+		k += 1
+
+
 func test_the_low_loop_has_arc_ramps_and_a_ground_ramp_at_each_zone() -> void:
 	var roads := RoadNetwork.plan(planet, sp)
 	var sky: Dictionary = Heights.skyway_of(data, sp, spots.values(), roads, [])
@@ -1147,7 +1201,7 @@ func test_the_low_loop_has_arc_ramps_and_a_ground_ramp_at_each_zone() -> void:
 		else:
 			kerbs[str(p.id)] = true
 	assert_true(floors.has("road_l000") and floors.has("road_l%03d" % (loop.size() - 1)), "a deck piece under every piece of the skyway")
-	assert_eq((sky.arcs as Array).size(), 12, "at each of three zones: off and on, outside and inside")
+	assert_eq((sky.arcs as Array).size(), 11, "at each of three zones: off and on, outside and inside (but the East's inner off: the port's road is there)")
 	var half := float(sky.width) * 0.5
 	var k := 0
 	for a in sky.arcs:

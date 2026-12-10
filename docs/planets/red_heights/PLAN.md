@@ -775,6 +775,49 @@ Traffic on them (`skyway_traffic.circuits`, SkywayRoutes):
 
 The checkpoint stands at a ground ramp's foot, where the valley run comes down.
 
+### Gate roads and the port road's slips
+
+![the Sootwell road leaving the skyway](game_gate_sootwell.jpg)
+
+| | |
+|---|---|
+| ![the Pilgrims' road crossing over the skyway](game_gate_pilgrims.jpg) | ![the port road level beside the skyway](game_port_slip.jpg) |
+
+A borough on its own rock had only its lift. Each now has a **gate road**
+(`skyway.gates`, pieces `road_tK_NNN`, a line of the layout tool's
+`SKY_GAME["gates"]`): two way, 12 m wide, from the skyway up 40 m to the rock's
+top.
+
+- It leaves as a lane beside the deck with no kerb between (72 m), closed at
+  its back end by the same shallow kerb as an arc ramp's lane, then goes its own
+  way round the rock on posts, climbing eased at both ends, and comes in level
+  over a bridge 14 m to one side of the lift's.
+- **The Sootwell road** leaves the outer half on the loop's north-west bend and
+  sweeps west round the foundry's rock (350 m, slope up to 0.16).
+- **The Pilgrims' road** leaves the inner half on the west leg (the outer side
+  of the north turn is Sootwell's lane and the North zone's ramps), runs inside
+  the bend while it climbs, crosses over the skyway 17 m up and runs north to the
+  Rest (460 m, slope under 0.1).
+- On the top the quarter keeps a second way clear where the road lands
+  (`quarter.road_way`), next to the one from the lift to the gate.
+
+The port's road down is the Crown's gate road, and it joins both decks:
+
+- It has a level **landing** beside each deck (`road.flats`: four pieces, 36 m, at
+  the Low Loop's height and as much at the skyway's) and climbs evenly between them, on the
+  same line as before, so it is a little steeper (0.13 to 0.16, as an arc ramp).
+- At each landing its outer kerb and the deck's inner kerb are left out and the
+  gap is floored: a **slip** 36 m long (`skyway.slips`; pieces `road_x` onto the
+  skyway, `road_y` onto the Low Loop). It was 18 m, onto the skyway only, because
+  a road climbing at 0.125 is at the deck's height for no longer than that.
+- So from the port: down the road, off at the first landing onto the skyway or
+  on down to the second onto the Low Loop; and between the two decks the road is
+  the inner ramp. The East zone has no inner off ramp for that reason (it would
+  run through the road: `SKY_GAME["no_arcs"]`), and the low weave's traffic
+  goes up at West, along the skyway to North, down, and back round the Low
+  Loop past East.
+- No post of an arc ramp stands in a slip.
+
 ### Traffic on the skyway
 
 ![a speeder passing a hauler on the deck](game_traffic_pass.jpg)
