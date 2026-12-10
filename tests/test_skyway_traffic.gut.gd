@@ -822,3 +822,151 @@ func test_lan_a_guest_shows_the_host_cars_heard_and_lets_them_go() -> void:
 	await get_tree().create_timer(0.35).timeout
 	tr._copy_step(1.0 / 60.0)
 	assert_eq(tr.nodes.size(), 0, "not heard of lately: gone")
+
+
+# ------------------------------------------------------------------ issue #1183: solid traffic
+
+## Someone on foot the car can hurt (the player's few calls), kept.
+class FakeWalker:
+	extends CharacterBody3D
+	var tilt := Basis()
+	var dmg := 0.0
+	var thrown := Vector3.ZERO
+	var knocked := Vector3.ZERO
+	var last_hit_from := Vector3.INF
+	func apply_damage(a: float) -> void:
+		dmg += a
+	func launch(v: Vector3, _push: Vector3, _fade: float) -> void:
+		thrown = v
+	func knock(v: Vector3, _fade: float) -> void:
+		knocked = v
+
+
+## A traffic node on the ring with one car drawn, going `v` on open deck.
+func _one_car(v: float) -> Array:
+	var demo := FakeDemo.new()
+	add_child_autofree(demo)
+	var traffic = Traffic.new()
+	traffic.demo = demo
+	traffic.cfg = cfg
+	traffic.tracks = tracks
+	traffic.sim = Sim.new(tracks, cfg)
+	traffic.sim.awake_all = true
+	add_child_autofree(traffic)
+	traffic.set_physics_process(false)
+	var t: Dictionary = _by_id("ring_with")
+	var ti := tracks.find(t)
+	var at := _open_deck(t)
+	var car = null
+	for c in traffic.sim.cars:
+		if c.track == ti and c.model != "hauler":
+			car = c
+			break
+	# Clear the stretch round it of every other car on the ring, so only it is there.
+	for c in traffic.sim.cars:
+		if c != car and c.track == ti:
+			traffic.sim.wreck(c.id, 9999.0)
+	car.s = float(at) * float(t.step)
+	car.lat = 0.0
+	car.lat_to = 0.0
+	car.v = v
+	car.goal = v
+	car.cruise = v
+	traffic.sim._place(car)
+	traffic._node(car)
+	return [traffic, car]
+
+
+## Your speeder (under a Node3D: its gun's bolts go there).
+func _mine(traffic) -> SpeederNode:
+	var holder := Node3D.new()
+	add_child_autofree(holder)
+	var mine := SpeederNode.new()
+	mine.setup(traffic.demo, null, HoverModel.load_config("speeder"), true, "")
+	holder.add_child(mine)
+	return mine
+
+
+func _step(traffic, dt: float, others: Array, you: Node3D, speeders: Array) -> void:
+	traffic.sim.step(dt, Vector3.INF, others)
+	for id in traffic.nodes:
+		traffic._carry(traffic.sim.cars[id], traffic.nodes[id], dt)
+	traffic.contact_step(dt, you, speeders, [])
+
+
+func test_a_car_that_sees_you_too_late_throws_you_then_stands_and_edges_round() -> void:
+	var r := _one_car(18.0)
+	var traffic = r[0]
+	var car = r[1]
+	var you := FakeWalker.new()
+	add_child_autofree(you)
+	you.global_position = (car.pos as Vector3) + (car.fwd as Vector3) * 6.0    # inside even a hard stop (11.6 m)
+	var at := you.global_position
+	var k: Dictionary = cfg.contact
+	var dt := 1.0 / 60.0
+	var hit_t := -1.0
+	var stood := false
+	var past := false
+	var hit_v := 0.0
+	for i in int(40.0 / dt):
+		var was: float = car.v
+		_step(traffic, dt, [[at, Vector3.ZERO, Sim.PERSON]], you, [])
+		if hit_t < 0.0 and traffic.hits > 0:
+			hit_t = float(i) * dt
+			hit_v = was
+		if hit_t >= 0.0 and car.v < 0.3:
+			stood = true
+		if stood and (at - (car.pos as Vector3)).dot(car.fwd) < -3.0:
+			past = true
+			break
+	assert_eq(traffic.hits, 1, "it hits you once")
+	assert_gt(traffic.sim.late, 0, "it saw you too late for its usual brake and stood on them")
+	assert_lt(hit_v, 18.0, "it was braking hard when it hit (%.1f m/s)" % hit_v)
+	assert_gt(you.dmg, 0.0, "you are hurt (%.0f)" % you.dmg)
+	if hit_v >= float(k.throw_ms):
+		assert_ne(you.thrown, Vector3.ZERO, "and thrown")
+	else:
+		assert_ne(you.knocked, Vector3.ZERO, "and knocked aside")
+	assert_true(stood, "it stands on its brakes to a stop")
+	assert_true(past, "then edges round you and goes on")
+
+
+func test_ramming_a_car_head_on_at_speed_wrecks_it_and_hurts_you() -> void:
+	var r := _one_car(18.0)
+	var traffic = r[0]
+	var car = r[1]
+	var mine := _mine(traffic)
+	var back: Vector3 = -(car.fwd as Vector3)
+	mine.place((car.pos as Vector3) + (car.fwd as Vector3) * 2.0, atan2(-back.x, -back.z))
+	mine.model.position = (car.pos as Vector3) + (car.fwd as Vector3) * 2.0 + (car.up as Vector3)    # (no ground here: on the deck by hand)
+	mine.model.speed = 25.0
+	var hp0: int = mine.model.hp
+	traffic.contact_step(1.0 / 60.0, null, [mine], [])
+	assert_eq(traffic.crashes, 1, "a crash, not a bump")
+	assert_gt(float(car.out_s), 0.0, "the car is wrecked: off the road")
+	assert_false(traffic.nodes.has(car.id), "its speeder gone, as if shot to bits")
+	assert_lt(mine.model.hp, hp0, "yours is hurt too (%d of %d)" % [mine.model.hp, hp0])
+
+
+func test_a_slow_bump_knocks_the_car_aside_and_it_drives_on() -> void:
+	var r := _one_car(14.0)
+	var traffic = r[0]
+	var car = r[1]
+	var mine := _mine(traffic)
+	var f: Vector3 = car.fwd
+	mine.place((car.pos as Vector3) - f * 3.5, atan2(-f.x, -f.z))     # up its tail, the same way
+	mine.model.position = (car.pos as Vector3) - f * 3.5 + (car.up as Vector3)
+	mine.model.speed = 19.0
+	var lat0: float = car.lat
+	traffic.contact_step(1.0 / 60.0, null, [mine], [])
+	assert_eq(traffic.bumps, 1, "a bump")
+	assert_eq(traffic.crashes, 0)
+	assert_ne(float(car.lat), lat0, "shoved off its line")
+	assert_lt(float(car.v), 14.0, "and slowed")
+	assert_lt(mine.model.speed, 19.0, "yours loses speed too")
+	var dt := 1.0 / 60.0
+	for i in int(12.0 / dt):
+		traffic.sim.step(dt, Vector3.INF, [])
+	assert_eq(float(car.out_s), 0.0, "not wrecked")
+	assert_gt(float(car.v), 8.0, "it drives on (%.1f m/s)" % car.v)
+	assert_almost_eq(float(car.lat), 0.0, 0.3, "back on its line")

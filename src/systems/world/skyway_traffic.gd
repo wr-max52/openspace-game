@@ -54,6 +54,11 @@ var _basis := {}                 ## car id -> the basis it was last drawn with (
 var heard := {}                  ## issue #1172, a LAN guest: car id -> [where, rotation, speed, lean, when heard, model, paint, low]
 var copies := 0                  ## a LAN guest: copies of the host's cars built (tests)
 var net: Node                    ## issue #1172: NetCity, while a LAN game is on (it sets this)
+var hits := 0                    ## issue #1183: people struck (by traffic, or by your speeder)
+var bumps := 0                   ## speeders bumped by traffic
+var crashes := 0                 ## speeders crashed into traffic at speed
+var _hit_t := {}                 ## "car:who" -> seconds before it can hit them again
+var _near: Array = []            ## people on foot near the eye (NpcBody), looked up now and then
 var stolen_id := -1             ## issue #1173: the car a street event's thief drives (-1: none); a LAN guest's copy of it wears the mark
 
 const GROUP := "city_traffic"    ## issue #1172: every traffic node, found by name by NetCity
@@ -174,6 +179,190 @@ func _physics_process(dt: float) -> void:
 		var s = nodes[id]
 		if is_instance_valid(s):
 			_carry(sim.cars[id], s, dt)
+	if eye != Vector3.INF:
+		_contacts(dt, eye)
+
+
+# ------------------------------------------------------------------ contact (#1183)
+
+func _k(key: String, fallback: float) -> float:
+	return float((cfg.get("contact", {}) as Dictionary).get(key, fallback))
+
+
+## Each car drawn near you against you on foot, the speeders being ridden or
+## driven (yours) and the people on foot near you; and your speeder against those
+## people. Box and radius tests only: no physics bodies.
+func _contacts(dt: float, eye: Vector3) -> void:
+	if not bool((cfg.get("contact", {}) as Dictionary).get("on", true)):
+		return
+	if _tick % 15 == 2:
+		_near = _people_near(eye)
+	var p = demo.get("_player") if demo != null else null
+	var you: Node3D = p if p is CharacterBody3D and is_instance_valid(p) and not bool(p.get("piloting")) and (p as Node3D).visible else null
+	contact_step(dt, you, _driven_speeders(), _near)
+
+
+## People on foot within in_m of `eye` (the town's people, the quarter's walkers).
+func _people_near(eye: Vector3) -> Array:
+	var out: Array = []
+	var r := float(cfg.get("in_m", 320.0))
+	for list in [demo.get("npcs"), demo.get("locals")]:
+		if list is Array:
+			for n in list:
+				if n is NpcBody and is_instance_valid(n) and not n.dead and n.is_inside_tree() and n.global_position.distance_squared_to(eye) < r * r:
+					out.append(n)
+	return out
+
+
+## The speeders being ridden or driven that are not traffic (yours, a chaser's).
+func _driven_speeders() -> Array:
+	return _speeders.filter(func(s): return is_instance_valid(s) and s is SpeederNode and not s.has_meta("traffic") \
+			and s.is_physics_processing() and s.model != null and (s.riding or s.npc_driven()))
+
+
+## One step of contact: `you` (on foot, or null), `speeders` (ridden or driven)
+## and `bodies` (people on foot) against every car drawn here.
+func contact_step(dt: float, you: Node3D, speeders: Array, bodies: Array) -> void:
+	for key in _hit_t.keys():
+		_hit_t[key] = float(_hit_t[key]) - dt
+		if float(_hit_t[key]) <= 0.0:
+			_hit_t.erase(key)
+	# Where each of them is, read once this step (not once a car).
+	var live: Array = []
+	var at := PackedVector3Array()
+	for b in bodies:
+		if is_instance_valid(b) and not b.dead:
+			live.append(b)
+			at.append(b.global_position)
+	for id in nodes.keys():
+		var s = nodes.get(id)
+		var c = sim.cars[id]
+		if s == null or not is_instance_valid(s) or c.out_s > 0.0:
+			continue
+		var right: Vector3 = (c.fwd as Vector3).cross(c.up)
+		var cv: Vector3 = (c.fwd as Vector3) * float(c.v) + right * float(c.lat_v)
+		var half := Vector2(s._size.x * 0.5, s._size.z * 0.5)
+		var cp: Vector3 = c.pos
+		if you != null:
+			_person_hit(c, int(id), half, right, cv, you)
+		for i in at.size():
+			if at[i].distance_squared_to(cp) < 64.0:
+				_person_hit(c, int(id), half, right, cv, live[i])
+		for sp in speeders:
+			if is_instance_valid(sp) and nodes.has(id):
+				_speeder_hit(c, int(id), s, half, right, cv, sp)
+	# Your speeder runs people down by the same rule.
+	for sp in speeders:
+		if not is_instance_valid(sp) or not sp.riding:
+			continue
+		var v: Vector3 = sp.threat_velocity()
+		var f: Vector3 = sp.model.forward()
+		var r: Vector3 = f.cross(sp.model.up())
+		var h := Vector2(sp._size.x * 0.5, sp._size.z * 0.5)
+		var o: Vector3 = sp.model.position
+		var u: Vector3 = sp.model.up()
+		for i in at.size():
+			if at[i].distance_squared_to(o) > 64.0 or not _in_box(o, f, r, u, h, at[i], 0.4):
+				continue
+			var b: NpcBody = live[i]
+			var key := "you%d:%d" % [sp.get_instance_id(), b.get_instance_id()]
+			if _hit_t.has(key):
+				continue
+			var speed := (v - _vel_of(b)).dot(v.normalized()) if v.length() > 0.1 else 0.0
+			if speed < _k("hit_min_ms", 3.0):
+				continue
+			_hit_t[key] = _k("cooldown_s", 0.8)
+			strike(b, v, speed, sp.model.position)
+
+
+## Is `at` (a body, radius `r`) inside the box of a car at `o` going `f` (`rt`
+## right, `up`), `half` its half width and length?
+static func _in_box(o: Vector3, f: Vector3, rt: Vector3, up: Vector3, half: Vector2, at: Vector3, r: float) -> bool:
+	var rel := at - o
+	var h := rel.dot(up)
+	return absf(rel.dot(f)) < half.y + r and absf(rel.dot(rt)) < half.x + r and h > -1.2 and h < 3.0
+
+
+static func _vel_of(b: Node) -> Vector3:
+	var v = b.get("velocity")
+	return v if v is Vector3 else Vector3.ZERO
+
+
+## Car `id` touching someone on foot: going fast enough at them, it strikes them
+## and stands on its brakes.
+func _person_hit(c, id: int, half: Vector2, right: Vector3, cv: Vector3, b: Node3D) -> void:
+	if not _in_box(c.pos, c.fwd, right, c.up, half, b.global_position, 0.4):
+		return
+	var key := "%d:%d" % [id, b.get_instance_id()]
+	if _hit_t.has(key):
+		return
+	var speed := (cv - _vel_of(b)).dot(cv.normalized()) if cv.length() > 0.1 else 0.0
+	if speed < _k("hit_min_ms", 3.0):
+		return
+	_hit_t[key] = _k("cooldown_s", 0.8)
+	strike(b, cv, speed, c.pos)
+	sim.slam(id, _k("slam_s", 3.0))
+
+
+## Someone on foot hit at `speed` m/s by something going `vel` from `from`: hurt by
+## the speed; slow, knocked aside; fast, thrown through the air; at kill_ms, dead.
+## An NPC's kill falls as a ragdoll flung from `from`.
+func strike(b: Node3D, vel: Vector3, speed: float, from: Vector3) -> void:
+	hits += 1
+	var dmg := maxf(0.0, speed - _k("hit_min_ms", 3.0)) * _k("hurt_per_ms", 4.0)
+	if speed >= _k("kill_ms", 22.0):
+		dmg = maxf(dmg, 10000.0)
+	var up: Vector3 = (b.get("tilt") as Basis).y if b.get("tilt") is Basis else Vector3.UP
+	var dir := vel - up * vel.dot(up)
+	var side := (b.global_position - from)
+	side -= up * side.dot(up)
+	side -= dir.normalized() * side.dot(dir.normalized()) if dir.length() > 0.01 else Vector3.ZERO
+	dir = (dir.normalized() + side.normalized() * 0.5).normalized() if side.length() > 0.05 else dir.normalized()
+	if b is NpcBody:
+		(b as NpcBody).apply_blast(dmg, from, null, 0.0, 4.0)
+	elif b.has_method("apply_damage"):
+		b.set("last_hit_from", from)
+		b.apply_damage(dmg)
+	if b.get("dead") == true:
+		return
+	if speed >= _k("throw_ms", 11.0) and b.has_method("launch"):
+		b.launch(dir * speed * _k("throw_x", 0.6) + up * speed * _k("throw_up", 0.35), dir * speed * 0.4, 4.0)
+	elif b.has_method("knock"):
+		b.knock(dir * (2.0 + speed * _k("knock_x", 0.6)), 6.0)
+	Sound.play("ship_hit", b.global_position)
+
+
+## Car `id` touching speeder `sp`: slow, a bump (both jolted, the car shoved off
+## its line); at speed a crash, both hurt by the closing speed (the car wrecked
+## when its hull goes, as if shot to bits).
+func _speeder_hit(c, id: int, s: SpeederNode, half: Vector2, right: Vector3, cv: Vector3, sp: SpeederNode) -> void:
+	var f: Vector3 = sp.model.forward()
+	var r := sp._size.x * 0.5
+	var reach := sp._size.z * 0.4
+	var at: Vector3 = sp.model.position
+	var hit := false
+	for k in [0.0, reach, -reach]:
+		hit = hit or _in_box(c.pos, c.fwd, right, c.up, half, at + f * k, r)
+	if not hit:
+		return
+	var key := "%d:s%d" % [id, sp.get_instance_id()]
+	if _hit_t.has(key):
+		return
+	_hit_t[key] = _k("cooldown_s", 0.8)
+	var closing := (sp.threat_velocity() - cv).length()
+	var push := signf((at - (c.pos as Vector3)).dot(right))
+	push = -push if push != 0.0 else -1.0                  # away from the speeder
+	if closing < _k("crash_ms", 9.0):
+		bumps += 1
+		sp.bump(_k("bump_keep", 0.55), 0.0)
+		sim.knock(id, push * _k("bump_push_m", 1.2), _k("bump_car_keep", 0.5), _k("bump_brake_s", 1.0))
+		return
+	crashes += 1
+	var dmg := (closing - _k("crash_ms", 9.0)) * _k("crash_per_ms", 6.0)
+	sp.bump(_k("bump_keep", 0.55) * 0.6, dmg * _k("crash_you_x", 0.6))
+	s.apply_damage(dmg)                                     # its hull gone: _on_wreck, off the road
+	if is_instance_valid(s) and sim.cars[id].out_s <= 0.0:
+		sim.knock(id, push * _k("bump_push_m", 1.2) * 1.5, 0.2, _k("slam_s", 3.0))
 
 
 ## What else is on the road: you, and every speeder that can be ridden (yours,
