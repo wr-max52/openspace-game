@@ -9,7 +9,9 @@ no code:
 | `content/look/cantinas/<plan>.json` | The look: which finish each box wears, and the pieces that are only drawn (gables, rails, lamps, yard dressing). |
 
 The first one is `hayloft` (Highfold, `content/core/planets/port_red.json`).
-Copy it.
+Copy it. `lamp_tower` (the tide world) is the one to copy for a tower: round
+solids, flights of ramps round them with a landing at each corner, a round floor
+on top with a ring for its rail.
 
 ## Asking for one
 
@@ -32,6 +34,11 @@ In a place (a planet's own port town takes `cantina_build` at its top level):
 - `band`: players in order; each takes the plan's next `band` spot. `prop` is
   one of `dj_desk`, `drum_kit`, `upright_bass`. `at` and `face` are only used
   by the box.
+
+A planet's own port town (the Lamp Tower, `content/core/planets/port_tide.json`)
+asks at its top level, with the keys a planet already had: `cantina_build`,
+`"stage_dancer": true` or a soldier profile's name, and `cantina_band` for the
+band.
 
 ## The frame
 
@@ -57,7 +64,9 @@ than the place's cantina plot, logs an error and the box is built instead.
   gap in a round wall) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
-  `markers`: lists of `{ pos, face }`.
+  `markers`: lists of `{ pos, face }`. Markers named `bar_seat_1`, `bar_seat_2`
+  and up are where the bar's regulars stand; give them when the bar is not a
+  straight counter on the ground.
 
 Ids the rest of the game looks for, which a plan must keep: boxes
 `bar_counter` and `cantina_stage`; markers `cantina_door`, `bar_front` and
@@ -73,7 +82,8 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   already has: `planks`, `boards`, `weave`, `tin`, `mottle`, `canvas`,
   `painted`, `glaze`, `rug`, `checker`, `panels`, `plate`, `rust`, `leather`,
   `velvet`, `brushed`, `metal`, `paving`, `flat`, `trim`, `stone`, `stucco`,
-  `window_glow`, `door_glow`, `glow`. A wall finish may stand on a `base`
+  `window_glow`, `door_glow`, `glow`, `haze` (the club's light beam: lit glass,
+  with an `alpha`). A wall finish may stand on a `base`
   (another finish) to `base_height`.
 - `boxes`: box id, or the start of one, to a finish name (`none` draws
   nothing). The longest match wins; a box not listed wears its kind's finish.
@@ -84,6 +94,9 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
 - `lights`: real lights. One is the budget.
+- `beam`: a lighthouse lamp's beam (`at`, `length`, `radius` at the lamp and at
+  the far end, `colour`, `alpha`, `turn_s` for one turn). One node, one draw. A
+  port town stands it; a ring village does not yet.
 
 ## Rules
 

@@ -352,6 +352,17 @@ static func seats(town, location: String) -> Array:
 	var counter: Dictionary = town.get_box(str(row.get("counter", "bar_counter")))
 	if counter.is_empty():
 		return []
+	# Issue #1224: a cantina built to a plan says where its regulars stand (its
+	# "bar_seat_N" markers, in order): its bar may be round, or up a tower.
+	var planned: Array = []
+	for m in town.markers():
+		if str(m.get("id", "")).begins_with("bar_seat_") and planned.size() < int(row.get("count", 3)):
+			var at: Array = m.pos
+			var to: Array = m.get("face", m.pos)
+			planned.append({ "id": "bar_%d" % (planned.size() + 1), "pos": Vector3(float(at[0]), float(at[1]), float(at[2])),
+				"face": Vector3(float(to[0]), float(to[1]), float(to[2])) })
+	if not planned.is_empty():
+		return planned
 	var out_m := float(row.get("out_m", CantinaDressing.STOOL_OUT))
 	var gaps: Array = []             # [where they stand, the point on the counter they face]
 	if counter.has("arc"):

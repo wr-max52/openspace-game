@@ -89,6 +89,12 @@ func dress(town, materials: LookMaterials) -> void:
 	var lc := local_counter(counter)
 	var cmin: Vector3 = lc[0]
 	var cmax: Vector3 = lc[1]
+	if town.data is Dictionary and str((town.data.get("cantina", {}) as Dictionary).get("plan", "")) != "":
+		# Issue #1224: a cantina built to a plan draws its own bar, stools and lamps
+		# (CantinaPlanLook): here only where she sets the bottles down.
+		counter_min = cmin
+		counter_max = cmax
+		return
 	if counter.has("arc"):
 		counter_min = cmin
 		counter_max = cmax

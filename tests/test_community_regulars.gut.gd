@@ -89,6 +89,8 @@ func test_every_planets_cantina_gives_its_free_places() -> void:
 			assert_eq(ids.count(s.id), 1, "%s: %s once" % [pid, s.id])
 			var p := Vector2(s.pos.x, s.pos.z)
 			for m in town.markers():
+				if str(m.id).begins_with("bar_seat_"):
+					continue                 # issue #1224: a plan cantina's own seat markers are the places themselves
 				var mp: Array = m.pos
 				var need := float(clear.get("markers", {}).get(str(m.id), clear.get("people", 1.0)))
 				assert_true(p.distance_to(Vector2(float(mp[0]), float(mp[2]))) >= need - 0.001,

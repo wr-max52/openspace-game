@@ -44,7 +44,9 @@ extends RefCounted
 ##             "cantina_dancer_2".. - only when the place has a dancer
 ##   band      [{ pos, face }]: the place's band players stand on these in turn
 ##             (opts "band": { players: [{ id, soldier, prop }] })
-##   markers   any other marker, as town data ("pos" and "face" in the plan's frame)
+##   markers   any other marker, as town data ("pos" and "face" in the plan's frame).
+##             "bar_seat_1".. (issue #1224) are where the bar's regulars stand
+##             (CommunityNpc.seats), for a bar that is not a straight counter on the ground
 
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const DIR := "res://content/core/cantinas/%s.json"

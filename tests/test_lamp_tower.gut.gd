@@ -61,7 +61,7 @@ func _zone(l: Dictionary) -> Dictionary:
 
 func _ours(m: Dictionary) -> bool:
 	var id := str(m.id)
-	return id in KEPT or id.begins_with("patron_") or id.begins_with("cantina_dancer") or m.has("prop")
+	return id in KEPT or id.begins_with("bar_seat_") or id.begins_with("patron_") or id.begins_with("cantina_dancer") or m.has("prop")
 
 
 func test_the_tide_town_s_cantina_is_the_lamp_tower_and_validates() -> void:
@@ -91,6 +91,14 @@ func test_the_markers_the_game_looks_for_keep_their_ids() -> void:
 	for m in patrons:
 		assert_eq(str(m.soldier), "tide_local_patron")
 		assert_ne(_stands_on(m) if float(m.pos[1]) > 0.1 else "ground", "", str(m.id))
+
+
+func test_the_bar_s_regulars_stand_in_the_lamp_room() -> void:
+	var seats: Array = CommunityNpc.seats(town, "port_tide_town")
+	assert_eq(seats.map(func(s): return str(s.id)), ["bar_1", "bar_2", "bar_3"])
+	for s in seats:
+		assert_almost_eq((s.pos as Vector3).y, float(town.get_box("cantina_balcony").max[1]), 0.01, "%s is up at the bar" % s.id)
+		assert_lt(Vector2(s.pos.x, s.pos.z).distance_to(Vector2(town.marker_pos("cantina_owner").x, town.marker_pos("cantina_owner").z)), 3.2, "inside the glass")
 
 
 func TownLayoutOf(l: Dictionary) -> TownLayout:

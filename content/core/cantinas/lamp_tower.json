@@ -1,7 +1,7 @@
 {
   "id": "lamp_tower",
   "label": "The Lamp Tower",
-  "note": "Issue #1224: a lighthouse bar, the tide world's cantina (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/lamp_tower.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for the full cantina's plot (32 by 28). The tower's middle is u 14.5, v 0: a round tower (three round solids, 4.2, 3.9 and 3.6 out, drawn as one tapering one) 10.3 tall, a round balcony 6 out at 10.5 with a rail (a ring, open toward the door side where the ramp lands), and on it the lamp room 3.2 out: glass all round (a ring, open front and back), the bar a ring counter round the lamp with the owner inside it (bar_counter is its straight front piece, so the owner stands behind it and bar_front is before it), a round roof (three round steps under the drawn cone). Getting up: four straight flights round the tower, one turn, 0.32 up a metre: north side (from the door side, 0 to 2.8), west side (to 5.6), then out past the balcony's edge along the south side (to 8.95) and the east side to a landing against the balcony at 10.5; a level landing at each corner on a post. The first two flights hug the tower under the balcony (2 m and more of headroom); the last two stand outside it. The tower's top solid and the posts are 'under_roof' so the navmesh keeps the floors over them. At the foot a round plank terrace (the floor disc, 12.5 out): three tables, two drum plinths for dancers (cantina_stage and cantina_plinth) either side of the way in, two totems at the entrance. People: the owner in the bar, a patron at the bar and one at a table, dancers on the two plinths then three on the balcony, the band (drums, then bass) on the terrace's north side.",
+  "note": "Issue #1224: a lighthouse bar, the tide world's cantina (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/lamp_tower.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for the full cantina's plot (32 by 28). The tower's middle is u 14.5, v 0: a round tower (three round solids, 4.2, 3.9 and 3.6 out, drawn as one tapering one) 10.3 tall, a round balcony 6 out at 10.5 with a rail (a ring, open toward the door side where the ramp lands), and on it the lamp room 3.2 out: glass all round (a ring, open front and back), the bar a ring counter round the lamp with the owner inside it (bar_counter is its straight front piece, so the owner stands behind it and bar_front is before it), a round roof (three round steps under the drawn cone). Getting up: four straight flights round the tower, one turn, 0.32 up a metre: north side (from the door side, 0 to 2.8), west side (to 5.6), then out past the balcony's edge along the south side (to 8.95) and the east side to a landing against the balcony at 10.5; a level landing at each corner on a post. The first two flights hug the tower under the balcony (2 m and more of headroom); the last two stand outside it. The tower's top solid and the posts are 'under_roof' so the navmesh keeps the floors over them. At the foot a round plank terrace (the floor disc, 12.5 out): three tables, two drum plinths for dancers (cantina_stage and cantina_plinth) either side of the way in, two totems at the entrance. People: the owner in the bar, a patron at the bar and one at a table, dancers on the two plinths then three on the balcony, the band (drums, then bass) on the terrace's north side. markers: bar_seat_1..3, where the bar's regulars stand (CommunityNpc.seats), between the stools.",
   "plot": [32, 28],
   "boxes": [
     { "id": "cantina_tower_1", "kind": "solid", "min": [10.3, 0, -4.2], "max": [18.7, 3.5, 4.2], "shape": "round" },
@@ -35,7 +35,7 @@
 
     { "id": "cantina_stage", "kind": "cover", "min": [23.03, 0, 3.5], "max": [24.83, 0.55, 5.3], "shape": "round", "standable": true },
     { "id": "cantina_plinth", "kind": "cover", "min": [23.03, 0, -5.3], "max": [24.83, 0.55, -3.5], "shape": "round", "standable": true },
-    { "id": "cantina_table_1", "kind": "cover", "min": [19.64, 0, 7.59], "max": [20.84, 0.75, 8.79], "shape": "round" },
+    { "id": "cantina_table_1", "kind": "cover", "min": [21.4, 0, 7.7], "max": [22.6, 0.75, 8.9], "shape": "round" },
     { "id": "cantina_table_2", "kind": "cover", "min": [19.05, 0, -9.52], "max": [20.25, 0.75, -8.32], "shape": "round" },
     { "id": "cantina_table_3", "kind": "cover", "min": [5.67, 0, 4.15], "max": [6.87, 0.75, 5.35], "shape": "round" },
     { "id": "cantina_totem_1", "kind": "solid", "min": [25.1, 0, 2.2], "max": [25.9, 2.8, 3.0] },
@@ -62,5 +62,10 @@
   "band": [
     { "pos": [12.5, 0, 9.8], "face": [20.0, 0, 9.8] },
     { "pos": [9.9, 0, 9.0], "face": [20.0, 0, 9.0] }
+  ],
+  "markers": [
+    { "id": "bar_seat_1", "role": "waypoint", "pos": [14.5, 10.5, -2.42], "face": [14.5, 10.5, 0] },
+    { "id": "bar_seat_2", "role": "waypoint", "pos": [12.79, 10.5, 1.71], "face": [14.5, 10.5, 0] },
+    { "id": "bar_seat_3", "role": "waypoint", "pos": [12.79, 10.5, -1.71], "face": [14.5, 10.5, 0] }
   ]
 }
