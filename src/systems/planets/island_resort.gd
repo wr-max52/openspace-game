@@ -147,10 +147,11 @@ static func _bar(gen: Gen, resort: Dictionary) -> void:
 			opts["dancer_soldier"] = str(resort.dancer)
 	if resort.get("band") is Dictionary:
 		opts["band"] = resort.band
+	var party: Dictionary = resort.get("party", {})
+	opts["party"] = str(party.get("soldier", "local_patron"))
 	var plot: Array = plan.get("plot", [0, 0])
 	if CantinaPlan.stamp(gen, build, float(at[0]), float(at[1]), float(plot[0]), float(plot[1]), opts, false).is_empty():
 		return
-	var origin := Vector3(float(gen.cantina_plan.at[0]), 0.0, float(gen.cantina_plan.at[1]))
 	var front := Vector3.ZERO
 	for m in gen._markers:
 		if str(m.id) == "bar_front":
@@ -162,22 +163,16 @@ static func _bar(gen: Gen, resort: Dictionary) -> void:
 			m["soldier"] = str(resort.get("barkeep", "local_merchant"))
 			m["face"] = [front.x, front.y, front.z]
 			m.erase("npc")
-	# Party-goers on the plan's party spots, each with their own groove.
-	var party: Dictionary = resort.get("party", {})
+	# Party-goers on the plan's party spots (CantinaPlan stamps them as
+	# cantina_party_1..), each with their own groove; none without the block.
 	var grooves: Array = party.get("groove", [])
-	var n := 0
-	for spot in plan.get("party", []) if not party.is_empty() else []:
-		n += 1
-		var id := "cantina_party_%d" % n
-		if gen._markers.any(func(m): return str(m.id) == id):
-			continue
-		var mk := { "id": id, "role": "ambient", "soldier": str(party.get("soldier", "local_patron")),
-			"pos": _a(origin + WorldGround._v3(spot.pos)) }
-		if spot.has("face"):
-			mk["face"] = _a(origin + WorldGround._v3(spot.face))
-		if n <= grooves.size():
-			mk["profile"] = { "groove": float(grooves[n - 1]) }
-		gen._markers.append(mk)
+	if party.is_empty():
+		gen._markers = gen._markers.filter(func(m): return not str(m.id).begins_with("cantina_party_"))
+	for m in gen._markers:
+		if str(m.id).begins_with("cantina_party_"):
+			var n := int(str(m.id).trim_prefix("cantina_party_"))
+			if n >= 1 and n <= grooves.size():
+				m["profile"] = { "groove": float(grooves[n - 1]) }
 
 
 ## Resort guests: on the plan's guest spots, and standing on the sand.
