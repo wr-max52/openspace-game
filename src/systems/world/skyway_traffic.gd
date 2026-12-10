@@ -9,8 +9,19 @@ extends Node3D
 ## not rideable) for each car near the eye, and lets it go when you leave it
 ## behind (docs/RENDER_RULES.md 10, 11): `in_m`, `out_m`, at most `max` at once,
 ## never one appearing within `pop_seen_m` in front of the camera. Shoot one to
-## bits and its car is off the road for `respawn_s`. Off in a LAN game, like the
-## other people built by distance.
+## bits and its car is off the road for `respawn_s`.
+##
+## Issue #1172, a LAN game: the host's game runs the traffic for everyone. Its
+## cars wake, and their speeders are built, near any player here (the host's eye
+## and each guest), up to `max` times the players here (at most `lan_max`), and
+## they stop for a guest on foot and go round a guest's speeder as they do for
+## you. NetCity sends where each built one is; a guest in the host's town
+## (TownDemo.lan_shared) runs no traffic of its own and shows those (hear: copies,
+## carried on at the speed heard between packets). A guest's shot on a copy lands
+## on the host's car (SpeederNode.net_hit), a wreck there is a wreck on every
+## screen, a hauler's crates lie on every deck (whoever picks one up has it, and it
+## goes from the others'), and a guest's hijack takes the host's car off the road
+## (its driver is the host's, a copy here like anyone).
 ##
 ## Issue #1106, highway robbery: a hauler carries a load (TrafficSim.rob). Wreck
 ## one and its two to four crates land on the deck round where it was, lie there
@@ -40,6 +51,11 @@ var _speeders: Array = []        ## the rideable speeders in the world, looked u
 var _hover := {}                 ## model -> how high it rides
 var people: Callable             ## street traffic: more people on foot, (eye) -> [[where, velocity, Sim.PERSON]]
 var _basis := {}                 ## car id -> the basis it was last drawn with (eased)
+var heard := {}                  ## issue #1172, a LAN guest: car id -> [where, rotation, speed, lean, when heard, model, paint, low]
+var copies := 0                  ## a LAN guest: copies of the host's cars built (tests)
+var net: Node                    ## issue #1172: NetCity, while a LAN game is on (it sets this)
+
+const GROUP := "city_traffic"    ## issue #1172: every traffic node, found by name by NetCity
 
 
 func setup(town_demo, world_ground: WorldGround, sky: Dictionary, traffic_cfg: Dictionary) -> void:
@@ -54,6 +70,7 @@ func setup(town_demo, world_ground: WorldGround, sky: Dictionary, traffic_cfg: D
 			_seat(t)
 	if not tracks.is_empty():
 		sim = Sim.new(tracks, cfg)
+	add_to_group(GROUP)
 
 
 ## Street traffic over a quarter's streets (StreetRoutes.tracks): the same
@@ -67,6 +84,7 @@ func setup_tracks(town_demo, world_ground: WorldGround, track_list: Array, traff
 	tracks = track_list
 	if not tracks.is_empty():
 		sim = Sim.new(tracks, cfg)
+	add_to_group(GROUP)
 
 
 ## A ramp's foot runs out onto the open ground, which is not as flat as the plan:
@@ -112,18 +130,45 @@ func _in_view(at: Vector3) -> bool:
 	return cam != null and cam.is_position_in_frustum(at)
 
 
+## Issue #1172: how this game runs the traffic. "run": its own (alone, the LAN
+## host, or a guest on a planet of its own); "copy": a LAN guest in the host's
+## town, showing the host's; "wait": a guest whose town has not yet said which.
+func lan_mode() -> String:
+	if not NetSession.is_guest():
+		return "run"
+	if demo == null or not bool(demo.get("_lan_decided")):
+		return "wait"
+	return "copy" if bool(demo.get("lan_shared")) else "run"
+
+
+## Where a LAN host's guests here stand (none alone, or for a guest).
+static func guest_spots() -> Array:
+	var out: Array = []
+	if NetSession.is_host():
+		for o in NetSession.others():
+			out.append(o.pos)
+	return out
+
+
 func _physics_process(dt: float) -> void:
 	if sim == null or demo == null:
 		return
-	if NetSession.active():
-		_clear()
+	var mode := lan_mode()
+	if mode == "wait":
 		return
 	_tick += 1
 	_keep_crates(dt)
+	if mode == "copy":
+		_copy_step(dt)
+		return
+	if not heard.is_empty():
+		_drop_copies()                    # was a guest in the host's town: its own from here on
 	var eye := _eye()
+	var spots := guest_spots()
+	sim.eyes = spots
 	sim.step(dt, eye, _others(eye))
 	if _tick % 4 == 0 and eye != Vector3.INF:
-		_build_step(eye)
+		_build_step(eye, spots)
 	for id in nodes:
 		var s = nodes[id]
 		if is_instance_valid(s):
@@ -153,10 +198,31 @@ func _others(eye: Vector3) -> Array:
 		out.append_array(people.call(eye))
 	for e in crates:
 		out.append([e[2], Vector3.ZERO, 0])    # a crate in the lane: they go round it, as a thing in the road
+	out.append_array(lan_others())
 	return out
 
 
-func _build_step(eye: Vector3) -> void:
+## Issue #1172: a LAN host's guests on the road: riding, a vehicle (their speeder
+## here); on foot, a person (their body here). [where, velocity, kind] each.
+static func lan_others() -> Array:
+	var out: Array = []
+	if not NetSession.is_host():
+		return out
+	var link = NetSession.link
+	for id in link.ride_bodies:
+		var r = link.ride_bodies[id]
+		if r is Node3D and is_instance_valid(r) and (r as Node3D).visible:
+			var rv = r.get("_vel")
+			out.append([(r as Node3D).global_position, rv if rv is Vector3 else Vector3.ZERO, 0])
+	for id in link.bodies:
+		var b = link.bodies[id]
+		if b is Node3D and is_instance_valid(b) and (b as Node3D).is_visible_in_tree() and not link.ride_bodies.has(id):
+			var v = b.get("velocity")
+			out.append([(b as Node3D).global_position, v if v is Vector3 else Vector3.ZERO, Sim.PERSON])
+	return out
+
+
+func _build_step(eye: Vector3, spots: Array = []) -> void:
 	var in_m := float(cfg.get("in_m", 320.0))
 	var out_m := float(cfg.get("out_m", 380.0))
 	for id in nodes.keys():
@@ -164,11 +230,14 @@ func _build_step(eye: Vector3) -> void:
 		var c = sim.cars[id]
 		if not is_instance_valid(s):
 			_forget(id)
-		elif c.out_s > 0.0 or (c.pos as Vector3).distance_to(eye) > out_m:
+		elif c.out_s > 0.0 or nearest(c.pos, eye, spots) > out_m:
 			s.queue_free()
 			_forget(id)
 			frees += 1
-	if nodes.size() >= int(cfg.get("max", 12)):
+	var most := int(cfg.get("max", 12))
+	if not spots.is_empty():
+		most = mini(most * (spots.size() + 1), int(cfg.get("lan_max", 24)))
+	if nodes.size() >= most:
 		return
 	var best = null
 	var best_d := in_m
@@ -176,13 +245,21 @@ func _build_step(eye: Vector3) -> void:
 	for c in sim.cars:
 		if c.out_s > 0.0 or nodes.has(c.id):
 			continue
-		var d := (c.pos as Vector3).distance_to(eye)
-		if d >= best_d or (d < seen and _in_view(c.pos)):
+		var d := nearest(c.pos, eye, spots)
+		if d >= best_d or ((c.pos as Vector3).distance_to(eye) < seen and _in_view(c.pos)):
 			continue
 		best = c
 		best_d = d
 	if best != null:
 		_node(best)
+
+
+## How far `at` is from the nearest of your eye and `spots` (issue #1172).
+static func nearest(at: Vector3, eye: Vector3, spots: Array) -> float:
+	var d := at.distance_to(eye)
+	for s in spots:
+		d = minf(d, at.distance_to(s))
+	return d
 
 
 func _node(c) -> void:
@@ -223,13 +300,29 @@ func _on_wreck(_at: Vector3, id: int) -> void:
 		_spill(c, load)
 	sim.wreck(id, float(cfg.get("respawn_s", 90.0)))
 	_forget(id)
+	if _net():
+		net.send_wreck(self, id)          # issue #1172: it blows up on every screen
+
+
+func _net() -> bool:
+	return net != null and is_instance_valid(net)
 
 
 ## Issue #1101: car `id`'s speeder was hijacked (Hijack): its car is off the
 ## road for `respawn_s` (then another drives it), its scenery let go.
-func take(id: int) -> void:
+func take(id: int, from: Vector3 = Vector3.INF) -> void:
 	if sim == null or id < 0 or id >= sim.cars.size():
 		return
+	if lan_mode() == "copy":
+		# Issue #1172: a guest took the host's car: the host's game takes it off its
+		# road and puts its driver out at `from`; here only the copy goes.
+		if _net():
+			net.send_take(self, id, from)
+		gone(id)
+		taken += 1
+		return
+	if _net():
+		net.send_gone(self, id)
 	sim.wreck(id, float(cfg.get("respawn_s", 90.0)))
 	var s = nodes.get(id)
 	if s != null and is_instance_valid(s):
@@ -252,7 +345,6 @@ func _spill(c, load: Array) -> void:
 	var reach := float(cfg.get("cargo_scatter_m", 4.5))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(cfg.get("seed", 1)) + robbed * 7919 + int(c.id)
-	var gear = demo.get("gear") if demo != null else null
 	var n := load.size()
 	var line: Vector3 = (c.pos as Vector3) - right * float(c.lat)    # its lane's own line
 	for k in n:
@@ -270,13 +362,39 @@ func _spill(c, load: Array) -> void:
 		e["reach"] = float(cfg.get("cargo_reach_m", 2.4))
 		e["loose"] = true
 		e["still"] = true
-		var node: Node3D = gear.drop_item(e, at) if gear != null and gear.has_method("drop_item") else null
-		if node != null:
-			node.basis = Basis.looking_at(fwd, up)
-			node.position = at
-		crates.append([node, float(cfg.get("cargo_keep_s", 120.0)), at, node != null])
+		var node := drop_crate(e, at, fwd, up)
+		crates.append([node, float(cfg.get("cargo_keep_s", 120.0)), at, node != null, str(e.id), false])
+		if _net():
+			net.send_crate(self, e, at, fwd, up)     # issue #1172: on every deck
 	for f in (cfg.get("cargo_standing", {}) as Dictionary):
 		WorldState.change_standing(str(f), int(cfg.cargo_standing[f]), "A hauler was robbed on the skyway." if f == "locals" else "")
+
+
+## One crate on the deck at `at`: a pickup (GearController.drop_item), or null.
+func drop_crate(e: Dictionary, at: Vector3, fwd: Vector3, up: Vector3) -> Node3D:
+	var gear = demo.get("gear") if demo != null else null
+	var node: Node3D = gear.drop_item(e, at) if gear != null and gear.has_method("drop_item") else null
+	if node != null:
+		node.basis = Basis.looking_at(fwd, up)
+		node.position = at
+	return node
+
+
+## Issue #1172, a LAN guest: the host's hauler spilled crate `e` here.
+func hear_crate(e: Dictionary, at: Vector3, fwd: Vector3, up: Vector3) -> void:
+	for c in crates:
+		if str(c[4]) == str(e.get("id", "")):
+			return
+	var node := drop_crate(e, at, fwd, up)
+	crates.append([node, float(cfg.get("cargo_keep_s", 120.0)), at, node != null, str(e.get("id", "")), false])
+
+
+## Issue #1172: crate `cid` was picked up in another game: it goes from this deck.
+func crate_gone(cid: String) -> void:
+	for c in crates:
+		if str(c[4]) == cid:
+			c[1] = 0.0
+			c[5] = true                    # gone elsewhere: nobody here took it
 
 
 ## Crates lie on the deck for `cargo_keep_s`, then are gone (and so is one you took).
@@ -288,6 +406,8 @@ func _keep_crates(dt: float) -> void:
 		var taken: bool = bool(e[3]) and not is_instance_valid(node)
 		if float(e[1]) > 0.0 and not taken:
 			continue
+		if taken and not bool(e[5]) and _net():
+			net.send_crate_taken(self, str(e[4]))    # issue #1172: picked up here, gone from the others' decks
 		if bool(e[3]) and is_instance_valid(node):
 			var gear = demo.get("gear") if demo != null else null
 			if gear != null and "pickups" in gear:
@@ -299,6 +419,116 @@ func _keep_crates(dt: float) -> void:
 func _forget(id: int) -> void:
 	nodes.erase(id)
 	_basis.erase(id)
+
+
+# ------------------------------------------------------------------ LAN guest (issue #1172)
+
+## The host's built cars, heard: [id, where, rotation, speed, lean, model, paint, low] each.
+func hear(rows: Array) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for r in rows:
+		if not (r is Array) or (r as Array).size() < 8:
+			continue
+		heard[int(r[0])] = [r[1], r[2], float(r[3]), float(r[4]), now, str(r[5]), str(r[6]), bool(r[7])]
+
+
+## A guest in the host's town: a copy for each car heard lately, carried on at
+## the speed heard (as RemoteSpeeder), let go once the host stops saying it.
+func _copy_step(dt: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var stale := float(cfg.get("lan_stale_s", 1.5))
+	for id in nodes.keys():
+		var h = heard.get(id)
+		if h == null or now - float(h[4]) > stale:
+			gone(int(id))
+	for id in heard.keys():
+		var h: Array = heard[id]
+		if now - float(h[4]) > stale:
+			heard.erase(id)
+			continue
+		var s = nodes.get(id)
+		if s == null:
+			s = _copy(int(id), str(h[5]), str(h[6]))
+			if s == null:
+				continue
+		elif not is_instance_valid(s):
+			continue
+		var rot := (h[1] as Quaternion).normalized()
+		var since := clampf(now - float(h[4]), 0.0, 0.25)
+		var b := Basis(rot)
+		var to: Vector3 = (h[0] as Vector3) - b.z * float(h[2]) * since
+		var cur: Transform3D = s.global_transform
+		var k := 1.0 - exp(-NetSession.n("smooth_rate", 14.0) * dt)
+		var at := to if cur.origin.distance_to(to) > maxf(NetSession.n("snap_m", 8.0), float(h[2]) * 0.5) else cur.origin.lerp(to, k)
+		var rb := Basis(cur.basis.get_rotation_quaternion().slerp(rot, k)) if at != to else b
+		s.carry(Transform3D(rb, at), float(h[2]), float(h[3]), dt)
+
+
+## A copy of the host's car `id`: the same model and paint; a shot on it is sent
+## to the host's game (its hits are the host's to say).
+func _copy(id: int, model_id: String, paint: String) -> SpeederNode:
+	var mc := HoverModel.load_config(model_id)
+	if mc.is_empty():
+		return null
+	var s := SpeederNode.new()
+	s.setup(demo, ground, mc, false, paint)
+	add_child(s)
+	s.name = "Traffic_%d" % id
+	s.set_physics_process(false)
+	s.set_meta("traffic", id)
+	s.net_hit = func(amount: float):
+		if _net():
+			net.send_hit(self, id, amount)
+	nodes[id] = s
+	copies += 1
+	builds += 1
+	var h: Array = heard[id]
+	s.carry(Transform3D(Basis((h[1] as Quaternion).normalized()), h[0]), float(h[2]), 0.0, 0.0)
+	return s
+
+
+## Host -> here: car `id` blew up there: the copy bursts here.
+func hear_wreck(id: int) -> void:
+	heard.erase(id)
+	var s = nodes.get(id)
+	_forget(id)
+	if s != null and is_instance_valid(s):
+		s.net_hit = Callable()
+		s.apply_damage(1.0e6)
+		wrecks += 1
+
+
+## Car `id` left the road (taken): its copy goes now, not when it goes quiet.
+func gone(id: int) -> void:
+	heard.erase(id)
+	var s = nodes.get(id)
+	_forget(id)
+	if s != null and is_instance_valid(s):
+		s.queue_free()
+		frees += 1
+
+
+## No longer a guest in the host's town: the copies go (this game runs its own).
+func _drop_copies() -> void:
+	for id in heard.keys():
+		gone(int(id))
+	heard.clear()
+
+
+## Host: what NetCity sends of the cars built: [id, where, rotation, speed, lean, model, paint, low].
+func rows() -> Array:
+	var out: Array = []
+	if sim == null:
+		return out
+	for id in nodes:
+		var s = nodes[id]
+		if not is_instance_valid(s) or not s.model.alive():
+			continue
+		var c = sim.cars[id]
+		var xf: Transform3D = s.global_transform
+		out.append([int(id), xf.origin, xf.basis.get_rotation_quaternion(), float(c.v), float((s.get("_lean") as Vector2).y) if s.get("_lean") is Vector2 else 0.0,
+			str(c.model), str(c.paint), int(c.cargo) >= 0])
+	return out
 
 
 func _clear() -> void:

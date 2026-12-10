@@ -770,3 +770,55 @@ func test_the_racer_laps_the_ring_through_traffic_without_touching_a_car() -> vo
 	assert_lt(t, 2.9 * 1000.0 / 20.0, "faster than the traffic")
 	assert_gt(me.passes, 0, "passing on the way")
 	assert_eq(touches, 0, "and never in a car")
+
+
+## Issue #1172, LAN: the host's game wakes the cars near a guest (nowhere near
+## the host's eye) and they stop for that guest on foot, as for you.
+func test_lan_cars_wake_near_a_guest_and_stop_for_them_on_foot() -> void:
+	var t: Dictionary = _by_id("ring_with")
+	var ti := tracks.find(t)
+	var at := _open_deck(t)
+	var guest: Vector3 = (t.pts[at] as Vector3) + (t.ups[at] as Vector3) * 0.3
+	var sim = Sim.new(tracks, cfg)
+	sim.eyes = [guest]
+	for k in 120:
+		sim.step(1.0 / 60.0, Vector3.INF, [])
+	var awake: Array = sim.cars.filter(func(c): return c.awake)
+	assert_gt(awake.size(), 3, "near the guest they think (%d)" % awake.size())
+	for c in awake:
+		assert_lt((c.pos as Vector3).distance_to(guest), float(cfg.awake_m) * 1.2 + 30.0, "and only near them")
+	var r := _person_run(sim, guest, 70.0, ti)
+	assert_not_null(r.first, "a car stops for the guest")
+	assert_gt(float(r.near), 2.0, "and never drives through them (%.2f m)" % r.near)
+
+
+## Issue #1172, LAN: a guest shows the host's cars from what it hears (copies of
+## the same model, carried on), bursts one the host says blew up, drops one taken
+## off the road, and lets the rest go once the host stops saying them.
+func test_lan_a_guest_shows_the_host_cars_heard_and_lets_them_go() -> void:
+	var tr = Traffic.new()
+	tr.cfg = cfg.duplicate()
+	tr.cfg["lan_stale_s"] = 0.2
+	add_child_autofree(tr)
+	var t: Dictionary = _by_id("ring_with")
+	var model := str((cfg.models[0] as Dictionary).id)
+	var rows: Array = []
+	for i in 3:
+		var p: Vector3 = t.pts[200 + i * 40]
+		rows.append([i, p, Quaternion.IDENTITY, 20.0, 0.0, model, "", false])
+	tr.hear(rows)
+	tr._copy_step(1.0 / 60.0)
+	assert_eq(tr.nodes.size(), 3, "a copy for each car heard")
+	assert_eq(tr.copies, 3)
+	var s0: SpeederNode = tr.nodes[0]
+	assert_true(s0.net_hit.is_valid(), "a shot on a copy goes to the host")
+	var was: Vector3 = s0.global_position
+	tr._copy_step(0.1)
+	assert_ne(s0.global_position, was, "carried on at the speed heard")
+	tr.hear_wreck(1)
+	assert_false(tr.nodes.has(1), "one the host says blew up is let go here")
+	tr.gone(2)
+	assert_false(tr.nodes.has(2), "one taken off the road goes at once")
+	await get_tree().create_timer(0.35).timeout
+	tr._copy_step(1.0 / 60.0)
+	assert_eq(tr.nodes.size(), 0, "not heard of lately: gone")

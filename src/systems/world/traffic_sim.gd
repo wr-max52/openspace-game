@@ -82,6 +82,7 @@ var tracks: Array = []
 var cars: Array = []
 var cfg: Dictionary = {}
 var awake_all := false           ## tests: every car thinks, wherever the eye is
+var eyes: Array = []             ## issue #1172: a LAN host's guests here, where they look from: cars near any of them are awake too
 var passes := 0                  ## times a car pulled out to pass
 var forced := 0                  ## times a car stood so long it was let through
 var stops := 0                   ## times a car stopped for a person
@@ -174,6 +175,14 @@ static func _at(tr: Dictionary, s: float) -> int:
 	return int(s / float(tr.step)) % int(tr.n)
 
 
+## Issue #1172: is `at` within sqrt(`r2`) of one of `eyes`?
+func _near_eyes(at: Vector3, r2: float) -> bool:
+	for e in eyes:
+		if at.distance_squared_to(e) < r2:
+			return true
+	return false
+
+
 ## One step: `eye` is where the player looks from (INF: nobody); `others` is
 ## what else is on the road, [where, velocity, kind] each (you, speeders): kind
 ## PERSON for someone on foot, anything else (or none) a vehicle.
@@ -193,7 +202,8 @@ func step(dt: float, eye: Vector3, others: Array = []) -> void:
 			c.awake = false
 			continue
 		var was := c.awake
-		c.awake = awake_all or c.keen or (seen and c.pos.distance_squared_to(eye) < _awake2 * (1.2 if was else 1.0))
+		c.awake = awake_all or c.keen or (seen and c.pos.distance_squared_to(eye) < _awake2 * (1.2 if was else 1.0)) \
+				or (not eyes.is_empty() and _near_eyes(c.pos, _awake2 * (1.2 if was else 1.0)))
 		if c.awake:
 			if not was:
 				_settle(c, awake)
