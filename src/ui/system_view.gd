@@ -44,6 +44,7 @@ var bodies: Array = []                  ## GlobeMap.system
 var cruisers: Array = []                ## [{ id: "cruiser:<planet>", planet, pos (system frame), label, status, color }]
 var stations: Array = []                ## [{ id: "station:<planet>", planet, pos (system frame), label, status, color }]
 var sun := Vector3.INF                  ## issue #576: the sun (system frame), INF = none
+var free_orbits: Array = []             ## issue #1186: GlobeMap.free_orbits (a frontier system)
 var sun_name := ""                      ## the shown system's sun (what a planet is "near"), "" = this system's
 var sun_color := Color(0, 0, 0, 0)      ## the shown system's star colour; clear = the look's (the home sun's)
 var player := Vector3.INF               ## you (system frame), INF = not known
@@ -104,6 +105,11 @@ func extents() -> Rect2:
 		var r := float(b.radius) * maxf(1.0, float((b.ring as Dictionary).get("outer", 1.0)))
 		var bb := Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 		box = bb if first else box.merge(bb)
+		first = false
+	for o in free_orbits:
+		var oc := Vector2((o.centre as Vector3).x, (o.centre as Vector3).z)
+		var ob := Rect2(oc - Vector2.ONE * float(o.radius), Vector2.ONE * float(o.radius) * 2.0)
+		box = ob if first else box.merge(ob)
 		first = false
 	for c in cruisers + stations:
 		box = box.expand(Vector2((c.pos as Vector3).x, (c.pos as Vector3).z))
@@ -425,6 +431,7 @@ func _draw() -> void:
 		var sc := sun_color if sun_color.a > 0.0 else Color(str(sl.get("color", "#ffd88a")))
 		draw_circle(project(sun), sr * 1.9, Color(sc, float(sl.get("glow_alpha", 0.18))))
 		draw_circle(project(sun), sr, sc)
+	_draw_free_orbits(ink, font)
 	var t := GlobeView.pulse()
 	var goal_col := Color(str(GlobeMap.look().get("goal", {}).get("color", "#ffd84a")))
 	for b in bodies:
@@ -494,6 +501,23 @@ func _draw_orbits(col: Color) -> void:
 			if str(p.id) == near:
 				var c := body_px(p)
 				_orbit(c, c.distance_to(body_px(b)), col)
+
+
+## Issue #1186: each free orbit: its path round the sun, faint, and a dotted ring
+## the size of the biggest planet that could go there, with "Free orbit" under it.
+func _draw_free_orbits(ink: Color, font: Font) -> void:
+	if free_orbits.is_empty():
+		return
+	var col := Color(str(PlanetGen.frontier_cfg().get("beacon", {}).get("color", "#7fe0ff")))
+	for o in free_orbits:
+		var at := project(o.centre)
+		if sun.is_finite():
+			_orbit(project(sun), project(sun).distance_to(at), Color(ink, float(look().get("orbit_alpha", 0.2)) * 0.6))
+		var r := maxf(float(o.radius) * scale_px(), 6.0)
+		_orbit(at, r, Color(col, 0.85))
+		draw_circle(at, 2.5, col)
+		if font != null:
+			_tag(at + Vector2(0, r + 15.0), GlobeMap.line("free_orbit") + " %d" % int(o.index), font, 12, Color(col, 0.95))
 
 
 ## A dashed circle (every other stroke) of r px round c.

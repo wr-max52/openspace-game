@@ -905,6 +905,15 @@ static var _system: Dictionary = {}     ## issue #874: system id -> its bodies
 ## Map page's system view (SystemView): [{ id, label, kind, centre, port, radius,
 ## cloud_radius, color, dark, bands, ring, near }], centre and port in metres;
 ## the home planet first, the rest by how far out they hang. Once a session.
+## Issue #1186: a frontier system's free orbits for the chart: [{ index, centre,
+## radius }] (radius: the biggest bubble a player's planet there could have).
+static func free_orbits(sys := "") -> Array:
+	if sys == "":
+		sys = PlanetGen.current_system()
+	var r := PlanetGen.frontier_bubble(PlanetGen._content())
+	return PlanetGen.free_orbits(sys).map(func(o): return { "index": int(o.index), "centre": o.centre, "radius": r })
+
+
 static func system(sys := "") -> Array:
 	if sys == "":
 		sys = PlanetGen.current_system()     # issue #874: one star system at a time
