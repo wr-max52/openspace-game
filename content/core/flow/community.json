@@ -38,6 +38,11 @@
   "sheet": "res://content/core/flow/community_npc_sheet.md",
   "still_folder": "docs/community/npcs",
   "still": { "width": 960, "height": 540, "max_bytes": 400000 },
+  "mine": {
+    "note": "Issue #1179: what this player sent, on this computer (CommunityMine). 'folder': their own files by kind (npcs, later planets), loaded beside the shipped ones until a build ships the same id; 'submissions': the list of pull requests they sent, shown in Settings > Community > My submissions.",
+    "folder": "user://community/mine",
+    "submissions": "user://community/submissions.json"
+  },
   "kinds": {
     "note": "Issue #1176: what a player can send from the game (CommunitySubmission). Each kind: 'folders', the only places its files may go (anything else is refused before it leaves the computer); 'branch', the branch on the player's copy of the repo ({kind}, {id}); 'title' and 'commit', the pull request's title and the commit message ({label}, {id}). A later builder (a planet, a town) adds a row here.",
     "npc": {

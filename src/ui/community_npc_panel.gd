@@ -554,7 +554,8 @@ func _send() -> void:
 		_sent_url = str(res.url)
 		_sent_label.text = ("Sent: your pull request is updated. " if bool(res.get("updated", false)) else "Sent: ") + _sent_url
 		sent_row.visible = true
-		status.text = "Sent. Check its status on GitHub."
+		status.text = "Sent. They are in your game now; the link is in Settings > Community. Check its status on GitHub."
+		CommunityNpc.keep_mine(npc, _sent_url, int(res.get("number", 0)))     # issue #1179
 		sent.emit(npc, _sent_url)
 	else:
 		status.text = str(res.get("text", "Could not send."))
