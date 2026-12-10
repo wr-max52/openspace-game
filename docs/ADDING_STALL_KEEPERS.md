@@ -36,6 +36,12 @@ sell nothing and pour no drinks.
    The pull request carries a picture of them (taken by the game on Send,
    `docs/community/npcs/<id>.png`) and a character sheet as its body: who they
    are, where they stand, their look and every line they can say (issue #1177).
+   Once sent they keep that stall in **your** game at once, every time you play
+   (`user://community/mine/npcs/`), until a build ships them; [E] at them offers
+   **Edit in the builder**. Nobody else sees them before the merge. Every pull
+   request you sent is listed in **Settings > Community > My submissions** with
+   **Check status on GitHub** (issue #1179). Shipped keepers take their stalls
+   first; yours take the stalls left.
    **Send without connecting** is the old route: it opens GitHub's new-file page
    with the path and the file filled in. Sign in, click **Propose new file**, then **Create pull
    request**. Without write access GitHub forks the repo for you first; the pull

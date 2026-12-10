@@ -139,6 +139,9 @@ static func load_files(folder: String = "") -> Array:
 
 
 ## The valid NPCs whose town is `location` (a broken file is skipped, with a warning).
+## Issue #1179: then this player's own (CommunityMine, "npcs"), marked "_mine" in
+## memory, unless a shipped file has the same id (the shipped one wins) or this is
+## a LAN world (the others may not have the file). `folder` set: that folder only.
 static func in_town(location: String, folder: String = "") -> Array:
 	var out: Array = []
 	var seen: Array = []
@@ -152,7 +155,49 @@ static func in_town(location: String, folder: String = "") -> Array:
 			continue
 		seen.append(d)
 		out.append(d)
+	if folder != "" or NetSession.active():
+		return out
+	var shipped_ids := load_files().map(func(e): return str(e.data.get("id", "")))
+	for e in load_files(mine_dir()):
+		var d: Dictionary = e.data
+		if str(d.get("town", "")) != location or shipped_ids.has(str(d.get("id", ""))):
+			continue
+		if not validate(d, seen).is_empty():
+			continue
+		d["_mine"] = true
+		seen.append(d)
+		out.append(d)
 	return out
+
+
+## Issue #1179: the folder of this player's own stall keepers.
+static func mine_dir() -> String:
+	return CommunityMine.dir("npcs")
+
+
+## Issue #1179: what is wrong with each of this player's own files (a later build
+## may have tightened a limit): { file: reason }. Shipped ids are not wrong: theirs
+## shipped and the copy steps aside.
+static func mine_problems() -> Dictionary:
+	var out := {}
+	var shipped := load_files().map(func(e): return e.data)
+	var shipped_ids := shipped.map(func(d): return str(d.get("id", "")))
+	for e in load_files(mine_dir()):
+		if shipped_ids.has(str(e.data.get("id", ""))):
+			continue
+		var errs := validate(e.data, shipped)
+		if not errs.is_empty():
+			out[str(e.file)] = str(errs[0].text)
+	return out
+
+
+## Issue #1179: keep a stall keeper you sent in your own game, and note its pull
+## request in My submissions.
+static func keep_mine(npc: Dictionary, url: String, number: int = 0) -> void:
+	CommunityMine.keep("npcs", str(npc.get("id", "")) + ".json", to_json(npc))
+	var n := str(npc.get("stall", "")).get_slice("_", 1)
+	CommunityMine.record("npc", str(npc.get("id", "")), display_name(npc),
+		("stall %s, %s" % [n, str(npc.get("town", ""))]) if n != "" else str(npc.get("town", "")), url, number)
 
 
 # ------------------------------------------------------------------ stalls
@@ -179,12 +224,20 @@ static func free_stalls(town, location: String, content = null) -> Array:
 	return out
 
 
-## Who keeps which stall: { marker: npc }. Each in id order takes the stall it asks
+## Who keeps which stall: { marker: npc }. Each in id order (shipped before this
+## player's own, issue #1179) takes the stall it asks
 ## for if it is still free; the rest then take the first free stalls in order. More
 ## NPCs than stalls: the last ones (by id) wait for a stall.
 static func assign(npcs: Array, stalls: Array) -> Dictionary:
 	var list := npcs.duplicate()
-	list.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
+	# Issue #1179: the shipped keepers settle first, everywhere the same; this
+	# player's own (_mine) then take what is left and never move a shipped one.
+	list.sort_custom(func(a, b):
+		var ma := bool(a.get("_mine", false))
+		var mb := bool(b.get("_mine", false))
+		if ma != mb:
+			return mb
+		return str(a.get("id", "")) < str(b.get("id", "")))
 	var out := {}
 	var waiting: Array = []
 	for n in list:
