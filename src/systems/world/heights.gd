@@ -40,6 +40,8 @@ const City := preload("res://src/systems/world/heights_city.gd")
 const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Streets := preload("res://src/systems/world/quarter_streets.gd")
 const Life := preload("res://src/systems/world/quarter_life.gd")
+const Scenes := preload("res://src/systems/world/street_scenes.gd")
+const SceneLife := preload("res://src/systems/world/street_scene_life.gd")
 const Street := preload("res://src/systems/world/street_events.gd")
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 const RampCheckpoint := preload("res://src/systems/world/ramp_checkpoint.gd")
@@ -61,6 +63,7 @@ var homes := 0                     ## homes in the quarters on the tops
 var sky: Dictionary = {}           ## the skyway (skyway_of), {} with none
 var traffic                        ## the skyway's traffic (SkywayTraffic), null with none
 var street                         ## issue #1103: street events (StreetEvents), null till a quarter has life
+var scene_life                     ## issue #1157: every centre's street scenes (StreetSceneLife), null with no demo
 var heat                           ## issue #1102: the city's guards after a stolen speeder (CityHeat), null with none
 var checkpoint                     ## issue #1107: the Remnant checkpoint at a ramp's foot (RampCheckpoint), null with no block
 var race                           ## issue #1108: a racer in its traffic who offers you a ring lap (SkywayRace), null with no traffic
@@ -140,6 +143,7 @@ func _start() -> void:
 		if m.is_empty():
 			continue
 		var e := site(c, sp, m, k)
+		e["life_cfg"] = life_of(planet, str(c.id))
 		var town: Dictionary = demo.town.data if demo != null and demo.get("town") != null else planet.get("town", {})
 		var q := {}
 		if str(c.rock).begins_with("butte_"):
@@ -1225,7 +1229,14 @@ func _far(e: Dictionary) -> void:
 		# second): the paint on them (_quarter) and the life on them (QuarterLife)
 		# both read this one.
 		e["streets"] = Streets.plan(e.quarter, int(e.seed), (e.quarter as Dictionary).get("life", {}), e.get("bins", e.get("keep", [])))
+		e["home_boxes"] = qr.boxes
+		e["yards"] = qr.yards
 		_queue.push_front(_terrace.bind(e))
+	# Issue #1157: where its street scenes stand (before its quarter's life: they
+	# move its walkers), from its shelves' block fronts and its shanty's lots too.
+	e["fronts"] = st.fronts
+	e["lots"] = sh.get("lots", [])
+	_queue.push_front(_scenes_plan.bind(e))
 	if ground != null:
 		var i := 0
 		for b in all:
@@ -1242,6 +1253,33 @@ func _far(e: Dictionary) -> void:
 	for j in n:
 		(e.wedges as Array).append({ "far": null, "near": null, "shanty": null, "box": AABB(), "at": Vector3.ZERO, "queued": false })
 		_queue.push_front(_far_mesh.bind(e, n - 1 - j, kits[n - 1 - j]))
+
+
+## Issue #1157: where a centre's street scenes stand (StreetScenes), planned
+## once at load, a step of its own: on its quarter's streets (before its life is
+## made: a scene on a street's edge moves the walkers' lines round it), before
+## its shelves' blocks and in its shanty's empty lots. StreetSceneLife builds
+## them by distance.
+func _scenes_plan(e: Dictionary) -> void:
+	var life: Dictionary = e.get("life_cfg", {})
+	var recs: Array = []
+	if e.has("quarter") and e.has("streets"):
+		recs.append_array(Scenes.plan(e.quarter, e.streets, (e.quarter as Dictionary).get("life", life), e.get("home_boxes", []), e.get("yards", []),
+			int(e.seed), e.get("bins", e.get("keep", []))))
+	recs.append_array(Scenes.plan_shelves(e.get("fronts", []), life, int(e.seed), e.get("towers", [])))
+	recs.append_array(Scenes.plan_lots(e.get("lots", []), life, int(e.seed)))
+	for s in recs:
+		s["id"] = "%s/%s" % [e.id, s.id]
+	e["scenes"] = recs
+	for key in ["home_boxes", "yards", "fronts", "lots"]:
+		e.erase(key)
+	if demo == null or recs.is_empty():
+		return
+	if scene_life == null:
+		scene_life = SceneLife.new()
+		scene_life.setup(demo, self)
+		add_child(scene_life)
+	scene_life.add(recs, e.rock)
 
 
 ## The paving a centre's quarter stands on: one mesh, and where it is the

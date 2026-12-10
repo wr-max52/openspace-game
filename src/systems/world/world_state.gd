@@ -385,6 +385,7 @@ static func on_range_record(seconds: float) -> void:
 	set_flag("range_record")
 	log_event("Someone cleared the practice range in %.1f seconds." % seconds)
 	_complete_jobs("range_record")
+	Story.event("range_record")        # Oda's range bet: her first chapter
 
 
 ## Issue #880: a field job (bar board kind "field") done: `trigger` is its

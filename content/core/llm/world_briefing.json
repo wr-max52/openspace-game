@@ -9,7 +9,7 @@
     "remnant_patrol_beaten": "The Remnant patrol in orbit was shot to pieces recently.",
     "ship_limped_home": "A ship came back into the pit damaged.",
     "shots_in_street": "Someone has fired a blaster in the street. The Remnant noticed.",
-    "range_record": "Someone cleared the practice range under twenty seconds.",
+    "range_record": "Someone cleared the practice range under thirty seconds.",
     "blade_trained": "The player has been seen deflecting bolts with a blade."
   },
   "gossip": { "note": "Issue #188: how long word takes to reach a character who was not there (seconds of play). A card overrides it with gossip_delay; its hears lists the places it hears at once.", "delay": 90 },

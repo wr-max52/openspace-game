@@ -111,8 +111,8 @@ func test_his_menu_buy_try_on_and_back() -> void:
 
 func test_a_story_save_buys_and_changes_with_the_armour_on_or_off() -> void:
 	# Oda's tip offers the quest.
-	Story.event("told:smuggle_1")
-	assert_eq(Quests.state("get_clothes"), "open", "offered with smuggle_1")
+	Story.event("told:range")
+	assert_eq(Quests.state("get_clothes"), "open", "offered with Oda's range bet")
 	assert_eq(str(Quests.cfg("get_clothes").target), "marker:vendor_5")
 	# Buy the port worker: the credits go, the flag is set, you wear it.
 	gear._on_trade("page:buy", v)

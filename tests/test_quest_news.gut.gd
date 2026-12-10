@@ -84,12 +84,27 @@ func test_oda_telling_the_fleet_is_news() -> void:
 ## Any chapter Oda tells that sends you somewhere is news, and a "talk to Oda"
 ## banner still waiting from the chapter before is not shown: it was answered.
 func test_oda_telling_the_sparring_droid_is_news_and_not_talk_to_oda() -> void:
+	Story.skip_to("sparring")
 	QuestNews.clear()
-	Story.beat("cantina_owner")           # meets Oda, told the sparring droid
+	Story.beat("cantina_owner")           # told the sparring droid
 	var n := QuestNews.take()
 	assert_eq(n.key, "objective")
 	assert_string_contains(n.sub, "sparring droid")
 	assert_eq(QuestNews.take(), {})
+
+
+## Meeting Oda: her range bet comes with its card (the card is the news), and the
+## "talk to Oda" banner from meeting her is answered, not shown.
+func test_meeting_oda_leaves_no_talk_to_oda_banner() -> void:
+	QuestNews.clear()
+	Story.beat("cantina_owner")           # meets Oda, told the range bet
+	assert_eq(Story.chapter(), "range")
+	var talk := str(Story.data().objectives.teller.text)
+	for i in 5:
+		var n := QuestNews.take()
+		if n.is_empty():
+			break
+		assert_ne(str(n.get("sub", "")), talk, "no 'talk to Oda' after talking to her")
 
 
 func test_the_banner_shows_one_at_a_time_and_clears() -> void:

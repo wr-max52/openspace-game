@@ -59,7 +59,8 @@
     "walls": [
       [
         "stone",
-        "#b98c6c"
+        "#b98c6c",
+        0.62
       ],
       [
         "plaster",
@@ -71,7 +72,8 @@
       ],
       [
         "stone",
-        "#9c7460"
+        "#9c7460",
+        0.62
       ],
       [
         "paint",
@@ -83,7 +85,8 @@
       ],
       [
         "stone",
-        "#c9ab8a"
+        "#c9ab8a",
+        0.62
       ],
       [
         "paint",
@@ -541,6 +544,8 @@
       1.3
     ],
     "alley_share": 0.06,
+    "lot_seat_m": 0.3,
+    "lot_note": "Issue #1157: an alley's empty lot where the ground falls no more than lot_seat_m across it takes a street scene (HeightsCity.shanty `lots`).",
     "floor_m": 2.6,
     "storeys_in": 5.6,
     "storeys_out": 2.4,
@@ -604,7 +609,7 @@
     ]
   },
   "quarter": {
-    "note": "The quarter round a walled town on a centre's top (the Crown: the port's small homes, outside its wall; HeightsCity.quarter). Rings of homes round the town, back to back in pairs (back_m between their backs), a lane (lane_m) between pairs, the doors on the lanes. wall_street_m: the street along the town's wall. edge_m: the walk along the rim. avenue_m: the street from each of the wall's gates straight out to the rim. width, depth, gap: a home and the slot beside it. heights: a home's wall height, picked by a hash. walls: a home's wall, [kind, colour, band colour, band height] (HeightsCity.surface kinds; the band is painted that high over the floor: 0.5 is the foot of the wall, 3.1 a line under the lowest roofs). A street picks from per_street of them in a row and the next street starts street_step further down the list, so a street has its own colours. doors: a plain door and its visor, by turn. looks: [kind, weight]: block (a flat roof behind a parapet), stepped (an upper storey upper_m high at the back), long (a barrel roof), round (a drum under a dome). yard_share: lots left empty. door_share: the homes with the town's arched door (the rest have a plain one, a sixth the triangles). terrace: the paving it all stands on, one piece from the town's wall and apron out to inset_m inside the rock's rim, level with the town's floor (the sand lies under it: the heights file's crown under_m) and thick_m deep; `segments` round. It is the floor: what walks on it stands on the mesh, and the ship's ground has it as rows row_m deep across the top, then solid_sectors boxes from lap_m inside what the rows cover out to the edge.",
+    "note": "The quarter round a walled town on a centre's top (the Crown: the port's small homes, outside its wall; HeightsCity.quarter). Rings of homes round the town, back to back in pairs (back_m between their backs), a lane (lane_m) between pairs, the doors on the lanes. wall_street_m: the street along the town's wall. edge_m: the walk along the rim. avenue_m: the street from each of the wall's gates straight out to the rim. width, depth, gap: a home and the slot beside it. heights: a home's wall height, picked by a hash. walls: a home's wall, [kind, colour, band colour, band height] (HeightsCity.surface kinds; the band is painted that high over the floor: 0.5 is the foot of the wall, 3.1 a line under the lowest roofs). A street picks from per_street of them in a row and the next street starts street_step further down the list, so a street has its own colours. doors: a plain door and its visor, by turn. looks: [kind, weight]: block (a flat roof behind a parapet), stepped (an upper storey upper_m high at the back), long (a barrel roof), round (a drum under a dome). yard_share: lots left empty (StreetScenes stands a scene in some: issue #1157). door_share: the homes with the town's arched door (the rest have a plain one, a sixth the triangles). terrace: the paving it all stands on, one piece from the town's wall and apron out to inset_m inside the rock's rim, level with the town's floor (the sand lies under it: the heights file's crown under_m) and thick_m deep; `segments` round. It is the floor: what walks on it stands on the mesh, and the ship's ground has it as rows row_m deep across the top, then solid_sectors boxes from lap_m inside what the rows cover out to the edge.",
     "wall_street_m": 7.0,
     "edge_m": 4.0,
     "avenue_m": 7.0,
@@ -652,7 +657,7 @@
     "upper_m": 2.4,
     "window_share": 0.85,
     "roof_box_share": 0.3,
-    "yard_share": 0.08,
+    "yard_share": 0.12,
     "terrace": {
       "thick_m": 0.9,
       "row_m": 20.0,
@@ -678,7 +683,8 @@
       ],
       [
         "stone",
-        "#b98c6c"
+        "#b98c6c",
+        0.62
       ],
       [
         "paint",
@@ -712,7 +718,8 @@
       ],
       [
         "stone",
-        "#8f6c5c"
+        "#8f6c5c",
+        0.62
       ],
       [
         "paint",
@@ -848,5 +855,87 @@
       "hazard",
       "#d8a43a"
     ]
+  },
+  "facade": {
+    "note": "Every block, tower, home and shack gets a design pass (HeightsFacade, src/systems/world/heights_facade.gd): a scheme picked by a hash of the building, so neighbours differ but the same building is the same every run. Stone: a cornice and corner pilasters in a trim paint, sills and lintels round every window, shutters (open beside a lit window, closed on a dark one), balconies with rails and pots, a shop at the ground floor (a sign board with lettering, a striped awning, planters), banners, festoons of bulbs, things on the roof. Noir: neon runners up the corners and under the roof, ribs between the window columns, fire escapes on the front, wall units, glyph signs over the shop and on the roof, banners. Towers: runners up every section's corners (noir), pilasters and cornices (stone), a tall glyph sign. Every colour is one shared material (a short list a look), most of them the city's own already (the stone lamps' and the market lanterns' glow, the quarter's door enamels, the market awnings' paint, the noir base plate), so the city stays a mesh a material a wedge. A cloth is a dye colour (backlit cloth) or a surface. All faces stand 2 cm or more off any other (RENDER_RULES 7b). Shares are 0 to 1; sizes in metres.",
+    "stone": {
+      "trims": [["paint", "#eee2c8"], ["paint", "#e6cda4"], ["stone", "#c9ae8c", 0.9]],
+      "shutters": [["enamel", "#2f7a78"], ["enamel", "#8a2f28"], ["enamel", "#c99a3a"]],
+      "cloth": ["#b8322a", "#1f7a78", "#d99a2b", "#e8dabf"],
+      "awnings": [[0, 3], [1, 3], [2, 0]],
+      "boards": [["wood", "#4a382a"], ["enamel", "#8a2f28"]],
+      "letters": ["paint", "#eee2c8"],
+      "bulbs": ["#ffc46a"],
+      "bulb_energy": 2.6,
+      "glass": "#1d2428",
+      "plant": "#5f7a3c",
+      "pilaster_share": 0.6,
+      "quoin_share": 0.35,
+      "cornice_share": 0.9,
+      "shutter_share": 0.6,
+      "closed_share": 0.7,
+      "balcony_share": 0.45,
+      "balcony_cols": 0.5,
+      "pot_share": 0.5,
+      "shop_share": 0.75,
+      "awning_share": 0.6,
+      "planter_share": 0.5,
+      "blade_share": 0.4,
+      "banner_share": 0.35,
+      "festoon_share": 0.35,
+      "line_share": 0.4,
+      "roof_share": 0.55,
+      "lintel_share": 0.55
+    },
+    "noir": {
+      "boards": [["plate", "#25262a"]],
+      "cloth": ["#2a2c30", "#7a2a3a", "#1f4a5a"],
+      "bulbs": ["#ffc46a"],
+      "bulb_energy": 2.6,
+      "glass": "#14181c",
+      "plant": "#4f6a3a",
+      "runner_share": 0.65,
+      "cap_share": 0.55,
+      "rib_share": 0.5,
+      "escape_share": 0.35,
+      "unit_share": 0.5,
+      "glyph_share": 0.7,
+      "roof_sign_share": 0.3,
+      "banner_share": 0.3,
+      "festoon_share": 0.2,
+      "line_share": 0.3
+    },
+    "districts": {
+      "works": { "cloth": ["#3a3430", "#8a4a22"], "bulbs": ["#ffb347"], "bulb_energy": 3.2, "rib_share": 0.7, "escape_share": 0.5, "unit_share": 0.7, "banner_share": 0.15, "festoon_share": 0.1, "line_share": 0.15, "glyph_share": 0.45 },
+      "market": { "cloth": [["plaster", "#b8322a"], ["plaster", "#2f7a78"], ["plaster", "#d9a441"]], "bulbs": ["#ffb86b", "#ff6f91"], "bulb_energy": 2.8, "banner_share": 0.6, "festoon_share": 0.5, "line_share": 0.0, "glyph_share": 0.9, "roof_sign_share": 0.45 }
+    },
+    "line": {
+      "note": "A festoon across a street: from a block's front to a pole inside the rail, sagging `sag` m, a bulb every `bulb_m`.",
+      "h": 4.6,
+      "sag": 0.7,
+      "bulb_m": 0.9,
+      "bulb": 0.16,
+      "max_m": 24.0
+    },
+    "tower": {
+      "runner_share": 0.8,
+      "sign_share": 0.55,
+      "pilaster_share": 0.7,
+      "sign_h": [6.0, 12.0]
+    },
+    "home": {
+      "shutter_share": 0.7,
+      "sill_share": 0.9,
+      "planter_share": 0.45,
+      "festoon_share": 0.1,
+      "roof_share": 0.4,
+      "awning_share": 0.35
+    },
+    "shack": {
+      "laundry_share": 0.18,
+      "tarp_share": 0.22,
+      "festoon_share": 0.08,
+      "pot_share": 0.12
+    }
   }
 }

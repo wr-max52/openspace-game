@@ -24,6 +24,9 @@ extends Node3D
 ##     seller's lot and a tuner's bench are the race crews' mechanic's stall
 ##     (SpeederStall) with their own shop. A square is built once, when you
 ##     first come within square_in_m, a piece a tick; its people sleep far off.
+##   - Street scenes (issue #1157) are not ours: StreetSceneLife runs them for
+##     every centre (Heights._scenes_plan); their plan moves our walkers round
+##     the ones on a street's edge before we are made.
 ##
 ## One thing is built a tick, never a street at once (docs/RENDER_RULES.md 8,
 ## 9b, 11). Heights makes this node once the top's paving stands (_terrace).

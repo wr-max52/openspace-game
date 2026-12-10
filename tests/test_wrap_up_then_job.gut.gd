@@ -27,14 +27,21 @@ func test_the_heist_beat_splits_the_wrap_up_from_the_job() -> void:
 	assert_false(again.has("wrap_up"), "the wrap-up is said once")
 
 
-func test_the_bounty_too_and_not_the_sparring_droid() -> void:
-	Story.skip_to("remote")
+func test_the_bounty_too_and_not_the_range_bet() -> void:
+	Story.skip_to("range")
 	var beat := Story.beat("cantina_owner")
-	assert_false(beat.has("wrap_up"), "meeting Oda: no chapter of hers to close (the target practice is gone)")
-	assert_true(str(beat.say).contains("five"))
+	assert_false(beat.has("wrap_up"), "meeting Oda: no chapter of hers to close")
+	assert_eq(str(beat.job), "j_range_bet")
+	Story.skip_to("smuggle_1")
+	beat = Story.beat("cantina_owner")
+	assert_true(str(beat.wrap_up).contains("thirty"), "the range bet closed first")
+	assert_eq(str(beat.job), "j_smuggle_run")
+	Story.skip_to("sparring")
+	beat = Story.beat("cantina_owner")
+	assert_true(str(beat.wrap_up).contains("flask"), "the heist closed by the sparring droid")
 	Story.skip_to("bounty")
 	beat = Story.beat("cantina_owner")
-	assert_true(str(beat.wrap_up).contains("flask"))
+	assert_true(str(beat.wrap_up).contains("pit"))
 	assert_true(str(beat.then).contains("Skrugs"))
 	assert_eq(str(beat.job), "j_bounty")
 

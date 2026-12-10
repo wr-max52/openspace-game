@@ -55,6 +55,7 @@ var standing := true
 var player: CharacterBody3D
 var members: Array = []           ## every local NpcBody
 var brains: Dictionary = {}       ## NpcBody -> GuardBrain
+var fire_turns := FireTurns.new()  ## how many of them may be shooting at once (each profile's combat.squad_fire_cap)
 var alarm: TownAlarm
 var cfg: Dictionary = {}          ## the town's "locals" block
 var lines: Dictionary = {}
@@ -148,6 +149,7 @@ func _adopt(g: NpcBody) -> void:
 	if pts.size() >= 2:
 		b.patrol_faces = town.route_faces_3d(str(m.patrol))    # issue #1016: a dancer turned to who she chats to
 	b.set_post_facing(g.post_facing)
+	b.turns = fire_turns
 	brains[g] = b
 	g.watches_guests = true
 	g.died.connect(_on_local_died.bind(g))
@@ -184,6 +186,7 @@ func _physics_process(dt: float) -> void:
 	if alarm == null or player == null:
 		return
 	_clock += dt
+	fire_turns.now = _clock
 	var alive := _alive()
 	var ppos := _player_pos()
 	var seen := false
