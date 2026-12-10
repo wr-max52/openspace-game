@@ -210,6 +210,8 @@ static func load_for(planet: Dictionary) -> Dictionary:
 		avoid.append([_dir_of(float(b.lat), float(b.lon)), float(b.reach) + road_room])
 	avoid.append_array(RoadNetwork.cluster_avoid(cfg, d))                     # issue #882: no peak on a road
 	avoid.append_array(course_avoid(id, float(cfg.get("sphere_radius", 4000.0))))   # nor on a racing line
+	if lf.has("keep_town_m"):
+		avoid.append([Vector3.UP, float(lf.keep_town_m)])    # issue #1190: the town (at the top of the ball) and its approach
 	if lf.has("mountain_clusters"):
 		for e in d.get("course_mountains", []):
 			var ll: Array = e.get("path_ll", [])

@@ -19,7 +19,7 @@ extends RefCounted
 ## and never part of the story.
 
 const CONFIG_PATH := "res://content/core/flow/community.json"
-const KEYS := ["schema", "id", "author", "name", "system", "orbit", "type", "look", "town", "cantina", "mountains", "places"]
+const KEYS := ["schema", "id", "author", "name", "system", "orbit", "type", "look", "town", "cantina", "mountains", "mountain_seed", "places"]
 
 static var _cfg: Dictionary = {}
 static var _tpl: Dictionary = {}
@@ -186,6 +186,8 @@ static func validate(p: Dictionary, others: Array = [], authored: Array = []) ->
 		add.call("cantina", "Pick one of the owner's looks.")
 	if not (c.get("mountains", []) as Array).has(str(p.get("mountains", "none"))):
 		add.call("mountains", "Pick how mountainous it is.")
+	elif str(p.get("mountains", "none")) != "none" and not mountain_types().has(type):
+		add.call("mountains", "Mountains need dune ground: a sand or red desert world.")
 	var places = p.get("places", {})
 	if not (places is Dictionary):
 		add.call("places", "Camps and posts are not readable.")
@@ -268,8 +270,44 @@ static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
 			if not ["label", "kinds"].has(k):
 				cfg[k] = (act[k] as Variant) if not (act[k] is Dictionary or act[k] is Array) else act[k].duplicate(true)
 	cfg["mountains"] = str(p.get("mountains", "none"))
+	if mountain_types().has(cfg.type):
+		cfg["landforms"] = landforms(cfg.mountains, int(p.get("mountain_seed", cfg.seed)))
 	cfg["places"] = (p.get("places", {}) as Dictionary).duplicate(true) if p.get("places") is Dictionary else {}
 	return cfg
+
+
+## Issue #1190: the worlds that can have mountains (dune ground).
+static func mountain_types() -> Array:
+	return template().get("mountains", {}).get("types", ["sand", "red_desert"])
+
+
+## Issue #1190: a dune world's landforms block (DesertLandforms.load_for) for
+## mountains setting `level`: none of the home world's mountains, race towers or
+## tunnel ranges; `clusters` pockets of peaks whose middles are spread from `seed`,
+## the town kept clear (keep_town_m), the whole planet capped at max_peaks.
+static func landforms(level: String, seed: int) -> Dictionary:
+	var m: Dictionary = template().get("mountains", {})
+	var lv: Dictionary = m.get("levels", {}).get(level, {})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed * 7919 + 1190
+	var lat: Array = m.get("lat_deg", [-60.0, 45.0])
+	var budget := int(m.get("max_peaks", 40))
+	var clusters: Array = []
+	var lon0 := rng.randf_range(-180.0, 180.0)
+	var n := int(lv.get("clusters", 0))
+	for i in n:
+		var count := mini(int(lv.get("count", 0)), budget)
+		if count <= 0:
+			break
+		budget -= count
+		# Spread round the ball: each middle a share of the way round, nudged.
+		var lon := wrapf(lon0 + 360.0 * i / maxf(n, 1) + rng.randf_range(-20.0, 20.0), -180.0, 180.0)
+		clusters.append({ "id": "pocket_%d" % (i + 1), "lat": snappedf(rng.randf_range(float(lat[0]), float(lat[1])), 0.1),
+			"lon": snappedf(lon, 0.1), "spread_deg": float(lv.get("spread_deg", 10.0)), "count": count,
+			"gap_m": float(lv.get("gap_m", 60.0)), "versions": [i % 3, (i + 1) % 3, (i + 2) % 3], "seed": seed + i })
+	return { "note": "Issue #1190: made by CommunityPlanet.landforms from the mountains setting.",
+		"planet_mountains": [], "course_mountains": [], "hoodoos": [],
+		"mountain_clusters": clusters, "keep_town_m": float(m.get("keep_town_m", 1400.0)) }
 
 
 ## Every valid planet file, as planet configs added to `planets` (the manifest's,
