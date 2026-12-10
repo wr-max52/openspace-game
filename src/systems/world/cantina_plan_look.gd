@@ -154,6 +154,8 @@ func mat(name: String) -> Material:
 			m = kit.door_glow
 		"haze":                                # issue #1224: lit glass, a lamp's beam (the club's beam material)
 			m = ClubTextures.beam(c, float(f.get("alpha", 0.1)))
+		"glass":                               # issue #1225: one see-through pane (a cockpit's canopy)
+			m = _glass(c, float(f.get("alpha", 0.2)))
 		"glow":
 			m = mats.glow(c)
 			(m as StandardMaterial3D).emission_energy_multiplier = float(f.get("energy", 2.0))
@@ -203,6 +205,8 @@ func _box(b: Dictionary) -> void:
 		_ramp(b, m)
 	elif str(b.id) == "cantina_stage":
 		_stage(c, size, m)
+	elif str(b.id).begins_with("cantina_disc"):
+		_disc(c, size, m)
 	elif kind == "counter":
 		kit.part(kit.box(size.x, size.y, size.z), m, c)
 		kit.part(kit.box(size.x + 0.15, 0.08, size.z + 0.15), mat(str(look.get("counter_top", "trim"))), Vector3(c.x, float(b.max[1]) + 0.04, c.z))
@@ -267,6 +271,48 @@ func _stage(c: Vector3, size: Vector3, m: Material) -> void:
 	kit.part(kit.cyl(r, r, size.y - 0.06, 28), m, Vector3(c.x, y0 + (size.y - 0.06) * 0.5, c.z))
 	kit.part(kit.cyl(r + 0.03, r + 0.03, 0.04, 28), kit.window_glow, Vector3(c.x, y0 + size.y - 0.08, c.z))
 	kit.part(kit.cyl(r - 0.04, r - 0.04, 0.06, 28), mat(str(look.get("counter_top", "trim"))), Vector3(c.x, y0 + size.y - 0.03, c.z))
+
+
+## Issue #1225: a float disc (a room dancer's stop): a thin disc at the box's
+## top with a lit rim, on a tether to the floor. The look file's "disc":
+## { thick, rim, tether } (finish names).
+func _disc(c: Vector3, size: Vector3, m: Material) -> void:
+	var d: Dictionary = look.get("disc", {})
+	var r := minf(size.x, size.z) * 0.5
+	var thick := minf(float(d.get("thick", 0.1)), size.y)
+	var top := c.y + size.y * 0.5
+	kit.part(kit.cyl(r, r, thick, 24), m, Vector3(c.x, top - thick * 0.5, c.z))
+	kit.part(kit.cyl(r + 0.04, r + 0.04, thick * 0.4, 24), mat(str(d.get("rim", "door_glow"))), Vector3(c.x, top - thick * 0.5, c.z))
+	if size.y - thick > 0.02:
+		kit.part(kit.cyl(0.03, 0.03, size.y - thick, 6), mat(str(d.get("tether", "trim"))), Vector3(c.x, c.y - thick * 0.5, c.z))
+
+
+## Issue #1225: the "glass" finish: a tinted pane seen from both sides.
+func _glass(c: Color, alpha: float) -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(c.r, c.g, c.b, alpha)
+	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	g.cull_mode = BaseMaterial3D.CULL_DISABLED
+	g.roughness = 0.1
+	g.metallic = 0.2
+	return g
+
+
+## Issue #1225: an "arc" piece's mesh: a curved plate, a rib or a whole ring
+## (size [inner radius, outer radius, depth], span [from, to] in degrees from
+## straight up), standing across `axis`: "v" a hoop round a hull lying along v
+## (positive degrees lean toward +u), "u" a ring in a wall facing u (toward +v).
+func _arc(p: Dictionary) -> Mesh:
+	var s: Array = p.get("size", [1, 1.2, 0.3])
+	var span: Array = p.get("span", [-90, 90])
+	var seg := int(p.get("seg", 16))
+	var along_u := str(p.get("axis", "v")) == "u"
+	var key := "arc%s_%.3f_%.3f_%.3f_%.2f_%.2f_%d" % ["u" if along_u else "v", float(s[0]), float(s[1]), float(s[2]), float(span[0]), float(span[1]), seg]
+	if not kit._meshes.has(key):
+		var turn := Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK) if along_u else Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
+		kit._meshes[key] = LookMeshKit.ring_segment(float(s[0]), float(s[1]), -float(s[2]) * 0.5, float(s[2]) * 0.5,
+			deg_to_rad(float(span[0])), deg_to_rad(float(span[1])), seg, Transform3D(turn, Vector3.ZERO))
+	return kit._meshes[key]
 
 
 ## The cantina's own floor: one slab a `floors` entry, PROUD over the collider's
@@ -385,6 +431,12 @@ func _shape(p: Dictionary, m: Material, at: Vector3, basis: Basis, solid: bool) 
 		"gable":
 			_gable(p, m, at)
 			return
+		"arc":                                 # issue #1225: a curved plate, a rib, a ring
+			mesh = _arc(p)
+		"ball":                                # issue #1225: a ball or a half one, squashed by "scale"
+			mesh = kit.ball(float(s[0]), float(s[1]), bool(p.get("hemi", false)), int(p.get("seg", 16)))
+			var sc: Array = p.get("scale", [1, 1, 1])
+			basis = basis * Basis.from_scale(Vector3(float(sc[0]), float(sc[1]), float(sc[2])))
 		_:
 			mesh = kit.box(float(s[0]), float(s[1]), float(s[2]))
 	if solid:
