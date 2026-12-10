@@ -12,7 +12,7 @@ from the config's `"fill"` block: one entry per floor id, by `use`.
 | `market` | `markets`, `markets_2` | Rings of the town's market stalls (`TownMarket`: tables, canopies, wares), and an outer ring packed with shacks and booths like the favela's (`pack`). A lane is kept clear to every tunnel door. Stone flags underfoot, dark tiles round the walkway, stock (crates, drums, sacks, tarped heaps) in the gap behind back-to-back rings, lamp posts and planters round the walkway's edge, banners hung from the ceiling. |
 | `remnant` | `outpost` (second tower's middle floor) | The Remnant's deck (issue #314): its rooms by turn are the cruiser's control room (`OutpostRoom.inside`, the planet map over its holo table, built near; computer racks along its walls), bunk rooms (rubber matting, card tables, reading lights, lockers round the window), armouries (tread plate, armour on stands, ammunition racks in the cage), the commander's office (carpet, veneer panelling, bookcases, a conference table, a drinks cabinet, armchairs) and a mess (tiles, four long tables with trays, a serving counter, the kitchen behind it); red stripes, banners and lamps down the walkway, and a staggered barricade with a lit checkpoint at the tunnel from the favela. Its reds are faction materials (`faction_mats`): taken, the deck is repainted in the locals' colours in place. The people are `StationRemnant`. |
 | `engines` | `engines` | Its 8 rooms by turn: reactors (coolant tanks piped to the crown, a hazard ring, consoles), cargo holds (one has the drop hatch in its floor, sealed until the wrecks below exist, #317; pallet racks, a loader, a gantry crane, drums), pump rooms (tanks along the walls, a manifold up the window), workshops (tool cabinets, a lathe, a drill press, a welding cart, a parts rack, a speeder on a lift). Every room: tread plate, pipe runs and a railed catwalk with a ladder along the walls, a cable tray with lamps. Pipes run round the walkway's ceiling, stock stands against its wall between the doors. |
-| `top` | `top` (main tower's top floor) | Its 8 rooms by turn (`rooms` in its fill block): the bridge (the cruiser's control room inside the door, `_cruiser_room`, as on the Remnant deck; past it four arcs of crew desks facing the window, a railed command dais with a high chair by the glass, a red carpet up to it, big screens and banners on the walls), two cantinas (a long bar with a back bar of lit bottles under neon, stools, velvet booths down the other wall, round tables with chairs and candles, a stage by the window with a truss of spotlights, speakers, a drum kit and a pleated curtain, a dance floor), two barracks (the Remnant's bunk rooms, `_bunks`, and rows of bunks back to back down the middle), two observation lounges (sofa groups on rugs facing the window, bookcases, pictures, window seats, a telescope, a grand piano, chandeliers) and a garden (raised beds of trees down both walls, a path round a pond with a fountain, island beds, hedges, benches, lamp posts, racks of crops under grow lights by the window). A marble runner round the walkway. The look only: issue #314 brings the people. |
+| `top` | `top` (main tower's top floor) | Its 8 rooms by turn (`rooms` in its fill block): the bridge (the cruiser's control room inside the door, `_cruiser_room`, as on the Remnant deck; past it four arcs of crew desks facing the window, a railed command dais with a high chair by the glass, a red carpet up to it, big screens and banners on the walls), two cantinas (by the config's cantina `layout`, see "Cantina layouts" below; with none: a long bar with a back bar of lit bottles under neon, stools, velvet booths down the other wall, round tables with chairs and candles, a stage by the window with a truss of spotlights, speakers, a drum kit and a pleated curtain, a dance floor), two barracks (the Remnant's bunk rooms, `_bunks`, and rows of bunks back to back down the middle), two observation lounges (sofa groups on rugs facing the window, bookcases, pictures, window seats, a telescope, a grand piano, chandeliers) and a garden (raised beds of trees down both walls, a path round a pond with a fountain, island beds, hedges, benches, lamp posts, racks of crops under grow lights by the window). A marble runner round the walkway. The look only: issue #314 brings the people. |
 
 
 ## Render rules
@@ -132,6 +132,41 @@ three blocks, so any planet's station can be a copy with its own look:
 A floor's own `paints`, `neons` and `light` still win over these, as on the home
 station. Its name is the name engine's (`naming`, seeded by the landmark id), its
 Remnant deck its own Territory place (`station_<landmark id>`).
+
+## Cantina layouts (issue #1223)
+
+The config's `"cantina"` block may name a `layout`: how the top floor's cantina
+wedge rooms are dressed and where their people stand. With no key the room is the
+long bar down one wall (`_cantina`, `_cantina_floor`), as the dark station's is.
+
+| layout | Station | The room |
+|---|---|---|
+| (none) | `dark_station` | the long bar, booths, tables and the stage with the unplayed kit; the owner behind the bar (`BAR_*`) |
+| `long_pour` | `orbital_station` | a stage against the glass under seven arches of brass and neon, a marble checker dance floor and two marble plinths; an island ring bar round a back bar of lit bottles under a three-ring brass chandelier, the owner inside the ring; a mezzanine of velvet booths at 4.6 m down one wall on brass posts, a stair up to it from the door end (drawn as steps, walked as one ramp collider); two birdcage platforms hung from the ceiling; a few round tables |
+
+How a layout is built, so the next one (#1227) is a copy:
+
+- **One function holds the numbers.** `StationHull.long_pour(r0, r1, s)` gives the
+  stage, dance floor, bar, plinths, cages and every person's spot in the room's
+  own frame. `StationFill._long_pour_*` builds from it and `StationHull.cantina_bar`
+  / `cantina_people` stand people on it, so the furniture and the people agree.
+- **The first cantina room is the owner's; the next is its mirror** (`s` = -1:
+  mezzanine and cages swap sides) with nobody in it.
+- **People are the town's markers.** `StationHull.town_for` adds eight dancers
+  (`"dancer"` in the cantina block names their profile) and the band (`club_dj`,
+  `club_drummer`, `club_bassist`) as ambient markers, each on a hidden plate.
+  `SpaceStation._build_band` stands the instruments (`ClubProps`) under the floor's
+  fill node, and `_seat_performers` puts anyone built before the floor was solid
+  back on their spot.
+- **Nothing new to draw with.** Every finish is one the old room used (veneer,
+  velvet, brass, both marbles, the stage's planks, the candle and neon glows), so
+  the floor is no more meshes than before (46 against 49). Rings and arches are
+  boxes (`_ring_at`, `_arch_at`), which merge; a kit ring is a MultiMesh each.
+
+Measured on the Mac from the room's door, 1600 by 900, golden light (draw calls /
+primitives): the room alone 674 / 3.71 M (673 / 3.73 M before). The people cost
+more than the room: eleven kit bodies add about 170 draws and 1.0 M primitives,
+the three instruments (239 mesh nodes) about 390 draws.
 
 ## The crowd (`StationCrowd`, `src/systems/world/station_crowd.gd`)
 
