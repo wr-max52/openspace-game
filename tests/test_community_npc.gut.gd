@@ -196,3 +196,41 @@ func test_the_file_reads_back_the_same() -> void:
 	var back = JSON.parse_string(text)
 	assert_eq(CommunityNpc.validate(back), [])
 	assert_eq(CommunityNpc.to_json(back), text, "stable: the same file every time")
+
+
+# ------------------------------------------------------------------ credit (issue #1180)
+
+func test_a_community_file_is_credited_to_its_author() -> void:
+	var marla: Dictionary = {}
+	for e in CommunityNpc.load_files():
+		if str(e.data.get("id", "")) == "marla_teague":
+			marla = e.data
+	assert_false(marla.is_empty(), "the sample stall keeper is in the folder")
+	var line := CommunityNpc.credit(marla)
+	assert_eq(line, str(CommunityNpc.config().credit) % str(marla.author), "the wording is community.json's")
+	assert_string_contains(line, "@" + str(marla.author))
+	assert_eq(CommunityNpc.credit_url(marla), "https://github.com/" + str(marla.author))
+	var brain := NpcBrain.new(null, CommunityNpc.card(marla))
+	assert_false(str(brain.builder.persona_message().content).contains(line), "they do not know who made them")
+
+
+func test_the_games_own_characters_have_no_credit() -> void:
+	var owner := CommunityNpc._read("res://content/core/npcs/cantina_owner_card.json")
+	assert_false(owner.is_empty(), "the cantina owner's card reads")
+	assert_eq(CommunityNpc.credit(owner), "")
+	assert_eq(CommunityNpc.credit_url(owner), "")
+	assert_eq(TalkSpot.new().credit, "", "a talk spot has no credit unless one is set")
+	assert_eq(CommunityNpc.credit(CommunityNpc.blank("port_town", "vendor_5", "")), "", "a draft with no handle yet")
+
+
+func test_the_chat_card_shows_the_credit_only_when_set() -> void:
+	var panel := DialoguePanel.new()
+	add_child_autofree(panel)
+	panel.open("Marla Teague", "Pots?")
+	assert_false(panel.credit_shown(), "no line on a fresh card")
+	panel.set_credit("Community Built: @someone", "https://github.com/someone")
+	assert_true(panel.credit_shown())
+	assert_eq(panel.credit(), "Community Built: @someone")
+	panel.open("Oda Vell", "What'll it be?")
+	assert_false(panel.credit_shown(), "a new talk starts with none: the host sets it")
+	assert_eq(panel.credit(), "")
