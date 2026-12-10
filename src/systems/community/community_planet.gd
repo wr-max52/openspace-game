@@ -232,6 +232,9 @@ static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
 	cfg["name"] = str(p.get("name", "")).strip_edges()
 	cfg["author"] = str(p.get("author", ""))
 	cfg["type"] = str(p.get("type", "sand"))
+	var sr := float(t.get("sphere_radius", {}).get(cfg.type, 0.0))
+	if sr > 0.0:
+		cfg["sphere_radius"] = sr              # a whole ball, not a flat dune world
 	cfg["system"] = str(p.get("system", ""))
 	cfg["orbit"] = orbit if orbit > 0 else int(p.get("orbit", 1))
 	var town: Dictionary = p.get("town", {})

@@ -48,6 +48,7 @@ func test_the_example_builds_a_valid_town_with_its_own_oda() -> void:
 	var p := PlanetGen.build(EXAMPLE, cc)
 	assert_false(p.town.is_empty())
 	assert_eq(_town(p).validate().size(), 0, "V1 to V9")
+	assert_eq(float(p.world.terrain.get("sphere_radius", 0.0)), 4000.0, "a whole ball, as the red planet is")
 	var owner: Array = (p.town.markers as Array).filter(func(m): return str(m.get("id", "")) == "cantina_owner")
 	assert_eq(owner.size(), 1)
 	assert_eq(str(owner[0].get("planet", "")), EXAMPLE, "her own Oda, generated for this planet")

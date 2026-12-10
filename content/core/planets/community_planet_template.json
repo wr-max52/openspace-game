@@ -109,5 +109,10 @@
       },
       "stage_dancer": true
     }
+  },
+  "sphere_radius": {
+    "note": "A world with dune ground is a whole ball of this radius (metres), as the red planet is (its sphere_radius); without it a generated dune world is flat.",
+    "sand": 4500.0,
+    "red_desert": 4000.0
   }
 }
