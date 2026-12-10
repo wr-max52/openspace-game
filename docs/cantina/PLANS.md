@@ -9,7 +9,8 @@ no code:
 | `content/look/cantinas/<plan>.json` | The look: which finish each box wears, and the pieces that are only drawn (gables, rails, lamps, yard dressing). |
 
 The first one is `hayloft` (Highfold, `content/core/planets/port_red.json`).
-Copy it.
+Copy it. `crucible` (Sootwell, the same file) is the round one: a drum with a
+walkable catwalk.
 
 ## Asking for one
 
@@ -29,6 +30,9 @@ In a place (a planet's own port town takes `cantina_build` at its top level):
   finishes; it lays over the look file's own `finish` block.
 - `dancer`: `true` (the `cantina_dancer` profile) or a soldier profile's name.
   The plan says how many and where.
+- `cantina_build.dancers`: optional, two or more profiles; a plan's dancer spot
+  picks one with `"cast": 1` (no `cast` is the first). Sootwell mixes its two
+  ember dancers this way.
 - `band`: players in order; each takes the plan's next `band` spot. `prop` is
   one of `dj_desk`, `drum_kit`, `upright_bass`. `at` and `face` are only used
   by the box.
@@ -50,6 +54,13 @@ than the place's cantina plot, logs an error and the box is built instead.
   in the `cantina` zone, so the town validator's rules hold: inside the plot,
   no two overlapping, every marker on a walkable top with 0.6 m of clearance.
   A pitched roof is two ramps, so what you land on is what you see.
+- A round hall is a `ring` with a `gap` at each way in and a straight
+  `overhead` box across each gap (a ring's gap is cut its whole height). A
+  catwalk is a second `ring` inside it, a thin one (`min` and `max` y 0.2 m
+  apart) with `"standable": true`, cut open with a `gap` over the top half of
+  its ramp. Anything standing on the catwalk's edge (a deck, a platform) is a
+  `floor` 2 cm proud of it, so the two tops never share a plane. The Crucible
+  is the example.
 - `floors`: `rect` `[u0, v0, u1, v1]` or `disc` `[u, v, r]`. One slab, proud of
   the paving, in the floor finish.
 - `doors`: `at`, `face`, `half` (half its width), `height`, and `type`: `barn`

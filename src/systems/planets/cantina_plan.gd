@@ -12,6 +12,8 @@ extends RefCounted
 ##   "cantina_build": { "plan": "hayloft", "finish": { "floor": "planks" } }
 ##
 ## `finish` is optional: it lays over the look file's own (floor, wall, door).
+## `dancers` is optional too (issue #1226): soldier profiles a plan's dancer
+## spots pick from by their "cast" (0, the first, when a spot has none).
 ## No "cantina_build" is today's box, unchanged.
 ##
 ## The plan's frame: [u, y, v] metres. u runs from the plot's back wall toward
@@ -41,7 +43,8 @@ extends RefCounted
 ##   owner     where "cantina_owner" stands; bar_front: where you talk to them
 ##   patrons   [{ pos, face }]: "patron_1".. (only where the town has patrons)
 ##   dancers   [{ pos, face }]: "cantina_dancer" (the first: the stage's), then
-##             "cantina_dancer_2".. - only when the place has a dancer
+##             "cantina_dancer_2".. - only when the place has a dancer. "cast":
+##             which of the place's cantina_build.dancers this one is
 ##   band      [{ pos, face }]: the place's band players stand on these in turn
 ##             (opts "band": { players: [{ id, soldier, prop }] })
 ##   markers   any other marker, as town data ("pos" and "face" in the plan's frame)
@@ -106,9 +109,11 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	var gs: Dictionary = opts.get("guards_side", {})
 	if bool(opts.get("stage_dancer", false)) or gs.has("stage_dancer"):
 		var soldier := str(opts.get("dancer_soldier", gs.get("stage_dancer", "cantina_dancer")))
+		var cast: Array = build.get("dancers", [])      # issue #1226: a spot's "cast" picks one of the place's profiles
 		var n := 1
 		for spot: Dictionary in plan.get("dancers", []):
-			who.call("cantina_dancer" if n == 1 else "cantina_dancer_%d" % n, spot, soldier)
+			var k := int(spot.get("cast", 0))
+			who.call("cantina_dancer" if n == 1 else "cantina_dancer_%d" % n, spot, str(cast[k]) if k < cast.size() else soldier)
 			n += 1
 	var spots: Array = plan.get("band", [])
 	var k := 0

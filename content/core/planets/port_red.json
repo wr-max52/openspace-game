@@ -1175,14 +1175,14 @@
         "folk": "highfold",
         "cantina": "small",
         "cantina_build": { "plan": "hayloft" },
-        "dancer": true,
+        "dancer": "dancer_highfold",
         "band": {
           "players": [
-            { "id": "band_drums", "soldier": "club_drummer", "prop": "drum_kit", "at": [-0.6, 0.6], "face": [8.0, 0.6] },
-            { "id": "band_bass", "soldier": "club_bassist", "prop": "upright_bass", "at": [-0.6, -0.6], "face": [8.0, -0.6] }
+            { "id": "band_drums", "soldier": "band_highfold_drummer", "prop": "drum_kit", "at": [-0.6, 0.6], "face": [8.0, 0.6] },
+            { "id": "band_bass", "soldier": "band_highfold_bassist", "prop": "upright_bass", "at": [-0.6, -0.6], "face": [8.0, -0.6] }
           ]
         },
-        "cantina_note": "Issue #1221: its cantina is the Hayloft, a ranch barn built to a plan (content/core/cantinas/hayloft.json, drawn from content/look/cantinas/hayloft.json) on the small cantina's plot: a porch, a hayloft with a drum and bass duo, a round silo snug, a dancer on the stage and three on the floor. 'dancer' may name the dancers' soldier profile (true: cantina_dancer). The band's at / face are only for the plain box (a plan has its own spots).",
+        "cantina_note": "Issue #1221: its cantina is the Hayloft, a ranch barn built to a plan (content/core/cantinas/hayloft.json, drawn from content/look/cantinas/hayloft.json) on the small cantina's plot: a porch, a hayloft with a drum and bass duo, a round silo snug, a dancer on the stage and three on the floor. 'dancer' names the dancers' soldier profile (true: cantina_dancer): Highfold's own, as its drummer and bassist are (issue #1226 swapped them in). The band's at / face are only for the plain box (a plan has its own spots).",
         "houses": 8,
         "residents": 6,
         "stalls": 2,
@@ -1204,8 +1204,16 @@
         "palette": "soot",
         "folk": "soot",
         "cantina": "large",
-        "dancer": true,
+        "cantina_build": { "plan": "crucible", "dancers": ["dancer_sootwell", "dancer_sootwell_roll"] },
+        "dancer": "dancer_sootwell",
         "stage_dancer": "dancer_sootwell",
+        "band": {
+          "players": [
+            { "id": "band_dj", "soldier": "band_sootwell_dj", "prop": "dj_desk", "at": [-0.6, 0.6], "face": [8.0, 0.6] },
+            { "id": "band_drums", "soldier": "band_sootwell_drummer", "prop": "drum_kit", "at": [-0.6, -0.6], "face": [8.0, -0.6] }
+          ]
+        },
+        "cantina_note": "Issue #1226: its cantina is the Crucible, a club in an old smelter built to a plan (content/core/cantinas/crucible.json, drawn from content/look/cantinas/crucible.json) on the large cantina's plot: a round furnace drum under a cone and a stack, the stage on the crucible's glowing grate, a catwalk up a ramp with the DJ and the drummer and three cage platforms, a lean-to bar hall under a sawtooth roof and three stacked crew boxes outside. cantina_build.dancers: the two ember dancer profiles the plan's six spots pick from (a spot's 'cast').",
         "size": 24,
         "seed": 5,
         "residents": 10,
@@ -1243,7 +1251,7 @@
           }
         },
         "butte": { "version": "terrace_city", "face": [83.462, -26.576] },
-        "note": "Sootwell Foundry, the old mining town grown into the city's works (docs/planets/red_heights/PLAN.md): rust and soot on top of a terraced rock 640 m north-west of the port, metal-clad blocks and neon on the shelves under it, a rough bar with a dancer on its stage (the only club up here). Up by the lift."
+        "note": "Sootwell Foundry, the old mining town grown into the city's works (docs/planets/red_heights/PLAN.md): rust and soot on top of a terraced rock 640 m north-west of the port, metal-clad blocks and neon on the shelves under it, and the Crucible, the club in its old smelter (the only club up here). Up by the lift."
       },
       {
         "id": "ledge_north",

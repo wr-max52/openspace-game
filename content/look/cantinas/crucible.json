@@ -1,0 +1,89 @@
+{
+  "id": "crucible",
+  "note": "Issue #1226: how the Crucible (content/core/cantinas/crucible.json) is drawn; hayloft.json's note says what each block is. Five materials of its own: rust plate (the walls, the middle crew box), steel plate (the floor, the catwalk, the bar), soot-black paint (the cone, the stack, the roofs, the grate), corrugated tin (two crew boxes) and the ember glow (the grate, the door's neon, the stack's ring); the lit windows, the rails and the cages are the town kit's own glow and trim. The grate is drawn here as pieces (the stage box wears 'none'): a black rim, a glowing bed and bars over it. Angles in an 'around' turn the other way from a ring's gaps (a turn about up takes +u toward -v).",
+  "finish": { "floor": "plate", "wall": "rust", "door": "arch" },
+  "finishes": {
+    "rust": { "kind": "rust", "colour": "#8c5a40" },
+    "plate": { "kind": "plate", "colour": "#4a4440" },
+    "roof": { "kind": "painted", "colour": "#2e2622", "rough": 0.9, "metal": 0.0 },
+    "stone": { "kind": "painted", "colour": "#2e2622", "rough": 0.9, "metal": 0.0 },
+    "tin": { "kind": "tin", "colour": "#6a4634" },
+    "ember": { "kind": "glow", "colour": "#ff6a1a", "energy": 3.0 },
+    "lamp": { "kind": "window_glow" },
+    "trim": { "kind": "trim" }
+  },
+  "boxes": {
+    "cantina_roof": "roof",
+    "cantina_drum_cap": "roof",
+    "cantina_stage": "none",
+    "cantina_catwalk": "plate",
+    "cantina_band_deck": "plate",
+    "cantina_cage": "plate",
+    "cantina_table": "roof",
+    "cantina_flat_1": "tin",
+    "cantina_flat_2": "rust",
+    "cantina_flat_3": "tin",
+    "bar_counter": "plate"
+  },
+  "roof": { "overhang": 0.0, "ends": 0.25, "thick": 0.12 },
+  "counter_top": "trim",
+  "door_trim": "roof",
+  "pieces": [
+    { "shape": "cyl", "at": [21, 11.15, 0], "size": [0.9, 7.4, 4.0], "seg": 28, "finish": "roof", "note": "the cone over the drum" },
+    { "shape": "cyl", "at": [21, 17.25, 0], "size": [2.1, 2.1, 9.5], "seg": 20, "finish": "roof", "solid": true, "note": "the stack" },
+    { "shape": "cyl", "at": [21, 21.85, 0], "size": [2.22, 2.22, 0.4], "seg": 20, "finish": "ember", "note": "the neon ring at its top" },
+    { "shape": "box", "at": [27.74, 3.5, 0], "size": [0.12, 0.12, 0.6], "finish": "ember", "around": { "count": 28, "axis": [1, 0, 0], "arm": [0, 3.3, 0], "start": -135, "step": 10 }, "note": "the neon ring round the furnace mouth" },
+
+    { "shape": "cyl", "at": [21, 0.12, 0], "size": [3.0, 3.0, 0.24], "seg": 28, "finish": "roof", "note": "the crucible's rim" },
+    { "shape": "cyl", "at": [21, 0.145, 0], "size": [2.8, 2.8, 0.25], "seg": 28, "finish": "ember", "note": "the glowing bed" },
+    { "shape": "box", "at": [21, 0.285, 0], "size": [2.7, 0.05, 0.07], "finish": "roof", "around": { "count": 12, "axis": [0, 1, 0], "arm": [1.4, 0, 0], "start": 0, "step": 30 }, "note": "the grate's spokes" },
+    { "shape": "box", "at": [21, 0.2775, 0], "size": [0.07, 0.045, 0.56], "finish": "roof", "around": { "count": 12, "axis": [0, 1, 0], "arm": [1.0, 0, 0], "start": 15, "step": 30 } },
+    { "shape": "box", "at": [21, 0.2775, 0], "size": [0.07, 0.045, 0.56], "finish": "roof", "around": { "count": 24, "axis": [0, 1, 0], "arm": [2.0, 0, 0], "start": 7.5, "step": 15 } },
+
+    { "shape": "box", "at": [21, 5.1, 0], "size": [0.05, 1.0, 0.05], "finish": "trim", "around": { "count": 17, "axis": [0, 1, 0], "arm": [5.08, 0, 0], "start": -86, "step": 8 }, "note": "the catwalk's rail, from the ramp round over the door" },
+    { "shape": "box", "at": [21, 5.6, 0], "size": [0.05, 0.05, 0.72], "finish": "trim", "around": { "count": 16, "axis": [0, 1, 0], "arm": [5.08, 0, 0], "start": -82, "step": 8 } },
+
+    { "shape": "box", "marker": "cantina_dancer_4", "at": [0, 1.05, 0], "size": [0.03, 2.1, 0.03], "finish": "trim", "around": { "count": 10, "axis": [0, 1, 0], "arm": [0.84, 0, 0], "start": 0, "step": 36 }, "note": "a cage: bars, a hoop and the rod it hangs by" },
+    { "shape": "cyl", "marker": "cantina_dancer_4", "at": [0, 2.13, 0], "size": [0.88, 0.88, 0.06], "seg": 16, "finish": "trim" },
+    { "shape": "box", "marker": "cantina_dancer_4", "at": [0, 3.3, 0], "size": [0.05, 2.3, 0.05], "finish": "trim" },
+    { "shape": "box", "marker": "cantina_dancer_5", "at": [0, 1.05, 0], "size": [0.03, 2.1, 0.03], "finish": "trim", "around": { "count": 10, "axis": [0, 1, 0], "arm": [0.84, 0, 0], "start": 0, "step": 36 } },
+    { "shape": "cyl", "marker": "cantina_dancer_5", "at": [0, 2.13, 0], "size": [0.88, 0.88, 0.06], "seg": 16, "finish": "trim" },
+    { "shape": "box", "marker": "cantina_dancer_5", "at": [0, 3.3, 0], "size": [0.05, 2.3, 0.05], "finish": "trim" },
+    { "shape": "box", "marker": "cantina_dancer_6", "at": [0, 1.05, 0], "size": [0.03, 2.1, 0.03], "finish": "trim", "around": { "count": 10, "axis": [0, 1, 0], "arm": [0.84, 0, 0], "start": 0, "step": 36 } },
+    { "shape": "cyl", "marker": "cantina_dancer_6", "at": [0, 2.13, 0], "size": [0.88, 0.88, 0.06], "seg": 16, "finish": "trim" },
+    { "shape": "box", "marker": "cantina_dancer_6", "at": [0, 3.3, 0], "size": [0.05, 2.3, 0.05], "finish": "trim" },
+
+    { "shape": "box", "at": [9.85, 5.8, -10.24], "size": [8.7, 1.5, 0.08], "finish": "lamp", "repeat": { "count": 4, "step": [0, 0, 4.2] }, "note": "the sawtooth's lit faces" },
+    { "shape": "box", "at": [5.6, 4.952, -8.523], "size": [0.3, 1.495, 4.494], "rot": [20.85, 0, 0], "finish": "rust", "repeat": { "count": 2, "step": [0, 0, 8.4] }, "note": "the wall under each tooth's slope, at both ends (a box along the slope; what hangs below the eave is inside the wall). Every other one is thinner, so two never share a face" },
+    { "shape": "box", "at": [5.6, 4.952, -4.323], "size": [0.26, 1.495, 4.494], "rot": [20.85, 0, 0], "finish": "rust", "repeat": { "count": 2, "step": [0, 0, 8.4] } },
+    { "shape": "box", "at": [14.1, 4.952, -8.523], "size": [0.3, 1.495, 4.494], "rot": [20.85, 0, 0], "finish": "rust", "repeat": { "count": 2, "step": [0, 0, 8.4] } },
+    { "shape": "box", "at": [14.1, 4.952, -4.323], "size": [0.26, 1.495, 4.494], "rot": [20.85, 0, 0], "finish": "rust", "repeat": { "count": 2, "step": [0, 0, 8.4] } },
+
+    { "shape": "box", "at": [6.0, 1.7, -2.0], "size": [0.3, 0.06, 9.0], "finish": "roof", "note": "the bar's shelves and bottles" },
+    { "shape": "box", "at": [6.0, 2.3, -2.0], "size": [0.3, 0.06, 9.0], "finish": "roof" },
+    { "shape": "box", "at": [6.0, 1.87, -6.2], "size": [0.1, 0.28, 0.1], "finish": "lamp", "repeat": { "count": 15, "step": [0, 0, 0.6] } },
+    { "shape": "box", "at": [6.0, 2.47, -5.9], "size": [0.1, 0.28, 0.1], "finish": "ember", "repeat": { "count": 14, "step": [0, 0, 0.6] } },
+    { "shape": "cyl", "at": [9.3, 0.39, -6.0], "size": [0.17, 0.2, 0.7], "seg": 10, "finish": "roof", "repeat": { "count": 6, "step": [0, 0, 1.6] }, "note": "stools" },
+    { "shape": "box", "at": [10.6, 4.3, -6.0], "size": [0.3, 0.25, 0.3], "finish": "lamp", "repeat": { "count": 3, "step": [0, 0, 5.0] }, "note": "the hall's lamps" },
+    { "shape": "box", "at": [10.6, 4.7, -6.0], "size": [0.03, 0.6, 0.03], "finish": "roof", "repeat": { "count": 3, "step": [0, 0, 5.0] } },
+
+    { "shape": "box", "at": [24.52, 1.5, 8.6], "size": [0.08, 1.0, 1.2], "finish": "lamp", "note": "the crew boxes' lit windows: one on each end toward the street, more along the side" },
+    { "shape": "box", "at": [25.32, 4.4, 8.6], "size": [0.08, 1.0, 1.2], "finish": "lamp" },
+    { "shape": "box", "at": [24.52, 7.3, 8.6], "size": [0.08, 1.0, 1.2], "finish": "lamp" },
+    { "shape": "box", "at": [21.8, 4.4, 9.92], "size": [1.0, 1.0, 0.08], "finish": "lamp", "repeat": { "count": 2, "step": [2.0, 0, 0] } },
+    { "shape": "box", "at": [17.5, 7.3, 9.92], "size": [1.0, 1.0, 0.08], "finish": "lamp", "repeat": { "count": 3, "step": [2.6, 0, 0] } },
+    { "shape": "box", "at": [25.0, 0.45, 10.4], "size": [0.72, 0.1, 0.85], "finish": "plate", "repeat": { "count": 12, "step": [-0.7, 0.5, 0] }, "note": "the outside stair" },
+    { "shape": "box", "at": [21.15, 3.06, 10.8], "size": [10.3, 0.14, 0.05], "rot": [0, 0, -35.54], "finish": "roof" },
+    { "shape": "cyl", "at": [17.3, 9.75, 8.6], "size": [1.1, 1.1, 2.2], "seg": 14, "finish": "roof", "note": "the tank on the top box" },
+    { "shape": "cyl", "at": [19.6, 10.6, 4.55], "size": [0.3, 0.3, 8.1], "seg": 10, "rot": [90, 0, 0], "finish": "roof", "note": "two pipes from the stack to the crew boxes" },
+    { "shape": "cyl", "at": [19.6, 9.7, 8.6], "size": [0.3, 0.3, 2.2], "seg": 10, "finish": "roof" },
+    { "shape": "cyl", "at": [22.4, 12.6, 4.55], "size": [0.3, 0.3, 8.1], "seg": 10, "rot": [90, 0, 0], "finish": "roof" },
+    { "shape": "cyl", "at": [22.4, 10.7, 8.6], "size": [0.3, 0.3, 4.2], "seg": 10, "finish": "roof" },
+
+    { "shape": "box", "at": [26.5, 2.25, -9.0], "size": [0.25, 4.5, 0.25], "finish": "roof", "note": "the sign on its post" },
+    { "shape": "box", "at": [26.7, 3.4, -9.0], "size": [0.12, 1.1, 2.0], "finish": "lamp" }
+  ],
+  "lights": [
+    { "at": [21, 2.4, 0], "colour": "#ff6a2a", "energy": 3.0, "range": 13.0 }
+  ]
+}
