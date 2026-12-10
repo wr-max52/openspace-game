@@ -1222,7 +1222,10 @@
             { "id": "hay_wine", "name": "hay wine", "price": 5, "heal": 7, "line": "Sweet going down, rough coming back." },
             { "id": "highfold_stout", "name": "Highfold stout", "price": 6, "heal": 8, "line": "Thick enough to stand a spoon in." },
             { "id": "farmhands_shot", "name": "farmhand's shot", "price": 9, "heal": 10, "line": "One of these and you'll want to bale something." }
-          ] },
+          ],
+          "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
+            "odds": 0.25, "roll_s": 30, "first_s": 60, "cooldown_s": 420,
+            "note": "Issue #1245: a grudge comes to you here (src/systems/world/cantina_kinds/grudge.gd): no regular, no spot. A roll every roll_s while you are in the room and nothing else is on; odds a roll; first_s before the first, cooldown_s after one. Someone on the plan's party or patron spots (crowd: post id prefixes) walks up with the street's grudge (street_events.json) and a push is a fist fight." } },
         "dancer": "dancer_highfold",
         "band": {
           "players": [
@@ -1259,7 +1262,10 @@
             { "id": "ember_shot", "name": "ember shot", "price": 6, "heal": 7, "line": "Lit on the bar. Blow it out first." },
             { "id": "quench", "name": "quench", "price": 3, "heal": 6, "line": "What the smiths drink between shifts. Cold." },
             { "id": "forge_black", "name": "forge black", "price": 10, "heal": 10, "line": "Strong as a hammer. Mind your teeth." }
-          ] },
+          ],
+          "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
+            "odds": 0.35, "roll_s": 30, "first_s": 45, "cooldown_s": 300,
+            "note": "Issue #1245: a grudge comes to you here (src/systems/world/cantina_kinds/grudge.gd): no regular, no spot. A roll every roll_s while you are in the room and nothing else is on; odds a roll; first_s before the first, cooldown_s after one. Someone on the plan's party or patron spots (crowd: post id prefixes) walks up with the street's grudge (street_events.json) and a push is a fist fight." } },
         "dancer": "dancer_sootwell",
         "stage_dancer": "dancer_sootwell",
         "band": {

@@ -412,6 +412,9 @@ func _combat(dt: float, hit: bool) -> void:
 	_no_sight = 0.0 if visible else _no_sight + dt
 	if hit and _rng.randf() < 0.5:
 		_say("hit", 3.0)
+	if bool(profile.get("combat", {}).get("brawl", false)):
+		_brawl(threat)
+		return
 	if _hunting and (visible or hit):
 		# There they are: pop out shooting, then after them (not back to cover).
 		_hunting = false
@@ -544,6 +547,19 @@ func _combat(dt: float, hit: bool) -> void:
 				want_cover = true
 			if cover != Vector3.INF:
 				fight = Fight.TO_COVER
+
+
+## Issue #1245: a fist fight (profile combat.brawl: NpcBody.use_fists): straight
+## at them, fists up, a swing whenever they are in reach (combat.reach_m). No
+## cover, no bursts, no hunting.
+func _brawl(threat: Vector3) -> void:
+	crouch = false
+	aim = _aim_at(threat)
+	var gap := Vector2(threat.x - pos.x, threat.z - pos.z).length()
+	var reach := c("reach_m", 1.3)
+	go_to = Vector3.INF if gap <= reach else threat
+	sprint = gap > c("brawl_run_m", 4.0)
+	fire = visible and gap <= reach + 0.4 and not reloading
 
 
 ## Nobody in sight: look for them. Rifle up and sweeping round where they were;

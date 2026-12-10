@@ -58,7 +58,8 @@ static func check(interaction: Dictionary, _cantina: Dictionary) -> String:
 	return check_common(interaction)
 
 
-## The keys every interaction shares: "kind", an "at" of a known form, "lines"
+## The keys every interaction shares: "kind", an "at" of a known form (none for
+## a self-starting kind with no soldier: nobody stands for it), "lines"
 ## with an "offer" (a kind that starts itself may leave "offer" out by setting
 ## "self_start": true), a "price" that is a number when given, a soldier profile
 ## that exists when given.
@@ -66,6 +67,8 @@ static func check_common(interaction: Dictionary) -> String:
 	if str(interaction.get("kind", "")) == "":
 		return "no kind"
 	var at = interaction.get("at", {})
+	if not interaction.has("at") and bool(interaction.get("self_start", false)) and str(interaction.get("soldier", "")) == "":
+		at = { "role": "" }          # issue #1245: a kind that comes to you (the grudge) needs no regular, so no spot
 	if not (at is Dictionary) or not (at.has("marker") or at.has("role") or (at.has("pos") and at.has("face"))):
 		return "at needs marker, role, or pos and face"
 	if interaction.has("price") and not (interaction.price is float or interaction.price is int):

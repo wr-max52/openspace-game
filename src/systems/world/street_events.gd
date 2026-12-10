@@ -45,6 +45,8 @@ var chase                       ## the StreetThief under way, else null
 var stolen                      ## the StreetStolen under way (issue #1105), else null
 var owner_slot: Dictionary = {} ## its owner's parked slot
 var goods: Dictionary = {}      ## what the thief took: { label, credits | item, count, pickup_id }
+var home_folk                   ## issue #1245: the Townsfolk a start_with body was taken from (back to it after), else null
+var fists := false              ## issue #1245: this one's fight is with fists (the event's `fists` block), not a pistol
 var peer := 0                   ## issue #1173: whose event (0 you, else a LAN guest's peer id: the host runs it for them)
 var remote_mark := Vector3.INF  ## a LAN guest's: where the host says its pointer points
 var _mark_t := 0.0
@@ -124,7 +126,8 @@ func _target_on_foot() -> bool:
 ## What they see: on your HUD, or sent to that LAN guest's game (NetCity).
 func _say_to(text: String, secs: float) -> void:
 	if peer == Players.LOCAL:
-		_say_to(text, secs)
+		if hud != null:
+			hud.say(_name(), text, secs)
 	else:
 		_ui("say", [_name(), text, secs])
 
@@ -310,6 +313,48 @@ func try_start() -> bool:
 	who.command.crouch = false
 	_go(Phase.WALK)
 	return true
+
+
+## Issue #1245: start event `event_id` with `body`, someone already stood there (a
+## cantina's crowd, not a quarter's walker): no walker search, no QuarterLife. They
+## leave the Townsfolk that runs them (back to it after, unless they fought), walk
+## up to you and open the talk as ever. `with_fists`: a push is a fist fight (the
+## event's `fists` block), the pistol stays put away. False if one is under way or
+## there is no such event.
+func start_with(event_id: String, body: NpcBody, with_fists := false) -> bool:
+	if busy() or body == null or not is_instance_valid(body) or body.dead:
+		return false
+	var ev := {}
+	for e in cfg().get("events", []):
+		if str(e.get("id", "")) == event_id:
+			ev = e
+	if ev.is_empty() or str(ev.get("kind", "talk")) != "talk":
+		return false                  # (the thief and the stolen speeder need a quarter)
+	pick_n += 1
+	event = ev
+	peer = Players.LOCAL
+	who = body
+	life = null
+	fists = with_fists
+	var reasons: Array = ev.get("reasons", [])
+	reason = str(reasons[(pick_n * 7 + started * 3) % reasons.size()]) if not reasons.is_empty() else ""
+	home_folk = _folk_of(body)
+	if home_folk != null:
+		home_folk.remove_member(body)
+	who.set_meta("street_event", event_id)
+	who.command.crouch = false
+	_go(Phase.WALK)
+	return true
+
+
+## The Townsfolk among the scene's that runs `g` (null: none).
+func _folk_of(g: NpcBody):
+	if demo == null or not (demo is Node):
+		return null
+	for n in (demo as Node).get_children():
+		if n is Townsfolk and (n as Townsfolk).members.has(g):
+			return n
+	return null
 
 
 ## Whether `ev` can start with `near` (near_walkers) round you at `p`; sets up
@@ -689,6 +734,8 @@ func _fight() -> void:
 		return
 	fighters.append(who)
 	who.set_meta("street_fight", true)
+	if fists and who.has_method("use_fists"):
+		who.use_fists(event.get("fists", {}))     # issue #1245: hands, not the holdout pistol
 	if bool(demo.get("npc_brains")) and demo.has_method("make_townsfolk"):
 		var place := str(life.cfg.get("label", "")) if life != null else ""
 		var folk = demo.make_townsfolk("StreetFight_%d" % fighters.size(), [who], place)
@@ -697,6 +744,9 @@ func _fight() -> void:
 
 ## Back to their stroll, as QuarterLife made them.
 func _give_back() -> void:
+	if _still_on() and home_folk != null and is_instance_valid(home_folk):
+		home_folk.add_member(who)       # issue #1245: back to their spot in the room (their brain walks them)
+		return
 	if not _still_on() or life == null or not is_instance_valid(life):
 		return
 	var slot: Dictionary = who.get_meta("slot", {})
@@ -735,6 +785,8 @@ func _end() -> void:
 	event = {}
 	who = null
 	life = null
+	home_folk = null
+	fists = false
 	peer = Players.LOCAL
 	last_end = clock
 	_go(Phase.IDLE)

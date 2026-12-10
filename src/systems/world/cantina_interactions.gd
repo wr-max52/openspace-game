@@ -272,6 +272,9 @@ func _stand(s: Dictionary) -> void:
 	if demo == null or not demo.has_method("make_soldier") or demo.get("with_npcs") == false or bool(demo.get("lan_shared")):
 		s.placed = true
 		return
+	if not s.data.has("at"):
+		s.placed = true                          # nobody stands for it (a grudge comes to you)
+		return
 	_cur = s
 	var spot := _spot(s)
 	if spot.is_empty():

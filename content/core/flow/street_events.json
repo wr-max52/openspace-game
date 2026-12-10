@@ -45,7 +45,26 @@
           "fight": true
         }
       ],
-      "walked_off": "Don't you walk away from me!"
+      "walked_off": "Don't you walk away from me!",
+      "fists_note": "Issue #1245: a grudge started in a cantina (StreetEvents.start_with with fists: the cantina 'grudge' kind) is a fist fight: the fighter's holdout pistol stays put away and this is their weapon (a weapon block on pistol_blaster: a punch's reach, no bolt to see, no shot to hear); reach_m is how close they walk in before they swing (GuardBrain combat.brawl). The street's own grudge does not use it.",
+      "fists": {
+        "base": "pistol_blaster",
+        "label": "Fists",
+        "damage": 7,
+        "rate": 0.9,
+        "range": 1.6,
+        "bolt_speed": 24.0,
+        "spread_deg": 0.0,
+        "mag": 99,
+        "reload_time": 0.1,
+        "recoil": 0.0,
+        "bolt_matte": true,
+        "bolt_length": 0.05,
+        "bolt_radius": 0.01,
+        "sfx": "",
+        "noise_radius": 6.0,
+        "reach_m": 1.3
+      }
     },
     {
       "id": "thief",
