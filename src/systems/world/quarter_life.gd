@@ -11,8 +11,12 @@ extends Node3D
 ##     of their own, walking straight between their points (no navmesh up
 ##     here: NpcBody.free_walk), so hurt one and the street fights back.
 ##   - Parked speeders: the three models in their paints, stock, left along the
-##     wall street and up the avenues. Scenery (SpeederNode, not rideable, not
-##     ticked), built and let go by distance like the walkers.
+##     wall street and up the avenues (with traffic: only at the avenues' far
+##     ends, the streets kept clear for it). Scenery (SpeederNode, not rideable,
+##     not ticked), built and let go by distance like the walkers.
+##   - Traffic (`traffic`): speeders driving the wall street and the avenues on
+##     the paving, keeping right (StreetRoutes); they stop for the walkers and
+##     you on foot in their lane, the walkers keeping to the kerbs.
 ##   - Squares: small squares where a pair of rows of homes would stand
 ##     (Heights.quarter_of keeps the homes off them). A market is TownMarket's
 ##     stalls with a keeper each (a `vendor` trades at it, through the port's
@@ -32,6 +36,8 @@ const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Market := preload("res://src/systems/world/town_market.gd")
 const City := preload("res://src/systems/world/heights_city.gd")
 const Decor := preload("res://src/systems/world/town_decor.gd")
+const StreetRoutes := preload("res://src/systems/world/street_routes.gd")
+const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 
 var demo                               ## town_demo.gd
 var ground: WorldGround
@@ -54,6 +60,7 @@ var _queue: Array = []
 var _vendors_given := 0
 var _wrapped := false
 var _tick := 0
+var traffic                            ## speeders driving the wall street and the avenues (a SkywayTraffic on StreetRoutes' tracks), null with none
 var shut_left := 0.0                    ## issue #1104: seconds the market's keepers will not deal with you
 var shut_line := ""                     ## what they say meanwhile
 
@@ -118,6 +125,8 @@ func _physics_process(dt: float) -> void:
 	if demo == null or plan.is_empty():
 		return
 	_give_vendors()
+	if traffic == null and not cfg.get("traffic", {}).is_empty() and ground != null:
+		_traffic()
 	if not _queue.is_empty():
 		(_queue.pop_front() as Callable).call()
 		return
@@ -215,6 +224,39 @@ func _forget(g: NpcBody) -> void:
 	if folk != null and is_instance_valid(folk):
 		folk.remove_member(g)
 	demo.locals.erase(g)
+
+
+# ------------------------------------------------------------------ street traffic
+
+## Speeders driving every wall street and avenue on the paving (the
+## life block's `traffic`: StreetRoutes for the lines, SkywayTraffic for the
+## driving and the speeders built by distance). Made once.
+func _traffic() -> void:
+	var tc: Dictionary = (cfg.traffic as Dictionary).duplicate(true)
+	# Its avenues end where the parked speeders start.
+	if not tc.has("avenue_end_m"):
+		tc["avenue_end_m"] = float(cfg.get("parked", {}).get("avenue_end_m", 0.0))
+	if not tc.has("seed"):
+		tc["seed"] = int(e.seed)
+	if not tc.has("models"):
+		tc["models"] = cfg.get("parked", {}).get("models", [])
+	var tracks := StreetRoutes.tracks(plan, _rock(), float(e.quarter.y), ground.sphere(), tc)
+	traffic = Traffic.new()
+	traffic.setup_tracks(demo, ground, tracks, tc, "%sTraffic" % str(e.id).to_pascal_case())
+	traffic.people = _people
+	add_child(traffic)
+
+
+## The walkers up and about near `eye`, for the street traffic to stop for:
+## [where, velocity, a person] each.
+func _people(eye: Vector3) -> Array:
+	var out: Array = []
+	var reach := float((cfg.traffic as Dictionary).get("awake_m", 220.0))
+	for id in walkers:
+		var b = walkers[id]
+		if is_instance_valid(b) and b is CharacterBody3D and not bool(b.get("dead")) and (b as CharacterBody3D).global_position.distance_squared_to(eye) < reach * reach:
+			out.append([(b as CharacterBody3D).global_position, (b as CharacterBody3D).velocity, 1])
+	return out
 
 
 # ------------------------------------------------------------------ parked speeders

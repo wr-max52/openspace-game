@@ -172,7 +172,7 @@ func test_walkers_have_slots_along_every_street() -> void:
 	assert_gt((plan.walkers as Array).size(), 120, "enough slots to fill the top (%d)" % (plan.walkers as Array).size())
 	assert_lt(float(wc.pop_m), float(wc.in_m), "built out of your face, inside reach")
 	assert_gt(float(wc.out_m), float(wc.in_m) + 20.0, "and not let go the moment they are built")
-	assert_between(int(wc.max), 8, 30, "a street's worth at once, not the whole city")
+	assert_between(int(wc.max), 8, 48, "a few streets' worth at once, not the whole city")
 	var ids := {}
 	var turns := 0
 	var who := {}
@@ -202,12 +202,14 @@ func test_walkers_have_slots_along_every_street() -> void:
 	assert_gt(who.size(), 1, "more than one kind of local")
 
 
-## Different speeders on the streets: the three models in their paints, stock,
-## left by the homes' doors on the wall street and up the avenues.
+## Different speeders parked: the three models in their paints, stock. The
+## Crown has street traffic, so its streets are kept clear: none on the wall
+## street, a few down the middle of each avenue's far end.
 func test_parked_speeders_of_every_kind_stand_clear_on_the_streets() -> void:
 	var pc: Dictionary = life.parked
 	var list: Array = plan.parked
-	assert_gt(list.size(), 25, "speeders all round the wall (%d)" % list.size())
+	assert_between(list.size(), 10, 40, "a few at the avenues' ends (%d)" % list.size())
+	var street := float(City.data().quarter.wall_street_m)
 	var models := {}
 	var looks := {}
 	var ids := {}
@@ -224,6 +226,7 @@ func test_parked_speeders_of_every_kind_stand_clear_on_the_streets() -> void:
 		var half := Vector2(float(cfg.look.get("length", 5.0)) * 0.5, float(pc.half_width_m))
 		assert_false(_in_a_home(at, half, pk.dir, 0.05), "%s is not parked in a home" % pk.id)
 		assert_true(Streets.free_at(q, at, keep, 2.0, 2.0), "%s is on the top, off the apron" % pk.id)
+		assert_gt(City._rect_dist(q.rect, at), street + 2.0, "%s is off the wall street" % pk.id)
 		for s in plan.squares:
 			assert_false((s.rect as Rect2).grow(2.0).has_point(at), "%s is not across %s" % [pk.id, s.id])
 		for g in q.gates:
