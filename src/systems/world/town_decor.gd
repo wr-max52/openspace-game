@@ -24,6 +24,7 @@ const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const StairTower := preload("res://src/systems/world/stair_tower.gd")
 const TownVilla := preload("res://src/systems/world/town_villa.gd")
 const TownPalaceLook := preload("res://src/systems/world/town_palace_look.gd")
+const CantinaPlanLook := preload("res://src/systems/world/cantina_plan_look.gd")
 const STAIR_LIGHT := Color("#ffbe78")
 const PIT_PANEL := 3.0                ## metres: a panel of a metal-lined pit's wall
 const PIT_DUST := 0.1                 ## how much sand lies on a metal-lined pit's tread plate (the pads' own is 0.25 to 0.45)
@@ -199,8 +200,8 @@ func _apply_materials(town) -> void:
 		if str(b.kind) == "shell":
 			continue                                # issue #321: no node, its pieces are the hall
 		var mi := _box_mesh(str(b.id))
-		if mi != null and (b.has("part_of") or str(b.get("zone", "")) == "palace"):
-			mi.visible = false                       # issue #321: BarracksLook and the kit draw the hall; TownPalaceLook the palace
+		if mi != null and (b.has("part_of") or str(b.get("zone", "")) == "palace" or b.has("plan")):
+			mi.visible = false                       # issue #321: BarracksLook and the kit draw the hall; TownPalaceLook the palace; issue #1221: CantinaPlanLook a cantina built to a plan
 			continue
 		if mi == null:
 			push_warning("TownDecor: no gameplay node for box " + str(b.id))
@@ -327,6 +328,23 @@ func _stall_trades(town, stalls: Array) -> Dictionary:
 ## pilasters and beams inside, a roof parapet and relays outside, and an arched
 ## portal with a glowing lunette over the door. Positions come from its wall boxes.
 func _dress_cantina(town) -> void:
+	if CantinaPlanLook.wanted(town.data):           # issue #1221: built to a plan: its own shape, finishes and doors
+		var res: Dictionary = CantinaPlanLook.dress(kit, mats, town.data, mats.plaster(0.0, 3.6, LookMaterials.CLOTH_TEAL))
+		var root := Node3D.new()
+		root.name = "CantinaLights"
+		add_child(root)
+		for l: Dictionary in res.lights:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = l.colour
+			lamp.light_energy = l.energy
+			lamp.omni_range = l.range
+			lamp.shadow_enabled = false
+			lamp.distance_fade_enabled = true
+			lamp.distance_fade_begin = 45.0
+			lamp.distance_fade_length = 10.0
+			root.add_child(lamp)
+			lamp.position = l.at
+		return
 	var body: Dictionary = town.get_box("cantina_body")
 	if not body.is_empty():
 		_dress_round_cantina(town, body)

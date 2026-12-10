@@ -184,6 +184,8 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 			opts["domes"] = cfg.domes              # a sealed station's other domes, off its landing pit
 		if cfg.has("cantina_band"):
 			opts["band"] = cfg.cantina_band        # a band on the cantina's stage (TownGen._band) and the town's "club" block
+		if cfg.has("cantina_build"):
+			opts["cantina"] = cfg.cantina_build     # issue #1221: its plan and finish (CantinaPlan)
 		if cfg.has("cantina_crowd"):
 			opts["guards_side"] = cfg.cantina_crowd    # tables and who stands round them (TownGen._guards_side, as AZ-406's)
 		town = TownGen.generate(town_id, size, int(cfg.get("seed", NameEngine.fnv(id) % 100000)), opts, _town_kit(cfg))

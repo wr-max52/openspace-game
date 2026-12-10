@@ -1,0 +1,70 @@
+{
+  "id": "hayloft",
+  "note": "Issue #1221: how the Hayloft (content/core/cantinas/hayloft.json) is drawn. CantinaPlanLook reads it. finish: what the floor slab, the walls and the doors wear (a place's cantina_build.finish lays over it). finishes: this plan's named finishes, each a kind that already exists (planks, weave, tin, mottle, canvas, painted, glaze, rug: the stalls'; boards, checker, panels, plate, rust, leather, velvet, brushed: the club's; stone, stucco: the town's own wall; metal, paving, flat, trim, glow, window_glow, door_glow) and a colour; a wall finish may stand on a base (another finish) to base_height. boxes: the finish for a plan box by the start of its id (the longest wins; 'none' is not drawn); the rest go by kind: walls, lintels and posts the wall finish, floors the floor finish. roof: how much a roof ramp's sheet hangs over its eave and its ends, and how thick it is. pieces: everything that is only looks, in the plan's frame [u, y, v] (or from a marker's spot: 'marker'): box (size x, y, z), cyl (size top radius, bottom radius, height; seg), gable (a wall's triangle under a pitched roof: half, rise, thick, along), each with rot (degrees), repeat ({ count, step }) or around ({ count, axis, arm, start, step }: copies turned round an axis, 'arm' out from it), solid (collides). lights: the room's one real light (the rest are glows). The colours reuse the crates' three woods, so the barn adds two materials (the roof's paint and the hay).",
+  "finish": { "floor": "planks", "wall": "barn", "door": "barn" },
+  "finishes": {
+    "planks": { "kind": "planks", "colour": "#8a7350" },
+    "timber": { "kind": "planks", "colour": "#7a4a32" },
+    "dark": { "kind": "planks", "colour": "#6b6a4a" },
+    "barn": { "kind": "planks", "colour": "#7a4a32", "base": "stone", "base_height": 1.2 },
+    "stone": { "kind": "stone" },
+    "roof": { "kind": "painted", "colour": "#7f9a62", "rough": 0.9, "metal": 0.0 },
+    "hay": { "kind": "weave", "colour": "#d8c070" },
+    "lamp": { "kind": "window_glow" }
+  },
+  "boxes": {
+    "cantina_roof": "roof",
+    "cantina_silo": "stone",
+    "cantina_silo_cap": "none",
+    "cantina_post": "timber",
+    "cantina_porch_post": "timber",
+    "cantina_loft": "planks",
+    "cantina_loft_rail": "timber",
+    "cantina_snug_table": "timber",
+    "cantina_stage": "timber",
+    "bar_counter": "timber"
+  },
+  "roof": { "overhang": 0.35, "ends": 0.3, "thick": 0.14 },
+  "counter_top": "dark",
+  "door_trim": "dark",
+  "pieces": [
+    { "shape": "gable", "at": [0.25, 4.2, 2], "half": 4.0, "rise": 1.8, "thick": 0.3, "along": "v", "finish": "timber" },
+    { "shape": "gable", "at": [10.75, 4.2, 2], "half": 4.0, "rise": 1.8, "thick": 0.3, "along": "v", "finish": "timber" },
+    { "shape": "box", "at": [5.5, 6.03, 2], "size": [11.7, 0.12, 0.36], "finish": "dark", "note": "the ridge cap" },
+
+    { "shape": "cyl", "at": [4, 7.8, -3.7], "size": [0.0, 2.6, 2.0], "seg": 16, "finish": "roof", "note": "the silo's cone" },
+    { "shape": "box", "at": [4, 5.5, -1.62], "size": [2.4, 2.6, 0.3], "finish": "stone", "note": "the silo's wall over the barn's eave, where its doorway is" },
+    { "shape": "box", "at": [4, 4.6, -3.7], "size": [0.06, 0.7, 0.35], "finish": "lamp", "around": { "count": 3, "axis": [0, 1, 0], "arm": [2.33, 0, 0], "start": 40, "step": 50 }, "note": "lit slits up the silo" },
+
+    { "shape": "box", "at": [12.65, 3.475, 2], "size": [3.41, 0.1, 8.6], "rot": [0, 0, -14.4], "finish": "roof", "note": "the porch's lean-to" },
+    { "shape": "box", "at": [13.8, 3.08, 2], "size": [0.18, 0.16, 8.0], "finish": "dark", "note": "the beam on the porch posts" },
+    { "shape": "box", "at": [13.8, 1.0, -0.8], "size": [0.08, 0.08, 1.8], "finish": "timber" },
+    { "shape": "box", "at": [13.8, 1.0, 4.8], "size": [0.08, 0.08, 1.8], "finish": "timber" },
+    { "shape": "box", "at": [12.4, 1.0, -1.8], "size": [2.7, 0.08, 0.08], "finish": "timber" },
+    { "shape": "box", "at": [12.4, 1.0, 5.8], "size": [2.7, 0.08, 0.08], "finish": "timber" },
+    { "shape": "box", "at": [11.45, 0.3, 4.9], "size": [0.5, 0.45, 1.8], "finish": "dark", "note": "a bench by the door" },
+    { "shape": "box", "at": [13.68, 2.86, -1.4], "size": [0.1, 0.1, 0.1], "finish": "lamp", "repeat": { "count": 9, "step": [0, 0, 0.85] }, "note": "the string of lamps" },
+
+    { "shape": "box", "at": [1.3, 2.9, 4.9], "size": [1.4, 0.8, 1.0], "finish": "hay", "note": "a hay bale in the loft" },
+    { "shape": "cyl", "at": [1.1, 2.95, -0.9], "size": [0.38, 0.4, 0.9], "seg": 12, "finish": "timber" },
+    { "shape": "cyl", "at": [1.95, 2.95, -1.0], "size": [0.38, 0.4, 0.9], "seg": 12, "finish": "dark" },
+    { "shape": "cyl", "at": [3.95, 0.39, 0.95], "size": [0.17, 0.2, 0.7], "seg": 10, "finish": "dark", "note": "two stools" },
+    { "shape": "cyl", "at": [3.95, 0.39, 1.6], "size": [0.17, 0.2, 0.7], "seg": 10, "finish": "dark" },
+    { "shape": "box", "at": [8.0, 5.45, 2], "size": [0.28, 0.34, 0.28], "finish": "lamp", "note": "the lantern under the ridge" },
+    { "shape": "box", "at": [8.0, 5.8, 2], "size": [0.03, 0.4, 0.03], "finish": "dark" },
+
+    { "shape": "box", "at": [9.0, 3.6, -4.2], "size": [0.12, 7.2, 0.12], "finish": "timber", "solid": true, "around": { "count": 4, "axis": [0, 1, 0], "arm": [0.45, 0, 0.45], "start": 0, "step": 90 }, "note": "the wind pump's legs" },
+    { "shape": "box", "at": [9.0, 2.2, -4.2], "size": [0.06, 0.08, 1.27], "finish": "timber", "around": { "count": 4, "axis": [0, 1, 0], "arm": [0.636, 0, 0], "start": 0, "step": 90 } },
+    { "shape": "box", "at": [9.0, 4.7, -4.2], "size": [0.06, 0.08, 1.27], "finish": "timber", "around": { "count": 4, "axis": [0, 1, 0], "arm": [0.636, 0, 0], "start": 0, "step": 90 } },
+    { "shape": "box", "at": [9.0, 7.25, -4.2], "size": [1.2, 0.1, 1.2], "finish": "dark" },
+    { "shape": "box", "at": [9.0, 7.75, -4.2], "size": [0.1, 0.9, 0.1], "finish": "dark" },
+    { "shape": "box", "at": [9.45, 8.2, -4.2], "size": [1.0, 0.16, 0.16], "finish": "dark", "note": "the pump's head" },
+    { "shape": "box", "at": [10.0, 8.2, -4.2], "size": [0.04, 1.5, 0.42], "finish": "stone", "around": { "count": 8, "axis": [1, 0, 0], "arm": [0, 0.95, 0], "start": 0, "step": 45 }, "note": "its sails" },
+    { "shape": "box", "at": [8.35, 8.3, -4.2], "size": [1.3, 0.5, 0.04], "finish": "timber", "note": "its tail" },
+
+    { "shape": "cyl", "marker": "fire", "at": [0, 0.22, 0], "size": [0.2, 0.2, 1.7], "seg": 10, "rot": [90, 0, 0], "finish": "timber", "solid": true, "around": { "count": 4, "axis": [0, 1, 0], "arm": [1.85, 0, 0], "start": 14, "step": 90 }, "note": "log benches round the yard's fire" }
+  ],
+  "lights": [
+    { "at": [7.5, 3.4, 2], "colour": "#ffc880", "energy": 2.0, "range": 10.0 }
+  ]
+}
