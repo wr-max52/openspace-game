@@ -162,6 +162,10 @@ func _build_cantina_owner() -> void:
 		brain = NpcBrain.new()
 	else:
 		brain = NpcBrain.new(null, "res://content/core/" + card)
+	# Issue #1245: she pours this cantina's own list (its block's "drinks"), else her card's.
+	var pl = demo.get("planet")
+	var here: Dictionary = CantinaIndex.town_entry(str((pl as Dictionary).get("id", ""))) if pl is Dictionary else {}
+	brain.card["drinks"] = CantinaDrinks.list_for(here.get("block", {}), brain.card.get("drinks", []))
 	var s := TalkSpot.new(brain, body, front)
 	s.radius = TALK_RADIUS
 	add_spot(s)
@@ -602,6 +606,9 @@ func _offline(s: TalkSpot, turn: Dictionary) -> void:
 
 func _on_drink(s: TalkSpot, d: Dictionary) -> void:
 	s.act("pouring", 1.4)
+	if bool(d.get("paid", false)):
+		# Issue #1245: a paid drink heals a little (the list's "heal"); on the tab, not yet.
+		CantinaDrinks.heal(CantinaDrinks.find(s.brain.card.get("drinks", []), str(d.get("id", ""))), demo.get("_player"))
 	if s.body != null and s.body.has_method("serve"):
 		s.body.serve(d)
 	if s == active:
