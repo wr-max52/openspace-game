@@ -67,6 +67,8 @@ func park_pit(town, look_env: LookEnvironment) -> void:
 ## front of them (a marker's "prop"; ClubProps), as Settlements._band_props stands
 ## a mountain cantina's. Still, and out of the sun's shadow pass.
 func _plan_band_props(town, root: Node3D) -> void:
+	if not (town.data.get("club", {}) as Dictionary).is_empty():
+		return                           # issue #1230: a town with a "club" block (the Crown's band): ClubDressing stands the instruments
 	var props: ClubProps = null
 	for m in town.markers():
 		if not m.has("prop"):

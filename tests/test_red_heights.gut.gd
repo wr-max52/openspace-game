@@ -1129,7 +1129,7 @@ func test_the_cantina_is_beside_the_palace_with_the_home_port_s_band() -> void:
 		assert_almost_eq(float(m.pos[1]), float(stage.max[1]), 0.01, "on the stage")
 		assert_true(float(m.pos[0]) > float(stage.min[0]) and float(m.pos[0]) < float(stage.max[0])
 			and float(m.pos[2]) > float(stage.min[2]) and float(m.pos[2]) < float(stage.max[2]))
-		assert_lt(float(m.face[2]), float(m.pos[2]), "%s faces the room" % m.id)
+		assert_gt(float(m.face[0]), float(m.pos[0]), "%s faces the gate (#1230: the bandstand is in the middle of the courtyard)" % m.id)
 	assert_eq(str(town.club.style), str(home.club.style), "the home port's instruments")
 	assert_eq(str(town.club.get("room", "")), "casa", "in the casa cantina's own room")
 	assert_eq(str(planet.cfg.get("club", "")), str(_json("res://content/core/planets/port_desert.json").club), "playing the home cantina's set")

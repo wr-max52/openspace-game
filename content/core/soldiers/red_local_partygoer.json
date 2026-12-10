@@ -1,0 +1,9 @@
+{
+  "id": "red_local_partygoer",
+  "base": "rave_dancer",
+  "label": "Local",
+  "note": "Issue #1230: a red local out dancing in the Crown's Courtyard Club (content/core/cantinas/courtyard.json 'party', port_red.json cantina_build.party). A Rave Dancer's numbers (rave_dancer.json: non-combat, damageable, dances on the spot and never walks) in the red locals' own look (content/look/characters.json 'red_local'): no new look. Each dances one of the dances the game has, picked by where they stand (dance_style 'any'), so no two of them move in step. Only what differs from rave_dancer.json is listed.",
+  "archetype": "red_local",
+  "bpm": 100.0,
+  "dance_style": "any"
+}
