@@ -51,7 +51,7 @@ func _kind() -> Array:
 
 
 func _tide_interaction() -> Dictionary:
-	var f = CoreContent.parse_json("res://content/core/planets/port_tide.json")
+	var f = JSON.parse_string(FileAccess.get_file_as_string("res://content/core/planets/port_tide.json"))
 	return f.cantina_build.interaction
 
 
