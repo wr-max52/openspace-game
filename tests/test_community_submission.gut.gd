@@ -234,3 +234,53 @@ func test_a_stall_keeper_becomes_a_submission() -> void:
 	assert_eq(str(sub.title), "Community NPC: Marla Teague, Potter")
 	assert_eq(str(sub.files[0].path), "content/community/npcs/marla_teague.json")
 	assert_eq(str(sub.files[0].text), CommunityNpc.to_json(npc))
+
+
+# ------------------------------------------------------------------ issue #1177: the sheet and the still
+
+func _marla() -> Dictionary:
+	return CommunityNpc.load_files().filter(func(f): return str(f.data.get("id", "")) == "marla_teague")[0].data
+
+
+func test_the_sheet_holds_everything_a_reviewer_reads() -> void:
+	var m := _marla()
+	var body := CommunityNpc.pr_body(m, true)
+	for want in ["Marla Teague", "Potter", "stall 7 in the market", "@wr-max52", "pottery", str(m.identity), str(m.secret),
+			"Calls everyone 'love'.", "Hello, love! Mind the jars, they bite.", "Kiln's hot, kettle's on, all's well.",
+			"Come back when you need a jar!", "docs/community/npcs/marla_teague.png", "{fork}/{commit}"]:
+		assert_string_contains(body, want)
+	assert_false(body.contains("{identity}"), "every slot is filled")
+	assert_string_contains(CommunityNpc.pr_body(m, false), "No picture")
+
+
+func test_a_submission_with_a_still_is_two_files_in_the_kinds_folders() -> void:
+	var img := Image.create(960, 540, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.3, 0.2, 0.1))
+	var png := StillShot.fit(img, int(StillShot.cfg().get("max_bytes", 400000)))
+	var sub := CommunityNpc.submission(_marla(), png)
+	assert_eq(sub.files.size(), 2)
+	assert_eq(CommunitySubmission.problems(sub), [])
+	assert_eq(str(sub.files[1].path), "docs/community/npcs/marla_teague.png")
+	assert_lt(png.size(), int(StillShot.cfg().max_bytes))
+	assert_eq(png.slice(1, 4).get_string_from_ascii(), "PNG")
+
+
+func test_a_big_picture_is_scaled_down_to_fit() -> void:
+	var img := Image.create(960, 540, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for y in range(0, 540, 2):
+		for x in range(0, 960, 2):
+			img.set_pixel(x, y, Color(rng.randf(), rng.randf(), rng.randf()))
+	var png := StillShot.fit(img, 200000)
+	assert_lte(png.size(), 200000)
+
+
+func test_the_pull_request_links_the_still_by_its_commit() -> void:
+	var img := Image.create(64, 36, false, Image.FORMAT_RGB8)
+	var res: Dictionary = await CommunitySubmission.send(_client, CommunityNpc.submission(_marla(), img.save_png_to_buffer()))
+	assert_true(bool(res.ok), str(res.get("text", "")))
+	var body := str(_gh.pulls[0].body)
+	var head := str(_gh.refs["sandy-dev/openspace-game|community/npc-marla_teague"])
+	assert_string_contains(body, "raw.githubusercontent.com/sandy-dev/openspace-game/%s/docs/community/npcs/marla_teague.png" % head)
+	assert_false(body.contains("{commit}"))
