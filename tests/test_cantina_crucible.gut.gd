@@ -178,7 +178,7 @@ func test_what_the_look_draws_shares_no_plane() -> void:
 	var mats := LookMaterials.new()
 	var kit = Kit.new(mats, null)
 	var res: Dictionary = CantinaPlanLook.dress(kit, mats, lay, mats.plaster(0.0, -1000.0))
-	assert_eq((res.lights as Array).size(), 1, "one real light: the rest are glows")
+	assert_eq((res.lights as Array).size(), 2, "one real light a room (the drum, the bar hall): the rest are glows")
 	var root := Node3D.new()
 	Kit.audit = []
 	kit.flush_merged(root, Transform3D.IDENTITY)

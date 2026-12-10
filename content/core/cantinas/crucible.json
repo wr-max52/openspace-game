@@ -45,7 +45,7 @@
     { "rect": [27.0, -2.2, 27.9, 2.2], "lift": 0.02 }
   ],
   "doors": [
-    { "id": "front", "at": [27.65, 0, 0], "face": "+x", "half": 2.2, "height": 3.2, "type": "arch" },
+    { "id": "front", "at": [27.65, 0, 0], "face": "+x", "half": 2.2, "height": 3.2, "type": "mouth" },
     { "id": "hall", "at": [13.9, 0, 0], "face": "-x", "half": 1.8, "height": 3.2, "type": "portal" }
   ],
   "door": [29, 0, 0],

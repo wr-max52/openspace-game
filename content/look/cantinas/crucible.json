@@ -1,7 +1,7 @@
 {
   "id": "crucible",
-  "note": "Issue #1226: how the Crucible (content/core/cantinas/crucible.json) is drawn; hayloft.json's note says what each block is. Five materials of its own: rust plate (the walls, the middle crew box), steel plate (the floor, the catwalk, the bar), soot-black paint (the cone, the stack, the roofs, the grate), corrugated tin (two crew boxes) and the ember glow (the grate, the door's neon, the stack's ring); the lit windows, the rails and the cages are the town kit's own glow and trim. The grate is drawn here as pieces (the stage box wears 'none'): a black rim, a glowing bed and bars over it. Angles in an 'around' turn the other way from a ring's gaps (a turn about up takes +u toward -v).",
-  "finish": { "floor": "plate", "wall": "rust", "door": "arch" },
+  "note": "Issue #1226: how the Crucible (content/core/cantinas/crucible.json) is drawn; hayloft.json's note says what each block is. Five materials of its own: rust plate (the walls, the middle crew box), steel plate (the floor, the catwalk, the bar), soot-black paint (the cone, the stack, the roofs, the grate), corrugated tin (two crew boxes) and the ember glow (the grate, the door's neon, the stack's ring); the lit windows, the rails and the cages are the town kit's own glow and trim. The grate is drawn here as pieces (the stage box wears 'none'): a black rim, a glowing bed and bars over it. Two real lights, one a room (the drum's embers and the bar hall's lamp; neither casts a shadow). Angles in an 'around' turn the other way from a ring's gaps (a turn about up takes +u toward -v).",
+  "finish": { "floor": "plate", "wall": "rust", "door": "mouth" },
   "finishes": {
     "rust": { "kind": "rust", "colour": "#8c5a40" },
     "plate": { "kind": "plate", "colour": "#4a4440" },
@@ -28,6 +28,7 @@
   "roof": { "overhang": 0.0, "ends": 0.25, "thick": 0.12 },
   "counter_top": "trim",
   "door_trim": "roof",
+  "door_glow": "ember",
   "pieces": [
     { "shape": "cyl", "at": [21, 11.15, 0], "size": [0.9, 7.4, 4.0], "seg": 28, "finish": "roof", "note": "the cone over the drum" },
     { "shape": "cyl", "at": [21, 17.25, 0], "size": [2.1, 2.1, 9.5], "seg": 20, "finish": "roof", "solid": true, "note": "the stack" },
@@ -84,6 +85,7 @@
     { "shape": "box", "at": [26.7, 3.4, -9.0], "size": [0.12, 1.1, 2.0], "finish": "lamp" }
   ],
   "lights": [
-    { "at": [21, 2.4, 0], "colour": "#ff6a2a", "energy": 3.0, "range": 13.0 }
+    { "at": [21, 2.4, 0], "colour": "#ff6a2a", "energy": 3.0, "range": 13.0 },
+    { "at": [10.4, 3.6, -2.0], "colour": "#ffb060", "energy": 2.2, "range": 11.0 }
   ]
 }

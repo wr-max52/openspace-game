@@ -65,7 +65,8 @@ than the place's cantina plot, logs an error and the box is built instead.
   the paving, in the floor finish.
 - `doors`: `at`, `face`, `half` (half its width), `height`, and `type`: `barn`
   (a wide timber opening), `portal` (stone jambs and a lintel), `ring` (the
-  gap in a round wall) or `arch`. The box above a door is an `overhead` box of
+  gap in a round wall), `mouth` (a furnace mouth: a dark arch over a lunette
+  lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
   `markers`: lists of `{ pos, face }`.
@@ -94,7 +95,8 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   bottom radius, height) and `gable`. `at` is in the plan's frame, or about a
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
-- `lights`: real lights. One is the budget.
+- `lights`: real lights, without shadows. One a room is the budget (the
+  Crucible has two rooms).
 
 ## Rules
 
