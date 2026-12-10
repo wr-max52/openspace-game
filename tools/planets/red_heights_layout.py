@@ -291,8 +291,6 @@ SKY_GAME = {
     # leaves; `dir` 1 with the loop's own direction or -1 against it; `side` 1
     # left of the loop's direction or -1 right; `turns` of the spiral.
     "ramps": [
-        {"id": "east", "label": "the East ramp", "at": ("ring", 10.0), "dir": -1, "side": 1, "turns": 2.32},
-        {"id": "north", "label": "the Market ramp", "at": (243.0, -432.0), "dir": -1, "side": -1, "turns": 2.05},
     ],
     "lane_m": 42.0, "run_m": 30.0, "helix_r": 38.0, "helix_step_deg": 10.0,
     # The Low Loop: a second deck on the loop's own line, low_drop_m under it.
@@ -309,10 +307,18 @@ SKY_GAME = {
     # valley road: its way (map points), level for ground_level_m, on the ground
     # ground_run_m before its end.
     "arc_width_m": 10.0, "arc_off": (5, 14, 4), "arc_on": (3, 14, 6), "arc_ease": 0.16,
+    # At the node the outer low lane widens into an apron, apron_m deeper, beside
+    # apron[0] pieces of the off ramp's low lane and apron[1] of the on ramp's, so
+    # the turn between a lane and the ground ramp is a sweep, not a corner.
+    "apron_m": 24.0, "apron": (2, 3),
     "ground_width_m": 12.0, "ground_level_m": 14.0, "ground_run_m": 60.0, "ground_step_m": 10.0,
     "zones": [
         {"id": "west", "label": "the West ramp", "at": ("ring", 180.0),
-         "ground": [(-428, 0), (-442, 6), (-476, 38), (-516, 66), (-555, 85), (-594, 91), (-637, 89), (-690, 90), (-760, 96), (-836, 114), (-934, 156)]},
+         "ground": [(0, 0), (0, 0), (-500, 22), (-530, 46), (-560, 70), (-594, 86), (-637, 89), (-690, 90), (-760, 96), (-836, 114), (-934, 156)]},
+        {"id": "east", "label": "the East ramp", "at": ("ring", 0.0),
+         "ground": [(0, 0), (0, 0), (500, 8), (530, 34), (560, 64), (594, 84), (637, 89), (690, 90), (760, 96), (836, 114), (934, 156)]},
+        {"id": "north", "label": "the Market ramp", "at": (178.0, -565.0),
+         "ground": [(0, 0), (0, 0), (228, -652), (258, -688), (292, -722), (330, -752), (372, -778), (420, -796), (470, -808), (520, -814), (565, -818), (619, -837)]},
     ],
 }
 
@@ -404,15 +410,22 @@ def game_skyway():
         at = ring(g["ring_r"], z["at"][1]) if z["at"][0] == "ring" else z["at"]
         iw = nearest_index(loop, at)
         for side, way, flank in ((1, -1, "out"), (-1, 1, "in")):
-            arcs.append(arc_ramp(loop, "%s_%s_off" % (z["id"], flank), iw - way * sum(g["arc_off"]), way, side, g["arc_off"], True, 0))
-            arcs.append(arc_ramp(loop, "%s_%s_on" % (z["id"], flank), iw, way, side, g["arc_on"], False, 1 if side > 0 else 0))
+            arcs.append(arc_ramp(loop, "%s_%s_off" % (z["id"], flank), iw - way * sum(g["arc_off"]), way, side, g["arc_off"], True, g["apron"][0] if side > 0 else 0))
+            arcs.append(arc_ramp(loop, "%s_%s_on" % (z["id"], flank), iw, way, side, g["arc_on"], False, g["apron"][1] if side > 0 else 0))
         # The ground ramp leaves square off the outer low lane's first piece past
         # the node (the outer on ramp's first: piece iw - 1 of the deck), which is
         # as long as the ramp is wide.
         a, b = loop[(iw - 1) % n], loop[iw]
         seg = math.hypot(b[0] - a[0], b[1] - a[1])
         ox, oz = (b[1] - a[1]) / seg, -(b[0] - a[0]) / seg                  # left of the loop's direction: out
-        edge = SKY_HALF + g["arc_width_m"]
+        edge = SKY_HALF + g["arc_width_m"] + g["apron_m"]
+        # The apron's middle line, the way the outer half is driven (against the loop's points).
+        apron = []
+        for j in range(iw + g["apron"][0], iw - g["apron"][1] - 1, -1):
+            p0, p1 = loop[(j - 1) % n], loop[(j + 1) % n]
+            sg = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+            off = SKY_HALF + g["arc_width_m"] + g["apron_m"] * 0.5
+            apron.append([round(loop[j % n][0] + (p1[1] - p0[1]) / sg * off, 1), round(loop[j % n][1] - (p1[0] - p0[0]) / sg * off, 1)])
         start = ((a[0] + b[0]) / 2 + ox * edge, (a[1] + b[1]) / 2 + oz * edge)
         way_in = [start, (start[0] + ox * g["ground_level_m"], start[1] + oz * g["ground_level_m"])] + list(z["ground"])[2:]
         way_pts = resample(catmull(way_in, False, 10), g["ground_step_m"], False)
@@ -423,7 +436,8 @@ def game_skyway():
                 acc += math.hypot(q[0] - way_pts[i - 1][0], q[1] - way_pts[i - 1][1])
             f = (acc - g["ground_level_m"]) / (total - g["ground_level_m"] - g["ground_run_m"])
             pts.append([round(q[0], 1), round(q[1], 1), round(ease(min(1.0, max(0.0, f)), g["arc_ease"]), 4)])
-        grounds.append({"id": z["id"], "label": z["label"], "node": iw, "mouth": (iw - 1) % n, "pts": pts})
+        grounds.append({"id": z["id"], "label": z["label"], "node": iw, "mouth": (iw - 1) % n, "pts": pts,
+                        "apron": apron, "apron_width_m": g["apron_m"], "apron_open": g["apron"][0]})
     return {"pts": loop, "ramps": ramps, "arcs": arcs, "grounds": grounds}
 
 
@@ -745,6 +759,7 @@ def main():
         line = [(q[0], q[1]) for q in r["pts"]]
         in_sky |= {p["id"] for p in peaks if p["h"] >= 40.0 - SKY_GAME["low_drop_m"] and poly_dist((p["x"], p["z"]), line) < p["r"] + SKY_GAME["arc_width_m"] * 0.5 + 2.0}
     for r in gsky["grounds"]:
+        in_sky |= {p["id"] for p in peaks if p["h"] >= 40.0 - SKY_GAME["low_drop_m"] and poly_dist((p["x"], p["z"]), r["apron"]) < p["r"] + r["apron_width_m"] * 0.5 + 2.0}
         line = [(q[0], q[1]) for q in r["pts"]]
         in_sky |= {p["id"] for p in peaks if poly_dist((p["x"], p["z"]), line) < p["r"] + SKY_GAME["ground_width_m"] * 0.5 + 3.0}
     gone |= in_sky
@@ -877,8 +892,9 @@ SKY_NOTE = ("The skyway (heights.gd): one closed loop of deck, width_m wide, lev
             "south, t] with t 0 at the skyway's height and 1 at the Low Loop's; lane and low_lane are the pieces "
             "of each deck its level ends run beside (no kerb between), mouth how many pieces at its low end have "
             "no outer kerb. grounds: two-way ramps, ground_width_m wide, from the outer low lane at piece `node` "
-            "(the lane's kerb is open beside the deck's piece `mouth`) down to a valley road: pts t 0 at the Low Loop's height, "
-            "1 on the ground.")
+            "down to a valley road: pts t 0 at the Low Loop's height, 1 on the ground. It leaves from an apron: a strip of "
+            "deck apron_width_m wide outside the outer low lanes (apron: its middle line, the way that half is driven), "
+            "with no kerb between and none on its far side at piece apron_open, where the ground ramp starts.")
 SKY_SLIP = {"centre": "crown", "len_m": 18.0}
 
 

@@ -39,21 +39,18 @@ func before_all() -> void:
 	deck = Routes.line(Routes.smooth(sky.path, true), true)
 
 
-## The shuttle the ramp tests drive. The red world has none while its West
-## ramp is a zone of arc ramps and the other two are still spirals for the same
-## way round (a shuttle needs one of each); those tests wait for the East and
-## North zones.
-const SHUTTLE := "east_market"
+## The circuit the ramp tests drive: down to the valley roads and back.
+const SHUTTLE := "valley_run"
 
 
-## The skyway's spiral merge ramps (a zone's ground ramp is not one).
+## (The skyway has no spiral merge ramps now: every ramp is a zone's.)
 func _merge_ramps() -> Array:
 	return (sky.ramps as Array).filter(func(r): return str(r.get("kind", "")) != "ground")
 
 
 func _no_shuttle() -> bool:
 	if _by_id(SHUTTLE).is_empty():
-		pending("no shuttle on the red world until its East and North zones are built")
+		pending("no valley run on this world")
 		return true
 	return false
 
@@ -120,88 +117,59 @@ func test_a_ring_goes_once_round_the_deck_each_way_on_its_own_half() -> void:
 	assert_gt(float(open) * float(t0.step), 1200.0, "over a kilometre of deck to pass on")
 
 
-func test_a_shuttle_goes_up_and_down_both_its_ramps_and_turns_at_their_feet() -> void:
-	var half := float(sky.width) * 0.5
-	for c in cfg.circuits:
-		if str(c.kind) != "shuttle":
-			continue
-		var t := _by_id(str(c.id))
-		assert_false(t.is_empty(), str(c.id))
-		var n := int(t.n)
-		var kinds := [0, 0, 0, 0]
-		var worst_step := 0.0
-		var tightest := INF
-		var outside := 0
-		for i in n:
-			kinds[int(t.kind[i])] += 1
-			worst_step = maxf(worst_step, absf((t.pts[i] as Vector3).distance_to(t.pts[(i + 1) % n]) - float(t.step)))
-			tightest = minf(tightest, 1.0 / maxf(absf(float(t.turn[i])), 0.0001))
-			# On the deck's own stretch it is between the kerbs, or over a ramp's lane.
-			if not is_nan(float(t.du[i])) and absf(float(t.dl[i])) > half - float(cfg.car_wide_m) * 0.5 and absf(float(t.dl[i])) < half + 1.3:
-				var beside := false
-				for r in _merge_ramps():
-					for p: Vector3 in (r.path as PackedVector3Array).slice(0, 8):
-						beside = beside or p.distance_to(t.pts[i]) < 14.0
-				outside += 0 if beside else 1
-			assert_gt(float(t.lim[i]), 2.0, "it never has to stop for the road alone")
-		assert_lt(worst_step, 0.45, "%s: an even line" % c.id)
-		assert_gt(kinds[Routes.RAMP] * float(t.step), 2000.0, "%s is on a ramp for over two kilometres a lap: up and down both" % c.id)
-		assert_gt(kinds[Routes.DECK] * float(t.step), 1500.0, "and on the deck between them")
-		assert_gt(kinds[Routes.TURN], 8, "and turns round at their feet")
-		assert_gt(tightest, 3.0, "%s turns no tighter than a speeder can" % c.id)
-		assert_eq(outside, 0, "%s crosses the deck's edge only at a ramp's lane" % c.id)
-		# Each ramp is reached at its top and at its foot.
-		for rid in c.ramps:
-			var r: Dictionary = {}
-			for e in _merge_ramps():
-				if str(e.id) == str(rid):
-					r = e
-			var path: PackedVector3Array = r.path
-			var top := INF
-			var foot := INF
-			for i in range(0, n, 2):
-				top = minf(top, (t.pts[i] as Vector3).distance_to(path[6]))
-				foot = minf(foot, (t.pts[i] as Vector3).distance_to(path[path.size() - 4]))
-			assert_lt(top, 4.0, "%s is on the %s ramp at its top" % [c.id, rid])
-			assert_lt(foot, 7.0, "and at its foot")
-		# It gives way coming on at both ramps, and going off where it has to cross.
-		var groups := {}
-		for z in t.zones:
-			groups[str(z.group)] = int(groups.get(str(z.group), 0)) + 1
-			assert_gt(float(z.leave), float(z.enter), "a zone has a way in and a way out")
-			assert_false((z.bands as Array).is_empty())
-		for rid in c.ramps:
-			assert_true(groups.has(str(rid)), "%s gives way at the %s ramp" % [c.id, rid])
-
-
-func test_what_goes_up_a_ramp_keeps_to_the_deck_s_side() -> void:
-	if _no_shuttle():
-		return
-	# So nothing coming off the deck crosses what is coming on, inside the ramp's own lane.
-	var t := _by_id(SHUTTLE)
+## The valley run (a `hop`): round the outer half, and at each zone down the
+## off ramp and the ground ramp to the valley road, round at its foot and back
+## up. On a ground ramp the way down and the way up each keep right.
+func test_the_valley_run_goes_down_to_every_valley_road_and_keeps_right() -> void:
+	var t := _by_id("valley_run")
+	assert_false(t.is_empty(), "the red world has a valley run")
 	var n := int(t.n)
-	for r in _merge_ramps():
-		if not ["east", "north"].has(str(r.id)):
-			continue
+	for r in sky.ramps:
 		var path: PackedVector3Array = r.path
-		# Just past its lane beside the deck: both ways are on the ramp there.
-		var ro: Dictionary = Routes.ramp_of(deck, sp, sky, r)
-		var mid: Vector3 = Routes.at(ro.ln, float(ro.lane) + 8.0)[0]
-		var near_deck: Vector3 = Routes.at(deck, Routes.nearest(deck, mid))[0]
-		var up_d := INF
-		var down_d := INF
+		var foot: Vector3 = path[path.size() - 1]
+		var mid: Vector3 = path[int(r.foot) / 2]
+		var along := (path[int(r.foot) / 2 + 1] - mid).normalized()
+		var right := along.cross(sp.up_at(mid)).normalized()
+		var at_foot := INF
+		var down_side := 0.0
+		var up_side := 0.0
 		for i in n:
 			var p: Vector3 = t.pts[i]
-			if p.distance_to(mid) > 6.0:
+			at_foot = minf(at_foot, p.distance_to(foot))
+			if p.distance_to(mid) > 7.0:
 				continue
-			# Going down it runs the way the ramp's points do.
-			var down := (t.tans[i] as Vector3).dot(Routes.at(ro.ln, float(ro.lane) + 8.0)[1]) > 0.0
-			var d := p.distance_to(near_deck)
-			if down:
-				down_d = minf(down_d, d)
+			if (t.tans[i] as Vector3).dot(along) > 0.0:
+				down_side = (p - mid).dot(right)
 			else:
-				up_d = minf(up_d, d)
-		assert_lt(up_d, down_d - 2.0, "on the %s ramp the way up is the nearer the deck" % r.id)
+				up_side = (p - mid).dot(right)
+		assert_lt(at_foot, 12.0, "%s: it turns at the ramp's foot" % r.id)
+		assert_gt(down_side, 1.5, "%s: going down it keeps right" % r.id)
+		assert_lt(up_side, -1.5, "%s: and coming up, the other side" % r.id)
+	# No stretch of deck is driven the wrong way: it is all on the outer half.
+	for i in n:
+		if int(t.kind[i]) == Routes.DECK:
+			assert_eq(int(t.dd[i]), -1)
+			assert_gt(float(t.dl[i]), 0.0, "the outer half")
+
+
+## The low weave: round the inner half, by turns on the skyway and on the Low
+## Loop, up and down every inner arc ramp.
+func test_the_low_weave_drives_both_decks() -> void:
+	var t := _by_id("low_weave")
+	assert_false(t.is_empty(), "the red world has a low weave")
+	var top := 0
+	var low := 0
+	for i in int(t.n):
+		if int(t.kind[i]) != Routes.DECK:
+			continue
+		if float(t.dl[i]) > Routes.LOW_DL * 0.5:
+			low += 1
+			assert_eq(int(t.pass[i]), 0, "no passing on the Low Loop (its piers are down the middle)")
+		else:
+			top += 1
+	assert_gt(float(top) * float(t.step), 1000.0, "over a kilometre of plain skyway")
+	assert_gt(float(low) * float(t.step), 1000.0, "and as much of the Low Loop")
+	assert_eq((t.zones as Array).size(), 6, "it gives way coming on to each deck, three times each")
 
 
 ## Two cars in one place: within a car's length nose to tail and less than a
@@ -612,7 +580,7 @@ func test_a_checkpoint_stands_at_one_ramp_foot_holds_traffic_and_searches_you() 
 	RampCheckpoint.force = ""
 	assert_eq(cp.ramp_id, "east", "forced: it stands at the east ramp")
 	var feet := {}
-	for r in _merge_ramps():
+	for r in sky.ramps:
 		feet[str(r.id)] = (r.path as PackedVector3Array)[int(r.foot)]
 	assert_lt(cp.xf.origin.distance_to(feet.east), 12.0, "at its foot")
 	for id in feet:

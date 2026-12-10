@@ -818,7 +818,17 @@ static func _arc(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: Dictionar
 	tx /= tl
 	pieces.append({ "id": "road_a%d_taper_kerb" % k, "kind": "wall", "min": Vector3(-tl * 0.5, 0.0, -0.2), "max": Vector3(tl * 0.5, kerb, 0.2),
 		"xf": Transform3D(Basis(tx, up, tx.cross(up)), (p0 + p1) * 0.5) })
-	(sky.arcs as Array).append({ "id": str(r.id), "path": pts, "way": int(r.way), "side": int(r.side), "half": rw * 0.5, "low_first": low_first })
+	# How long its level ends are: the lane beside the skyway and the one beside the Low Loop.
+	var top_m := 0.0
+	var low_m := 0.0
+	for i in m:
+		if absf(float(rp[i + 1][2]) - float(rp[i][2])) < 0.0001:
+			if float(rp[i][2]) < 0.5:
+				top_m += pts[i].distance_to(pts[i + 1])
+			else:
+				low_m += pts[i].distance_to(pts[i + 1])
+	(sky.arcs as Array).append({ "id": str(r.id), "path": pts, "way": int(r.way), "side": int(r.side), "half": rw * 0.5, "low_first": low_first,
+		"top_m": top_m, "low_m": low_m })
 
 
 ## A ground ramp into `sky` (the heights file's `grounds`): two way, from the
@@ -835,7 +845,14 @@ static func _ground_ramp(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: D
 	for q in rp:
 		var p := level_at(sp, lv, Vector2(float(q[0]), float(q[1])))
 		tops.append(p - sp.up_at(p) * drop)
-	var end := tops[tops.size() - 1]
+	# It falls to the ground under the first point that is all the way down, and
+	# lies on the ground from there (its run out along the road).
+	var land := tops.size() - 1
+	for i in rp.size():
+		if float(rp[i][2]) >= 0.999:
+			land = i
+			break
+	var end := tops[land]
 	var em := sp.world_to_map(end)
 	var fall := (end - sp.surface_at(em.x, em.y)).dot(sp.up_at(end)) - 0.05
 	var pts := PackedVector3Array()
@@ -846,7 +863,7 @@ static func _ground_ramp(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: D
 		var p := tops[i] - u * (fall * float(rp[i][2]))
 		var g := sp.surface_at(float(rp[i][0]), float(rp[i][1]))
 		var h := (p - g).dot(u)
-		if float(rp[i][2]) > 0.5 and foot < 0 and h < float(lk.get("ramp_foot_m", 0.8)):
+		if foot < 0 and (i >= land or (float(rp[i][2]) > 0.5 and h < float(lk.get("ramp_foot_m", 0.8)))):
 			foot = i
 		if foot >= 0 or h < 0.05:
 			p = g + u * 0.05
@@ -855,6 +872,29 @@ static func _ground_ramp(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: D
 		over.append(h)
 	var kerb_off := float(lk.get("ramp_kerb_off_m", 1.5))
 	var pieces: Array = sky.pieces
+	# Its apron: a strip of deck outside the outer low lanes, no kerb between, a
+	# kerb on its far side but where the ramp starts, and a wall across each end.
+	var ap: Array = r.get("apron", [])
+	var aw := float(r.get("apron_width_m", 0.0))
+	var apts := PackedVector3Array()
+	for q in ap:
+		var p := level_at(sp, lv, Vector2(float(q[0]), float(q[1])))
+		apts.append(p - sp.up_at(p) * drop)
+	for i in apts.size() - 1:
+		lane_piece(pieces, sp, "road_p%d_%03d" % [k, i], apts[i], apts[i + 1], aw, float(sky.thick), kerb,
+			false, i != int(r.get("apron_open", -1)), _over(apts, i, aw, false), _turn_drop(i, 0))
+		for f: float in [0.3, 0.7]:
+			var a := apts[i].lerp(apts[i + 1], f - 0.1)
+			var b := apts[i].lerp(apts[i + 1], f + 0.1)
+			var side := (b - a).normalized().cross(sp.up_at(a)) * (aw * 0.25)
+			_post(sky, sp, a + side, b + side, near)
+	for e: int in ([0, apts.size() - 1] if apts.size() >= 2 else []):
+		var o := apts[1 if e == 0 else e - 1]
+		var up := sp.up_at(apts[e])
+		var x := apts[e] - o
+		x = (x - up * x.dot(up)).normalized()
+		pieces.append({ "id": "road_p%d_%d_kerb_end" % [k, e], "kind": "wall", "min": Vector3(-0.2, 0.0, -aw * 0.5), "max": Vector3(0.2, kerb, aw * 0.5),
+			"xf": Transform3D(Basis(x, up, x.cross(up)), apts[e]) })
 	for i in pts.size() - 1:
 		var kerbed := minf(over[i], over[i + 1]) >= kerb_off
 		var level := absf((pts[i + 1] - pts[i]).dot(sp.up_at(pts[i]))) < 0.02
@@ -863,7 +903,7 @@ static func _ground_ramp(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: D
 		if i % 3 == 1:
 			_post(sky, sp, pts[i], pts[i + 1], near)
 	var m0 := sp.world_to_map(pts[0])
-	(sky.ramps as Array).append({ "id": str(r.id), "path": pts, "core": sp.surface_at(m0.x, m0.y), "foot": foot if foot >= 0 else pts.size() - 1, "kind": "ground" })
+	(sky.ramps as Array).append({ "id": str(r.id), "path": pts, "core": sp.surface_at(m0.x, m0.y), "foot": foot if foot >= 0 else pts.size() - 1, "kind": "ground", "half": rw * 0.5 })
 
 
 ## A merge ramp into `sky`: its lane beside the deck, its spiral down and its
