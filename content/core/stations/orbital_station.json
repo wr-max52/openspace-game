@@ -118,7 +118,32 @@
     ],
     "floor": "top", "club": "dust_lounge", "club_note": "Issue #1242: the room's playlist (else the planet's \"club\", else sound.json's club.default); \"club_volume\" 0..1 would turn it down.", "owner": 1.25, "front": 3.4, "look": "cantina_owner_station", "layout": "long_pour", "dancer": "dancer_ring",
     "band": { "players": { "dj_desk": "band_ring_dj", "drum_kit": "band_ring_drummer", "upright_bass": "band_ring_bassist" } },
-    "crowd": { "party": "partygoer_ring" } },
+    "crowd": { "party": "partygoer_ring" },
+    "interaction_note": "Issue #1245: request a song (src/systems/world/cantina_kinds/song.gd). The DJ is the regular (no 'soldier': the band_dj already on the stage; 'reach' metres so you tip from the dance floor). Tip 'price' credits and pick a request: the room's mix switches to a song of its 'mood' (sound.json club moods), on its 'playlist' first if it names one (sound.json club playlists; it stays on until another request names one). No more requests for 'cooldown_s' seconds.",
+    "interaction": {
+      "kind": "song",
+      "at": { "marker": "band_dj" },
+      "reach": 5.0,
+      "name": "The DJ",
+      "title": "Request a song",
+      "price": 10,
+      "cooldown_s": 90.0,
+      "lines": {
+        "offer": "Tip the band and name it. Ten credits buys the next song.",
+        "yes": "%s. Coming right up.",
+        "no": "Suit yourself. The set goes on.",
+        "poor": "Ten credits, friend. The band does not play for smiles.",
+        "later": "One request a set. Give it a minute.",
+        "busy": "Not while that is going on."
+      },
+      "requests": [
+        { "id": "slow", "label": "Something slow", "mood": "chill" },
+        { "id": "warm", "label": "Something warm", "mood": "warm" },
+        { "id": "dreamy", "label": "Something dreamy", "mood": "dreamy" },
+        { "id": "lift", "label": "Lift the room", "mood": "energetic", "playlist": "dust_lounge" },
+        { "id": "rave", "label": "Put the rave mix on", "mood": "hard", "playlist": "salvage_rave" }
+      ]
+    } },
   "drop_rooms": { "in_m": 3.0, "outpost": ["armoury", "bunks", "mess", "control", "command"], "top": ["barracks", "bridge"] },
   "remnant_note": "Issue #314: the Remnant's deck (src/systems/world/station_remnant.gd; its look is the fill's use 'remnant'). One whole floor ('tower', 'floor') whose rooms are by turn 'rooms': control (the cruiser's control room with the planet map over its holo table), bunks, armoury, command, mess; its walkway in their colours with a barricade and a checkpoint at its tunnel. Their troopers ('trooper', the commander 'commander') take their posts once the camera (or, on the LAN host, any guest there) is within wake_within metres and sleep past sleep_m from the nearest player. Kill every one and the locals hold the deck for good (Territory place 'station_<landmark id>', saved with the world): the red is painted over in the locals' colours and, locals_after_s seconds later, guard_share of the posts get the locals' guards ('guard').",
   "remnant": {

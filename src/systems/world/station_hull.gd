@@ -219,9 +219,41 @@ static func undertow(r0: float, r1: float, half: float, s := 1.0) -> Dictionary:
 		"row_x": row_x, "rows": rows, "room_w": room_w, "room_deep": room_deep, "room_h": 3.0, "bed": bed, "taken": taken,
 		"deck_top": deck_top, "deck_deep": 5.1, "walk_w": 2.4, "stand": stand,
 		"ramp_side": s, "ramp_run": 6.5, "ramp_w": 1.8,
-		"dancers": dancers, "band": band, "crowd": crowd }
+		"dancers": dancers, "band": band, "crowd": crowd, "s": s }
+
+
+## Issue #1245: private room `k` of row `row` of an undertow room `ut` (`half` half
+## the room's angle), in the room's own frame: `bed` the bed's frame as BedPose
+## takes it (its middle on the floor, x along the wall, y up, z out into the room:
+## the aisle is side +1), `sat` where someone sat on it is, `dance` where its
+## dancer dances (as the taken rooms'), `door` just outside its doorway, `num` the
+## number over its door (counted down the rows as StationFill._undertow_room_signs).
+static func undertow_room(ut: Dictionary, half: float, row: int, k: int) -> Dictionary:
+	var rows: Array = ut.rows
+	if row < 0 or row >= rows.size() or k < 0 or k >= int(rows[row].n):
+		return {}
+	var r: Dictionary = rows[row]
+	var side := float(r.side)
+	var x := float(ut.row_x)
+	var bed: Vector3 = ut.bed
+	var u := float(r.u0) + (k + 0.5) * float(ut.room_w)
+	var mid := wall_point(x, half, side, u, 0.15 + bed.y * 0.5)
+	var into := (wall_point(x, half, side, u, 1.0) - wall_point(x, half, side, u, 0.0)).normalized()
+	var along := UP.cross(into).normalized()
+	var num := k + 1
+	for i in row:
+		num += int(rows[i].n)
+	return { "bed": Transform3D(Basis(along, UP, into), mid), "num": num,
+		"sat": wall_point(x, half, side, u, 0.15 + bed.y + 0.22),
+		"dance": wall_point(x, half, side, u + 0.3, 3.05),
+		"door": wall_point(x, half, side, u, float(ut.room_deep) + 0.6) }
 
 static var _cache: Dictionary = {}     ## id -> StationHull
+## Issue #1245: the private room kept free for the player (the cantina's
+## "interaction" "private_room"): station id -> true while it is taken, and the
+## lit door frame StationFill made for it: id -> [MeshInstance3D, free, taken].
+static var _private_taken: Dictionary = {}
+static var _private_lights: Dictionary = {}
 
 var id := ""
 var cfg: Dictionary = {}
@@ -516,6 +548,18 @@ static func town_for(town_id: String, lm: Dictionary, sp: PlanetSphere, world: D
 		if p.has("prop"):
 			mk["prop"] = str(p.prop)          # SpaceStation stands the instrument (ClubProps)
 		markers.append(mk)
+	# Issue #1245: the private room kept for the player: its bed (facing out into
+	# the room), its dancer's spot and just outside its door.
+	var pr := h.private_room()
+	if not pr.is_empty():
+		var bxf: Transform3D = xf * (pr.bed as Transform3D)
+		var ba := bxf.origin
+		var bf: Vector3 = bxf * Vector3(0, 0, 1)
+		var da: Vector3 = xf * (pr.dance as Vector3)
+		var dr: Vector3 = xf * (pr.door as Vector3)
+		markers.append({ "id": "private_room_bed", "pos": [ba.x, ba.y, ba.z], "role": "interact", "face": [bf.x, bf.y, bf.z], "num": int(pr.num) })
+		markers.append({ "id": "private_room_dance", "pos": [da.x, da.y + 0.02, da.z], "role": "interact", "face": [ba.x, da.y + 0.02, ba.z] })
+		markers.append({ "id": "private_room_door", "pos": [dr.x, dr.y + 0.02, dr.z], "role": "interact" })
 	for r in h.drop_rooms():
 		var ra: Vector3 = xf * (r.at as Vector3)
 		boxes.append({ "id": "plate_" + str(r.marker), "zone": "landing_bay", "kind": "pad", "standable": true, "hidden": true,
@@ -773,6 +817,57 @@ func cantina_bar() -> Dictionary:
 ## Issue #1223: the cantina's "layout" ("" for the room as it was: the long bar).
 func cantina_layout() -> String:
 	return str((cfg.get("cantina", {}) as Dictionary).get("layout", ""))
+
+
+## Issue #1245: the private room the cantina's "interaction" keeps free for the
+## player, [row, room] of the undertow's rows, or [] (none, or not an undertow).
+func private_room_id() -> Array:
+	if cantina_layout() != LAYOUT_UNDERTOW:
+		return []
+	var pr = ((cfg.get("cantina", {}) as Dictionary).get("interaction", {}) as Dictionary).get("private_room", [])
+	if pr is Array and (pr as Array).size() == 2:
+		return [int(pr[0]), int(pr[1])]
+	return []
+
+
+## That room in the station's frame (undertow_room's keys: `bed` a Transform3D,
+## the rest points), or {} with none.
+func private_room() -> Dictionary:
+	var id := private_room_id()
+	var bar := cantina_bar()
+	if id.is_empty() or not bar.has("layout"):
+		return {}
+	var r := undertow_room(bar.layout, float(bar.wedge[2]), int(id[0]), int(id[1]))
+	if r.is_empty():
+		return {}
+	var at: Transform3D = bar.room
+	return { "bed": at * (r.bed as Transform3D), "num": int(r.num), "sat": at * (r.sat as Vector3),
+		"dance": at * (r.dance as Vector3), "door": at * (r.door as Vector3) }
+
+
+## Whether station `sid`'s private room is taken (a dance is on in it).
+static func private_taken(sid: String) -> bool:
+	return bool(_private_taken.get(sid, false))
+
+
+## Its door light: "red" while it is taken, "free" (the row's own neon) else.
+static func private_light(sid: String) -> String:
+	return "red" if private_taken(sid) else "free"
+
+
+## Takes or frees station `sid`'s private room: its door frame goes red or back.
+static func set_private_taken(sid: String, on: bool) -> void:
+	_private_taken[sid] = on
+	var l: Array = _private_lights.get(sid, [])
+	if l.size() == 3 and is_instance_valid(l[0]):
+		(l[0] as MeshInstance3D).material_override = l[2] if on else l[1]
+
+
+## StationFill hands over the private room's door frame (a mesh of its own) and
+## its two shared materials; it shows the room as it is now.
+static func register_private_light(sid: String, mi: MeshInstance3D, free_mat: Material, taken_mat: Material) -> void:
+	_private_lights[sid] = [mi, free_mat, taken_mat]
+	mi.material_override = taken_mat if private_taken(sid) else free_mat
 
 
 ## Issue #1223: the dancers and the band of the first cantina's layout, in the

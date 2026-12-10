@@ -1152,7 +1152,26 @@
             { "id": "pilgrim_tea", "name": "pilgrim's tea", "price": 2, "heal": 6, "line": "Hot, and it keeps the cold off the climb." },
             { "id": "lamp_oil", "name": "lamp oil", "price": 5, "heal": 7, "line": "Not real lamp oil. Mostly." },
             { "id": "honey_mead", "name": "honey mead", "price": 7, "heal": 9, "line": "Ossel swears by it. He swears by most things." }
-          ] },
+          ],
+          "interaction": {
+            "kind": "story",
+            "note": "Issue #1245: a story from Grandfather Ossel. No soldier: the regular is the storyteller already on the 'storyteller' marker, and 'talker': true puts the pay choice on his own talk (his AI card's TalkSpot) instead of a second one. Each story names a place on the map (stories: the file).",
+            "at": { "marker": "storyteller" },
+            "talker": true,
+            "name": "Grandfather Ossel",
+            "price": 15,
+            "stories": "res://content/core/rumors/port_red_stories.json",
+            "lines": {
+              "offer": "A cup for an old man, and I'll tell you a tale that is true. Fifteen, young one.",
+              "choice": "Pay for a story (%d cr)",
+              "marked": "I've marked it on your map: %s. Go and see, if you dare.",
+              "poor": "Ah, your pockets are as empty as the dunes. Come back with a cup's worth, young one.",
+              "busy": "Not now, traveller. Listen to that racket outside.",
+              "later": "Let an old man wet his throat first. Come back in a little while.",
+              "none": "I've no tales left tonight, young one."
+            },
+            "cooldown_s": 20
+          } },
         "dancer": "dancer_pilgrim",
         "kit": {
           "aspect": 1.5,
