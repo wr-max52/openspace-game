@@ -80,6 +80,7 @@ func attach(conversation_host: ConversationHost, townsfolk: Townsfolk) -> void:
 	panel = CommunityNpcPanel.new()
 	add_child(panel)
 	panel.tried.connect(_try)
+	panel.sent.connect(_sent)
 	panel.closed.connect(func(): _editing = "")
 
 
@@ -103,8 +104,9 @@ func _talker(marker: String, npc: Dictionary, draft: bool) -> TalkSpot:
 	s.radius = REACH
 	s.remember = not draft
 	s.available = func() -> bool: return is_instance_valid(g) and folk.vendor_open(marker)
-	if draft:
-		s.shortcuts = func(): return [{ "id": "back_to_builder", "label": "Back to the builder" }]
+	if draft or bool(npc.get("_mine", false)):
+		# Issue #1179: your own keeper (sent, in your game only) can be edited too.
+		s.shortcuts = func(): return [{ "id": "back_to_builder", "label": "Back to the builder" if draft else "Edit in the builder" }]
 		s.on_shortcut = func(_k: String) -> void:
 			host.end_talk()
 			open_builder(marker)
@@ -156,13 +158,16 @@ func open_builder(marker: String) -> void:
 	if panel == null:
 		return
 	var draft := CommunityNpc.load_draft(location, marker)
+	if draft.is_empty() and keepers.has(marker) and bool(keepers[marker].get("_mine", false)):
+		draft = (keepers[marker] as Dictionary).duplicate(true)       # issue #1179: edit your own
+		draft.erase("_mine")
 	if draft.is_empty():
 		draft = CommunityNpc.blank(location, marker, CommunityNpc.saved_author())
 	draft["town"] = location
 	draft["stall"] = marker
 	_editing = marker
 	_prompt.visible = false
-	panel.open(draft, keepers.values())
+	panel.open(draft, keepers.values().filter(func(k): return str(k.get("stall", "")) != marker or not bool(k.get("_mine", false))))
 
 
 ## Dress the stall's body in the draft and let the player talk to them.
@@ -175,3 +180,16 @@ func _try(npc: Dictionary) -> void:
 	g.redress(str(CommunityNpc.config().get("look", {}).get("archetype", "local")), CommunityNpc.outfit(npc), CommunityNpc.scale_of(npc))
 	g.display_name = CommunityNpc.display_name(npc)
 	_talker(marker, npc, true)
+
+
+## Issue #1179: sent from the builder: they keep the stall in your game from now
+## on (CommunityNpc.keep_mine wrote their file), not a try-out any more.
+func _sent(npc: Dictionary, _url: String) -> void:
+	var marker := str(npc.get("stall", ""))
+	if marker == "":
+		return
+	var kept := npc.duplicate(true)
+	kept["_mine"] = true
+	keepers[marker] = kept
+	drafts.erase(marker)
+	_talker(marker, kept, false)

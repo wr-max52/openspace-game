@@ -139,6 +139,9 @@ static func load_files(folder: String = "") -> Array:
 
 
 ## The valid NPCs whose town is `location` (a broken file is skipped, with a warning).
+## Issue #1179: then this player's own (CommunityMine, "npcs"), marked "_mine" in
+## memory, unless a shipped file has the same id (the shipped one wins) or this is
+## a LAN world (the others may not have the file). `folder` set: that folder only.
 static func in_town(location: String, folder: String = "") -> Array:
 	var out: Array = []
 	var seen: Array = []
@@ -152,7 +155,49 @@ static func in_town(location: String, folder: String = "") -> Array:
 			continue
 		seen.append(d)
 		out.append(d)
+	if folder != "" or NetSession.active():
+		return out
+	var shipped_ids := load_files().map(func(e): return str(e.data.get("id", "")))
+	for e in load_files(mine_dir()):
+		var d: Dictionary = e.data
+		if str(d.get("town", "")) != location or shipped_ids.has(str(d.get("id", ""))):
+			continue
+		if not validate(d, seen).is_empty():
+			continue
+		d["_mine"] = true
+		seen.append(d)
+		out.append(d)
 	return out
+
+
+## Issue #1179: the folder of this player's own stall keepers.
+static func mine_dir() -> String:
+	return CommunityMine.dir("npcs")
+
+
+## Issue #1179: what is wrong with each of this player's own files (a later build
+## may have tightened a limit): { file: reason }. Shipped ids are not wrong: theirs
+## shipped and the copy steps aside.
+static func mine_problems() -> Dictionary:
+	var out := {}
+	var shipped := load_files().map(func(e): return e.data)
+	var shipped_ids := shipped.map(func(d): return str(d.get("id", "")))
+	for e in load_files(mine_dir()):
+		if shipped_ids.has(str(e.data.get("id", ""))):
+			continue
+		var errs := validate(e.data, shipped)
+		if not errs.is_empty():
+			out[str(e.file)] = str(errs[0].text)
+	return out
+
+
+## Issue #1179: keep a stall keeper you sent in your own game, and note its pull
+## request in My submissions.
+static func keep_mine(npc: Dictionary, url: String, number: int = 0) -> void:
+	CommunityMine.keep("npcs", str(npc.get("id", "")) + ".json", to_json(npc))
+	var n := str(npc.get("stall", "")).get_slice("_", 1)
+	CommunityMine.record("npc", str(npc.get("id", "")), display_name(npc),
+		("stall %s, %s" % [n, str(npc.get("town", ""))]) if n != "" else str(npc.get("town", "")), url, number)
 
 
 # ------------------------------------------------------------------ stalls
@@ -179,12 +224,20 @@ static func free_stalls(town, location: String, content = null) -> Array:
 	return out
 
 
-## Who keeps which stall: { marker: npc }. Each in id order takes the stall it asks
+## Who keeps which stall: { marker: npc }. Each in id order (shipped before this
+## player's own, issue #1179) takes the stall it asks
 ## for if it is still free; the rest then take the first free stalls in order. More
 ## NPCs than stalls: the last ones (by id) wait for a stall.
 static func assign(npcs: Array, stalls: Array) -> Dictionary:
 	var list := npcs.duplicate()
-	list.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
+	# Issue #1179: the shipped keepers settle first, everywhere the same; this
+	# player's own (_mine) then take what is left and never move a shipped one.
+	list.sort_custom(func(a, b):
+		var ma := bool(a.get("_mine", false))
+		var mb := bool(b.get("_mine", false))
+		if ma != mb:
+			return mb
+		return str(a.get("id", "")) < str(b.get("id", "")))
 	var out := {}
 	var waiting: Array = []
 	for n in list:
@@ -529,6 +582,71 @@ static func to_json(npc: Dictionary) -> String:
 
 static func repo_path(npc: Dictionary) -> String:
 	return "%s/%s.json" % [str(config().get("repo_folder", "content/community/npcs")), str(npc.get("id", ""))]
+
+
+## Issue #1176: the file as a submission the game sends for the player
+## (CommunitySubmission): kind "npc", the file at repo_path and, with #1177, their
+## still at still_path, with the character sheet as the body.
+## `still`: their picture as PNG bytes (issue #1177), empty for none.
+static func submission(npc: Dictionary, still: PackedByteArray = PackedByteArray()) -> Dictionary:
+	var who := display_name(npc)
+	var label := str(npc.get("label", ""))
+	var title := who if label == "" or who.ends_with(label) else "%s, %s" % [who, label]
+	var files: Array = [{ "path": repo_path(npc), "text": to_json(npc) }]
+	if not still.is_empty():
+		files.append({ "path": still_path(npc), "bytes": still })
+	return CommunitySubmission.make("npc", str(npc.get("id", "")), title, files, pr_body(npc, not still.is_empty()))
+
+
+## Issue #1177: the pull request's body, a character sheet the reviewer reads
+## without opening the file: content/core/flow/community_npc_sheet.md filled from
+## it. `picture`: the still is in the pull request (its link is filled in once the
+## commit is made: CommunitySubmission's {fork} and {commit}).
+static func pr_body(npc: Dictionary, picture: bool = false) -> String:
+	var t := template()
+	var temps: Dictionary = t.get("temperaments", {})
+	var sides: Dictionary = t.get("sides", {})
+	var wares = t.get("wares", {})
+	var g: Dictionary = npc.get("greetings", {})
+	var lines: Dictionary = npc.get("lines", {})
+	var known := knowable()
+	var knows: Array = []
+	for id in (npc.get("knows", {}) as Dictionary):
+		knows.append("%s: %s" % [str(known.get(id, id)), str(npc.knows[id])])
+	var l: Dictionary = npc.get("look", {})
+	var n := str(npc.get("stall", "")).get_slice("_", 1)
+	var ctx := {
+		"identity": str(npc.get("identity", "")), "who": display_name(npc), "author": str(npc.get("author", "")),
+		"stall": ("stall %s in the market" % n) if n != "" else "a market stall", "town": str(npc.get("town", "")),
+		"wares": str((wares as Dictionary).get(str(npc.get("wares", "")), npc.get("wares", ""))) if wares is Dictionary else str(npc.get("wares", "")),
+		"picture": ("![%s](https://raw.githubusercontent.com/{fork}/{commit}/%s)" % [display_name(npc), still_path(npc)]) if picture else "_No picture: the game could not take one._",
+		"name": _or_none(npc.get("name", ""), "none (they go by their label)"), "label": str(npc.get("label", "")),
+		"temperament": str(temps.get(str(npc.get("temperament", "")), {}).get("label", npc.get("temperament", ""))),
+		"side": str(sides.get(str(npc.get("side", "")), {}).get("label", npc.get("side", ""))),
+		"sentences": str(int(npc.get("sentences", 1))), "voice": str(npc.get("voice", "")),
+		"look": "head %s, body %s, legs %s, %.2f m, build %.2f" % [str(l.get("head", "")), str(l.get("torso", "")), str(l.get("legs", "")), height(npc), build(npc)],
+		"backstory": _or_none(npc.get("backstory", ""), "none given"), "secret": _or_none(npc.get("secret", ""), "none"),
+		"speech": _bullets(npc.get("speech", [])), "knows": _bullets(knows),
+		"greetings_stranger": _bullets(g.get("stranger", [])), "greetings_regular": _bullets(g.get("regular", [])),
+		"small_talk": _bullets(lines.get("small_talk", [])), "bye": _bullets(lines.get("bye", [])) }
+	var sheet := FileAccess.get_file_as_string(str(config().get("sheet", "res://content/core/flow/community_npc_sheet.md")))
+	return fill(sheet, ctx)
+
+
+static func _or_none(v, none: String) -> String:
+	return str(v) if str(v).strip_edges() != "" else none
+
+
+static func _bullets(a) -> String:
+	var out: PackedStringArray = []
+	for x in _lines(a):
+		out.append("* " + str(x))
+	return "\n".join(out) if not out.is_empty() else "* (none)"
+
+
+## Where their still goes in the repo (issue #1177).
+static func still_path(npc: Dictionary) -> String:
+	return "%s/%s.png" % [str(config().get("still_folder", "docs/community/npcs")), str(npc.get("id", ""))]
 
 
 ## GitHub's new-file page with the path and the file filled in: { url, full }.

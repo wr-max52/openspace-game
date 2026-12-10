@@ -9,8 +9,10 @@ extends CommunityBuilderPanel
 ##                   they say, their side in the war, who they are, their past,
 ##                   how they speak, who they know, a secret
 ##   Lines           what they say with no AI model: greetings, small talk, goodbyes
-##   Check & send    every check (CommunityNpc.validate), the file as it will go
-##                   in, and Open pull request / Export file / Copy file
+##   Check & send    every check (CommunityNpc.validate), Connect GitHub, the file
+##                   as it will go in, and Send (issue #1176: the game opens the
+##                   pull request from your account) / Send without connecting (the
+##                   browser route) / Export file / Copy file
 ##
 ## Every change is kept as a draft for this stall (CommunityNpc.save_draft), so
 ## coming back carries on. "Try them out" closes the panel and puts them behind
@@ -19,6 +21,7 @@ extends CommunityBuilderPanel
 ## layout are CommunityBuilderPanel's (issue #1188), shared with the planet builder.
 
 signal tried(npc: Dictionary)
+signal sent(npc: Dictionary, url: String)    ## issue #1176: a pull request was opened or updated
 
 const LINE_FIELDS := ["speech", "greetings_stranger", "greetings_regular", "small_talk", "bye"]
 
@@ -26,6 +29,12 @@ var npc: Dictionary = {}
 var others: Array = []               ## the stall keepers already in (their names and ids are taken)
 var look: CharacterBuilder
 var pr_button: Button
+var send_button: Button              ## issue #1176: the game opens the pull request for you
+var sent_row: HBoxContainer          ## "Sent" and Open on GitHub, after a send
+var connect_box: GitHubConnectBox    ## issue #1175: connect GitHub, on the Check & send page
+var _sent_label: Label
+var _sent_url := ""
+var _sending := false
 var _counts: Dictionary = {}         ## field -> Label "12 / 300"
 var _knows: Dictionary = {}          ## knowable id -> [CheckBox, LineEdit]
 
@@ -53,6 +62,7 @@ func open(data: Dictionary, taken: Array = []) -> void:
 	others = taken
 	_fit()
 	_fill()
+	connect_box.refresh()
 	_show("Your stall keeper  ·  %s" % _stall_name())
 
 
@@ -100,7 +110,7 @@ func _look_page() -> Control:
 func _who_page() -> Control:
 	var scroll := _scroll("Who")
 	var v: VBoxContainer = scroll.get_child(0)
-	_line(v, "author", "Your handle", "Your GitHub name: the pull request and the file say who made them.")
+	_line(v, "author", "Your handle", "Your GitHub name: the pull request and the file say who made them. Connected (Check & send), it is your account's.")
 	_line(v, "name", "Their name", "Leave it empty and they never give a name: people call them by their label.")
 	_line(v, "label", "What people call them", "Their trade, in a word or two: Potter, Water seller.")
 	var grid := GridContainer.new()
@@ -156,10 +166,21 @@ func _lines_page() -> Control:
 
 func _send_page() -> Control:
 	var scroll := _scroll("Check & send")
-	var h := _send_frame(scroll.get_child(0))
+	var page: VBoxContainer = scroll.get_child(0)
+	var h := _send_frame(page)
+	# Issue #1175: Connect GitHub sits between the checks and the buttons.
+	connect_box = GitHubConnectBox.new()
+	connect_box.changed.connect(func(_login): _use_account(); _changed())
+	page.add_child(connect_box)
+	page.move_child(connect_box, h.get_index())
+	send_button = Button.new()
+	send_button.text = "Send"
+	send_button.tooltip_text = "Opens a pull request from your GitHub account with this file in it."
+	send_button.pressed.connect(_send)
+	h.add_child(send_button)
 	pr_button = Button.new()
-	pr_button.text = "Open pull request on GitHub"
-	pr_button.tooltip_text = "Opens GitHub with the file filled in. Sign in, then Propose new file and Create pull request."
+	pr_button.text = "Send without connecting"
+	pr_button.tooltip_text = "Opens GitHub's new-file page with the file filled in. Sign in there, then Propose new file and Create pull request."
 	pr_button.pressed.connect(_open_pr)
 	h.add_child(pr_button)
 	var export_b := Button.new()
@@ -172,6 +193,21 @@ func _send_page() -> Control:
 		DisplayServer.clipboard_set(CommunityNpc.to_json(npc))
 		status.text = "The file is on your clipboard.")
 	h.add_child(copy)
+	# Issue #1176: after a send, "Sent" and Open on GitHub, under the buttons.
+	sent_row = HBoxContainer.new()
+	sent_row.add_theme_constant_override("separation", 10)
+	sent_row.visible = false
+	page.add_child(sent_row)
+	page.move_child(sent_row, h.get_index() + 1)
+	_sent_label = _label("")
+	_sent_label.add_theme_color_override("font_color", GREEN)
+	_sent_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sent_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sent_row.add_child(_sent_label)
+	var open_b := Button.new()
+	open_b.text = "Open on GitHub"
+	open_b.pressed.connect(func(): OS.shell_open(_sent_url))
+	sent_row.add_child(open_b)
 	return scroll
 
 
@@ -222,6 +258,7 @@ func _fill() -> void:
 	_apply_scale()
 	for k in ["author", "name", "label", "secret"]:
 		(_f[k] as LineEdit).text = str(npc.get(k, ""))
+	_use_account()
 	for k in ["voice", "wares", "temperament", "sentences", "side"]:
 		_select(_f[k], npc.get(k, ""))
 	for k in ["identity", "backstory"]:
@@ -266,6 +303,20 @@ func _pull() -> void:
 	CommunityNpc.save_draft(npc)
 	if str(npc.author) != "":
 		CommunityNpc.save_author(str(npc.author))
+
+
+## Issue #1175: connected, the handle is the account's and can not be typed over.
+func _use_account() -> void:
+	var le: LineEdit = _f.get("author")
+	if le == null:
+		return
+	var login := GitHubAuth.login()
+	le.editable = login == ""
+	if login != "":
+		le.text = login
+		le.tooltip_text = "Your connected GitHub account. Disconnect on Check & send to change it."
+	else:
+		le.tooltip_text = ""
 
 
 func _lines_of(field: String) -> Array:
@@ -315,6 +366,16 @@ func _file_text() -> String:
 
 func _checked() -> void:
 	pr_button.disabled = not errors.is_empty()
+	_sync_send()
+
+
+## Issue #1176: Send needs a connected account and a file with no errors.
+func _sync_send() -> void:
+	if send_button == null:
+		return
+	var on := GitHubAuth.connected()
+	send_button.text = "Sending..." if _sending else ("Send" if on else "Connect GitHub to send")
+	send_button.disabled = _sending or not on or not errors.is_empty()
 
 
 # ------------------------------------------------------------------ send
@@ -334,6 +395,37 @@ func _open_pr() -> void:
 	if err != OK:
 		DisplayServer.clipboard_set(str(link.url))
 		status.text = "Could not open the browser. The link is on your clipboard: paste it into one."
+
+
+## Issue #1176: fork, commit and open the pull request (CommunitySubmission). The
+## draft is kept whatever happens; pressing again carries on.
+func _send() -> void:
+	_pull()
+	errors = CommunityNpc.validate(npc, others)
+	if not errors.is_empty() or _sending:
+		_refresh_checks()
+		return
+	_sending = true
+	sent_row.visible = false
+	_sync_send()
+	status.text = "Taking their picture..."
+	var still: PackedByteArray = await StillShot.npc(self, npc)      # issue #1177: in the pull request with the file
+	var res: Dictionary = await CommunitySubmission.send(connect_box.client, CommunityNpc.submission(npc, still), func(t: String): status.text = t)
+	_sending = false
+	if bool(res.get("ok", false)):
+		_sent_url = str(res.url)
+		_sent_label.text = ("Sent: your pull request is updated. " if bool(res.get("updated", false)) else "Sent: ") + _sent_url
+		sent_row.visible = true
+		status.text = "Sent. They are in your game now; the link is in Settings > Community. Check its status on GitHub."
+		CommunityNpc.keep_mine(npc, _sent_url, int(res.get("number", 0)))     # issue #1179
+		sent.emit(npc, _sent_url)
+	else:
+		status.text = str(res.get("text", "Could not send."))
+		if bool(res.get("connect_again", false)):
+			GitHubAuth.forget()
+			connect_box.refresh()
+			_use_account()
+	_sync_send()
 
 
 func _export() -> void:

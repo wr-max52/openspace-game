@@ -25,8 +25,25 @@ sell nothing and pour no drinks.
    them as you would to anyone. **Back to the builder** over the chat box opens
    it again. A try-out is never written to your save, and what you make is kept
    as a draft for that stall (`user://community_npcs/drafts/`).
-4. **Open pull request on GitHub** opens GitHub's new-file page with the path and
-   the file filled in. Sign in, click **Propose new file**, then **Create pull
+4. **Connect GitHub** (on Check & send, or Settings > Community) once: the game
+   shows a short code, opens `github.com/login/device`, and connects when you
+   approve (issue #1175). Connected, the handle is your account's.
+   **Send** (issue #1176) then does the rest: the game makes your copy of the
+   repo on your account (once), adds the file as one commit on the latest `main`
+   and opens the pull request from your account, with edits from maintainers
+   allowed. Sending again while it is open updates the same pull request; after
+   it is merged or closed, sending again opens a new one.
+   The pull request carries a picture of them (taken by the game on Send,
+   `docs/community/npcs/<id>.png`) and a character sheet as its body: who they
+   are, where they stand, their look and every line they can say (issue #1177).
+   Once sent they keep that stall in **your** game at once, every time you play
+   (`user://community/mine/npcs/`), until a build ships them; [E] at them offers
+   **Edit in the builder**. Nobody else sees them before the merge. Every pull
+   request you sent is listed in **Settings > Community > My submissions** with
+   **Check status on GitHub** (issue #1179). Shipped keepers take their stalls
+   first; yours take the stalls left.
+   **Send without connecting** is the old route: it opens GitHub's new-file page
+   with the path and the file filled in. Sign in, click **Propose new file**, then **Create pull
    request**. Without write access GitHub forks the repo for you first; the pull
    request is from your account.
    **Export file** saves it to the Desktop and copies it; **Copy file** only copies.
@@ -72,6 +89,10 @@ they hear (the market) and the canned rumour lines. A file can not change any of
 it. Edit the template and every stall keeper changes with it.
 
 ## Reviewing a pull request
+
+A pull request sent from the game opens with the character sheet
+(`content/core/flow/community_npc_sheet.md`, filled from the file) and their
+picture, so you can read them without opening the file or starting the game.
 
 `tests/test_community_npc.gut.gd` runs every check on every file. Beyond that,
 read the text: it is what the character says to players. Then merge. They are in
