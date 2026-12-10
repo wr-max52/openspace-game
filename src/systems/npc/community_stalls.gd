@@ -7,7 +7,8 @@ extends Node
 ##             stall in its keeper's look (look_for) and names it (dressed)
 ##   attach    once the people and the cantina's host are up: a talk spot for
 ##             each keeper ([E] Talk to <name>), talk only, the town briefing as
-##             their world, and the claim prompt at every free stall
+##             their world, who made them on the chat card (credit), and the
+##             claim prompt at every free stall
 ##   builder   [E] at a free stall opens the NPC builder (CommunityNpcPanel) on
 ##             that stall's draft. "Try them out" dresses the stall's body in
 ##             the draft and puts a talk spot there that is never saved, with a
@@ -102,6 +103,8 @@ func _talker(marker: String, npc: Dictionary, draft: bool) -> TalkSpot:
 	var s := TalkSpot.new(NpcBrain.new(null, CommunityNpc.card(npc, draft)), g, g.post_pos)
 	s.radius = REACH
 	s.remember = not draft
+	s.credit = CommunityNpc.credit(npc)          # issue #1180: on the chat card only
+	s.credit_url = CommunityNpc.credit_url(npc)
 	s.available = func() -> bool: return is_instance_valid(g) and folk.vendor_open(marker)
 	if draft:
 		s.shortcuts = func(): return [{ "id": "back_to_builder", "label": "Back to the builder" }]

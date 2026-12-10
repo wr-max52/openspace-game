@@ -149,6 +149,9 @@ signal alarm_up(at: Vector3)
 ## Why the alarm that is up went up: the _raise reason, or for a gate fight the
 ## checkpoint's own ("ignored_warning", "refused_search", ...). See provoked().
 var cause := ""
+## Issue #1171: guards told to halt you (a street search, MarketRunStreet):
+## NpcBody -> how near they walk up. They attend you until taken off it again.
+var halts: Dictionary = {}
 ## Causes that are only "you are wanted on sight", nothing you did here and now.
 const WANTED_CAUSES := ["spotted", "remembered", "vehicle", "ignored_warning"]
 
@@ -580,6 +583,10 @@ func _order_brains() -> void:
 			b.alarm_pos = alarm.last_known
 			continue
 		b.alarm_pos = Vector3.INF
+		if halts.has(g):
+			b.attend()                     # issue #1171: halted you on the street: walk up and wait
+			b.walk_up = float(halts[g])
+			continue
 		var asking := false
 		for i in posts.size():
 			var cp: Checkpoint = posts[i].checkpoint
