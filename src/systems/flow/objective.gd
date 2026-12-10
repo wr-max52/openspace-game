@@ -36,7 +36,7 @@ static func home() -> bool:
 
 
 ## Most urgent first, for when the player has not picked one in the Ledger.
-const AUTO := ["bounty", "heist", "field", "smuggle", "supply", "story", "cruiser"]     ## issue #310: a heist on before the drops
+const AUTO := ["escort", "bounty", "heist", "field", "smuggle", "supply", "story", "cruiser"]     ## issue #310: a heist on before the drops
 
 
 ## { text, target, key } for the pointer, or {} when there is nothing to point at.
@@ -99,6 +99,8 @@ static func of(key: String) -> Dictionary:
 			o = _bounty()
 		"heist":
 			o = Heist.objective()
+		"escort":
+			o = Escort.objective()          # issue #1170: the courtier, then where it goes
 		"smuggle":
 			o = _smuggle()
 		"supply":
@@ -337,7 +339,7 @@ static func log_entries() -> Array:
 			var j := WorldState.job(str(id))
 			var kind := str(j.get("kind", ""))
 			out.append({ "title": str(j.get("title", id)).to_upper(), "text": str(j.get("text", "")),
-				"key": kind if kind in ["smuggle", "bounty", "supply"] else "job:" + str(id) })
+				"key": kind if kind in ["smuggle", "bounty", "supply", "escort"] else "job:" + str(id) })
 	if out.is_empty():
 		out.append({ "title": "", "text": line("log_none"), "key": "" })
 	return out

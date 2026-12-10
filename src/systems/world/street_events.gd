@@ -254,8 +254,8 @@ func _physics_process(dt: float) -> void:
 ## weight is tried, and so on, so one that can never start here does not hold up
 ## the rest.
 func try_start() -> bool:
-	if busy():
-		return false
+	if busy() or Escort.on():
+		return false                 # issue #1170: not with an escort on
 	var c := cfg()
 	if force == "" and clock - last_end < float(c.get("gap_s", 300.0)):
 		return false

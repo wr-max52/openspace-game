@@ -1,0 +1,63 @@
+{
+  "note": "Issue #1170: the escort job (bar board kind 'escort': j_red_escort, the red port's fixer, rung 1 with the hits). src/systems/flow/escort.gd holds the job's rules, src/systems/world/escort_run.gd runs it in the town scene. Taking it puts a squid courtier ('soldier', dealt 'looks' in turn) in the Crown palace's forecourt ('wait': a town marker plus an offset), the pointer on it. Within greet_m it joins you: it follows on foot (follow_m behind, running past catch_up_m) and takes a free rider seat on your speeder within board_m; you get off, it gets off. It never shoots. While it rides, ride_hit_share of every hit your speeder takes lands on it too (a burst throws you both clear, a little hurt, as the heist rule). Bring it within arrive_m of the destination (one of 'destinations', in turn, or the job's own 'to') and the fixer pays the job's 'pay' (plus its 'tip' if it took no hit) and the locals' standing. It dies, or you leave it more than leave_m behind for leave_s, and the job is lost. You leave the planet with it on, it is lost too. While an escort is on no street event, race offer or checkpoint stop starts.",
+  "planet": "port_red",
+  "soldier": "escort_squid",
+  "looks": ["suite_boss_gilt", "suite_boss_violet", "suite_boss_jade", "suite_boss_ruby", "suite_boss_frost"],
+  "wait": { "marker": "palace_court_f1", "offset": [4.0, 0.0, 0.0], "note": "Out front of the palace, past the courtiers taking their turn along its face (town_palace.gd 'palace_court_f1'), toward the square." },
+  "greet_m": 7.0,
+  "follow_m": 3.0,
+  "catch_up_m": 9.0,
+  "board_m": 15.0,
+  "arrive_m": 30.0,
+  "leave_m": 140.0,
+  "leave_s": 30.0,
+  "walk_off_s": 8.0,
+  "ride_hit_share": 0.5,
+  "bark_s": 6.0,
+  "low_hp": 0.4,
+  "destinations_note": "Where the courtier goes, picked in turn (escorts taken so far). settlement: a place of the planet's settlements block, the sand at its lift's foot (Settlements.site 'lift'). centre: a city centre of the heights file, out_m past its rock's foot on the side facing the palace. label: in words, for the job's text and the pointer.",
+  "destinations": [
+    { "id": "sootwell", "label": "Sootwell Foundry", "settlement": "sootwell" },
+    { "id": "pilgrims_rest", "label": "the Pilgrims' Rest", "settlement": "pilgrims_rest" },
+    { "id": "lantern", "label": "Lantern Market", "centre": "lantern", "out_m": 18.0 }
+  ],
+  "gang_note": "The speeder gang, once an escort: when the courtier has ridden at_frac of the way (straight line from where it waited) or after_s seconds riding with you, count speeders (from, to; in turn) come in at full boost from spawn_m behind you, out of sight, spread spread_m apart, each with riders bandits ('soldier'; from, to) on it in 'paint'. They ride your speeder down (SpeederBrain HARASS with 'skill': ram, tail and fire, pass, drop back). You get off: each pulls up within pull_up_m (pull_up_max_s at most) and its riders step off and fight on foot. Burst: thrown clear, they fight on. More than give_up_m from you for give_up_s and a speeder gives up and drives off.",
+  "gang": {
+    "soldier": "city_bandit",
+    "paint": "crimson",
+    "skill": "getaway",
+    "at_frac": 0.35,
+    "after_s": 45.0,
+    "count": [2, 3],
+    "riders": [1, 2],
+    "spawn_m": 380.0,
+    "spread_m": 24.0,
+    "pull_up_m": 16.0,
+    "pull_up_max_s": 6.0,
+    "give_up_m": 600.0,
+    "give_up_s": 8.0
+  },
+  "barks": {
+    "start": ["The fixer's driver? Good. Keep me out of the gutter and you will be paid.", "At last. Get me across the city, and quietly."],
+    "ride": ["Mind the tank. It sloshes.", "Steady. I bruise.", "Faster would be wise."],
+    "walk": ["I do not run well on these legs.", "Wait for me!"],
+    "gang": ["Speeders, behind us! They are here for me!", "That gang has been asking after me. Lose them!"],
+    "hit": ["They hit the tank!", "Ah! Careful!", "I am leaking!"],
+    "low": ["I cannot take much more of this.", "The tank is cracking!"],
+    "arrive": ["Here. Tell the fixer I arrived in one piece. More or less.", "This will do. You have earned your fee."],
+    "lost": ["I will find my own way. Do not expect a tip."]
+  },
+  "lines": {
+    "pointer_wait": "Meet the courtier in the palace forecourt",
+    "pointer_go": "Take the courtier to %s",
+    "joined": "The courtier is with you. Get it to %s.",
+    "gang": "A speeder gang is coming for the courtier!",
+    "warn_left": "The courtier is falling behind. Go back for it.",
+    "paid": "The courtier is safe. The fixer pays %d cr.",
+    "lost_dead": "The courtier is dead. The escort is lost.",
+    "lost_left": "You left the courtier behind. The escort is lost.",
+    "log_lost_dead": "An escort for the red port's fixer ended with the courtier dead.",
+    "log_lost_left": "Someone left a courtier of the Crown to find their own way home.",
+    "log_paid": "Someone brought a courtier of the Crown safely to %s."
+  }
+}

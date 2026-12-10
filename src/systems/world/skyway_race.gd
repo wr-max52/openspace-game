@@ -154,6 +154,8 @@ func step(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
 func _look_for_offer(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
 	if not riding or vel.length() < _c("min_ms", 16.0) or _t - _last_t < _c("gap_s", 240.0):
 		return
+	if Escort.on():
+		return                       # issue #1170: no race offer with an escort on
 	_check_t += dt
 	if _check_t < _c("check_s", 2.0):
 		return
