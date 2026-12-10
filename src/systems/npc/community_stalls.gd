@@ -12,7 +12,8 @@ extends Node
 ##             look: at most spots.cantina "count" of them, so a few more bodies a
 ##             cantina, drawn by distance with the town's other people), a talk
 ##             spot for each keeper and regular ([E] Talk to <name>), talk only,
-##             the town briefing as their world, and the claim prompt at every
+##             the town briefing as their world, who made them on the chat card
+##             (credit), and the claim prompt at every
 ##             free place
 ##   builder   [E] at a free place opens the NPC builder (CommunityNpcPanel) on
 ##             that place's draft. "Try them out" dresses the body there in the
@@ -165,6 +166,8 @@ func _talker(marker: String, npc: Dictionary, draft: bool) -> TalkSpot:
 	var s := TalkSpot.new(NpcBrain.new(null, CommunityNpc.card(npc, draft)), g, g.post_pos)
 	s.radius = _reach(marker)
 	s.remember = not draft
+	s.credit = CommunityNpc.credit(npc)          # issue #1180: on the chat card only
+	s.credit_url = CommunityNpc.credit_url(npc)
 	s.available = func() -> bool: return is_instance_valid(g) and folk.vendor_open(marker)
 	if draft or bool(npc.get("_mine", false)):
 		# Issue #1179: your own keeper (sent, in your game only) can be edited too.
