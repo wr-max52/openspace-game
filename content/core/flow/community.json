@@ -48,6 +48,11 @@
     "mountains": ["none", "some", "many", "country"],
     "mixes": ["dust_lounge", "salvage_rave"],
     "owner_looks": ["cantina_owner", "cantina_owner_station"],
-    "bands_max": 12.0
+    "bands_max": 12.0,
+    "places": {
+      "note": "Issue #1191: the most of each kind of place a player's planet may ask for in its places block, and in all (CommunityPlanet._check_places). Where and how they are placed: content/core/planets/places.json.",
+      "max": { "racers_camp": 3, "droid_post": 3, "speeder_post": 1 },
+      "total_max": 6
+    }
   }
 }

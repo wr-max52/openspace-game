@@ -306,7 +306,8 @@ static func for_planet(planet: Dictionary) -> PlanetTerrain:
 		var outposts := outpost_flat_sites(planet, pt.sphere)
 		# Issue #1028: islands first (the far outpost's volcano: its summit is that outpost's ground).
 		_flat_kept[pt.cache_key] = IslandProfile.flat_sites(planet, pt.sphere) \
-			+ droid_flat_sites(planet, pt.sphere, outposts) + camp_flat_sites(planet, pt.sphere) \
+			+ droid_flat_sites(planet, pt.sphere, outposts) + place_flat_sites(planet, pt.sphere) \
+			+ camp_flat_sites(planet, pt.sphere) \
 			+ outposts + speeder_pad_site(planet, pt.sphere) \
 			+ DesertLandforms.mountain_flat_sites(planet, pt.sphere) \
 			+ RaceCourse.flat_sites(str(planet.get("world", {}).get("id", "")), pt.sphere)
@@ -362,6 +363,33 @@ static func droid_flat_sites(planet: Dictionary, sp: PlanetSphere, on: Array = [
 			"y": sp.elevation(sp.map_dir(at.x, at.z)),
 			"blend": 8.0,
 		})
+	return sites
+
+
+## Issue #1191: level ground under each generated place (a planet's `places`
+## block, PlanetPlaces) whose kind has a `pad_half` (content/core/planets/places.json:
+## the droid posts; a racers' camp is an outpost, levelled by outpost_flat_sites).
+## A square on the ground in the landmark's own frame, through the mean height
+## across it before levelling, so it holds anywhere round the ball.
+static func place_flat_sites(planet: Dictionary, sp: PlanetSphere) -> Array:
+	var sites: Array = []
+	var kinds: Dictionary = PlanetPlaces.cfg().get("kinds", {})
+	for lm in planet.get("world", {}).get("landmarks", []):
+		var kc: Dictionary = kinds.get(str(lm.get("place", "")), {})
+		if not kc.has("pad_half"):
+			continue
+		var half := float(kc.pad_half)
+		var at := WorldGround._v3(lm.get("at", [0, 0, 0]))
+		var base := sp.surface_at(at.x, at.z)
+		var xf := Transform3D(PlanetSphere.tilt_to(sp.up_at(base)) * Basis(Vector3.UP, deg_to_rad(float(lm.get("yaw_deg", 0.0)))), base)
+		var sum := 0.0
+		for i in 3:
+			for j in 3:
+				sum += sp.elevation(((xf * Vector3((i - 1) * half, 0.0, (j - 1) * half)) - sp.center).normalized())
+		var y := sum / 9.0
+		var mid := sp.center + (base - sp.center).normalized() * (sp.radius + y)
+		sites.append(sp.framed_site(base, xf.basis.x, Vector2(half, half), float(kc.get("pad_blend", 8.0)),
+			{ "y": y, "plane_c": mid, "plane_u": sp.up_at(mid) }))
 	return sites
 
 

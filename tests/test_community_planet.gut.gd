@@ -91,6 +91,7 @@ func test_limits_are_checked_with_the_field_named() -> void:
 	assert_string_contains(str(errs.filter(func(e): return e.field == "town")[0].text), "asteroid")
 	f.type = "asteroid"
 	f.mountains = "none"         # issue #1190: no mountains without dune ground
+	f.places = {}                # issue #1191: no camps or posts without open ground
 	f.cantina = { "club": true, "act": "dj", "mix": "salvage_rave", "owner_look": "cantina_owner_station" }
 	assert_eq(CommunityPlanet.validate(f), [], "a station on an asteroid with a DJ is fine")
 	f = _example()

@@ -10,5 +10,5 @@
   "town": { "kind": "generated", "size": 18, "style": "red_rock", "seed": 1187 },
   "cantina": { "club": true, "act": "band", "mix": "dust_lounge", "owner_look": "cantina_owner" },
   "mountains": "some",
-  "places": {}
+  "places": { "racers_camp": 1, "droid_post": 1 }
 }

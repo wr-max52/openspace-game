@@ -245,6 +245,8 @@ func _build_by_sight() -> void:
 		return outposts != null and is_instance_valid(outposts) and outposts.late_step())
 	staged.add_trickle("ranches_late", func() -> bool:       # issue #717
 		return ranches != null and is_instance_valid(ranches) and ranches.late_step())
+	staged.add_trickle("droid_posts_late", func() -> bool:   # issue #1191: a player's planet's droid posts
+		return droid_merchant_outposts != null and is_instance_valid(droid_merchant_outposts) and droid_merchant_outposts.late_step())
 	staged.add_trickle("settlements_late", func() -> bool:   # issue #877
 		return settlements != null and is_instance_valid(settlements) and settlements.late_step())
 	staged.add_trickle("heights_late", func() -> bool:       # the Red Heights' city wedges
@@ -1251,8 +1253,9 @@ func _build_outposts(now: bool = true) -> void:
 		add_child(outposts)
 		if now:
 			outposts.build()
-		if pid != PlanetGen.home_id() and not Ranches.on_world(world):
-			return                    # the ranch villages are the port's desert's (and a planet's racers' camps, #882)
+	# The ranch villages are the port's desert's (and a planet's racers' camps, #882;
+	# issue #1191: a player's planet's camps, on a world with no outposts).
+	if with_outposts and pilot != null and (pid == PlanetGen.home_id() or Ranches.on_world(world)):
 		ranches = Ranches.new()
 		ranches.setup(self, pilot.ground)
 		add_child(ranches)
@@ -1812,8 +1815,8 @@ func station_at(p: Vector3):
 ## Issue #51: companion droids. After the gear (its HUD and E prompt are shared)
 ## and the NPCs (the Remnant's droids answer to the garrison's alarm).
 func _build_droids(st: StagedBuild = null) -> void:
-	if pilot != null and str(planet.get("id", "")) == PlanetGen.home_id():
-		droid_merchant_outposts = DroidMerchantOutposts.new()
+	if pilot != null and (str(planet.get("id", "")) == PlanetGen.home_id() or DroidMerchantOutposts.on_world(world)):
+		droid_merchant_outposts = DroidMerchantOutposts.new()   # issue #1191: a player's planet's posts too
 		droid_merchant_outposts.setup(self, pilot.ground)
 		add_child(droid_merchant_outposts)
 		await StagedBuild.slice_of(st)
