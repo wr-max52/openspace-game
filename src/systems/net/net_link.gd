@@ -26,6 +26,7 @@ const RemoteSpeeder := preload("res://src/systems/net/remote_speeder.gd")
 const NetWorld := preload("res://src/systems/net/net_world.gd")
 const NetFight := preload("res://src/systems/net/net_fight.gd")
 const NetJobs := preload("res://src/systems/net/net_jobs.gd")
+const NetCity := preload("res://src/systems/net/net_city.gd")
 const BoltScene := preload("res://scenes/entities/bolt.tscn")
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const LanChat := preload("res://src/ui/lan_chat.gd")
@@ -98,6 +99,9 @@ func _ready() -> void:
 	var jobs := NetJobs.new()
 	jobs.name = "Jobs"                             # one set of jobs: whoever takes one, everyone has it
 	add_child(jobs)
+	var city := NetCity.new()
+	city.name = "City"                             # issue #1172: the host's city traffic, on everyone's screen
+	add_child(city)
 	chat = LanChat.new()
 	chat.name = "Chat"                             # the world chat: Enter, type, everyone reads it
 	add_child(chat)

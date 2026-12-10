@@ -66,6 +66,7 @@ var street                         ## issue #1103: street events (StreetEvents),
 var scene_life                     ## issue #1157: every centre's street scenes (StreetSceneLife), null with no demo
 var heat                           ## issue #1102: the city's guards after a stolen speeder (CityHeat), null with none
 var checkpoint                     ## issue #1107: the Remnant checkpoint at a ramp's foot (RampCheckpoint), null with no block
+var market_run                     ## issue #1171: the market run's keepers and street searches (MarketRunStreet), null till a quarter has life
 var race                           ## issue #1108: a racer in its traffic who offers you a ring lap (SkywayRace), null with no traffic
 var lifts: Array = []              ## the glass lifts between shelves built so far (Lift)
 var _lift_wake := 120.0
@@ -1804,6 +1805,11 @@ func _terrace(e: Dictionary) -> void:
 			street = Street.new()
 			street.setup(demo, self)
 			add_child(street)
+		# Issue #1171: a market run's keepers and the guards who stop you (one for the planet).
+		if market_run == null:
+			market_run = MarketRunStreet.new()
+			market_run.setup(demo, self)
+			add_child(market_run)
 
 
 ## One wedge's far version as meshes, a material each.

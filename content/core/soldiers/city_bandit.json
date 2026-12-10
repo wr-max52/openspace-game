@@ -1,0 +1,10 @@
+{
+  "id": "city_bandit",
+  "base": "red_local_driver",
+  "label": "Bandit",
+  "note": "Issue #1170: a rider in the speeder gang that comes for the squid courtier on an escort (content/core/flow/escort.json 'gang', src/systems/world/escort_run.gd). red_local_driver ('base'): the holdout pistol out at once. Off their speeder (pulled up, or thrown clear) they fight you on foot in a townsfolk of their own that costs no standing. A little tougher and steadier than a thrown-off driver.",
+  "hp": 55,
+  "combat": {
+    "aim_error_deg": 4.0
+  }
+}
