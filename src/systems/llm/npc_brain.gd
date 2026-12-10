@@ -708,7 +708,14 @@ func canned_reply(text: String, topic: String = "") -> Dictionary:
 		"tutorial":
 			return { "say": _pick(c.get("tutorial", ["The basics, then. Here we go."])), "actions": [{ "type": "start_tutorial" }] }
 		"drink":
-			return { "say": "Dust ale. You look like a dust ale.", "actions": [{ "type": "pour_drink", "name": "dust ale" }] }
+			# Issue #1245: from this bar's own list: the drink they named, else the first.
+			var dr := CantinaDrinks.pick(card.get("drinks", []), text)
+			if dr.is_empty():
+				return { "say": _pick(c.get("default", ["Hold on."])), "actions": [] }
+			var said := str(dr.get("line", ""))
+			if said == "":
+				said = "%s. Coming up." % str(dr.get("name", "")).capitalize()
+			return { "say": said, "actions": [{ "type": "pour_drink", "id": str(dr.get("id", "")) }] }
 		"buy":
 			if not _sale_open():
 				return { "say": _pick(c.get("one_only", ["You have one already."])), "actions": [] }

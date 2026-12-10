@@ -111,7 +111,13 @@
   "cantina_build": {
     "note": "Issue #1224: the cantina is the Lamp Tower (content/core/cantinas/lamp_tower.json, content/look/cantinas/lamp_tower.json): a lighthouse on the cantina's own plot, the bar in its lamp room, a plank terrace at its foot.",
     "plan": "lamp_tower",
-    "party": "tide_local_partygoer"
+    "party": "tide_local_partygoer",
+    "drinks": [
+      { "id": "tide_rum", "name": "tide rum", "price": 5, "heal": 6, "line": "Aged in a wreck's hold. Salt and all." },
+      { "id": "keeper_grog", "name": "keeper's grog", "price": 4, "heal": 6, "line": "What the old lamp keepers drank to stay awake." },
+      { "id": "fog_gin", "name": "fog gin", "price": 7, "heal": 8, "line": "Clear as the bay on a calm night." },
+      { "id": "lighthouse_flip", "name": "lighthouse flip", "price": 12, "heal": 11, "line": "Egg, rum and something orange. It works." }
+    ]
   },
   "stage_dancer": "dancer_tide",
   "cantina_band": {
@@ -157,7 +163,13 @@
         "draw_m": 700.0,
         "wake_m": 220.0,
         "cantina_at": [-13.0, 0.0],
-        "cantina_build": { "plan": "tiki_bar" },
+        "cantina_build": { "plan": "tiki_bar",
+          "drinks": [
+            { "id": "coconut_cooler", "name": "coconut cooler", "price": 4, "heal": 6, "line": "Straight from the palm, with a little help." },
+            { "id": "reef_punch", "name": "reef punch", "price": 6, "heal": 7, "line": "Blue as the shallows. Umbrella's free." },
+            { "id": "lava_flow", "name": "lava flow", "price": 8, "heal": 9, "line": "Red on the bottom, white on top. Like the island." },
+            { "id": "sun_sling", "name": "sun sling", "price": 5, "heal": 6, "line": "Drink it in the shade." }
+          ] },
         "dancer": "dancer_tide",
         "band": { "players": [
           { "id": "band_drums", "soldier": "band_tide_drummer", "prop": "drum_kit" },

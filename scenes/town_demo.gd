@@ -1216,6 +1216,7 @@ func _build_npc(m: Dictionary, by_people := false) -> NpcBody:
 ## host, it waits for it (_build_bar).
 var _talk_wait: Array = []
 var talkers: Dictionary = {}               ## marker id -> TalkSpot
+var cantina_interactions: CantinaInteractions   ## issue #1245: the cantinas' regulars and their interactions
 
 
 func _talker(m: Dictionary, npc: NpcBody) -> void:
@@ -2109,6 +2110,10 @@ func _build_bar(scripted = null, save_path = null) -> void:
 		if is_instance_valid(w[1]):
 			_talker(w[0], w[1])
 	_talk_wait.clear()
+	# Issue #1245: each cantina's regular and their interaction (CantinaIndex data).
+	cantina_interactions = CantinaInteractions.new()
+	cantina_interactions.setup(self)
+	add_child(cantina_interactions)
 
 
 ## M13: gear in the town. Pickups and vendors come from content/core; the gear
