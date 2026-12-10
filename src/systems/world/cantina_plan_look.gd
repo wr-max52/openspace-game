@@ -324,6 +324,8 @@ func _door(d: Dictionary) -> void:
 			kit.part(kit.box(0.7, 0.3, (half + 0.7) * 2.0), trim, Vector3(0.3, h + 0.15, 0.0))
 			kit.part(kit.arch(half, half + 0.7, 0.7), trim, Vector3(0.3, h + 0.3, 0.0))
 			kit.part(kit.arch(0.0, half - 0.15, 0.2), glow, Vector3(0.2, h + 0.3, 0.0))
+		"round_arch":
+			_round_arch(half, h)
 		"ring":
 			# A round ring, as wide as the gap, its inner rim lit.
 			var cy := maxf(half, h - half)
@@ -382,6 +384,9 @@ func _shape(p: Dictionary, m: Material, at: Vector3, basis: Basis, solid: bool) 
 		"gable":
 			_gable(p, m, at)
 			return
+		"dome":
+			_dome(s, m, at, int(p.get("seg", 20)), solid)
+			return
 		_:
 			mesh = kit.box(float(s[0]), float(s[1]), float(s[2]))
 	if solid:
@@ -412,6 +417,34 @@ func _gable(p: Dictionary, m: Material, at: Vector3) -> void:
 		var y := -inward
 		var basis := Basis(x, y, x.cross(y))
 		kit.part(kit.box(slope, deep, thick), m, at + (eave + ridge) * 0.5 + inward * (deep * 0.5 + under), basis)
+
+
+## Issue #1229: an open round arch in a square opening (door type "round_arch"),
+## plain stone: an arch ring inside the wall's thickness, springing from the
+## jambs `half` under the opening's top and wide enough to fill the corners over
+## it (what reaches past the opening is inside the wall). Called in the door's
+## frame: +x out of the wall's face, the wall behind it.
+func _round_arch(half: float, h: float) -> void:
+	kit.part(kit.arch(half, half * 1.45, 0.3), mat("stone"), Vector3(-0.2, h - half, 0.0))
+
+
+## Issue #1229: a dome (piece shape "dome"; `size`: its radius and its height),
+## standing on `at`: six slices of cone, each a cylinder of the kit's (a sphere
+## mesh comes out of the merged batch at half its height, which the round huts'
+## low caps are drawn for). `solid` gives it the huts' collider too, a cylinder a
+## little inside it.
+func _dome(s: Array, m: Material, at: Vector3, seg: int, solid: bool) -> void:
+	var r := float(s[0])
+	var h := float(s[1])
+	var n := 6
+	for k in n:
+		var a0 := PI * 0.5 * k / n
+		var a1 := PI * 0.5 * (k + 1) / n
+		var y0 := h * sin(a0)
+		var y1 := h * sin(a1)
+		kit.part(kit.cyl(maxf(r * cos(a1), 0.02), r * cos(a0), y1 - y0, seg), m, at + Vector3(0.0, (y0 + y1) * 0.5, 0.0))
+	if solid:
+		kit.solid_dome(r * 0.8, h * 0.8, at)
 
 
 static func _v3(a) -> Vector3:

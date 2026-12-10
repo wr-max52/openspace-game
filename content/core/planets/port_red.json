@@ -1131,6 +1131,8 @@
         "lift": true,
         "paved_top": true,
         "storyteller": { "soldier": "pilgrim_storyteller", "card": "res://content/core/npcs/storyteller_card.json", "reach": 2.6 },
+        "cantina_build": { "plan": "lamp_house", "party": "pilgrim_raver" },
+        "dancer": "dancer_pilgrim",
         "kit": {
           "aspect": 1.5,
           "apron": 6,

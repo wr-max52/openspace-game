@@ -10,7 +10,8 @@ no code:
 
 The first one is `hayloft` (Highfold, `content/core/planets/port_red.json`).
 Copy it. `crucible` (Sootwell, the same file) is the round one: a drum with a
-walkable catwalk.
+walkable catwalk. `lamp_house` (the Pilgrims' Rest) is two joined rooms: a hall
+and a round domed room through an open arch, with a roof you can walk on.
 
 ## Asking for one
 
@@ -69,7 +70,8 @@ than the place's cantina plot, logs an error and the box is built instead.
 - `doors`: `at`, `face`, `half` (half its width), `height`, and `type`: `barn`
   (a wide timber opening), `portal` (stone jambs and a lintel), `ring` (the
   gap in a round wall), `mouth` (a furnace mouth: a dark arch over a lunette
-  lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
+  lit in the look's `door_glow` finish), `round_arch` (a plain stone arch in
+  the opening, for a way between two rooms) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
   `party`, `markers`: lists of `{ pos, face }`.
@@ -95,7 +97,8 @@ and up; a band player keeps the id its place gave it. Wall boxes start
 - `roof`: `overhang`, `ends`, `thick` for roof ramps. `counter_top` and
   `door_trim` name finishes.
 - `pieces`: shapes that are only drawn: `box`, `cyl` (`size` is top radius,
-  bottom radius, height) and `gable`. `at` is in the plan's frame, or about a
+  bottom radius, height), `dome` (`size` is radius, height; six slices of
+  cone, and a room under one wants a ceiling piece) and `gable`. `at` is in the plan's frame, or about a
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
 - `lights`: real lights, without shadows. One a room is the budget (the
@@ -109,6 +112,12 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   2 cm. `tests/test_cantina_plan.gut.gd` runs the check on the Hayloft; add
   your plan's place to it.
 - Upper floors are solid blocks with a ramp, not rooms over rooms.
+- A second room off the first (the Lamp House's story room) is a `ring` or
+  more walls with its own light, its own floor as a piece (the `floors` all
+  wear one finish) and, if someone special sits there, a marker in `markers`
+  (a place's storyteller takes `storyteller_seat`).
+- A roof to walk on is a `roof` box with `"standable": true`, a `ramp` up the
+  outside and a `floor` landing 2 cm proud of it.
 - Measure draw calls and primitives from inside and from 60 m out, before and
   after. People and instruments are most of the cost: a kit body is about 15
   draws, a drum kit about 150.
