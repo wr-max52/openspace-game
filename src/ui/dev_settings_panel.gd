@@ -24,6 +24,8 @@ extends CanvasLayer
 ##             level up (issue #1123), jetpack, teleport and guard debug
 ##   Standing  faction standing, each individual's trust / mood / tab, and every
 ##             world flag the content reads
+##   Community your GitHub account (issue #1175: connect once, and the builders
+##             open pull requests for you)
 ##   Options   the HUD's colour (issue #52) and text size (issue #71), volume
 ##             (issue #16), graphics, the AI characters' brain (issue #80) and
 ##             every key
@@ -320,6 +322,9 @@ func _build_tabs() -> void:
 	_standing_page(standing)
 	_flags_page(standing)
 	tabs.add_child(standing.get_parent())
+	var community := _tab("Community")
+	_community_page(community)
+	tabs.add_child(community.get_parent())
 	var options := _tab("Options")
 	_hud_page(options)
 	_sound_page(options)
@@ -2621,6 +2626,17 @@ func _llm_page(page: VBoxContainer) -> void:
 		var l := Label.new()
 		l.text = "No AI characters in this scene."
 		v.add_child(l)
+
+
+# ------------------------------------------------------------------ Community (issue #1174)
+
+## Issue #1175: connect GitHub (GitHubConnectBox, the same box the NPC builder shows).
+func _community_page(page: VBoxContainer) -> void:
+	var v := _group(page, "GitHub", "github", "Connect your account", true)
+	_anchors["Community"] = v
+	var box := GitHubConnectBox.new()
+	v.add_child(box)
+	_refreshers.append(func(): box.refresh())
 
 
 # ------------------------------------------------------------------ HUD (issue #52)

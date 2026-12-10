@@ -17,6 +17,7 @@
     { "title": "Game", "icon": "game", "key": "", "width": 720 },
     { "title": "Player", "icon": "player", "key": "", "width": 760 },
     { "title": "Standing", "icon": "standing", "key": "", "width": 720 },
+    { "title": "Community", "icon": "community", "key": "", "width": 720 },
     { "title": "Options", "icon": "options", "key": "", "width": 760 }
   ],
   "quest_types": [
@@ -56,6 +57,8 @@
     "quest": "<path d='M12 3l9 9-9 9-9-9z'/><path d='M12 8v5M12 16v.5'/>",
     "outpost": "<path d='M6 21V9L4 7V4h3v2h3V4h4v2h3V4h3v3l-2 2v12z'/><path d='M10 21v-5h4v5'/>",
     "race": "<path d='M5 21V4'/><path d='M5 4.5h14v9H5'/><path d='M9.7 4.5v9M14.3 4.5v9M5 9h14'/>",
+    "community": "<circle cx='8' cy='9' r='3'/><circle cx='16' cy='9' r='3'/><path d='M2 20c0-3 3-5 6-5s6 2 6 5'/><path d='M14 15.5c.6-.3 1.3-.5 2-.5 3 0 6 2 6 5'/>",
+    "github": "<path d='M9 19c-4 1.3-4-2-6-2.5'/><path d='M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21'/>",
     "lock": "<rect x='5.5' y='11' width='13' height='9' rx='1.5'/><path d='M8.5 11V8a3.5 3.5 0 0 1 7 0v3'/>"
   }
 }
