@@ -991,8 +991,9 @@ func _guards_side(cantina: Dictionary, gs: Dictionary) -> void:
 	var n := 1
 	for tb in gs.get("tables", []):
 		var t := Vector2(door_x + float(tb.at[0]), cz + float(tb.at[1]))
-		_layout_box("cantina_table_%d" % n, "cantina", "cover", [snappedf(t.x - r, 0.01), 0, snappedf(t.y - r, 0.01)],
-			[snappedf(t.x + r, 0.01), float(tk.get("h", 0.8)), snappedf(t.y + r, 0.01)], { "shape": "round" })
+		var ty := float(tb.get("y", 0.0))           # issue #1225: a table on a raised floor (the Wreck Room's mess deck)
+		_layout_box("cantina_table_%d" % n, "cantina", "cover", [snappedf(t.x - r, 0.01), ty, snappedf(t.y - r, 0.01)],
+			[snappedf(t.x + r, 0.01), ty + float(tk.get("h", 0.8)), snappedf(t.y + r, 0.01)], { "shape": "round" })
 		_gather(tb, t, float(tb.get("stand", gs.get("stand", 1.3))), gs, count, seated)
 		n += 1
 	for gp in gs.get("groups", []):
@@ -1010,7 +1011,8 @@ func _gather(spot: Dictionary, t: Vector2, stand: float, gs: Dictionary, count: 
 		var q := t + Vector2.from_angle(turn + TAU * i / who.size()) * stand
 		var kind := str(who[i])
 		count[kind] = int(count.get(kind, 0)) + 1
-		var mk := { "pos": [snappedf(q.x, 0.01), 0, snappedf(q.y, 0.01)], "face": [snappedf(t.x, 0.01), 0, snappedf(t.y, 0.01)] }
+		var y := float(spot.get("y", 0.0))
+		var mk := { "pos": [snappedf(q.x, 0.01), y, snappedf(q.y, 0.01)], "face": [snappedf(t.x, 0.01), y, snappedf(t.y, 0.01)] }
 		if kind == "guard":
 			var od: Dictionary = gs.get("off_duty", {})
 			mk["id"] = "%s_%d" % [str(od.get("prefix", "offduty")), count[kind]]
@@ -1048,6 +1050,7 @@ func _room_dancers(door_x: float, rd: Dictionary, seated: Array, cz := 0.0) -> v
 	var looks: Array = rd.get("looks", [])
 	if pts.size() < 2:
 		return
+	var top := _float_discs(pts, rd.get("disc", {}))
 	for i in who.size():
 		var k := (pts.size() * i) / who.size()
 		var id := "cantina_dancer_room_%d" % (i + 1)
@@ -1055,11 +1058,46 @@ func _room_dancers(door_x: float, rd: Dictionary, seated: Array, cz := 0.0) -> v
 		var rf: Array = faces.slice(k) + faces.slice(0, k)
 		_routes.append({ "id": id, "points": rp, "faces": rf })
 		var look_at: Array = rf[0] if not (rf[0] as Array).is_empty() else rp[1]
-		var mk := { "id": id, "pos": [rp[0][0], 0, rp[0][1]], "role": "ambient", "soldier": str(who[i]), "patrol": id,
+		var mk := { "id": id, "pos": [rp[0][0], top, rp[0][1]], "role": "ambient", "soldier": str(who[i]), "patrol": id,
 			"face": [look_at[0], 0, look_at[1]] }
 		if i < looks.size() and str(looks[i]) != "":
 			mk["profile"] = { "archetype": str(looks[i]) }
 		_markers.append(mk)
+
+
+## Issue #1225: each of the room dancers' stops as a float disc ("disc": { r, h,
+## ramp: [run, width] }): a round floor `h` up that she steps onto (cantina_disc_N),
+## and a gangplank up to it (cantina_disc_N_ramp) on the side the loop's middle is,
+## since nobody steps up 0.4 m (TownNav's climb is 0.1). Returns the discs' top
+## (0 with no "disc"). In a cantina built to a plan they are the plan's to draw.
+func _float_discs(pts: Array, dk: Dictionary) -> float:
+	if dk.is_empty():
+		return 0.0
+	var r := float(dk.get("r", 1.0))
+	var h := float(dk.get("h", 0.4))
+	var ramp: Array = dk.get("ramp", [0.8, 1.6])
+	var mid := Vector2.ZERO
+	for p in pts:
+		mid += Vector2(float(p[0]), float(p[1])) / pts.size()
+	var extra := { "plan": str(cantina_plan.plan) } if cantina_plan.has("plan") else {}
+	for i in pts.size():
+		var c := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var id := "cantina_disc_%d" % (i + 1)
+		var disc := extra.duplicate()
+		disc.merge({ "shape": "round", "standable": true })
+		_layout_box(id, "cantina", "floor", [snappedf(c.x - r, 0.01), 0, snappedf(c.y - r, 0.01)], [snappedf(c.x + r, 0.01), h, snappedf(c.y + r, 0.01)], disc)
+		var to := mid - c
+		var along_x := absf(to.x) >= absf(to.y)
+		var sg := signf(to.x if along_x else to.y)
+		var a := r * sg                              # the disc's edge, and the gangplank's foot beyond it
+		var b := (r + float(ramp[0])) * sg
+		var hw := float(ramp[1]) * 0.5
+		var mn := Vector2(c.x + minf(a, b), c.y - hw) if along_x else Vector2(c.x - hw, c.y + minf(a, b))
+		var mx := Vector2(c.x + maxf(a, b), c.y + hw) if along_x else Vector2(c.x + hw, c.y + maxf(a, b))
+		var up := extra.duplicate()
+		up["rise_toward"] = ("-" if sg > 0.0 else "+") + ("x" if along_x else "z")
+		_layout_box(id + "_ramp", "cantina", "ramp", [snappedf(mn.x, 0.01), 0, snappedf(mn.y, 0.01)], [snappedf(mx.x, 0.01), h, snappedf(mx.y, 0.01)], up)
+	return h
 
 
 ## Issue #607: the droids' street patrol ("street_patrol", read by DroidController):

@@ -1,0 +1,60 @@
+{
+  "id": "wreck_room",
+  "label": "The Wreck Room",
+  "note": "Issue #1225: AZ-406's guards' cantina, a section of freighter hull lying on its side (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/wreck_room.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for a plot 21 by 28. The hull is a half-pipe 7 m in radius, its axis along v at u 13.5 on the ground, 28 m from the engine end (v -13.9) to the glass nose (v 13.9); the door is a round airlock ring in its front side at v 0, where the box's door was. What is solid is boxes and ramps inside the curve the look draws (each side: a wall to 2.4, a steep ramp to 4.8, a shallower one to 6.5, a flat cap; the ends stepped the same way), so what you land on is what you see to about 0.2 m. cantina_roof is the west upper ramp: the bar's and the tables' lamp cords hang from its low edge (4.8, under the curve everywhere a lamp hangs), and the ramps named cantina_roof_* are what TownDemo.under_cantina_roof counts as the room's roof. Engine end: the round stage (the look hangs three rings behind it). Back side, left to right from the stage: the card room (a cargo box through the hull, open to the hall, a round table), the bar against cantina_wall_w (its counter's room_v is the middle of the back bar's shelves; the stamp turns it into the counter's room_z), the bottle store (a second cargo box). Nose end: the cockpit mess, a deck 1 m up under the glass, reached by the ramp at the end of the walkway down the hull's middle. The guards' tables, the squid patrons, the room dancers and their float discs are the place's own (scatter_field.json guards_side): the plan has only the owner, the two at the bar and the stage dancer.",
+  "plot": [21, 28],
+  "boxes": [
+    { "id": "cantina_wall_hull_w_1", "kind": "wall", "min": [6.6, 0, -13.9], "max": [6.9, 2.4, -13.4] },
+    { "id": "cantina_wall_hull_w_2", "kind": "wall", "min": [6.6, 0, -8.6], "max": [6.9, 2.4, 5.2] },
+    { "id": "cantina_wall_hull_w_3", "kind": "wall", "min": [6.6, 0, 9.0], "max": [6.9, 2.4, 13.3] },
+    { "id": "cantina_wall_hull_e_1", "kind": "wall", "min": [20.1, 0, -13.9], "max": [20.4, 2.4, -1.0] },
+    { "id": "cantina_wall_hull_e_2", "kind": "wall", "min": [20.1, 0, 1.0], "max": [20.4, 2.4, 13.3] },
+    { "id": "cantina_roof_low_w", "kind": "ramp", "min": [6.75, 2.4, -13.9], "max": [8.4, 4.8, 13.3], "rise_toward": "+x" },
+    { "id": "cantina_roof", "kind": "ramp", "min": [8.4, 4.8, -13.9], "max": [10.9, 6.5, 13.3], "rise_toward": "+x" },
+    { "id": "cantina_roof_cap", "kind": "roof", "min": [10.9, 6.5, -13.9], "max": [16.1, 6.85, 13.3] },
+    { "id": "cantina_roof_e", "kind": "ramp", "min": [16.1, 4.8, -13.9], "max": [18.6, 6.5, 13.3], "rise_toward": "-x" },
+    { "id": "cantina_roof_low_e", "kind": "ramp", "min": [18.6, 2.4, -13.9], "max": [20.25, 4.8, 13.3], "rise_toward": "-x" },
+
+    { "id": "cantina_wall_hull_stern_1", "kind": "wall", "min": [6.9, 0, -13.9], "max": [20.1, 2.4, -13.6] },
+    { "id": "cantina_wall_hull_stern_2", "kind": "overhead", "min": [8.4, 2.4, -13.9], "max": [18.6, 4.8, -13.6] },
+    { "id": "cantina_wall_hull_stern_3", "kind": "overhead", "min": [10.9, 4.8, -13.9], "max": [16.1, 6.5, -13.6] },
+    { "id": "cantina_wall_hull_nose_1", "kind": "wall", "min": [6.9, 0, 13.0], "max": [20.1, 2.4, 13.3] },
+    { "id": "cantina_wall_hull_nose_2", "kind": "overhead", "min": [8.4, 2.4, 13.0], "max": [18.6, 4.8, 13.3] },
+    { "id": "cantina_wall_hull_nose_3", "kind": "overhead", "min": [10.9, 4.8, 13.0], "max": [16.1, 6.5, 13.3] },
+
+    { "id": "cantina_stage", "kind": "cover", "min": [10.5, 0, -12.9], "max": [16.5, 0.6, -6.9], "shape": "round", "standable": true },
+
+    { "id": "cantina_wall_w", "kind": "wall", "min": [6.9, 0, -8.2], "max": [7.6, 2.4, 4.8] },
+    { "id": "bar_counter", "kind": "counter", "min": [9.7, 0, -6.9], "max": [10.5, 1.1, 3.5], "room_v": -1.7 },
+
+    { "id": "cantina_wall_card_w", "kind": "wall", "min": [1.3, 0, -13.7], "max": [1.6, 2.4, -8.3] },
+    { "id": "cantina_wall_card_s", "kind": "wall", "min": [1.6, 0, -13.7], "max": [6.6, 2.4, -13.4] },
+    { "id": "cantina_wall_card_n", "kind": "wall", "min": [1.6, 0, -8.6], "max": [6.6, 2.4, -8.3] },
+    { "id": "cantina_card_roof", "kind": "roof", "min": [1.3, 2.4, -13.7], "max": [6.6, 2.6, -8.3] },
+    { "id": "cantina_card_table", "kind": "cover", "min": [3.3, 0, -11.8], "max": [4.9, 0.75, -10.2], "shape": "round" },
+
+    { "id": "cantina_wall_store_w", "kind": "wall", "min": [1.3, 0, 4.9], "max": [1.6, 2.4, 9.3] },
+    { "id": "cantina_wall_store_s", "kind": "wall", "min": [1.6, 0, 4.9], "max": [6.6, 2.4, 5.2] },
+    { "id": "cantina_wall_store_n", "kind": "wall", "min": [1.6, 0, 9.0], "max": [6.6, 2.4, 9.3] },
+    { "id": "cantina_store_roof", "kind": "roof", "min": [1.3, 2.4, 4.9], "max": [6.6, 2.6, 9.3] },
+
+    { "id": "cantina_deck", "kind": "solid", "min": [6.9, 0, 9.4], "max": [20.1, 1.0, 13.0] },
+    { "id": "cantina_deck_ramp", "kind": "ramp", "min": [12.5, 0, 5.4], "max": [14.5, 1.0, 9.4], "rise_toward": "+z" }
+  ],
+  "floors": [
+    { "rect": [6.8, -13.6, 20.2, 9.4] },
+    { "rect": [1.6, -13.4, 6.8, -8.6] },
+    { "rect": [1.6, 5.2, 6.8, 9.0] },
+    { "rect": [20.2, -0.9, 20.9, 0.9] }
+  ],
+  "door": [22, 0, 0],
+  "owner": [9.0, 0, -1.7],
+  "bar_front": [12.0, 0, -1.7],
+  "patrons": [
+    { "pos": [11.25, 0, -4.7], "face": [9.7, 0, -4.7] },
+    { "pos": [11.25, 0, 1.3], "face": [9.7, 0, 1.3] }
+  ],
+  "dancers": [
+    { "pos": [13.5, 0.6, -9.9], "face": [13.5, 0.6, 0] }
+  ]
+}

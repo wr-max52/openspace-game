@@ -90,6 +90,9 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 			if not KEPT.has(k):
 				extra[k] = b[k]
 		extra["plan"] = id
+		if extra.has("room_v"):                  # issue #1225: a bar off the plot's middle line (CantinaDressing.bar_frame's room_z)
+			extra["room_z"] = snappedf(cz + float(extra.room_v), 0.01)
+			extra.erase("room_v")
 		gen._layout_box(str(b.id), "cantina", str(b.kind), at.call(b.min), at.call(b.max), extra)
 	# The three every cantina has: the way in, the owner and the spot at the bar.
 	gen._marker("cantina_door", at.call(plan.door), "waypoint")

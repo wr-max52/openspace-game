@@ -13,7 +13,8 @@ Copy it. `crucible` (Sootwell, the same file) is the round one: a drum with a
 walkable catwalk.
 `lamp_tower` (the tide world) is the one to copy for a tower: round
 solids, flights of ramps round them with a landing at each corner, a round floor
-on top with a ring for its rail.
+on top with a ring for its rail. A port town's is `wreck_room` (AZ-406, `scatter_field.json`): a hull
+lying on its side, so it also shows curved plates, a glass end and float discs.
 
 ## Asking for one
 
@@ -64,7 +65,12 @@ than the place's cantina plot, logs an error and the box is built instead.
   `"standable": true` lets people stand on it. They become ordinary town boxes
   in the `cantina` zone, so the town validator's rules hold: inside the plot,
   no two overlapping, every marker on a walkable top with 0.6 m of clearance.
-  A pitched roof is two ramps, so what you land on is what you see.
+  A pitched roof is two ramps, so what you land on is what you see. A curved
+  hull is the same idea in more steps (the Wreck Room: a wall, two ramps and a
+  cap each side, the look's arcs drawn round them). A ramp named
+  `cantina_roof...` counts as the room's roof (dimmed house lights, "indoors").
+  `bar_counter` may carry `room_v`: the middle of the back bar's shelves, when
+  the bar is not on the plot's middle line.
 - A round hall is a `ring` with a `gap` at each way in and a straight
   `overhead` box across each gap (a ring's gap is cut its whole height). A
   catwalk is a second `ring` inside it, a thin one (`min` and `max` y 0.2 m
@@ -106,7 +112,11 @@ and up; a band player keeps the id its place gave it. Wall boxes start
 - `roof`: `overhang`, `ends`, `thick` for roof ramps. `counter_top` and
   `door_trim` name finishes.
 - `pieces`: shapes that are only drawn: `box`, `cyl` (`size` is top radius,
-  bottom radius, height) and `gable`. `at` is in the plan's frame, or about a
+  bottom radius, height), `gable`, `arc` (a curved plate, a rib or a ring:
+  `size` is inner radius, outer radius, depth; `span` degrees from straight up;
+  `axis` `v` for a hoop round a hull lying along v, `u` for a ring in a wall)
+  and `ball` (`size` radius and height, `hemi`, `scale`). The `glass` finish is
+  one see-through pane. `at` is in the plan's frame, or about a
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
 - `lights`: real lights, without shadows. One a room is the budget (the
@@ -114,6 +124,12 @@ and up; a band player keeps the id its place gave it. Wall boxes start
 - `beam`: a lighthouse lamp's beam (`at`, `length`, `radius` at the lamp and at
   the far end, `colour`, `alpha`, `turn_s` for one turn). One node, one draw. A
   port town stands it; a ring village does not yet.
+- `disc`: how a float disc is drawn (`thick`, `rim`, `tether`). The discs are
+  a place's own: `guards_side.room_dancers.disc` (`r`, `h`, `ramp` run and
+  width) makes every stop on the dancers' loop a round floor `h` up with a
+  gangplank. Keep the gangplank under 20 degrees and 2 m wide: the navmesh
+  steps 0.1 m a 0.25 m cell and shrinks every edge by 0.5 m, so a steeper or
+  narrower one leaves the dancers standing beside the disc.
 
 ## Rules
 
