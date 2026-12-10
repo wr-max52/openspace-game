@@ -18,6 +18,24 @@
     "Use only plain words that a person in this frontier town would use.",
     "Keep 'say' to {sentences} at most."
   ],
+  "parts": {
+    "note": "Issue #1182: what changes for another kind of spot (community.json 'spots' names the part by 'card'). Each key here takes the place of the top-level one of the same name ('stall_rule' is 'rule' here); anything not here is the top level's. A regular sits at the cantina's bar: they hear the cantina (as its owner and its drinkers do), have no wares and no stall, and send anyone after a drink or work to the owner behind the bar.",
+    "cantina": {
+      "hears": ["cantina"],
+      "place": "WHERE YOU ARE: you are a regular at the bar of the cantina in %s, your home town, on the planet %s. Use these two names and never invent other place names for here.",
+      "identity": "You are {name}, a regular who drinks at the bar of the cantina in {where}.",
+      "rule": "You are a customer here, not staff: you pour nothing, sell nothing and run nothing. If they want a drink, a room or work, send them to the cantina owner behind the bar.",
+      "canned": {
+        "rumor": ["Here is what I heard over a drink. %s"],
+        "no_rumor": ["Quiet night. Nobody at the bar has said anything worth passing on."],
+        "war": ["The war? Not so loud, not in here."]
+      },
+      "meta_deflections": [
+        "That's a strange thing to ask someone at a bar.",
+        "I don't follow. Have you had one too many?"
+      ]
+    }
+  },
   "sentences": { "1": "one sentence", "2": "two sentences", "3": "three sentences" },
   "temperaments": {
     "friendly": { "label": "Friendly", "temperature": 0.7, "voice": ["Warm and easy. You like most people until they give you a reason not to."] },

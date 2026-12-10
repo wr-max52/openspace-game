@@ -22,6 +22,8 @@ var mats: LookMaterials
 const LAMP_ENERGY := 3.2
 const FILL_ENERGY := 1.1
 const STAGE_ENERGY := 3.0           ## issue #1016: the stage's light in a dimmed cantina
+const STOOL_OUT := 0.75             ## the stools' line, metres in front of the counter
+const STOOL_GAP := 1.2              ## metres between stools along a long bar
 
 var fills: Array[OmniLight3D] = []   ## issue #55: the room's fill lights
 var served: Array = []               ## bottles on the counter, oldest first
@@ -45,6 +47,27 @@ static func bar_frame(counter: Dictionary) -> Transform3D:
 	var yaw: float = { "-x": PI, "+z": -PI * 0.5, "-z": PI * 0.5 }.get(front, 0.0)
 	var c := Vector3((float(counter.min[0]) + float(counter.max[0])) * 0.5, 0.0, (float(counter.min[2]) + float(counter.max[2])) * 0.5)
 	return Transform3D(Basis(Vector3.UP, yaw), c)
+
+
+## Issue #1182: the stools along a straight bar, as z in its bar frame (the
+## counter's local min and max), in the order they are set down. They stand
+## STOOL_OUT in front of the counter (CommunityNpc.seats puts the regulars in
+## the gaps between them).
+static func stool_zs(cmin: Vector3, cmax: Vector3) -> Array:
+	if cmax.z - cmin.z <= 10.6:
+		return [-3.6, -2.4, -1.2, 1.2, 2.4, 3.6, 4.8, -4.8]
+	var out: Array = []
+	var sz := cmin.z + 0.6
+	while sz < cmax.z - 0.5:
+		out.append(sz)
+		sz += STOOL_GAP
+	return out
+
+
+## Issue #1182: how many stools stand along a curved bar ("arc" on the counter),
+## `half` radians either side of its middle, `hd` half the counter's depth.
+static func arc_stools(r: float, hd: float, half: float) -> int:
+	return int(2.0 * half * (r + hd + STOOL_OUT) / STOOL_GAP)
 
 
 ## The counter's corners in its bar frame (min, max).
@@ -127,15 +150,8 @@ func dress(town, materials: LookMaterials) -> void:
 		LookMeshKit.mi(self, LookMeshKit.cyl(0.025, 0.025, 0.34, 10), brass, Vector3(cmin.x + 0.4, cmax.y + 0.2, z))
 		LookMeshKit.mi(self, LookMeshKit.box(Vector3(0.05, 0.1, 0.03)), dark_wood, Vector3(cmin.x + 0.4, cmax.y + 0.4, z))
 	# Stools on the customer side (no collision); along a long bar, all the way along it.
-	var stools: Array = [-3.6, -2.4, -1.2, 1.2, 2.4, 3.6, 4.8, -4.8]
-	if cmax.z - cmin.z > 10.6:
-		stools = []
-		var sz := cmin.z + 0.6
-		while sz < cmax.z - 0.5:
-			stools.append(sz)
-			sz += 1.2
-	for z in stools:
-		var sx := cmax.x + 0.75
+	for z in stool_zs(cmin, cmax):
+		var sx := cmax.x + STOOL_OUT
 		LookMeshKit.mi(self, LookMeshKit.cyl(0.03, 0.03, 0.76, 10), brass, Vector3(sx, 0.38, z))
 		LookMeshKit.mi(self, LookMeshKit.cyl(0.2, 0.2, 0.07, 10), mats.flat(Color("#6a2a24"), 0.8), Vector3(sx, 0.78, z))
 	# Warm hanging lamps over the counter and the room, on cords from the ceiling.
@@ -216,10 +232,9 @@ func _dress_arc(town, counter: Dictionary) -> void:
 		rail.add(LookMeshKit.cyl(0.03, 0.03, rail_pts[i].distance_to(rail_pts[i + 1]) + 0.02, 8), _along(rail_pts[i], rail_pts[i + 1], 0.2))
 	var poles := PrimBatch.new()
 	var seats := PrimBatch.new()
-	var r_stool := float(arc.r) + hd + 0.75
-	var n_stools := int(2.0 * half * r_stool / 1.2)
+	var n_stools := arc_stools(float(arc.r), hd, half)
 	for i in n_stools:
-		var p := TownGen.bar_point(arc, lerpf(-half, half, (i + 0.5) / n_stools), hd + 0.75)
+		var p := TownGen.bar_point(arc, lerpf(-half, half, (i + 0.5) / n_stools), hd + STOOL_OUT)
 		poles.add(LookMeshKit.cyl(0.03, 0.03, 0.76, 10), Transform3D(Basis.IDENTITY, Vector3(p.x, 0.38, p.y)))
 		seats.add(LookMeshKit.cyl(0.2, 0.2, 0.07, 10), Transform3D(Basis.IDENTITY, Vector3(p.x, 0.78, p.y)))
 	LookMeshKit.mi(world, rail.commit(), brass, Vector3.ZERO)

@@ -54,12 +54,14 @@ sell nothing and pour no drinks.
 
 | Field | What | Checked |
 |---|---|---|
-| `schema` | 1 | the builder's version |
+| `schema` | 2 (1 in older files) | the builder's version; both load, and a schema 1 file is a stall keeper |
+| `spot` | `stall` or `cantina` (schema 2) | one of `community.json` `spots` |
 | `id` | `marla_teague` | 3 to 40 of `a-z 0-9 _`, the file's name, unique |
 | `author` | GitHub handle | 1 to 39 of `A-Z a-z 0-9 -` |
 | `town` | `port_town` | one of `community.json` `towns` |
-| `stall` | `vendor_5` to `vendor_12` | a free stall; a clash goes to the first id, the other to the next free stall |
-| `wares` | `pottery`, `produce`, `fabric`, `tech`, `water`, `spice` | drawn on the counter |
+| `stall` | `vendor_5` to `vendor_12` (a stall keeper) | a free stall; a clash goes to the first id, the other to the next free stall |
+| `seat` | `bar_1`, `bar_4`, `bar_5` (a regular) | a free place at the bar; clashes settle the same way |
+| `wares` | `pottery`, `produce`, `fabric`, `tech`, `water`, `spice` | a stall keeper only; drawn on the counter |
 | `name` | `Marla Teague`, or empty | 2 to 30, letters, spaces, `'` `-`; not a franchise name, not an authored character's, unique |
 | `label` | `Potter` | 2 to 24 |
 | `look` | `head`, `torso`, `legs` (`<piece>[:<colour>]`), `height` 1.6 to 1.9, `build` 0.9 to 1.15 | pieces from `community.json` `look.pieces` (no Remnant armour) |
@@ -152,3 +154,28 @@ merchant (that planet's own, such as `red_local_merchant`) sells nothing. A
 keeper off the home planet knows only that planet's cantina owner, by her own
 name, and has her town's briefing, never the port's. Stations whose one market
 stall is the fence's (Grit Station, Cinder Station) have none.
+
+## Cantina regulars (issue #1182)
+
+A second kind of spot: a regular at the bar of any planet's cantina. Walk up to
+a free place at the bar; the prompt says **[E] Make this regular yours** and
+opens the same builder, with no "On the counter". A kept place has them at the
+bar in their look, with **[E] Talk to <name>**. Talk only: they pour nothing,
+sell nothing and give no jobs, and send anyone after a drink or work to the
+owner. They hear the cantina, where a stall keeper hears the market. Checks,
+Send, the picture, My submissions and "in your game at once" work the same.
+
+The file says `"schema": 2, "spot": "cantina"` and a `seat`, and has no `wares`.
+`community.json` `spots` holds a row for each kind: the field naming the place,
+where the free places come from, the card template part
+(`community_card_template.json` `parts`), the builder fields only it has, and
+the words the game uses. A street local or a dock hand would be one more row.
+
+The places come from the bar the town already has: the gaps between the
+stools CantinaDressing sets along it, less any too close to the patrons, band,
+dancer, club crowd, the owner, `bar_front`, the door, a walk route, the stage or
+a table (the `clear` distances), first `count` (3) of what is left. Each is
+named `bar_<gap>` along the whole bar, so the same town gives the same names on
+every machine. A plain cantina has room for all three; the stations' curved rave
+bar is lined with patrons and has room for two. At most `count` more bodies a
+cantina, drawn by distance with the town's other people.
