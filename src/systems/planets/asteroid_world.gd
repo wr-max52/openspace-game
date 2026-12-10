@@ -34,6 +34,7 @@ const BreakerYard := preload("res://src/systems/planets/breaker_yard.gd")
 const WeldLine := preload("res://src/systems/planets/weld_line.gd")
 const CellBlock := preload("res://src/systems/planets/cell_block.gd")
 const Ladders := preload("res://src/systems/world/ladders.gd")
+const PortFlair := preload("res://src/systems/planets/port_flair.gd")
 const RING_SEG := 128
 const LINER_SEG := 96
 const DOME_SEG := 64
@@ -367,6 +368,16 @@ func _build_colliders() -> void:
 	for dm in domes:
 		for b in _back_door_boxes(dm):
 			_add_box(body, b)
+	# The port's dressing (PortFlair): what you would walk into, a box each.
+	var fl := flair()
+	if fl != null:
+		for sd in fl.solids():
+			var cs := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = sd[1]
+			cs.shape = shape
+			cs.transform = (sd[0] as Transform3D).orthonormalized()
+			body.add_child(cs)
 	var rocks := StaticBody3D.new()
 	rocks.name = "Boulders"
 	add_child(rocks)
@@ -379,6 +390,21 @@ func _build_colliders() -> void:
 		cs.shape = shape
 		cs.transform = Transform3D((b.xform as Transform3D).basis.orthonormalized(), (b.xform as Transform3D).origin)
 		rocks.add_child(cs)
+
+
+var _flair: PortFlair
+var _flair_read := false
+
+
+## The port's dressing (the station block's "flair": content/look/ports/), read
+## and laid out once; null for a station without one or one seen from space.
+func flair() -> PortFlair:
+	if not _flair_read:
+		_flair_read = true
+		var look := PortFlair.read(str(st.get("flair", ""))) if not exterior_only else {}
+		if not look.is_empty():
+			_flair = PortFlair.new(look, st)
+	return _flair
 
 
 ## A box collider: b is [centre, size].
@@ -611,8 +637,9 @@ func dress_inside() -> void:
 		var dm: Dictionary = domes[i]
 		_panelled_wall(_nm("RingWallPanels", i), dm.c, dm.r, wall_h, RING_SEG / 2, dm.doors, d.panel, d.trim, d.dark, d.status, -1)
 	_panelled_wall("LinerPanels", pit_c, pit_r, liner_h, LINER_SEG / 2, _liner_doors(), d.panel, d.trim, d.dark, d.status, -1)
-	_station_lighting(d.env, d.status, d.trim)
+	_station_lighting(d.env, d.status, d.dark if st.has("flair") else d.trim)   # a dressed port's flood cables are dark, not its trim's paint
 	_dress_bulbs(d.mats, d.env)
+	_dress_flair(d.mats)
 	_dress_boulders()
 	if d.env != null:
 		(d.env as LookEnvironment).set_ambient_energy_scale(float(st.get("look", {}).get("ambient_scale", 1.6)) * maxf(club_dim(), 0.3))
@@ -1005,6 +1032,38 @@ func _floors(mats: LookMaterials) -> void:
 		var mi := demo.get_node_or_null("Town/%s/Mesh" % id) as MeshInstance3D
 		if mi != null:
 			mi.material_override = deck
+
+
+## The port's dressing (PortFlair): each room's props, markings, signs and odd
+## finds, and the floors it gives a finish of their own (a bulb's round floor, or
+## a floor the town laid as a box).
+func _dress_flair(mats: LookMaterials) -> void:
+	var fl := flair()
+	if fl == null:
+		return
+	var root := Node3D.new()
+	root.name = "PortFlair"
+	add_child(root)
+	fl.commit(root, mats, _lamp_scale())
+	for i in domes.size():
+		var fin := fl.floor_finish(str(domes[i].id))
+		var disc := get_node_or_null(_nm("StationFloor", i)) as MeshInstance3D
+		if fin != "" and disc != null:
+			disc.material_override = fl.mat(fin, mats)
+	var by_box := fl.box_finishes()
+	if by_box.is_empty():
+		return
+	for b in demo.town.boxes():
+		var id := str(b.id)
+		var best := ""                         # the longest start of its id wins
+		for key: String in by_box:
+			if id.begins_with(key) and key.length() > best.length():
+				best = key
+		if best == "":
+			continue
+		var mi := demo.get_node_or_null("Town/%s/Mesh" % id) as MeshInstance3D
+		if mi != null:
+			mi.material_override = fl.mat(str(by_box[best]), mats)
 
 
 ## Ribs over a dome: every eighth meridian and three rings.

@@ -1403,10 +1403,11 @@
         "cantina": "tower",
         "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer",
           "drinks": [
-            { "id": "lantern_gin", "name": "lantern gin", "price": 5, "heal": 6, "line": "Clear as the window and twice as cold." },
-            { "id": "smoke_sour", "name": "smoke sour", "price": 7, "heal": 8, "line": "Lit with a taper, drunk in the dark." },
-            { "id": "paper_moon_rye", "name": "Paper Moon rye", "price": 9, "heal": 9, "line": "The house pour. Nobody asks what's in it." },
-            { "id": "night_tea", "name": "night tea", "price": 3, "heal": 5, "line": "For the ones still working." }
+            { "id": "paper_moon_gin", "name": "paper moon", "price": 7, "heal": 8, "line": "Gin, and a slice of something pale. The house pours it by the window." },
+            { "id": "rain_check", "name": "rain check", "price": 4, "heal": 5, "line": "Cheap, cold, and nobody asks why you ordered it." },
+            { "id": "last_tram", "name": "last tram", "price": 6, "heal": 7, "line": "Black coffee with a shot in it. You'll make it home." },
+            { "id": "red_booth_rye", "name": "red booth rye", "price": 10, "heal": 10, "line": "The bottle the corner booth keeps. They won't miss one glass." },
+            { "id": "long_shadow", "name": "long shadow", "price": 18, "heal": 14, "line": "From behind the screen. Drink it slow and don't turn round." }
           ],
           "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
             "odds": 0.3, "roll_s": 30, "first_s": 60, "cooldown_s": 360,

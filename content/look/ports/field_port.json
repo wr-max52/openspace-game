@@ -1,0 +1,1818 @@
+{
+  "id": "field_port",
+  "note": "AZ-406's port dressing (issue: the port's look). Drawn by src/systems/planets/port_flair.gd. finishes: name -> {kind, colour, ...}: painted, planks, tin, canvas, weave, mottle, cloth, metal, plate, rust (plate), brushed, panels (panel), grille, leather, velvet, boards, checker (colour2, size), shopfloor (plate), concrete (slab), hazard (colour2, stripe), grate, glow (energy), haze (alpha), glass (alpha), plain, flat; 'shadow': false casts none. floors: a bulb's round floor -> finish; boxes: a town box id (or its start) -> finish. kits: name -> {pieces, solid [x,y,z] (a box collider standing on its base), note}. rooms: {id, frame (pit, town, dome:<id>, hall:<id>), see_m (drawn within), lights [{at, colour, energy, range, see_m}], pieces}. A piece: shape box|cyl [top, bottom, h]|ball [r, h] (hemi)|torus [r_in, r_out]|text (text, h, depth)|rod (at -> to, size [r])|string (at -> to, count, sag, bulb, wire: lamps on a cord), size, at, rot [x,y,z deg] or yaw, scale, finish, seg; or kit (swap {finish: finish}, solid false to drop its collider). Placed once, repeat {count, step, count2, step2}, ring {r, count, from, to, skip [[deg, deg]]} (each copy facing in), scatter {seed, count, area [w, d], scale [lo, hi]}, pick [kits dealt in turn], cell [deg, tier] (a prison cell's frame). spin {s, axis} turns it; egg notes an easter egg.",
+  "see_m": 120.0,
+  "fade_m": 20.0,
+  "finishes": {
+    "steel": {
+      "kind": "plate",
+      "colour": "#55585e"
+    },
+    "dark": {
+      "kind": "painted",
+      "colour": "#2e3035",
+      "rough": 0.7,
+      "metal": 0.5
+    },
+    "rust": {
+      "kind": "rust",
+      "colour": "#7a4a34"
+    },
+    "rust2": {
+      "kind": "mottle",
+      "colour": "#5c3c2c"
+    },
+    "hazard": {
+      "kind": "hazard"
+    },
+    "redhaz": {
+      "kind": "hazard",
+      "colour": "#b8321e",
+      "colour2": "#e6ded0",
+      "stripe": 0.3
+    },
+    "yellow": {
+      "kind": "painted",
+      "colour": "#e0b020",
+      "rough": 0.6,
+      "metal": 0.3
+    },
+    "red": {
+      "kind": "painted",
+      "colour": "#a8321e",
+      "rough": 0.55,
+      "metal": 0.3
+    },
+    "blue": {
+      "kind": "painted",
+      "colour": "#2f5a8a",
+      "rough": 0.55,
+      "metal": 0.3
+    },
+    "green": {
+      "kind": "painted",
+      "colour": "#4f6b3c",
+      "rough": 0.7,
+      "metal": 0.2
+    },
+    "white": {
+      "kind": "painted",
+      "colour": "#dcd6c8",
+      "rough": 0.6,
+      "metal": 0.1
+    },
+    "orange": {
+      "kind": "painted",
+      "colour": "#d8661c",
+      "rough": 0.6,
+      "metal": 0.1
+    },
+    "teal": {
+      "kind": "painted",
+      "colour": "#2c7a78",
+      "rough": 0.55,
+      "metal": 0.3
+    },
+    "black": {
+      "kind": "flat",
+      "colour": "#1b1b1d",
+      "rough": 0.9
+    },
+    "brass": {
+      "kind": "brushed",
+      "colour": "#b08a4a"
+    },
+    "chrome": {
+      "kind": "brushed",
+      "colour": "#a4aab2"
+    },
+    "wood": {
+      "kind": "boards",
+      "colour": "#8a6440"
+    },
+    "canvas": {
+      "kind": "canvas",
+      "colour": "#8a7a5a"
+    },
+    "tarp": {
+      "kind": "canvas",
+      "colour": "#3f5a6e"
+    },
+    "cloth": {
+      "kind": "cloth",
+      "colour": "#9a3a3a"
+    },
+    "sack": {
+      "kind": "weave",
+      "colour": "#b09a70"
+    },
+    "leaf": {
+      "kind": "mottle",
+      "colour": "#55803c"
+    },
+    "soil": {
+      "kind": "mottle",
+      "colour": "#4a3426"
+    },
+    "fur": {
+      "kind": "mottle",
+      "colour": "#7a5a3a"
+    },
+    "bone": {
+      "kind": "plain",
+      "colour": "#e6dcc4",
+      "rough": 0.7
+    },
+    "duck": {
+      "kind": "plain",
+      "colour": "#ffd21a",
+      "rough": 0.35
+    },
+    "paper": {
+      "kind": "plain",
+      "colour": "#e2d6b8",
+      "rough": 0.95
+    },
+    "pink": {
+      "kind": "plain",
+      "colour": "#e86a9a",
+      "rough": 0.6
+    },
+    "clay": {
+      "kind": "plain",
+      "colour": "#a8582e",
+      "rough": 0.85
+    },
+    "scorch": {
+      "kind": "plain",
+      "colour": "#3b3229",
+      "rough": 1.0,
+      "shadow": false
+    },
+    "oil": {
+      "kind": "plain",
+      "colour": "#0e0d0b",
+      "rough": 0.15,
+      "metal": 0.4,
+      "shadow": false
+    },
+    "chessb": {
+      "kind": "checker",
+      "colour": "#2a2622",
+      "colour2": "#e8e0cc",
+      "size": 0.06
+    },
+    "shop": {
+      "kind": "shopfloor",
+      "colour": "#7a736a"
+    },
+    "pitfl": {
+      "kind": "concrete",
+      "colour": "#8f7d66",
+      "slab": 4.0
+    },
+    "yardfl": {
+      "kind": "shopfloor",
+      "colour": "#6a6358",
+      "plate": 2.4
+    },
+    "conc": {
+      "kind": "concrete",
+      "colour": "#8a857c"
+    },
+    "terr": {
+      "kind": "concrete",
+      "colour": "#9a8f7e",
+      "slab": 2.4
+    },
+    "grate": {
+      "kind": "grate"
+    },
+    "glass": {
+      "kind": "glass",
+      "colour": "#9fd6ff",
+      "alpha": 0.22
+    },
+    "amber": {
+      "kind": "glow",
+      "colour": "#ffb347",
+      "energy": 2.5
+    },
+    "fire": {
+      "kind": "glow",
+      "colour": "#ff7a1c",
+      "energy": 4.0
+    },
+    "flame": {
+      "kind": "glow",
+      "colour": "#ffd36a",
+      "energy": 5.0
+    },
+    "tealg": {
+      "kind": "glow",
+      "colour": "#40e0d0",
+      "energy": 2.5
+    },
+    "redg": {
+      "kind": "glow",
+      "colour": "#ff3a24",
+      "energy": 3.0
+    },
+    "greeng": {
+      "kind": "glow",
+      "colour": "#7dff6a",
+      "energy": 2.5
+    },
+    "neon": {
+      "kind": "glow",
+      "colour": "#ff4fa0",
+      "energy": 3.5
+    },
+    "lamp": {
+      "kind": "glow",
+      "colour": "#fff1d0",
+      "energy": 3.0
+    }
+  },
+  "floors": {
+    "salvage": "shop",
+    "garden": "conc"
+  },
+  "boxes": {
+    "barracks_floor_5": "yardfl",
+    "garden_floor": "terr",
+    "pit_floor": "pitfl"
+  },
+  "kits": {
+    "barrel": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.33, 0.33, 1.0], "at": [0, 0.5, 0], "finish": "body", "seg": 12},
+        {"shape": "cyl", "size": [0.35, 0.35, 0.06], "at": [0, 0.3, 0], "finish": "dark", "seg": 12},
+        {"shape": "cyl", "size": [0.35, 0.35, 0.06], "at": [0, 0.75, 0], "finish": "dark", "seg": 12},
+        {"shape": "cyl", "size": [0.08, 0.08, 0.03], "at": [0.15, 1.01, 0.1], "finish": "dark", "seg": 6}
+      ],
+      "solid": [0.7, 1.0, 0.7],
+      "note": "a drum: its body is 'body', swap it (rust, red, blue, yellow)"
+    },
+    "barrel_down": {
+      "pieces": [
+        {"kit": "barrel", "at": [0, 0.35, 0], "rot": [90, 0, 0], "solid": false}
+      ],
+      "solid": [0.7, 0.7, 1.0]
+    },
+    "crate": {
+      "pieces": [
+        {"shape": "box", "size": [1.2, 1.2, 1.2], "at": [0, 0.6, 0], "finish": "wood"},
+        {"shape": "box", "size": [1.24, 0.1, 1.24], "at": [0, 0.14, 0], "finish": "dark"},
+        {"shape": "box", "size": [1.24, 0.1, 1.24], "at": [0, 1.06, 0], "finish": "dark"}
+      ],
+      "solid": [1.2, 1.2, 1.2]
+    },
+    "crate_406": {
+      "pieces": [
+        {"kit": "crate", "at": [0, 0, 0], "solid": false},
+        {"shape": "text", "text": "406", "h": 0.3, "depth": 0.03, "at": [0, 0.62, 0.6], "finish": "white"}
+      ],
+      "solid": [1.2, 1.2, 1.2]
+    },
+    "crate_s": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 0.7, 0.7], "at": [0, 0.35, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.74, 0.07, 0.74], "at": [0, 0.6, 0], "finish": "dark"}
+      ]
+    },
+    "crate_mil": {
+      "pieces": [
+        {"shape": "box", "size": [1.6, 0.8, 1.0], "at": [0, 0.4, 0], "finish": "green"},
+        {"shape": "box", "size": [1.64, 0.06, 1.04], "at": [0, 0.76, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.1, 0.12, 0.08], "at": [-0.6, 0.45, 0.53], "finish": "dark"},
+        {"shape": "box", "size": [0.1, 0.12, 0.08], "at": [0.6, 0.45, 0.53], "finish": "dark"},
+        {"shape": "text", "text": "406-B", "h": 0.16, "depth": 0.03, "at": [0, 0.42, 0.5], "finish": "white"}
+      ],
+      "solid": [1.6, 0.8, 1.0]
+    },
+    "crate_stack": {
+      "pieces": [
+        {"kit": "crate", "at": [0, 0, 0], "solid": false},
+        {"kit": "crate", "at": [1.25, 0, 0.1], "yaw": 8, "solid": false},
+        {"kit": "crate_406", "at": [0.5, 1.21, 0.05], "yaw": -6, "solid": false},
+        {"kit": "crate_s", "at": [1.4, 1.21, 0], "yaw": 20}
+      ],
+      "solid": [2.6, 1.2, 1.4]
+    },
+    "tyre": {
+      "pieces": [
+        {"shape": "torus", "size": [0.22, 0.42], "at": [0, 0.1, 0], "finish": "black", "seg": 12}
+      ]
+    },
+    "tyres": {
+      "pieces": [
+        {"kit": "tyre", "at": [0, 0, 0]},
+        {"kit": "tyre", "at": [0.04, 0.21, 0.02]},
+        {"kit": "tyre", "at": [-0.03, 0.42, 0.0]},
+        {"kit": "tyre", "at": [0.9, 0, 0.2]},
+        {"kit": "tyre", "at": [0.6, 0.15, 0.8], "rot": [70, 0, 0]}
+      ]
+    },
+    "cone": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.03, 0.17, 0.62], "at": [0, 0.33, 0], "finish": "orange", "seg": 10},
+        {"shape": "cyl", "size": [0.105, 0.115, 0.09], "at": [0, 0.36, 0], "finish": "white", "seg": 10},
+        {"shape": "box", "size": [0.4, 0.04, 0.4], "at": [0, 0.02, 0], "finish": "black"}
+      ]
+    },
+    "bottle": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.14, 0.14, 1.1], "at": [0, 0.57, 0], "finish": "body", "seg": 10},
+        {"shape": "ball", "size": [0.14, 0.28], "at": [0, 1.12, 0], "finish": "body", "hemi": true, "seg": 10},
+        {"shape": "cyl", "size": [0.04, 0.04, 0.14], "at": [0, 1.3, 0], "finish": "brass", "seg": 6},
+        {"shape": "cyl", "size": [0.15, 0.15, 0.04], "at": [0, 0.02, 0], "finish": "dark", "seg": 10}
+      ]
+    },
+    "bottle_rack": {
+      "pieces": [
+        {"kit": "bottle", "at": [-0.4, 0, 0], "swap": {"body": "blue"}},
+        {"kit": "bottle", "at": [0, 0, 0], "swap": {"body": "green"}},
+        {"kit": "bottle", "at": [0.4, 0, 0], "swap": {"body": "blue"}},
+        {"shape": "box", "size": [1.1, 0.06, 0.06], "at": [0, 0.9, 0.17], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 1.0, 0.06], "at": [-0.6, 0.5, 0.17], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 1.0, 0.06], "at": [0.6, 0.5, 0.17], "finish": "dark"},
+        {"shape": "box", "size": [1.3, 0.04, 0.4], "at": [0, 0.02, 0], "finish": "dark"}
+      ],
+      "solid": [1.3, 1.3, 0.4]
+    },
+    "toolbox": {
+      "pieces": [
+        {"shape": "box", "size": [0.55, 0.26, 0.28], "at": [0, 0.13, 0], "finish": "red"},
+        {"shape": "box", "size": [0.57, 0.03, 0.3], "at": [0, 0.2, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.3, 0.03, 0.03], "at": [0, 0.34, 0], "finish": "chrome"},
+        {"shape": "box", "size": [0.03, 0.08, 0.03], "at": [-0.14, 0.3, 0], "finish": "chrome"},
+        {"shape": "box", "size": [0.03, 0.08, 0.03], "at": [0.14, 0.3, 0], "finish": "chrome"}
+      ]
+    },
+    "pallet": {
+      "pieces": [
+        {"shape": "box", "size": [1.2, 0.1, 0.1], "at": [0, 0.05, -0.5], "finish": "wood"},
+        {"shape": "box", "size": [1.2, 0.1, 0.1], "at": [0, 0.05, 0], "finish": "wood"},
+        {"shape": "box", "size": [1.2, 0.1, 0.1], "at": [0, 0.05, 0.5], "finish": "wood"},
+        {"shape": "box", "size": [0.14, 0.03, 1.2], "at": [-0.5, 0.115, 0], "finish": "wood", "repeat": {"count": 5, "step": [0.25, 0, 0]}}
+      ]
+    },
+    "sack": {
+      "pieces": [
+        {"shape": "ball", "size": [0.28, 0.38], "at": [0, 0.17, 0], "finish": "sack", "scale": [1.3, 1, 0.9], "seg": 8},
+        {"shape": "cyl", "size": [0.05, 0.08, 0.12], "at": [0, 0.38, 0], "finish": "sack", "seg": 6}
+      ]
+    },
+    "sacks": {
+      "pieces": [
+        {"kit": "pallet", "at": [0, 0, 0]},
+        {"kit": "sack", "at": [-0.3, 0.13, -0.25], "yaw": 10},
+        {"kit": "sack", "at": [0.3, 0.13, -0.25], "yaw": -15},
+        {"kit": "sack", "at": [-0.3, 0.13, 0.28], "yaw": 80},
+        {"kit": "sack", "at": [0.32, 0.13, 0.28], "yaw": 95},
+        {"kit": "sack", "at": [0, 0.45, 0], "yaw": 40}
+      ],
+      "solid": [1.2, 0.9, 1.2]
+    },
+    "bench": {
+      "pieces": [
+        {"shape": "box", "size": [1.8, 0.04, 0.12], "at": [0, 0.46, -0.16], "finish": "wood"},
+        {"shape": "box", "size": [1.8, 0.04, 0.12], "at": [0, 0.46, 0], "finish": "wood"},
+        {"shape": "box", "size": [1.8, 0.04, 0.12], "at": [0, 0.46, 0.16], "finish": "wood"},
+        {"shape": "box", "size": [0.06, 0.44, 0.42], "at": [-0.78, 0.22, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.44, 0.42], "at": [0.78, 0.22, 0], "finish": "dark"}
+      ]
+    },
+    "stool": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.2, 0.2, 0.05], "at": [0, 0.62, 0], "finish": "red", "seg": 10},
+        {"shape": "cyl", "size": [0.03, 0.03, 0.6], "at": [0, 0.3, 0], "finish": "chrome", "seg": 6},
+        {"shape": "cyl", "size": [0.18, 0.2, 0.03], "at": [0, 0.015, 0], "finish": "dark", "seg": 10}
+      ]
+    },
+    "vend": {
+      "pieces": [
+        {"shape": "box", "size": [1.0, 1.9, 0.8], "at": [0, 0.95, 0], "finish": "body"},
+        {"shape": "box", "size": [0.62, 1.1, 0.03], "at": [-0.1, 1.15, 0.41], "finish": "dark"},
+        {"shape": "box", "size": [0.6, 1.08, 0.02], "at": [-0.1, 1.15, 0.53], "finish": "glass"},
+        {"shape": "cyl", "size": [0.04, 0.04, 0.12], "at": [-0.31, 1.5, 0.47], "finish": "red", "repeat": {"count": 4, "step": [0.14, 0, 0], "count2": 3, "step2": [0, -0.3, 0]}, "seg": 6},
+        {"shape": "box", "size": [0.9, 0.12, 0.02], "at": [0, 1.8, 0.405], "finish": "lamp"},
+        {"shape": "text", "text": "COLD FIZZ", "h": 0.08, "depth": 0.02, "at": [0, 1.8, 0.415], "finish": "dark"},
+        {"shape": "box", "size": [0.12, 0.25, 0.03], "at": [0.34, 1.0, 0.41], "finish": "chrome"},
+        {"shape": "box", "size": [0.6, 0.2, 0.03], "at": [-0.1, 0.35, 0.41], "finish": "dark"}
+      ],
+      "solid": [1.0, 1.9, 0.8],
+      "note": "a drinks machine; its body is 'body'"
+    },
+    "droid_head": {
+      "pieces": [
+        {"shape": "ball", "size": [0.26, 0.52], "at": [0, 0.26, 0], "finish": "steel", "seg": 10},
+        {"shape": "cyl", "size": [0.27, 0.27, 0.06], "at": [0, 0.18, 0], "finish": "dark", "seg": 10},
+        {"shape": "ball", "size": [0.06, 0.12], "at": [0, 0.3, 0.23], "finish": "eye", "seg": 6},
+        {"shape": "rod", "size": [0.012], "at": [0.08, 0.48, 0], "to": [0.12, 0.72, 0], "finish": "dark"},
+        {"shape": "ball", "size": [0.03, 0.06], "at": [0.12, 0.73, 0], "finish": "redg", "seg": 6}
+      ],
+      "note": "a droid's head; its eye is 'eye' (redg, tealg, black for a dead one)"
+    },
+    "droid": {
+      "pieces": [
+        {"shape": "box", "size": [0.5, 0.7, 0.34], "at": [0, 1.15, 0], "finish": "body"},
+        {"shape": "box", "size": [0.52, 0.08, 0.36], "at": [0, 0.86, 0], "finish": "dark"},
+        {"kit": "droid_head", "at": [0, 1.48, 0]},
+        {"shape": "rod", "size": [0.05], "at": [0.12, 0.8, 0], "to": [0.12, 0.0, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.05], "at": [-0.12, 0.8, 0], "to": [-0.12, 0.0, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.16, 0.06, 0.26], "at": [0.12, 0.03, 0.05], "finish": "dark"},
+        {"shape": "box", "size": [0.16, 0.06, 0.26], "at": [-0.12, 0.03, 0.05], "finish": "dark"},
+        {"shape": "rod", "size": [0.04], "at": [0.3, 1.4, 0], "to": [0.34, 1.0, 0.25], "finish": "dark"},
+        {"shape": "rod", "size": [0.04], "at": [-0.3, 1.4, 0], "to": [-0.34, 1.0, 0.25], "finish": "dark"},
+        {"shape": "box", "size": [0.22, 0.12, 0.02], "at": [0, 1.25, 0.18], "finish": "eye"}
+      ],
+      "note": "a plain service droid, arms forward; body 'body', eye 'eye'"
+    },
+    "fire_barrel": {
+      "pieces": [
+        {"kit": "barrel", "at": [0, 0, 0], "swap": {"body": "rust2"}, "solid": false},
+        {"shape": "ball", "size": [0.27, 0.42], "at": [0, 1.0, 0], "finish": "fire", "seg": 8},
+        {"shape": "ball", "size": [0.16, 0.3], "at": [0.03, 1.18, 0.02], "finish": "flame", "seg": 8},
+        {"shape": "cyl", "size": [0.04, 0.04, 0.1], "at": [0.15, 1.02, 0.1], "finish": "black", "seg": 6}
+      ],
+      "solid": [0.7, 1.0, 0.7]
+    },
+    "bowser": {
+      "pieces": [
+        {"shape": "box", "size": [4.2, 0.4, 1.7], "at": [0, 0.65, 0], "finish": "dark"},
+        {"shape": "cyl", "size": [0.8, 0.8, 3.0], "at": [-0.5, 1.65, 0], "finish": "yellow", "rot": [0, 0, 90], "seg": 14},
+        {"shape": "ball", "size": [0.8, 1.6], "at": [-2.0, 1.65, 0], "finish": "yellow", "rot": [0, 0, 90], "hemi": true, "seg": 14, "scale": [1, 0.35, 1]},
+        {"shape": "torus", "size": [0.78, 0.86], "at": [-1.4, 1.65, 0], "finish": "dark", "rot": [0, 0, 90], "seg": 18},
+        {"shape": "torus", "size": [0.78, 0.86], "at": [0.4, 1.65, 0], "finish": "dark", "rot": [0, 0, 90], "seg": 18},
+        {"shape": "box", "size": [1.1, 1.5, 1.7], "at": [1.6, 1.55, 0], "finish": "yellow"},
+        {"shape": "box", "size": [0.04, 0.6, 1.4], "at": [2.16, 1.85, 0], "finish": "glass"},
+        {"shape": "box", "size": [0.8, 0.5, 0.04], "at": [1.55, 1.85, 0.86], "finish": "glass"},
+        {"shape": "torus", "size": [0.17, 0.4], "at": [-1.3, 0.4, 0.9], "finish": "black", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "torus", "size": [0.17, 0.4], "at": [1.3, 0.4, 0.9], "finish": "black", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "torus", "size": [0.17, 0.4], "at": [-1.3, 0.4, -0.9], "finish": "black", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "torus", "size": [0.17, 0.4], "at": [1.3, 0.4, -0.9], "finish": "black", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "text", "text": "FUEL", "h": 0.45, "depth": 0.02, "at": [-0.5, 1.62, 0.83], "finish": "dark"},
+        {"shape": "box", "size": [0.3, 0.12, 1.72], "at": [-2.0, 0.65, 0], "finish": "hazard"},
+        {"shape": "cyl", "size": [0.12, 0.12, 0.2], "at": [1.6, 2.4, 0], "finish": "dark", "seg": 8},
+        {"shape": "rod", "size": [0.05], "at": [-2.1, 0.8, 0.6], "to": [-2.6, 0.06, 1.4], "finish": "black"}
+      ],
+      "solid": [4.4, 2.5, 1.9],
+      "note": "a fuel cart: cab at +x"
+    },
+    "beacon": {
+      "pieces": [
+        {"shape": "box", "size": [0.36, 0.1, 0.1], "at": [0.1, 0, 0], "finish": "amber"},
+        {"shape": "box", "size": [0.1, 0.1, 0.36], "at": [0, 0, -0.1], "finish": "redg"}
+      ]
+    },
+    "loader": {
+      "pieces": [
+        {"shape": "box", "size": [1.8, 0.9, 1.1], "at": [0, 0.85, 0], "finish": "orange"},
+        {"shape": "box", "size": [0.5, 0.5, 0.5], "at": [-0.3, 1.55, 0], "finish": "black"},
+        {"shape": "box", "size": [0.1, 0.9, 0.5], "at": [-0.6, 1.75, 0], "finish": "black"},
+        {"shape": "rod", "size": [0.06], "at": [0.95, 0.4, 0.4], "to": [0.95, 2.8, 0.4], "finish": "dark"},
+        {"shape": "rod", "size": [0.06], "at": [0.95, 0.4, -0.4], "to": [0.95, 2.8, -0.4], "finish": "dark"},
+        {"shape": "box", "size": [0.1, 0.1, 0.9], "at": [0.95, 2.75, 0], "finish": "dark"},
+        {"shape": "box", "size": [1.2, 0.06, 0.14], "at": [1.6, 0.25, 0.3], "finish": "steel"},
+        {"shape": "box", "size": [1.2, 0.06, 0.14], "at": [1.6, 0.25, -0.3], "finish": "steel"},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [-0.6, 0.3, 0.58], "finish": "black", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [0.6, 0.3, 0.58], "finish": "black", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [-0.6, 0.3, -0.58], "finish": "black", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [0.6, 0.3, -0.58], "finish": "black", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "box", "size": [1.82, 0.1, 0.4], "at": [0, 0.45, 0], "finish": "hazard"}
+      ],
+      "solid": [2.6, 2.8, 1.3]
+    },
+    "engine": {
+      "pieces": [
+        {"shape": "cyl", "size": [1.05, 1.25, 3.2], "at": [0, 1.45, 0], "finish": "rust", "rot": [0, 0, 90], "seg": 16},
+        {"shape": "cyl", "size": [0.95, 1.25, 1.0], "at": [-2.05, 1.45, 0], "finish": "dark", "rot": [0, 0, -90], "seg": 16},
+        {"shape": "torus", "size": [0.95, 1.18], "at": [1.62, 1.45, 0], "finish": "steel", "rot": [0, 0, 90], "seg": 18},
+        {"shape": "ball", "size": [0.5, 1.0], "at": [1.55, 1.45, 0], "finish": "dark", "rot": [0, 0, -90], "hemi": true, "seg": 12},
+        {"shape": "torus", "size": [1.18, 1.32], "at": [-0.6, 1.45, 0], "finish": "rust2", "rot": [0, 0, 90], "seg": 18},
+        {"shape": "torus", "size": [1.18, 1.32], "at": [0.6, 1.45, 0], "finish": "rust2", "rot": [0, 0, 90], "seg": 18},
+        {"shape": "box", "size": [0.3, 0.5, 2.4], "at": [-1.0, 0.25, 0], "finish": "steel"},
+        {"shape": "box", "size": [0.3, 0.5, 2.4], "at": [1.0, 0.25, 0], "finish": "steel"},
+        {"shape": "rod", "size": [0.07], "at": [-0.6, 2.6, 0.3], "to": [0.9, 2.55, 0.6], "finish": "brass"},
+        {"shape": "rod", "size": [0.07], "at": [0.9, 2.55, 0.6], "to": [1.0, 2.0, 1.15], "finish": "brass"}
+      ],
+      "solid": [4.3, 2.8, 2.6]
+    },
+    "skeleton_sit": {
+      "pieces": [
+        {"shape": "ball", "size": [0.11, 0.24], "at": [0, 0.98, 0], "finish": "bone", "seg": 8},
+        {"shape": "box", "size": [0.12, 0.05, 0.1], "at": [0.04, 0.86, 0], "finish": "bone"},
+        {"shape": "ball", "size": [0.025, 0.05], "at": [0.09, 1.0, 0.04], "finish": "black", "seg": 4},
+        {"shape": "ball", "size": [0.025, 0.05], "at": [0.09, 1.0, -0.04], "finish": "black", "seg": 4},
+        {"shape": "rod", "size": [0.025], "at": [0, 0.82, 0], "to": [-0.04, 0.32, 0], "finish": "bone"},
+        {"shape": "torus", "size": [0.1, 0.13], "at": [0, 0.66, 0], "finish": "bone", "scale": [0.8, 1, 1.1], "seg": 10},
+        {"shape": "torus", "size": [0.09, 0.12], "at": [0, 0.56, 0], "finish": "bone", "scale": [0.8, 1, 1.1], "seg": 10},
+        {"shape": "torus", "size": [0.07, 0.1], "at": [0, 0.46, 0], "finish": "bone", "scale": [0.8, 1, 1.1], "seg": 10},
+        {"shape": "box", "size": [0.16, 0.08, 0.3], "at": [-0.03, 0.3, 0], "finish": "bone"},
+        {"shape": "rod", "size": [0.03], "at": [-0.02, 0.3, 0.1], "to": [0.42, 0.3, 0.12], "finish": "bone"},
+        {"shape": "rod", "size": [0.025], "at": [0.42, 0.3, 0.12], "to": [0.45, -0.1, 0.12], "finish": "bone"},
+        {"shape": "rod", "size": [0.03], "at": [-0.02, 0.3, -0.1], "to": [0.42, 0.3, -0.12], "finish": "bone"},
+        {"shape": "rod", "size": [0.025], "at": [0.42, 0.3, -0.12], "to": [0.45, -0.1, -0.12], "finish": "bone"},
+        {"shape": "rod", "size": [0.022], "at": [0, 0.76, 0.14], "to": [0.28, 0.5, 0.18], "finish": "bone"},
+        {"shape": "rod", "size": [0.02], "at": [0.28, 0.5, 0.18], "to": [0.5, 0.62, 0.12], "finish": "bone"},
+        {"shape": "rod", "size": [0.022], "at": [0, 0.76, -0.14], "to": [0.22, 0.45, -0.2], "finish": "bone"},
+        {"shape": "rod", "size": [0.02], "at": [0.22, 0.45, -0.2], "to": [0.3, 0.32, -0.1], "finish": "bone"}
+      ],
+      "note": "a seated skeleton facing +x, its seat at y 0.3"
+    },
+    "cockpit": {
+      "pieces": [
+        {"shape": "cyl", "size": [1.3, 1.3, 2.6], "at": [-1.0, 1.4, 0], "finish": "rust", "rot": [0, 0, 90], "seg": 16},
+        {"shape": "ball", "size": [1.28, 2.56], "at": [0.3, 1.4, 0], "finish": "glass", "rot": [0, 0, -90], "hemi": true, "seg": 16},
+        {"shape": "torus", "size": [1.26, 1.36], "at": [0.3, 1.4, 0], "finish": "dark", "rot": [0, 0, 90], "seg": 20},
+        {"shape": "box", "size": [1.6, 0.08, 1.8], "at": [-0.2, 0.62, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.5, 0.06, 0.6], "at": [-0.2, 0.95, 0], "finish": "red"},
+        {"shape": "box", "size": [0.1, 0.8, 0.6], "at": [-0.48, 1.3, 0], "finish": "red"},
+        {"shape": "box", "size": [0.5, 0.35, 1.2], "at": [0.75, 1.05, 0], "finish": "dark"},
+        {"shape": "ball", "size": [0.04, 0.08], "at": [0.95, 1.25, 0.3], "finish": "redg", "seg": 4},
+        {"shape": "ball", "size": [0.04, 0.08], "at": [0.95, 1.25, -0.3], "finish": "tealg", "seg": 4},
+        {"kit": "skeleton_sit", "at": [-0.15, 0.68, 0]},
+        {"shape": "box", "size": [0.4, 0.4, 2.8], "at": [-1.5, 0.2, 0], "finish": "steel"},
+        {"shape": "box", "size": [0.4, 0.4, 2.8], "at": [-0.2, 0.2, 0], "finish": "steel"},
+        {"shape": "rod", "size": [0.05], "at": [-2.3, 1.0, 1.0], "to": [-2.6, 0.06, 1.5], "finish": "black"},
+        {"shape": "rod", "size": [0.05], "at": [-2.3, 1.6, -0.9], "to": [-2.7, 0.06, -1.7], "finish": "black"}
+      ],
+      "solid": [4.0, 2.7, 2.7],
+      "note": "a fighter's nose cut off at the seat, the pilot still in it"
+    },
+    "duck": {
+      "pieces": [
+        {"shape": "ball", "size": [0.12, 0.18], "at": [0, 0.09, 0], "finish": "duck", "scale": [1.3, 1, 1], "seg": 10},
+        {"shape": "ball", "size": [0.075, 0.15], "at": [0.1, 0.22, 0], "finish": "duck", "seg": 10},
+        {"shape": "box", "size": [0.07, 0.025, 0.06], "at": [0.19, 0.21, 0], "finish": "orange"},
+        {"shape": "ball", "size": [0.014, 0.028], "at": [0.155, 0.25, 0.04], "finish": "black", "seg": 4},
+        {"shape": "ball", "size": [0.014, 0.028], "at": [0.155, 0.25, -0.04], "finish": "black", "seg": 4},
+        {"shape": "box", "size": [0.08, 0.03, 0.06], "at": [-0.14, 0.15, 0], "finish": "duck", "rot": [0, 0, 30]}
+      ],
+      "note": "a rubber duck facing +x"
+    },
+    "boot": {
+      "pieces": [
+        {"shape": "box", "size": [0.3, 0.03, 0.12], "at": [0.02, 0.015, 0], "finish": "black"},
+        {"shape": "box", "size": [0.28, 0.12, 0.11], "at": [0.02, 0.08, 0], "finish": "fur"},
+        {"shape": "box", "size": [0.12, 0.24, 0.12], "at": [-0.07, 0.24, 0], "finish": "fur"}
+      ]
+    },
+    "boot_down": {
+      "pieces": [
+        {"kit": "boot", "at": [0, 0.06, 0], "rot": [90, 25, 0]}
+      ]
+    },
+    "wrench": {
+      "pieces": [
+        {"shape": "box", "size": [2.6, 0.22, 0.08], "at": [0, 0, 0], "finish": "chrome"},
+        {"shape": "box", "size": [0.28, 0.7, 0.1], "at": [1.32, 0, 0], "finish": "chrome"},
+        {"shape": "box", "size": [0.5, 0.17, 0.1], "at": [1.58, 0.26, 0], "finish": "chrome"},
+        {"shape": "box", "size": [0.5, 0.17, 0.1], "at": [1.58, -0.26, 0], "finish": "chrome"},
+        {"shape": "torus", "size": [0.2, 0.32], "at": [-1.4, 0, 0], "finish": "chrome", "rot": [90, 0, 0], "seg": 14}
+      ],
+      "note": "a 3 m spanner on its side"
+    },
+    "gear": {
+      "pieces": [
+        {"shape": "torus", "size": [0.25, 0.36], "at": [0, 0, 0], "finish": "brass", "seg": 18},
+        {"shape": "box", "size": [0.1, 0.08, 0.07], "at": [0, 0, 0.0], "finish": "brass", "ring": {"r": 0.39, "count": 12}},
+        {"shape": "cyl", "size": [0.08, 0.08, 0.1], "at": [0, 0, 0], "finish": "brass", "seg": 8}
+      ],
+      "note": "a toothed wheel lying flat, 0.8 m across"
+    },
+    "shrine": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 0.5, 0.45], "at": [0, 0.25, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.74, 0.04, 0.49], "at": [0, 0.52, 0], "finish": "cloth"},
+        {"kit": "gear", "at": [0, 1.0, -0.05], "rot": [90, 0, 0], "scale": 0.55},
+        {"shape": "box", "size": [0.06, 0.38, 0.06], "at": [0, 0.73, -0.05], "finish": "brass"},
+        {"shape": "cyl", "size": [0.025, 0.025, 0.12], "at": [-0.25, 0.6, 0.12], "finish": "white", "seg": 6},
+        {"shape": "ball", "size": [0.02, 0.04], "at": [-0.25, 0.68, 0.12], "finish": "flame", "seg": 4},
+        {"shape": "cyl", "size": [0.025, 0.025, 0.16], "at": [0.25, 0.62, 0.12], "finish": "white", "seg": 6},
+        {"shape": "ball", "size": [0.02, 0.04], "at": [0.25, 0.72, 0.12], "finish": "flame", "seg": 4},
+        {"shape": "cyl", "size": [0.025, 0.025, 0.08], "at": [-0.15, 0.58, 0.16], "finish": "white", "seg": 6},
+        {"shape": "ball", "size": [0.02, 0.04], "at": [-0.15, 0.64, 0.16], "finish": "flame", "seg": 4},
+        {"shape": "ball", "size": [0.08, 0.16], "at": [0.1, 0.55, 0.15], "finish": "chrome", "hemi": true, "rot": [180, 0, 0], "seg": 8},
+        {"shape": "cyl", "size": [0.02, 0.02, 0.03], "at": [0.08, 0.57, 0.15], "finish": "brass", "seg": 6},
+        {"shape": "cyl", "size": [0.02, 0.02, 0.03], "at": [0.12, 0.575, 0.14], "finish": "brass", "seg": 6},
+        {"shape": "text", "text": "FOR THE GEAR", "h": 0.05, "depth": 0.02, "at": [0, 0.36, 0.225], "finish": "white"}
+      ],
+      "note": "a tiny shrine to a brass gear, candles and an offering bowl of bolts"
+    },
+    "chess": {
+      "pieces": [
+        {"shape": "box", "size": [0.5, 0.04, 0.5], "at": [0, 0.02, 0], "finish": "chessb"},
+        {"shape": "cyl", "size": [0.02, 0.025, 0.05], "at": [-0.21, 0.065, -0.21], "finish": "white", "seg": 6, "repeat": {"count": 6, "step": [0.06, 0, 0]}},
+        {"shape": "cyl", "size": [0.02, 0.025, 0.05], "at": [-0.21, 0.065, 0.21], "finish": "black", "seg": 6, "repeat": {"count": 5, "step": [0.06, 0, 0]}},
+        {"shape": "cyl", "size": [0.022, 0.028, 0.09], "at": [-0.09, 0.085, -0.15], "finish": "white", "seg": 6},
+        {"shape": "cyl", "size": [0.022, 0.028, 0.09], "at": [0.03, 0.085, 0.09], "finish": "black", "seg": 6},
+        {"shape": "ball", "size": [0.025, 0.05], "at": [-0.09, 0.14, -0.15], "finish": "white", "seg": 6},
+        {"shape": "ball", "size": [0.025, 0.05], "at": [0.03, 0.14, 0.09], "finish": "black", "seg": 6},
+        {"shape": "cyl", "size": [0.02, 0.025, 0.05], "at": [0.32, 0.025, 0.1], "finish": "white", "rot": [0, 0, 90], "seg": 6},
+        {"shape": "cyl", "size": [0.02, 0.025, 0.05], "at": [-0.3, 0.025, 0.28], "finish": "black", "rot": [90, 0, 0], "seg": 6}
+      ],
+      "note": "a game left mid-move"
+    },
+    "chess_table": {
+      "pieces": [
+        {"kit": "crate_s", "at": [0, 0, 0]},
+        {"kit": "chess", "at": [0, 0.705, 0], "yaw": 12},
+        {"kit": "stool", "at": [0.75, 0, 0.1]},
+        {"kit": "stool", "at": [-0.75, 0, -0.1]}
+      ],
+      "solid": [0.7, 0.7, 0.7]
+    },
+    "pot_plant": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.2, 0.15, 0.34], "at": [0, 0.17, 0], "finish": "clay", "seg": 10},
+        {"shape": "cyl", "size": [0.17, 0.17, 0.02], "at": [0, 0.33, 0], "finish": "soil", "seg": 10},
+        {"shape": "ball", "size": [0.3, 0.5], "at": [0, 0.58, 0], "finish": "leaf", "seg": 8},
+        {"shape": "ball", "size": [0.18, 0.36], "at": [0.12, 0.8, 0.05], "finish": "leaf", "seg": 8}
+      ]
+    },
+    "flower_pot": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.12, 0.09, 0.2], "at": [0, 0.1, 0], "finish": "clay", "seg": 8},
+        {"shape": "rod", "size": [0.008], "at": [0, 0.18, 0], "to": [0.04, 0.45, 0.02], "finish": "leaf"},
+        {"shape": "rod", "size": [0.008], "at": [0, 0.18, 0], "to": [-0.05, 0.4, 0.03], "finish": "leaf"},
+        {"shape": "rod", "size": [0.008], "at": [0, 0.18, 0], "to": [0.01, 0.42, -0.05], "finish": "leaf"},
+        {"shape": "ball", "size": [0.045, 0.09], "at": [0.04, 0.46, 0.02], "finish": "pink", "seg": 6},
+        {"shape": "ball", "size": [0.04, 0.08], "at": [-0.05, 0.41, 0.03], "finish": "duck", "seg": 6},
+        {"shape": "ball", "size": [0.04, 0.08], "at": [0.01, 0.43, -0.05], "finish": "pink", "seg": 6}
+      ]
+    },
+    "droid_flowers": {
+      "pieces": [
+        {"kit": "droid", "at": [0, 0, 0], "swap": {"body": "teal", "eye": "tealg"}},
+        {"kit": "flower_pot", "at": [0, 0.95, 0.3]}
+      ],
+      "solid": [0.6, 1.9, 0.6],
+      "note": "a droid standing still, holding out a pot of flowers"
+    },
+    "cage": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.6, 0.6, 0.06], "at": [0, 0.03, 0], "finish": "dark", "seg": 12},
+        {"shape": "rod", "size": [0.015], "at": [0, 0.06, 0], "to": [0, 1.2, 0], "finish": "chrome", "ring": {"r": 0.56, "count": 16}},
+        {"shape": "torus", "size": [0.55, 0.6], "at": [0, 1.2, 0], "finish": "dark", "seg": 16},
+        {"shape": "ball", "size": [0.6, 1.2], "at": [0, 1.2, 0], "finish": "dark", "hemi": true, "scale": [1, 0.3, 1], "seg": 12},
+        {"shape": "ball", "size": [0.28, 0.48], "at": [0, 0.3, 0], "finish": "fur", "seg": 8},
+        {"shape": "ball", "size": [0.05, 0.1], "at": [0.2, 0.42, 0.1], "finish": "greeng", "seg": 6},
+        {"shape": "ball", "size": [0.05, 0.1], "at": [0.2, 0.42, -0.1], "finish": "greeng", "seg": 6},
+        {"shape": "box", "size": [0.14, 0.06, 0.06], "at": [0.26, 0.32, 0], "finish": "pink"}
+      ],
+      "note": "a round cage with something furry and green-eyed in it"
+    },
+    "stand_sign": {
+      "pieces": [
+        {"shape": "rod", "size": [0.03], "at": [-0.55, 0, 0], "to": [-0.55, 2.0, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.03], "at": [0.55, 0, 0], "to": [0.55, 2.0, 0], "finish": "dark"},
+        {"shape": "box", "size": [1.4, 0.7, 0.04], "at": [0, 1.6, 0], "finish": "body"}
+      ],
+      "note": "a sign board on two legs, 1.4 x 0.7 at 1.6 m; its board is 'body'; write on it at y 1.6 with depth 0.07 (reads from +z)"
+    },
+    "poster": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 1.0, 0.012], "at": [0, 0, 0], "finish": "paper"}
+      ]
+    },
+    "tally": {
+      "pieces": [
+        {"shape": "box", "size": [0.025, 0.28, 0.02], "at": [0, 0, 0], "finish": "white", "repeat": {"count": 4, "step": [0.06, 0, 0]}},
+        {"shape": "box", "size": [0.3, 0.025, 0.02], "at": [0.09, 0, 0.004], "finish": "white", "rot": [0, 0, 35]}
+      ],
+      "note": "four strokes and a slash, chalk on a wall"
+    },
+    "cards": {
+      "pieces": [
+        {"shape": "box", "size": [0.06, 0.09, 0.004], "at": [-0.035, 0.045, 0], "finish": "white", "rot": [0, 0, 16]},
+        {"shape": "box", "size": [0.06, 0.09, 0.004], "at": [0.035, 0.045, 0], "finish": "white", "rot": [0, 0, -16]},
+        {"shape": "box", "size": [0.06, 0.09, 0.004], "at": [0.105, 0.045, 0], "finish": "white", "rot": [0, 0, 16]},
+        {"shape": "box", "size": [0.06, 0.09, 0.004], "at": [0.175, 0.045, 0], "finish": "white", "rot": [0, 0, -16]},
+        {"shape": "box", "size": [0.15, 0.004, 0.06], "at": [0.07, 0.092, 0], "finish": "red"},
+        {"shape": "box", "size": [0.06, 0.09, 0.004], "at": [0.035, 0.137, 0], "finish": "white", "rot": [0, 0, 16]},
+        {"shape": "box", "size": [0.06, 0.09, 0.004], "at": [0.105, 0.137, 0], "finish": "white", "rot": [0, 0, -16]},
+        {"shape": "box", "size": [0.06, 0.004, 0.06], "at": [0.07, 0.184, 0], "finish": "red"}
+      ],
+      "note": "a two-storey house of cards"
+    },
+    "pet_rock": {
+      "pieces": [
+        {"shape": "ball", "size": [0.09, 0.14], "at": [0, 0.08, 0], "finish": "fur", "seg": 8},
+        {"shape": "ball", "size": [0.022, 0.044], "at": [0.07, 0.11, 0.03], "finish": "white", "seg": 5},
+        {"shape": "ball", "size": [0.022, 0.044], "at": [0.07, 0.11, -0.03], "finish": "white", "seg": 5},
+        {"shape": "ball", "size": [0.009, 0.018], "at": [0.09, 0.11, 0.03], "finish": "black", "seg": 4},
+        {"shape": "ball", "size": [0.009, 0.018], "at": [0.09, 0.11, -0.03], "finish": "black", "seg": 4},
+        {"shape": "box", "size": [0.3, 0.004, 0.24], "at": [0, 0.012, 0], "finish": "cloth"}
+      ],
+      "note": "a rock with googly eyes, on its own blanket"
+    },
+    "tunnel": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.35, 0.35, 0.02], "at": [0, 0, 0], "finish": "black", "rot": [90, 0, 0], "seg": 12, "scale": [1, 1, 1.3]},
+        {"shape": "box", "size": [0.5, 0.7, 0.012], "at": [0.24, 0.12, 0.02], "finish": "paper", "rot": [0, 0, -4]},
+        {"shape": "text", "text": "SEA VIEW", "h": 0.06, "depth": 0.01, "at": [0.24, 0.3, 0.026], "finish": "blue"},
+        {"shape": "ball", "size": [0.07, 0.14], "at": [-0.1, -0.39, 0.25], "finish": "fur", "seg": 5, "scale": [1.4, 0.6, 1]},
+        {"shape": "ball", "size": [0.06, 0.12], "at": [0.18, -0.4, 0.32], "finish": "fur", "seg": 5, "scale": [1.4, 0.6, 1]},
+        {"shape": "box", "size": [0.03, 0.012, 0.13], "at": [0.05, -0.444, 0.4], "finish": "chrome", "rot": [0, 30, 0]}
+      ],
+      "note": "a hole in the back wall, half behind a poster, a spoon by it"
+    },
+    "bucket": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.15, 0.12, 0.28], "at": [0, 0.14, 0], "finish": "steel", "seg": 10},
+        {"shape": "torus", "size": [0.13, 0.14], "at": [0, 0.28, 0], "finish": "dark", "seg": 10}
+      ]
+    },
+    "books": {
+      "pieces": [
+        {"shape": "box", "size": [0.22, 0.05, 0.16], "at": [0, 0.025, 0], "finish": "red"},
+        {"shape": "box", "size": [0.2, 0.04, 0.15], "at": [0.01, 0.07, 0], "finish": "blue", "rot": [0, 12, 0]},
+        {"shape": "box", "size": [0.24, 0.06, 0.17], "at": [-0.01, 0.12, 0], "finish": "green", "rot": [0, -8, 0]},
+        {"shape": "box", "size": [0.18, 0.03, 0.14], "at": [0, 0.165, 0], "finish": "white", "rot": [0, 30, 0]}
+      ]
+    },
+    "yarn": {
+      "pieces": [
+        {"shape": "ball", "size": [0.09, 0.18], "at": [0, 0.085, 0], "finish": "pink", "seg": 8},
+        {"shape": "rod", "size": [0.006], "at": [0.0, 0.1, 0.0], "to": [0.25, 0.14, 0.12], "finish": "chrome"},
+        {"shape": "rod", "size": [0.006], "at": [0.0, 0.1, 0.0], "to": [0.24, 0.16, -0.1], "finish": "chrome"},
+        {"shape": "box", "size": [0.3, 0.01, 0.2], "at": [0.18, 0.005, 0], "finish": "pink"}
+      ]
+    },
+    "drawing": {
+      "pieces": [
+        {"shape": "box", "size": [0.5, 0.36, 0.006], "at": [0, 0, 0], "finish": "paper"},
+        {"shape": "box", "size": [0.42, 0.02, 0.004], "at": [0, -0.1, 0.004], "finish": "green"},
+        {"shape": "ball", "size": [0.05, 0.1], "at": [0.13, 0.08, 0.004], "finish": "duck", "seg": 6, "scale": [1, 1, 0.1]},
+        {"shape": "box", "size": [0.12, 0.12, 0.004], "at": [-0.1, -0.03, 0.004], "finish": "red"},
+        {"shape": "box", "size": [0.14, 0.02, 0.004], "at": [-0.1, 0.04, 0.005], "finish": "red", "rot": [0, 0, 30]}
+      ],
+      "note": "a child's drawing of a house in the sun"
+    },
+    "dumbbell": {
+      "pieces": [
+        {"shape": "rod", "size": [0.02], "at": [-0.18, 0.08, 0], "to": [0.18, 0.08, 0], "finish": "chrome"},
+        {"shape": "cyl", "size": [0.08, 0.08, 0.05], "at": [-0.16, 0.08, 0], "finish": "black", "rot": [0, 0, 90], "seg": 10},
+        {"shape": "cyl", "size": [0.08, 0.08, 0.05], "at": [0.16, 0.08, 0], "finish": "black", "rot": [0, 0, 90], "seg": 10}
+      ]
+    },
+    "cable_spool": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.6, 0.6, 0.06], "at": [0, 0.6, 0.36], "finish": "wood", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "cyl", "size": [0.6, 0.6, 0.06], "at": [0, 0.6, -0.36], "finish": "wood", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "cyl", "size": [0.42, 0.42, 0.66], "at": [0, 0.6, 0], "finish": "black", "rot": [90, 0, 0], "seg": 14}
+      ],
+      "solid": [1.2, 1.2, 0.8]
+    },
+    "chain": {
+      "pieces": [
+        {"shape": "box", "size": [0.1, 0.17, 0.03], "at": [0, 0, 0], "finish": "dark", "repeat": {"count": 18, "step": [0, -0.2, 0]}},
+        {"shape": "box", "size": [0.03, 0.17, 0.1], "at": [0, -0.1, 0], "finish": "dark", "repeat": {"count": 18, "step": [0, -0.2, 0]}}
+      ],
+      "note": "3.6 m of chain hanging down from its top"
+    },
+    "hook": {
+      "pieces": [
+        {"kit": "chain", "at": [0, 0, 0]},
+        {"shape": "cyl", "size": [0.12, 0.12, 0.25], "at": [0, -3.75, 0], "finish": "yellow", "seg": 8},
+        {"shape": "torus", "size": [0.15, 0.24], "at": [0.0, -4.1, 0], "finish": "chrome", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "box", "size": [0.1, 0.18, 0.08], "at": [0.17, -3.93, 0], "finish": "chrome"}
+      ]
+    },
+    "workbench": {
+      "pieces": [
+        {"shape": "box", "size": [2.0, 0.08, 0.8], "at": [0, 0.92, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.07, 0.88, 0.07], "at": [-0.92, 0.44, -0.34], "finish": "dark"},
+        {"shape": "box", "size": [0.07, 0.88, 0.07], "at": [0.92, 0.44, -0.34], "finish": "dark"},
+        {"shape": "box", "size": [0.07, 0.88, 0.07], "at": [-0.92, 0.44, 0.34], "finish": "dark"},
+        {"shape": "box", "size": [0.07, 0.88, 0.07], "at": [0.92, 0.44, 0.34], "finish": "dark"},
+        {"shape": "box", "size": [1.9, 0.04, 0.7], "at": [0, 0.25, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.2, 0.14, 0.16], "at": [0.75, 1.03, 0.25], "finish": "blue"},
+        {"shape": "box", "size": [0.04, 0.04, 0.3], "at": [0.75, 1.03, 0.45], "finish": "chrome"},
+        {"kit": "toolbox", "at": [-0.55, 0.96, -0.1], "yaw": 10},
+        {"kit": "droid_head", "at": [0.1, 0.96, 0.05], "swap": {"eye": "black"}, "yaw": -30},
+        {"shape": "rod", "size": [0.02], "at": [0.9, 0.96, -0.3], "to": [0.7, 1.6, -0.3], "finish": "dark"},
+        {"shape": "rod", "size": [0.02], "at": [0.7, 1.6, -0.3], "to": [0.35, 1.5, -0.2], "finish": "dark"},
+        {"shape": "cyl", "size": [0.05, 0.12, 0.12], "at": [0.32, 1.44, -0.2], "finish": "dark", "seg": 8},
+        {"shape": "ball", "size": [0.04, 0.08], "at": [0.32, 1.38, -0.2], "finish": "lamp", "seg": 6},
+        {"shape": "box", "size": [0.4, 0.004, 0.3], "at": [-0.15, 0.962, 0.22], "finish": "paper", "rot": [0, 14, 0]}
+      ],
+      "solid": [2.0, 1.0, 0.8]
+    },
+    "shelf": {
+      "pieces": [
+        {"shape": "box", "size": [0.06, 2.0, 0.5], "at": [-1.0, 1.0, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 2.0, 0.5], "at": [1.0, 1.0, 0], "finish": "dark"},
+        {"shape": "box", "size": [2.1, 0.04, 0.52], "at": [0, 0.32, 0], "finish": "steel"},
+        {"shape": "box", "size": [2.1, 0.04, 0.52], "at": [0, 0.98, 0], "finish": "steel"},
+        {"shape": "box", "size": [2.1, 0.04, 0.52], "at": [0, 1.64, 0], "finish": "steel"}
+      ],
+      "note": "an empty two-metre rack, its back toward -z"
+    },
+    "parts_rack": {
+      "pieces": [
+        {"kit": "shelf", "at": [0, 0, 0]},
+        {"kit": "droid_head", "at": [-0.6, 0.34, 0], "swap": {"eye": "black"}},
+        {"kit": "droid_head", "at": [0.0, 0.34, 0.02], "yaw": 40, "swap": {"eye": "redg"}},
+        {"kit": "droid_head", "at": [0.6, 0.34, 0], "yaw": -20, "swap": {"eye": "black"}},
+        {"kit": "toolbox", "at": [-0.5, 1.0, 0], "yaw": 5},
+        {"kit": "bucket", "at": [0.2, 1.0, 0]},
+        {"kit": "crate_s", "at": [0.6, 1.0, 0], "scale": 0.5},
+        {"shape": "box", "size": [0.5, 0.25, 0.4], "at": [-0.5, 1.785, 0], "finish": "blue"},
+        {"kit": "droid_head", "at": [0.4, 1.66, 0], "yaw": 180, "swap": {"eye": "tealg"}}
+      ],
+      "solid": [2.1, 2.0, 0.55],
+      "note": "a rack of spare droid heads and tools"
+    },
+    "supply_rack": {
+      "pieces": [
+        {"kit": "shelf", "at": [0, 0, 0]},
+        {"kit": "crate_s", "at": [-0.55, 0.34, 0], "scale": 0.6},
+        {"kit": "crate_s", "at": [0.1, 0.34, 0], "scale": 0.6, "yaw": 10},
+        {"kit": "bucket", "at": [0.7, 0.34, 0]},
+        {"kit": "sack", "at": [-0.5, 1.0, 0], "scale": 0.7},
+        {"kit": "sack", "at": [0.1, 1.0, 0], "scale": 0.7, "yaw": 30},
+        {"kit": "bottle", "at": [0.7, 1.0, 0], "scale": 0.5, "swap": {"body": "red"}},
+        {"kit": "books", "at": [-0.6, 1.66, 0]},
+        {"kit": "toolbox", "at": [0.3, 1.66, 0], "yaw": -8}
+      ],
+      "solid": [2.1, 2.0, 0.55]
+    },
+    "tool_rack": {
+      "pieces": [
+        {"shape": "box", "size": [1.6, 1.2, 0.04], "at": [0, 1.2, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.04, 1.8, 0.06], "at": [-0.75, 0.9, -0.03], "finish": "dark"},
+        {"shape": "box", "size": [0.04, 1.8, 0.06], "at": [0.75, 0.9, -0.03], "finish": "dark"},
+        {"shape": "rod", "size": [0.02], "at": [-0.5, 1.7, 0.06], "to": [-0.5, 0.65, 0.06], "finish": "wood"},
+        {"shape": "box", "size": [0.3, 0.2, 0.02], "at": [-0.5, 0.6, 0.06], "finish": "chrome"},
+        {"shape": "rod", "size": [0.02], "at": [-0.15, 1.7, 0.06], "to": [-0.15, 0.7, 0.06], "finish": "wood"},
+        {"shape": "box", "size": [0.05, 0.25, 0.25], "at": [-0.15, 0.62, 0.15], "finish": "chrome", "rot": [0, 0, 0]},
+        {"shape": "rod", "size": [0.02], "at": [0.2, 1.7, 0.06], "to": [0.2, 0.7, 0.06], "finish": "wood"},
+        {"shape": "box", "size": [0.26, 0.04, 0.04], "at": [0.2, 0.7, 0.07], "finish": "chrome", "repeat": {"count": 1}},
+        {"shape": "torus", "size": [0.18, 0.24], "at": [0.55, 1.3, 0.08], "finish": "green", "rot": [90, 0, 0], "seg": 14}
+      ],
+      "note": "a board of hand tools and a hose coil"
+    },
+    "wheelbarrow": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 0.3, 0.6], "at": [0, 0.5, 0], "finish": "green", "rot": [0, 0, -8]},
+        {"shape": "torus", "size": [0.07, 0.19], "at": [0.45, 0.19, 0], "finish": "black", "rot": [90, 0, 0], "seg": 10},
+        {"shape": "rod", "size": [0.02], "at": [0.4, 0.4, 0.22], "to": [-0.85, 0.55, 0.26], "finish": "dark"},
+        {"shape": "rod", "size": [0.02], "at": [0.4, 0.4, -0.22], "to": [-0.85, 0.55, -0.26], "finish": "dark"},
+        {"shape": "rod", "size": [0.02], "at": [-0.25, 0.35, 0.2], "to": [-0.3, 0.0, 0.22], "finish": "dark"},
+        {"shape": "rod", "size": [0.02], "at": [-0.25, 0.35, -0.2], "to": [-0.3, 0.0, -0.22], "finish": "dark"},
+        {"shape": "ball", "size": [0.25, 0.5], "at": [0, 0.62, 0], "finish": "soil", "hemi": true, "scale": [1.1, 0.5, 0.95], "seg": 8}
+      ]
+    },
+    "hose_reel": {
+      "pieces": [
+        {"shape": "torus", "size": [0.2, 0.33], "at": [0, 0.45, 0], "finish": "green", "rot": [90, 0, 0], "seg": 14},
+        {"shape": "cyl", "size": [0.06, 0.06, 0.3], "at": [0, 0.45, 0], "finish": "dark", "rot": [90, 0, 0], "seg": 6},
+        {"shape": "box", "size": [0.06, 0.45, 0.3], "at": [0, 0.225, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.025], "at": [0.2, 0.2, 0], "to": [1.4, 0.03, 0.4], "finish": "green"},
+        {"shape": "rod", "size": [0.025], "at": [1.4, 0.03, 0.4], "to": [2.4, 0.03, -0.3], "finish": "green"}
+      ]
+    },
+    "sprinkler": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.03, 0.03, 0.5], "at": [0, 0.25, 0], "finish": "brass", "seg": 6},
+        {"shape": "rod", "size": [0.015], "at": [-0.35, 0.5, 0], "to": [0.35, 0.5, 0], "finish": "brass"},
+        {"shape": "cyl", "size": [0.03, 0.03, 0.06], "at": [0.35, 0.5, 0], "finish": "brass", "seg": 6, "rot": [0, 0, 90]},
+        {"shape": "cyl", "size": [0.03, 0.03, 0.06], "at": [-0.35, 0.5, 0], "finish": "brass", "seg": 6, "rot": [0, 0, 90]}
+      ],
+      "note": "a two-armed sprinkler (spin it)"
+    },
+    "scarecrow": {
+      "pieces": [
+        {"shape": "rod", "size": [0.04], "at": [0, 0, 0], "to": [0, 2.2, 0], "finish": "wood"},
+        {"shape": "rod", "size": [0.03], "at": [-0.7, 1.7, 0], "to": [0.7, 1.7, 0], "finish": "wood"},
+        {"kit": "droid_head", "at": [0, 2.05, 0], "swap": {"eye": "greeng"}},
+        {"shape": "cyl", "size": [0.5, 0.5, 0.03], "at": [0, 2.36, 0], "finish": "sack", "seg": 12},
+        {"shape": "cyl", "size": [0.12, 0.22, 0.24], "at": [0, 2.48, 0], "finish": "sack", "seg": 10},
+        {"shape": "box", "size": [0.6, 0.7, 0.2], "at": [0, 1.45, 0], "finish": "cloth"},
+        {"shape": "box", "size": [0.62, 0.06, 0.22], "at": [0, 1.2, 0], "finish": "sack"},
+        {"shape": "box", "size": [0.2, 0.08, 0.08], "at": [-0.75, 1.7, 0], "finish": "sack"},
+        {"shape": "box", "size": [0.2, 0.08, 0.08], "at": [0.75, 1.7, 0], "finish": "sack"},
+        {"shape": "ball", "size": [0.06, 0.12], "at": [0.68, 1.95, 0.1], "finish": "black", "seg": 5, "scale": [1.6, 0.6, 1]}
+      ],
+      "note": "an old droid head on a pole, straw hat, a flapping crow-shape on its arm"
+    },
+    "hive": {
+      "pieces": [
+        {"shape": "box", "size": [0.6, 0.5, 0.5], "at": [0, 0.55, 0], "finish": "white"},
+        {"shape": "box", "size": [0.66, 0.06, 0.56], "at": [0, 0.83, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.6, 0.5, 0.5], "at": [0, 1.09, 0], "finish": "white"},
+        {"shape": "box", "size": [0.7, 0.06, 0.6], "at": [0, 1.37, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.06, 0.3, 0.06], "at": [-0.25, 0.15, -0.2], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.3, 0.06], "at": [0.25, 0.15, -0.2], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.3, 0.06], "at": [-0.25, 0.15, 0.2], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.3, 0.06], "at": [0.25, 0.15, 0.2], "finish": "dark"},
+        {"shape": "box", "size": [0.3, 0.04, 0.02], "at": [0, 0.45, 0.26], "finish": "black"},
+        {"shape": "text", "text": "BUZZ", "h": 0.08, "depth": 0.01, "at": [0, 1.1, 0.26], "finish": "yellow"}
+      ]
+    },
+    "drone": {
+      "pieces": [
+        {"shape": "ball", "size": [0.1, 0.2], "at": [0, 0, 0], "finish": "yellow", "seg": 6, "scale": [1.3, 0.8, 1]},
+        {"shape": "box", "size": [0.36, 0.01, 0.06], "at": [0, 0.07, 0], "finish": "glass"},
+        {"shape": "ball", "size": [0.03, 0.06], "at": [0.12, 0.0, 0], "finish": "black", "seg": 4}
+      ]
+    },
+    "drones": {
+      "pieces": [
+        {"kit": "drone", "at": [1.4, 1.6, 0], "yaw": 90},
+        {"kit": "drone", "at": [-1.1, 1.9, 0.6], "yaw": -90},
+        {"kit": "drone", "at": [0.2, 1.3, -1.3], "yaw": 180}
+      ],
+      "note": "three pollinator drones round a pivot (spin it)"
+    },
+    "prize_carrot": {
+      "pieces": [
+        {"shape": "box", "size": [2.0, 0.08, 1.0], "at": [0, 0.5, 0], "finish": "wood"},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [0.4, 0.3, 0.5], "finish": "black", "rot": [90, 0, 0], "seg": 10},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [-0.6, 0.3, 0.5], "finish": "black", "rot": [90, 0, 0], "seg": 10},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [0.4, 0.3, -0.5], "finish": "black", "rot": [90, 0, 0], "seg": 10},
+        {"shape": "torus", "size": [0.12, 0.3], "at": [-0.6, 0.3, -0.5], "finish": "black", "rot": [90, 0, 0], "seg": 10},
+        {"shape": "cyl", "size": [0.32, 0.02, 1.8], "at": [0, 0.9, 0], "finish": "orange", "rot": [0, 0, 90], "seg": 10},
+        {"shape": "rod", "size": [0.04], "at": [-0.9, 0.9, 0], "to": [-1.3, 1.4, 0.1], "finish": "leaf"},
+        {"shape": "rod", "size": [0.04], "at": [-0.9, 0.9, 0], "to": [-1.35, 1.2, -0.25], "finish": "leaf"},
+        {"shape": "rod", "size": [0.04], "at": [-0.9, 0.9, 0], "to": [-1.2, 1.5, -0.1], "finish": "leaf"},
+        {"shape": "torus", "size": [0.08, 0.16], "at": [0.0, 1.25, 0], "finish": "blue", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "box", "size": [0.06, 0.25, 0.02], "at": [0.03, 1.02, 0.02], "finish": "blue", "rot": [0, 0, 15]},
+        {"shape": "box", "size": [0.06, 0.25, 0.02], "at": [-0.04, 1.02, 0.02], "finish": "blue", "rot": [0, 0, -15]},
+        {"shape": "box", "size": [0.8, 0.3, 0.02], "at": [0.3, 0.7, 0.52], "finish": "white"},
+        {"shape": "text", "text": "1ST PRIZE", "h": 0.12, "depth": 0.01, "at": [0.3, 0.7, 0.535], "finish": "red"}
+      ],
+      "solid": [2.0, 1.4, 1.0],
+      "note": "a carrot the size of a person on a cart, a blue rosette pinned to it"
+    },
+    "cold_frame": {
+      "pieces": [
+        {"shape": "box", "size": [1.6, 0.3, 0.9], "at": [0, 0.15, 0], "finish": "wood"},
+        {"shape": "box", "size": [1.56, 0.02, 0.86], "at": [0, 0.29, 0], "finish": "soil"},
+        {"shape": "box", "size": [1.6, 0.5, 0.02], "at": [0, 0.55, -0.44], "finish": "glass"},
+        {"shape": "box", "size": [1.6, 0.02, 0.98], "at": [0, 0.6, 0.02], "finish": "glass", "rot": [-17, 0, 0]},
+        {"shape": "ball", "size": [0.08, 0.16], "at": [-0.4, 0.36, 0], "finish": "leaf", "seg": 6, "repeat": {"count": 5, "step": [0.2, 0, 0], "count2": 2, "step2": [0, 0, 0.3]}}
+      ]
+    },
+    "compost": {
+      "pieces": [
+        {"shape": "ball", "size": [1.0, 2.0], "at": [0, 0, 0], "finish": "soil", "hemi": true, "scale": [1, 0.55, 0.85], "seg": 10},
+        {"shape": "box", "size": [0.06, 0.8, 2.0], "at": [-1.05, 0.4, 0], "finish": "wood"},
+        {"shape": "box", "size": [2.1, 0.8, 0.06], "at": [0, 0.4, -0.9], "finish": "wood"},
+        {"shape": "rod", "size": [0.025], "at": [0.4, 0.2, 0.3], "to": [0.9, 1.6, 0.6], "finish": "wood"},
+        {"shape": "box", "size": [0.25, 0.3, 0.03], "at": [0.4, 0.15, 0.3], "finish": "chrome", "rot": [30, 0, 0]}
+      ]
+    },
+    "watering_can": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.12, 0.13, 0.25], "at": [0, 0.125, 0], "finish": "green", "seg": 10},
+        {"shape": "rod", "size": [0.018], "at": [0.1, 0.12, 0], "to": [0.32, 0.3, 0], "finish": "green"},
+        {"shape": "torus", "size": [0.06, 0.09], "at": [-0.02, 0.29, 0], "finish": "green", "rot": [90, 0, 0], "seg": 8}
+      ]
+    },
+    "ashtray": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.14, 0.12, 0.06], "at": [0, 0.03, 0], "finish": "chrome", "seg": 10},
+        {"shape": "cyl", "size": [0.01, 0.01, 0.06], "at": [0.02, 0.07, 0.03], "finish": "white", "rot": [70, 0, 20], "seg": 4},
+        {"shape": "cyl", "size": [0.01, 0.01, 0.06], "at": [-0.04, 0.07, 0.0], "finish": "white", "rot": [60, 50, 0], "seg": 4},
+        {"shape": "cyl", "size": [0.01, 0.01, 0.06], "at": [0.03, 0.07, -0.04], "finish": "white", "rot": [80, 120, 0], "seg": 4},
+        {"shape": "cyl", "size": [0.01, 0.01, 0.06], "at": [-0.02, 0.075, -0.02], "finish": "white", "rot": [50, 200, 0], "seg": 4}
+      ]
+    },
+    "fishing": {
+      "pieces": [
+        {"kit": "stool", "at": [0, 0, 0], "swap": {"red": "blue"}},
+        {"kit": "bucket", "at": [0.5, 0, 0.4]},
+        {"kit": "toolbox", "at": [-0.4, 0, 0.35], "yaw": 30, "swap": {"red": "green"}},
+        {"shape": "rod", "size": [0.012], "at": [-0.1, 0.5, 0], "to": [2.4, 2.6, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.008], "at": [0.25, 0.8, 0], "to": [2.4, 2.6, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.003], "at": [2.4, 2.6, 0], "to": [2.6, -4.6, 0], "finish": "white"},
+        {"shape": "ball", "size": [0.04, 0.08], "at": [2.6, -4.7, 0], "finish": "red", "seg": 6},
+        {"kit": "wrench", "at": [0.5, 0.33, 0.4], "scale": 0.08, "rot": [0, 0, 80]}
+      ],
+      "note": "a stool at the pit's rim, a rod out over the drop, its line down to a bobber over the floor"
+    },
+    "legs_in_barrel": {
+      "pieces": [
+        {"kit": "barrel", "at": [0, 0, 0], "swap": {"body": "blue"}, "solid": false},
+        {"shape": "rod", "size": [0.06], "at": [0.08, 0.9, 0], "to": [0.12, 1.55, 0.05], "finish": "tarp"},
+        {"shape": "rod", "size": [0.06], "at": [-0.08, 0.9, 0], "to": [-0.15, 1.5, -0.04], "finish": "tarp"},
+        {"kit": "boot", "at": [0.12, 1.55, 0.05], "rot": [180, 0, 90]},
+        {"kit": "boot", "at": [-0.15, 1.5, -0.04], "rot": [180, 20, 90]}
+      ],
+      "solid": [0.7, 1.0, 0.7],
+      "note": "somebody's legs sticking up out of a drum"
+    },
+    "laundry": {
+      "pieces": [
+        {"shape": "rod", "size": [0.05], "at": [0, 0, 0], "to": [0, 3.2, 0], "finish": "dark"}
+      ],
+      "note": "a post"
+    },
+    "streetlights": {
+      "pieces": [
+        {"shape": "rod", "size": [0.07], "at": [0, 0, 0], "to": [0, 4.6, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.4, 0.06, 0.06], "at": [0, 4.6, 0], "finish": "dark"}
+      ]
+    },
+    "signpost": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.06, 0.06, 3.6], "at": [0, 1.8, 0], "finish": "dark", "seg": 8},
+        {"shape": "box", "size": [1.7, 0.3, 0.05], "at": [-0.85, 2.9, 0], "finish": "red"},
+        {"shape": "text", "text": "< WRECK ROOM", "h": 0.13, "depth": 0.08, "at": [-0.85, 2.9, 0], "finish": "white"},
+        {"shape": "box", "size": [1.5, 0.3, 0.05], "at": [0, 2.5, 0.75], "finish": "blue", "yaw": 90},
+        {"shape": "text", "text": "BAZAAR >", "h": 0.13, "depth": 0.08, "at": [0, 2.5, 0.75], "finish": "white", "yaw": 90},
+        {"shape": "box", "size": [1.5, 0.3, 0.05], "at": [0.75, 2.1, 0], "finish": "green"},
+        {"shape": "text", "text": "DOCKS >", "h": 0.13, "depth": 0.08, "at": [0.75, 2.1, 0], "finish": "white"},
+        {"shape": "box", "size": [1.6, 0.3, 0.05], "at": [0, 3.3, -0.8], "finish": "white", "yaw": 90},
+        {"shape": "text", "text": "EARTH 9999", "h": 0.12, "depth": 0.08, "at": [0, 3.3, -0.8], "finish": "dark", "yaw": 90}
+      ],
+      "note": "a pole of arrows, one pointing nowhere useful"
+    },
+    "aboard": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 1.0, 0.04], "at": [0, 0.48, 0.2], "finish": "dark", "rot": [-12, 0, 0]},
+        {"shape": "box", "size": [0.7, 1.0, 0.04], "at": [0, 0.48, -0.2], "finish": "dark", "rot": [12, 0, 0]},
+        {"shape": "text", "text": "HAPPY", "h": 0.1, "depth": 0.01, "at": [0, 0.72, 0.31], "finish": "white", "rot": [-12, 0, 0]},
+        {"shape": "text", "text": "HOUR", "h": 0.1, "depth": 0.01, "at": [0, 0.55, 0.275], "finish": "white", "rot": [-12, 0, 0]},
+        {"shape": "text", "text": "NEVER", "h": 0.12, "depth": 0.01, "at": [0, 0.33, 0.23], "finish": "neon", "rot": [-12, 0, 0]}
+      ],
+      "note": "a sandwich board"
+    },
+    "statue": {
+      "pieces": [
+        {"shape": "box", "size": [1.4, 0.9, 1.4], "at": [0, 0.45, 0], "finish": "conc"},
+        {"shape": "box", "size": [1.5, 0.08, 1.5], "at": [0, 0.94, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.6, 1.0, 0.4], "at": [0, 1.9, 0], "finish": "brass"},
+        {"shape": "ball", "size": [0.28, 0.56], "at": [0, 2.65, 0], "finish": "brass", "seg": 12},
+        {"shape": "rod", "size": [0.1], "at": [0.15, 1.35, 0], "to": [0.15, 0.98, 0.02], "finish": "brass"},
+        {"shape": "rod", "size": [0.1], "at": [-0.15, 1.35, 0], "to": [-0.15, 0.98, -0.02], "finish": "brass"},
+        {"shape": "rod", "size": [0.08], "at": [0.35, 2.3, 0], "to": [0.75, 3.1, 0.1], "finish": "brass"},
+        {"shape": "rod", "size": [0.08], "at": [-0.35, 2.3, 0], "to": [-0.45, 1.6, 0.15], "finish": "brass"},
+        {"kit": "wrench", "at": [0.8, 3.4, 0.1], "scale": 0.3, "rot": [0, 0, 70]},
+        {"shape": "box", "size": [0.8, 0.25, 0.02], "at": [0, 0.6, 0.71], "finish": "brass"},
+        {"shape": "text", "text": "THE FOUNDER", "h": 0.08, "depth": 0.01, "at": [0, 0.62, 0.725], "finish": "dark"},
+        {"kit": "droid_head", "at": [0.02, 2.88, 0], "scale": 0.45, "swap": {"eye": "tealg"}}
+      ],
+      "solid": [1.4, 0.9, 1.4],
+      "note": "the founder in brass, wrench held high; a tiny droid head sits on his own"
+    },
+    "neon_open": {
+      "pieces": [
+        {"shape": "box", "size": [1.6, 0.6, 0.06], "at": [0, 0, 0], "finish": "dark"},
+        {"shape": "text", "text": "OPEN", "h": 0.32, "depth": 0.03, "at": [0, 0, 0.03], "finish": "neon"},
+        {"shape": "box", "size": [1.5, 0.03, 0.03], "at": [0, -0.26, 0.03], "finish": "tealg"}
+      ]
+    },
+    "bazaar_arch": {
+      "pieces": [
+        {"shape": "rod", "size": [0.1], "at": [0, 0, -5.0], "to": [0, 4.2, -5.0], "finish": "dark"},
+        {"shape": "rod", "size": [0.1], "at": [0, 0, 5.0], "to": [0, 4.2, 5.0], "finish": "dark"},
+        {"shape": "box", "size": [0.16, 0.16, 10.2], "at": [0, 4.2, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.9, 4.2], "at": [0, 3.55, 0], "finish": "red"},
+        {"shape": "text", "text": "BAZAAR", "h": 0.5, "depth": 0.03, "at": [0.03, 3.55, 0], "finish": "duck", "yaw": 90},
+        {"shape": "text", "text": "BAZAAR", "h": 0.5, "depth": 0.03, "at": [-0.03, 3.55, 0], "finish": "duck", "yaw": -90},
+        {"shape": "string", "at": [0, 4.15, -5.0], "to": [0, 4.15, 5.0], "count": 12, "sag": 0.5, "bulb": 0.12, "finish": "amber", "wire": "black"}
+      ],
+      "note": "the market's gate: a sign both ways and a string of lamps"
+    },
+    "lamp_string_posts": {
+      "pieces": [
+        {"shape": "rod", "size": [0.07], "at": [0, 0, -7.2], "to": [0, 4.6, -7.2], "finish": "dark"},
+        {"shape": "rod", "size": [0.07], "at": [0, 0, 7.2], "to": [0, 4.6, 7.2], "finish": "dark"},
+        {"shape": "string", "at": [0, 4.55, -7.2], "to": [0, 4.55, 7.2], "count": 14, "sag": 0.7, "bulb": 0.13, "finish": "amber", "wire": "black"}
+      ],
+      "note": "two poles across the street and a string of lamps between"
+    },
+    "wallpipe": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.12, 0.12, 1.0], "at": [0, 0, 0], "finish": "rust2", "rot": [90, 0, 0], "seg": 8, "scale": [1, 1, 1]},
+        {"shape": "cyl", "size": [0.07, 0.07, 1.0], "at": [0, 0.4, 0], "finish": "brass", "rot": [90, 0, 0], "seg": 6}
+      ],
+      "note": "a metre of pipe along a wall (scale its z)"
+    },
+    "flood": {
+      "pieces": [
+        {"shape": "rod", "size": [0.05], "at": [0, 0, 0], "to": [0, 3.2, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.04], "at": [0, 0, 0], "to": [0.6, 0, 0.5], "finish": "dark"},
+        {"shape": "rod", "size": [0.04], "at": [0, 0, 0], "to": [-0.6, 0, 0.5], "finish": "dark"},
+        {"shape": "rod", "size": [0.04], "at": [0, 0, 0], "to": [0, 0, -0.7], "finish": "dark"},
+        {"shape": "box", "size": [0.8, 0.5, 0.2], "at": [0, 3.35, 0.0], "finish": "dark", "rot": [-25, 0, 0]},
+        {"shape": "box", "size": [0.7, 0.4, 0.02], "at": [0, 3.31, 0.11], "finish": "lamp", "rot": [-25, 0, 0]}
+      ],
+      "note": "a floodlight on a tripod, facing +z"
+    },
+    "pile": {
+      "pieces": [
+        {"shape": "ball", "size": [2.2, 4.4], "at": [0, 0, 0], "finish": "rust2", "hemi": true, "scale": [1, 0.42, 0.85], "seg": 12},
+        {"shape": "box", "size": [1.4, 0.06, 0.9], "at": [0.3, 0.7, 0.2], "finish": "rust", "rot": [18, 20, 12]},
+        {"shape": "box", "size": [1.1, 0.06, 0.7], "at": [-0.7, 0.55, -0.4], "finish": "steel", "rot": [-14, 60, 8]},
+        {"shape": "box", "size": [0.9, 0.05, 0.9], "at": [0.9, 0.4, -0.7], "finish": "dark", "rot": [25, -30, -10]},
+        {"shape": "box", "size": [1.6, 0.06, 0.5], "at": [-0.4, 0.82, 0.5], "finish": "rust", "rot": [8, 100, -20]},
+        {"shape": "rod", "size": [0.08], "at": [-1.2, 0.3, 0.6], "to": [0.8, 1.1, -0.2], "finish": "steel"},
+        {"shape": "rod", "size": [0.06], "at": [0.2, 0.9, -0.9], "to": [1.4, 0.2, 0.4], "finish": "brass"},
+        {"shape": "torus", "size": [0.2, 0.4], "at": [-1.3, 0.5, -0.2], "finish": "black", "rot": [60, 0, 20], "seg": 12},
+        {"kit": "droid_head", "at": [0.6, 0.78, 0.5], "rot": [30, 0, 20], "swap": {"eye": "black"}},
+        {"shape": "box", "size": [0.5, 0.35, 0.4], "at": [-0.2, 0.95, -0.2], "finish": "yellow", "rot": [10, 35, -15]}
+      ],
+      "solid": [3.6, 1.0, 3.0],
+      "note": "a heap of plates, pipe, a tyre and a dead droid head"
+    },
+    "rat_house": {
+      "pieces": [
+        {"shape": "box", "size": [0.5, 0.4, 0.4], "at": [0, 0.2, 0], "finish": "wood"},
+        {"shape": "box", "size": [0.56, 0.04, 0.3], "at": [0, 0.46, 0.1], "finish": "rust", "rot": [30, 0, 0]},
+        {"shape": "box", "size": [0.56, 0.04, 0.3], "at": [0, 0.46, -0.1], "finish": "rust", "rot": [-30, 0, 0]},
+        {"shape": "box", "size": [0.14, 0.18, 0.02], "at": [0, 0.1, 0.205], "finish": "black"},
+        {"shape": "ball", "size": [0.05, 0.1], "at": [0.0, 0.03, 0.32], "finish": "chrome", "hemi": true, "rot": [180, 0, 0], "seg": 6},
+        {"shape": "text", "text": "RAT", "h": 0.05, "depth": 0.01, "at": [0, 0.3, 0.205], "finish": "white"}
+      ]
+    },
+    "do_not_feed": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.03, 0.03, 1.3], "at": [0, 0.65, 0], "finish": "dark", "seg": 6},
+        {"shape": "box", "size": [0.8, 0.5, 0.03], "at": [0, 1.25, 0], "finish": "white"},
+        {"shape": "text", "text": "DO NOT", "h": 0.1, "depth": 0.01, "at": [0, 1.36, 0.02], "finish": "red"},
+        {"shape": "text", "text": "FEED", "h": 0.14, "depth": 0.01, "at": [0, 1.17, 0.02], "finish": "red"}
+      ]
+    },
+    "incident": {
+      "pieces": [
+        {"shape": "box", "size": [2.2, 1.0, 0.06], "at": [0, 0, 0], "finish": "white"},
+        {"shape": "box", "size": [2.1, 0.06, 0.02], "at": [0, 0.3, 0.035], "finish": "redhaz"},
+        {"shape": "text", "text": "DAYS WITHOUT", "h": 0.12, "depth": 0.02, "at": [0, 0.16, 0.03], "finish": "dark"},
+        {"shape": "text", "text": "AN INCIDENT", "h": 0.12, "depth": 0.02, "at": [0, -0.04, 0.03], "finish": "dark"},
+        {"shape": "box", "size": [0.4, 0.3, 0.02], "at": [0, -0.3, 0.035], "finish": "dark"},
+        {"shape": "text", "text": "0", "h": 0.22, "depth": 0.02, "at": [0, -0.3, 0.045], "finish": "redg"}
+      ],
+      "note": "DAYS WITHOUT AN INCIDENT: 0"
+    },
+    "banner": {
+      "pieces": [
+        {"shape": "box", "size": [0.03, 3.4, 1.5], "at": [0, 0, 0], "finish": "cloth"},
+        {"shape": "box", "size": [0.05, 0.08, 1.7], "at": [0, 1.74, 0], "finish": "dark"},
+        {"shape": "torus", "size": [0.32, 0.42], "at": [0.015, 0.4, 0], "finish": "duck", "rot": [0, 0, 90], "seg": 16},
+        {"shape": "box", "size": [0.02, 0.5, 0.12], "at": [0.015, 0.4, 0], "finish": "duck"},
+        {"shape": "box", "size": [0.02, 0.12, 0.5], "at": [0.015, 0.4, 0], "finish": "duck"},
+        {"shape": "text", "text": "406", "h": 0.3, "depth": 0.02, "at": [0.015, -0.8, 0], "finish": "duck", "yaw": 90}
+      ],
+      "note": "a red banner, a ring and cross, 406; it faces +x"
+    },
+    "sandbags": {
+      "pieces": [
+        {"shape": "ball", "size": [0.3, 0.26], "at": [0, 0.13, 0], "finish": "sack", "scale": [1.6, 1, 1], "seg": 8, "repeat": {"count": 4, "step": [0.9, 0, 0]}},
+        {"shape": "ball", "size": [0.3, 0.26], "at": [0.45, 0.37, 0], "finish": "sack", "scale": [1.6, 1, 1], "seg": 8, "repeat": {"count": 3, "step": [0.9, 0, 0]}},
+        {"shape": "ball", "size": [0.3, 0.26], "at": [0.9, 0.6, 0], "finish": "sack", "scale": [1.6, 1, 1], "seg": 8, "repeat": {"count": 2, "step": [0.9, 0, 0]}}
+      ],
+      "solid": [3.5, 0.8, 0.6]
+    },
+    "dummy": {
+      "pieces": [
+        {"shape": "rod", "size": [0.05], "at": [0, 0, 0], "to": [0, 1.2, 0], "finish": "wood"},
+        {"shape": "cyl", "size": [0.25, 0.25, 0.08], "at": [0, 0.04, 0], "finish": "dark", "seg": 10},
+        {"shape": "cyl", "size": [0.22, 0.2, 0.7], "at": [0, 1.5, 0], "finish": "sack", "seg": 10},
+        {"shape": "ball", "size": [0.17, 0.34], "at": [0, 2.0, 0], "finish": "sack", "seg": 10},
+        {"shape": "box", "size": [0.8, 0.12, 0.12], "at": [0, 1.65, 0], "finish": "sack"},
+        {"shape": "ball", "size": [0.025, 0.05], "at": [0.06, 2.05, 0.155], "finish": "black", "seg": 4},
+        {"shape": "ball", "size": [0.025, 0.05], "at": [-0.06, 2.05, 0.155], "finish": "black", "seg": 4},
+        {"shape": "box", "size": [0.12, 0.02, 0.01], "at": [0, 1.94, 0.165], "finish": "black"},
+        {"shape": "box", "size": [0.03, 0.02, 0.01], "at": [0.07, 1.955, 0.162], "finish": "black", "rot": [0, 0, 30]},
+        {"shape": "box", "size": [0.03, 0.02, 0.01], "at": [-0.07, 1.955, 0.162], "finish": "black", "rot": [0, 0, -30]},
+        {"shape": "torus", "size": [0.05, 0.1], "at": [0.0, 1.5, 0.23], "finish": "redg", "rot": [90, 0, 0], "seg": 10},
+        {"shape": "torus", "size": [0.1, 0.13], "at": [0.0, 1.5, 0.215], "finish": "white", "rot": [90, 0, 0], "seg": 12}
+      ],
+      "note": "a straw training dummy with a smile and a target on its chest"
+    },
+    "weights": {
+      "pieces": [
+        {"shape": "box", "size": [1.2, 0.06, 0.35], "at": [0, 0.42, 0], "finish": "red"},
+        {"shape": "box", "size": [0.06, 0.4, 0.3], "at": [-0.5, 0.2, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.4, 0.3], "at": [0.5, 0.2, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.03], "at": [0.55, 0.4, 0], "to": [0.55, 1.1, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.03], "at": [0.55, 0.4, -0.5], "to": [0.55, 1.1, -0.5], "finish": "dark"},
+        {"shape": "rod", "size": [0.02], "at": [0.55, 1.1, 0.6], "to": [0.55, 1.1, -1.1], "finish": "chrome"},
+        {"shape": "cyl", "size": [0.22, 0.22, 0.06], "at": [0.55, 1.1, 0.5], "finish": "black", "rot": [90, 0, 0], "seg": 12},
+        {"shape": "cyl", "size": [0.22, 0.22, 0.06], "at": [0.55, 1.1, -1.0], "finish": "black", "rot": [90, 0, 0], "seg": 12},
+        {"kit": "dumbbell", "at": [-0.3, 0, 0.6], "yaw": 20},
+        {"kit": "dumbbell", "at": [0.1, 0, 0.7], "yaw": -10}
+      ]
+    },
+    "mop_bucket": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.22, 0.2, 0.4], "at": [0, 0.2, 0], "finish": "yellow", "seg": 10},
+        {"shape": "cyl", "size": [0.21, 0.21, 0.02], "at": [0, 0.38, 0], "finish": "teal", "seg": 10},
+        {"shape": "rod", "size": [0.02], "at": [0.05, 0.3, 0], "to": [0.4, 1.5, 0.1], "finish": "wood"},
+        {"shape": "ball", "size": [0.12, 0.24], "at": [0.06, 0.28, 0], "finish": "white", "seg": 6, "scale": [1, 0.6, 1]}
+      ]
+    },
+    "wet_floor": {
+      "pieces": [
+        {"shape": "box", "size": [0.32, 0.6, 0.02], "at": [0, 0.29, 0.1], "finish": "yellow", "rot": [-18, 0, 0]},
+        {"shape": "box", "size": [0.32, 0.6, 0.02], "at": [0, 0.29, -0.1], "finish": "yellow", "rot": [18, 0, 0]},
+        {"shape": "text", "text": "WET", "h": 0.06, "depth": 0.005, "at": [0, 0.38, 0.2], "finish": "dark", "rot": [-18, 0, 0]},
+        {"shape": "text", "text": "!", "h": 0.12, "depth": 0.005, "at": [0, 0.22, 0.18], "finish": "dark", "rot": [-18, 0, 0]}
+      ]
+    },
+    "hang_sign": {
+      "pieces": [
+        {"shape": "rod", "size": [0.012], "at": [-1.2, 0.35, 0], "to": [-1.2, 1.4, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.012], "at": [1.2, 0.35, 0], "to": [1.2, 1.4, 0], "finish": "dark"},
+        {"shape": "box", "size": [3.0, 0.7, 0.06], "at": [0, 0, 0], "finish": "dark"},
+        {"shape": "box", "size": [3.04, 0.04, 0.08], "at": [0, 0.33, 0], "finish": "hazard"},
+        {"shape": "box", "size": [3.04, 0.04, 0.08], "at": [0, -0.33, 0], "finish": "hazard"}
+      ],
+      "note": "a sign board hanging from two rods: write on it at z +-0.04"
+    },
+    "extinguisher": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.1, 0.1, 0.5], "at": [0, 0.25, 0], "finish": "red", "seg": 8},
+        {"shape": "ball", "size": [0.1, 0.2], "at": [0, 0.5, 0], "finish": "red", "hemi": true, "seg": 8},
+        {"shape": "box", "size": [0.12, 0.06, 0.06], "at": [0.05, 0.62, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.012], "at": [0.08, 0.6, 0], "to": [0.12, 0.2, 0.08], "finish": "black"}
+      ]
+    },
+    "ladder_lean": {
+      "pieces": [
+        {"shape": "rod", "size": [0.03], "at": [-0.25, 0, 0], "to": [-0.25, 3.0, -0.8], "finish": "yellow"},
+        {"shape": "rod", "size": [0.03], "at": [0.25, 0, 0], "to": [0.25, 3.0, -0.8], "finish": "yellow"},
+        {"shape": "box", "size": [0.5, 0.03, 0.04], "at": [0, 0.4, -0.107], "finish": "yellow", "rot": [15, 0, 0], "repeat": {"count": 7, "step": [0, 0.4, -0.107]}}
+      ]
+    },
+    "mug": {
+      "pieces": [
+        {"shape": "cyl", "size": [0.045, 0.04, 0.1], "at": [0, 0.05, 0], "finish": "white", "seg": 8},
+        {"shape": "torus", "size": [0.02, 0.032], "at": [0.055, 0.05, 0], "finish": "white", "rot": [90, 0, 0], "seg": 6},
+        {"shape": "text", "text": "NO.1", "h": 0.02, "depth": 0.004, "at": [0, 0.055, 0.046], "finish": "red"}
+      ]
+    },
+    "lost_poster": {
+      "pieces": [
+        {"shape": "box", "size": [0.6, 0.8, 0.01], "at": [0, 0, 0], "finish": "paper"},
+        {"shape": "text", "text": "LOST", "h": 0.1, "depth": 0.006, "at": [0, 0.28, 0.005], "finish": "red"},
+        {"kit": "droid_head", "at": [0, -0.02, 0.0], "scale": [0.4, 0.4, 0.05], "swap": {"eye": "black"}},
+        {"shape": "text", "text": "BEEP", "h": 0.07, "depth": 0.006, "at": [0, -0.3, 0.005], "finish": "dark"}
+      ],
+      "note": "LOST droid, answers to BEEP"
+    },
+    "poster_fleet": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 1.0, 0.01], "at": [0, 0, 0], "finish": "blue"},
+        {"shape": "text", "text": "JOIN", "h": 0.12, "depth": 0.006, "at": [0, 0.33, 0.005], "finish": "white"},
+        {"shape": "text", "text": "THE FLEET", "h": 0.08, "depth": 0.006, "at": [0, 0.17, 0.005], "finish": "white"},
+        {"shape": "torus", "size": [0.12, 0.17], "at": [0, -0.15, 0.006], "finish": "duck", "rot": [90, 0, 0], "seg": 12}
+      ]
+    },
+    "poster_hydro": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 1.0, 0.01], "at": [0, 0, 0], "finish": "green"},
+        {"shape": "text", "text": "WATER", "h": 0.1, "depth": 0.006, "at": [0, 0.33, 0.005], "finish": "white"},
+        {"shape": "text", "text": "IS LIFE", "h": 0.1, "depth": 0.006, "at": [0, 0.16, 0.005], "finish": "white"},
+        {"shape": "ball", "size": [0.12, 0.24], "at": [0, -0.15, 0.0], "finish": "tealg", "seg": 8, "scale": [0.8, 1.2, 0.1]}
+      ]
+    },
+    "poster_scrap": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 1.0, 0.01], "at": [0, 0, 0], "finish": "orange"},
+        {"shape": "text", "text": "SCRAP", "h": 0.12, "depth": 0.006, "at": [0, 0.33, 0.005], "finish": "dark"},
+        {"shape": "text", "text": "= CREDIT", "h": 0.08, "depth": 0.006, "at": [0, 0.17, 0.005], "finish": "dark"},
+        {"kit": "gear", "at": [0, -0.15, 0.01], "rot": [90, 0, 0], "scale": 0.35}
+      ]
+    },
+    "poster_wanted": {
+      "pieces": [
+        {"shape": "box", "size": [0.7, 1.0, 0.01], "at": [0, 0, 0], "finish": "paper"},
+        {"shape": "text", "text": "WANTED", "h": 0.1, "depth": 0.006, "at": [0, 0.36, 0.005], "finish": "red"},
+        {"shape": "box", "size": [0.36, 0.36, 0.006], "at": [0, 0.04, 0.006], "finish": "dark"},
+        {"shape": "ball", "size": [0.1, 0.2], "at": [0, 0.07, 0.01], "finish": "white", "seg": 6, "scale": [1, 1.2, 0.1]},
+        {"shape": "text", "text": "10 000 CR", "h": 0.06, "depth": 0.006, "at": [0, -0.25, 0.005], "finish": "dark"}
+      ]
+    },
+    "posters": {
+      "pieces": [
+        {"kit": "poster_fleet", "at": [-0.9, 0, 0]},
+        {"kit": "poster_wanted", "at": [0, 0.05, 0]},
+        {"kit": "lost_poster", "at": [0.85, -0.05, 0]}
+      ]
+    },
+    "fishing_hole": {
+      "pieces": [
+        {"kit": "stool", "at": [0, 0, 0], "swap": {"red": "blue"}},
+        {"kit": "bucket", "at": [0.4, 0, 0.5]},
+        {"kit": "toolbox", "at": [-0.45, 0, 0.4], "yaw": 30, "swap": {"red": "green"}},
+        {"shape": "rod", "size": [0.012], "at": [-0.1, 0.55, 0], "to": [1.9, 2.3, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.003], "at": [1.9, 2.3, 0], "to": [2.15, 0.02, 0], "finish": "white"},
+        {"shape": "ball", "size": [0.035, 0.07], "at": [2.15, 0.25, 0], "finish": "red", "seg": 6},
+        {"shape": "cyl", "size": [0.45, 0.45, 0.01], "at": [2.15, 0.006, 0], "finish": "black", "seg": 14},
+        {"shape": "cyl", "size": [0.5, 0.5, 0.03], "at": [2.5, 0.05, 1.05], "finish": "grate", "seg": 14, "rot": [8, 0, 0]},
+        {"kit": "cone", "at": [1.4, 0, -0.8]},
+        {"kit": "cone", "at": [3.0, 0, 0.6]}
+      ],
+      "note": "a stool by an open drain, a line down it, the cover lying aside"
+    },
+    "gantry_sign": {
+      "pieces": [
+        {"shape": "rod", "size": [0.08], "at": [0, 0, -4.2], "to": [0, 4.6, -4.2], "finish": "dark"},
+        {"shape": "rod", "size": [0.08], "at": [0, 0, 4.2], "to": [0, 4.6, 4.2], "finish": "dark"},
+        {"shape": "box", "size": [0.14, 0.14, 8.6], "at": [0, 4.6, 0], "finish": "dark"},
+        {"shape": "rod", "size": [0.012], "at": [0, 4.55, -1.2], "to": [0, 4.0, -1.2], "finish": "dark"},
+        {"shape": "rod", "size": [0.012], "at": [0, 4.55, 1.2], "to": [0, 4.0, 1.2], "finish": "dark"},
+        {"shape": "box", "size": [0.06, 0.7, 3.0], "at": [0, 3.7, 0], "finish": "dark"},
+        {"shape": "box", "size": [0.08, 0.04, 3.04], "at": [0, 4.03, 0], "finish": "hazard"},
+        {"shape": "box", "size": [0.08, 0.04, 3.04], "at": [0, 3.37, 0], "finish": "hazard"}
+      ],
+      "note": "a sign hung from a beam on two legs across a 9 m gate; its board faces +-x at y 3.7"
+    }
+  },
+  "rooms": [
+    {
+      "id": "pit",
+      "frame": "pit",
+      "see_m": 95.0,
+      "pieces": [
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [-14, -5.97, 4.85], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [-14, -5.97, 17.15], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 12.0], "at": [-20.15, -5.97, 11], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 12.0], "at": [-7.85, -5.97, 11], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [-14, -5.97, -4.85], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [-14, -5.97, -17.15], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 12.0], "at": [-20.15, -5.97, -11], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 12.0], "at": [-7.85, -5.97, -11], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [14, -5.97, -4.85], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [14, -5.97, -17.15], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 12.0], "at": [7.85, -5.97, -11], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 12.0], "at": [20.15, -5.97, -11], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [14, -5.97, 4.85], "finish": "hazard"},
+        {"shape": "box", "size": [12.4, 0.02, 0.3], "at": [14, -5.97, 17.15], "finish": "hazard"},
+        {"shape": "text", "text": "BAY 2", "h": 1.2, "depth": 0.03, "at": [-14, -5.95, 9.0], "finish": "yellow", "rot": [-90, 0, 0]},
+        {"shape": "text", "text": "BAY 3", "h": 1.2, "depth": 0.03, "at": [-14, -5.95, -13.0], "finish": "yellow", "rot": [-90, 0, 0]},
+        {"shape": "text", "text": "BAY 4", "h": 1.2, "depth": 0.03, "at": [14, -5.95, -13.0], "finish": "yellow", "rot": [-90, 0, 0]},
+        {"shape": "text", "text": "BAY 1", "h": 0.6, "depth": 0.03, "at": [14, -5.95, 5.6], "finish": "yellow", "rot": [-90, 0, 0]},
+        {"shape": "box", "size": [3.0, 0.02, 0.25], "at": [-14, -5.965, 13.0], "finish": "white"},
+        {"shape": "box", "size": [0.25, 0.02, 3.0], "at": [-14, -5.965, 13.0], "finish": "white"},
+        {"shape": "box", "size": [3.0, 0.02, 0.25], "at": [-14, -5.965, -9.0], "finish": "white"},
+        {"shape": "box", "size": [0.25, 0.02, 3.0], "at": [-14, -5.965, -9.0], "finish": "white"},
+        {"shape": "box", "size": [3.0, 0.02, 0.25], "at": [14, -5.965, -9.0], "finish": "white"},
+        {"shape": "box", "size": [0.25, 0.02, 3.0], "at": [14, -5.965, -9.0], "finish": "white"},
+        {"shape": "box", "size": [0.3, 0.02, 7.0], "at": [9.6, -5.97, 0], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 7.0], "at": [-9.6, -5.97, 0], "finish": "hazard"},
+        {"shape": "box", "size": [7.0, 0.02, 0.3], "at": [0, -5.97, 9.6], "finish": "hazard"},
+        {"shape": "box", "size": [7.0, 0.02, 0.3], "at": [0, -5.97, -9.6], "finish": "hazard"},
+        {"shape": "box", "size": [0.6, 0.08, 0.25], "at": [0, -5.96, 0], "finish": "amber", "ring": {"r": 27.3, "count": 40, "skip": [[-10, 10], [80, 100], [170, 190], [260, 280]]}},
+        {"kit": "stand_sign", "at": [0, -6.0, 0], "yaw": 90, "swap": {"body": "yellow"}, "ring": {"r": 26.6, "count": 1, "from": 32, "to": 32}},
+        {"shape": "text", "text": "JET WASH", "h": 0.16, "depth": 0.07, "at": [0, -4.4, 0], "finish": "dark", "yaw": 90, "ring": {"r": 26.6, "count": 1, "from": 32, "to": 32}},
+        {"kit": "stand_sign", "at": [0, -6.0, 0], "yaw": 90, "swap": {"body": "white"}, "ring": {"r": 26.6, "count": 1, "from": 241, "to": 241}},
+        {"shape": "text", "text": "NO SMOKING", "h": 0.15, "depth": 0.07, "at": [0, -4.4, 0], "finish": "red", "yaw": 90, "ring": {"r": 26.6, "count": 1, "from": 241, "to": 241}},
+        {"kit": "stand_sign", "at": [0, -6.0, 0], "yaw": 90, "swap": {"body": "blue"}, "ring": {"r": 26.6, "count": 1, "from": 150, "to": 150}},
+        {"shape": "text", "text": "BAY 406", "h": 0.2, "depth": 0.07, "at": [0, -4.4, 0], "finish": "white", "yaw": 90, "ring": {"r": 26.6, "count": 1, "from": 150, "to": 150}},
+        {"kit": "crate_stack", "at": [0, -6.0, 0], "yaw": 90, "ring": {"r": 26.7, "count": 1, "from": 225, "to": 225}},
+        {"kit": "crate_stack", "at": [0, -6.0, 0], "yaw": 90, "ring": {"r": 26.7, "count": 1, "from": 135, "to": 135}},
+        {"kit": "crate_mil", "at": [0, -6.0, 0], "yaw": 90, "ring": {"r": 26.6, "count": 3, "from": 304, "to": 328}},
+        {"kit": "barrel", "at": [0, -6.0, 0], "swap": {"body": "red"}, "ring": {"r": 26.4, "count": 5, "from": 112, "to": 126}},
+        {"kit": "barrel", "at": [0, -6.0, 0], "swap": {"body": "blue"}, "ring": {"r": 25.6, "count": 3, "from": 114, "to": 124}},
+        {"kit": "tyres", "at": [0, -6.0, 0], "ring": {"r": 25.4, "count": 1, "from": 62, "to": 62}},
+        {"kit": "bottle_rack", "at": [0, -6.0, 0], "yaw": 90, "ring": {"r": 26.9, "count": 1, "from": 248, "to": 248}},
+        {"kit": "ashtray", "at": [0, -6.0, 0], "ring": {"r": 26.3, "count": 1, "from": 241, "to": 241}, "egg": "an ashtray full of butts under the NO SMOKING sign"},
+        {"kit": "bowser", "at": [-23.2, -6.0, -9.6], "yaw": -90},
+        {"kit": "beacon", "at": [-23.2, -3.45, -8.0], "spin": {"s": 1.6}},
+        {"kit": "loader", "at": [7.5, -6.0, -22.0], "yaw": 90},
+        {"kit": "cone", "at": [6.5, -6.0, -4.2]},
+        {"kit": "cone", "at": [7.6, -6.0, -3.0]},
+        {"kit": "cone", "at": [5.2, -6.0, 4.6]},
+        {"kit": "cone", "at": [-6.6, -6.0, 18.4]},
+        {"kit": "cone", "at": [-21.2, -6.0, 4.4], "rot": [90, 0, 30]},
+        {"kit": "toolbox", "at": [8.6, -6.0, 6.2], "yaw": 25},
+        {"shape": "rod", "size": [0.05], "at": [16, -5.94, 6.9], "to": [21.5, -5.94, 5.0], "finish": "black"},
+        {"shape": "rod", "size": [0.05], "at": [21.5, -5.94, 5.0], "to": [24.2, -5.94, 8.4], "finish": "black"},
+        {"kit": "barrel", "at": [24.5, -6.0, 8.6], "swap": {"body": "yellow"}},
+        {"shape": "cyl", "size": [1.1, 1.1, 0.01], "at": [14, -5.988, 11], "finish": "oil", "seg": 12, "scale": [1.6, 1, 1]},
+        {"shape": "cyl", "size": [0.6, 0.6, 0.01], "at": [-12.5, -5.988, -10.2], "finish": "oil", "seg": 10, "scale": [1, 1, 1.5]},
+        {"shape": "cyl", "size": [0.5, 0.5, 0.01], "at": [-15.8, -5.988, 12.6], "finish": "oil", "seg": 10},
+        {"kit": "duck", "at": [12.6, -4.8, -19.2], "yaw": 40, "egg": "a rubber duck keeping watch from the crates in bay 4"},
+        {"kit": "boot_down", "at": [-5.2, -6.0, -11.5], "yaw": 70, "egg": "one lost boot by the south ramp"},
+        {"kit": "mug", "at": [-1.0, -5.1, 7.1], "egg": "somebody's NO.1 mug left on a crate by the ship"}
+      ],
+      "lights": [
+        {"at": [-14, -2.5, 11], "colour": "#ffb347", "energy": 1.2, "range": 12, "see_m": 90.0},
+        {"at": [-14, -2.5, -11], "colour": "#ffb347", "energy": 1.2, "range": 12, "see_m": 90.0},
+        {"at": [14, -2.5, -11], "colour": "#ffb347", "energy": 1.2, "range": 12, "see_m": 90.0},
+        {"at": [-23.2, -3.0, -8.0], "colour": "#ff7a1c", "energy": 0.8, "range": 6, "see_m": 90.0}
+      ],
+      "note": "the landing pit, its floor 6 m down"
+    },
+    {
+      "id": "deck",
+      "frame": "pit",
+      "see_m": 90.0,
+      "pieces": [
+        {"kit": "crate_stack", "at": [31, 0, 30.5], "yaw": 45},
+        {"kit": "sacks", "at": [30.5, 0, -31.0], "yaw": 10},
+        {"kit": "cable_spool", "at": [-30.5, 0, 31.0], "yaw": 30},
+        {"kit": "crate_mil", "at": [-31.2, 0, -30.2], "yaw": -40},
+        {"kit": "bench", "at": [-31.5, 0, -27.5], "yaw": 90},
+        {"kit": "vend", "at": [-32.2, 0, 26.0], "yaw": 90, "swap": {"body": "red"}},
+        {"kit": "pot_plant", "at": [-32.4, 0, 23.0]},
+        {"kit": "extinguisher", "at": [-33.2, 0, -24.0]},
+        {"kit": "crate_mil", "at": [31.6, 0, 14.5], "yaw": 90},
+        {"kit": "crate_mil", "at": [31.6, 0, 16.4], "yaw": 92},
+        {"kit": "barrel", "at": [31.0, 0, 19.2], "swap": {"body": "yellow"}},
+        {"kit": "barrel", "at": [31.8, 0, 20.0], "swap": {"body": "yellow"}},
+        {"kit": "cone", "at": [30.4, 0, 8.6]},
+        {"kit": "cone", "at": [30.6, 0, -8.6]},
+        {"kit": "loader", "at": [-31.2, 0, -14.0], "yaw": 180},
+        {"shape": "box", "size": [0.3, 0.02, 7.6], "at": [-30.0, 0.012, 0], "finish": "hazard"},
+        {"shape": "box", "size": [0.3, 0.02, 7.6], "at": [30.0, 0.012, 0], "finish": "hazard"},
+        {"shape": "box", "size": [7.6, 0.02, 0.3], "at": [0, 0.012, 30.0], "finish": "hazard"},
+        {"shape": "box", "size": [7.6, 0.02, 0.3], "at": [0, 0.012, -30.0], "finish": "hazard"}
+      ],
+      "note": "the deck round the liner, at the halls' level"
+    },
+    {
+      "id": "hall_town",
+      "frame": "hall:town",
+      "see_m": 70.0,
+      "pieces": [
+        {"shape": "rod", "size": [0.11], "at": [34.5, 0.25, 4.0], "to": [47.5, 0.25, 4.0], "finish": "rust2"},
+        {"shape": "rod", "size": [0.07], "at": [34.5, 0.55, 4.05], "to": [47.5, 0.55, 4.05], "finish": "brass"},
+        {"shape": "box", "size": [0.12, 0.62, 0.3], "at": [36, 0.31, 4.15], "finish": "dark", "repeat": {"count": 3, "step": [4, 0, 0]}},
+        {"shape": "box", "size": [2.0, 0.02, 1.0], "at": [36.0, 0.012, 0], "finish": "grate", "repeat": {"count": 2, "step": [5, 0, 0]}},
+        {"shape": "text", "text": "DOCKS", "h": 0.5, "depth": 0.03, "at": [45.0, 0.04, 0], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "text", "text": "TOWN", "h": 0.5, "depth": 0.03, "at": [37.5, 0.04, 0], "finish": "yellow", "rot": [-90, -90, 0]},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, 3.6], "finish": "hazard"},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, -3.6], "finish": "hazard"},
+        {"kit": "bench", "at": [42, 0, -3.7]},
+        {"kit": "wet_floor", "at": [39.5, 0, 1.6], "yaw": 30},
+        {"kit": "mop_bucket", "at": [40.4, 0, 2.6], "egg": "a wet-floor sign and a mop bucket, nobody mopping"},
+        {"kit": "pot_plant", "at": [45.6, 0, -3.8]},
+        {"shape": "rod", "size": [0.01], "at": [45.6, 0.3, -3.5], "to": [45.6, 0.72, -3.5], "finish": "wood"},
+        {"shape": "box", "size": [0.34, 0.12, 0.02], "at": [45.6, 0.78, -3.5], "finish": "white"},
+        {"shape": "text", "text": "STEVE", "h": 0.08, "depth": 0.04, "at": [45.6, 0.78, -3.5], "finish": "dark"},
+        {"shape": "box", "size": [0.5, 0.004, 0.32], "at": [41.6, 0.485, -3.75], "finish": "paper", "rot": [0, 8, 0]}
+      ]
+    },
+    {
+      "id": "hall_salvage",
+      "frame": "hall:salvage",
+      "see_m": 70.0,
+      "pieces": [
+        {"shape": "rod", "size": [0.11], "at": [34.5, 0.25, 4.0], "to": [47.5, 0.25, 4.0], "finish": "rust2"},
+        {"shape": "rod", "size": [0.07], "at": [34.5, 0.55, 4.05], "to": [47.5, 0.55, 4.05], "finish": "brass"},
+        {"shape": "box", "size": [0.12, 0.62, 0.3], "at": [36, 0.31, 4.15], "finish": "dark", "repeat": {"count": 3, "step": [4, 0, 0]}},
+        {"shape": "box", "size": [2.0, 0.02, 1.0], "at": [36.0, 0.012, 0], "finish": "grate", "repeat": {"count": 2, "step": [5, 0, 0]}},
+        {"shape": "text", "text": "DOCKS", "h": 0.5, "depth": 0.03, "at": [45.0, 0.04, 0], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "text", "text": "SALVAGE", "h": 0.5, "depth": 0.03, "at": [37.5, 0.04, 0], "finish": "yellow", "rot": [-90, -90, 0]},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, 3.6], "finish": "hazard"},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, -3.6], "finish": "hazard"},
+        {"kit": "cone", "at": [40, 0, 3.0]},
+        {"kit": "cone", "at": [41.2, 0, 3.2]},
+        {"kit": "barrel_down", "at": [44.5, 0, -3.4], "yaw": 20, "swap": {"body": "rust"}},
+        {"kit": "tyres", "at": [46.2, 0, 3.0]}
+      ]
+    },
+    {
+      "id": "hall_garden",
+      "frame": "hall:garden",
+      "see_m": 70.0,
+      "pieces": [
+        {"shape": "rod", "size": [0.11], "at": [34.5, 0.25, 4.0], "to": [73.5, 0.25, 4.0], "finish": "rust2"},
+        {"shape": "rod", "size": [0.07], "at": [34.5, 0.55, 4.05], "to": [73.5, 0.55, 4.05], "finish": "brass"},
+        {"shape": "box", "size": [0.12, 0.62, 0.3], "at": [36, 0.31, 4.15], "finish": "dark", "repeat": {"count": 9, "step": [4, 0, 0]}},
+        {"shape": "box", "size": [2.0, 0.02, 1.0], "at": [36.0, 0.012, 0], "finish": "grate", "repeat": {"count": 7, "step": [5, 0, 0]}},
+        {"shape": "text", "text": "DOCKS", "h": 0.5, "depth": 0.03, "at": [71.0, 0.04, 0], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "text", "text": "HYDRO", "h": 0.5, "depth": 0.03, "at": [37.5, 0.04, 0], "finish": "yellow", "rot": [-90, -90, 0]},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, 3.6], "finish": "hazard"},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, -3.6], "finish": "hazard"},
+        {"kit": "bench", "at": [48, 0, -3.7]},
+        {"kit": "bench", "at": [62, 0, -3.7]},
+        {"kit": "pot_plant", "at": [44, 0, -3.8]},
+        {"kit": "pot_plant", "at": [55, 0, 3.8]},
+        {"kit": "pot_plant", "at": [66, 0, -3.8]},
+        {"kit": "watering_can", "at": [55.6, 0, 3.2], "yaw": 200},
+        {"shape": "rod", "size": [0.01], "at": [55.0, 0.3, 3.5], "to": [55.0, 0.72, 3.5], "finish": "wood"},
+        {"shape": "box", "size": [0.34, 0.12, 0.02], "at": [55.0, 0.78, 3.5], "finish": "white"},
+        {"shape": "text", "text": "STEVE", "h": 0.08, "depth": 0.04, "at": [55.0, 0.78, 3.5], "finish": "dark"},
+        {"kit": "sacks", "at": [70, 0, 3.2]},
+        {"kit": "stand_sign", "at": [40, 0, 3.6], "yaw": -90, "swap": {"body": "green"}},
+        {"shape": "text", "text": "MIND THE BEES", "h": 0.13, "depth": 0.07, "at": [40, 1.6, 3.6], "finish": "white", "yaw": -90}
+      ]
+    },
+    {
+      "id": "hall_barracks",
+      "frame": "hall:barracks",
+      "see_m": 70.0,
+      "pieces": [
+        {"shape": "rod", "size": [0.11], "at": [34.5, 0.25, 4.0], "to": [73.5, 0.25, 4.0], "finish": "rust2"},
+        {"shape": "rod", "size": [0.07], "at": [34.5, 0.55, 4.05], "to": [73.5, 0.55, 4.05], "finish": "brass"},
+        {"shape": "box", "size": [0.12, 0.62, 0.3], "at": [36, 0.31, 4.15], "finish": "dark", "repeat": {"count": 9, "step": [4, 0, 0]}},
+        {"shape": "box", "size": [2.0, 0.02, 1.0], "at": [36.0, 0.012, 0], "finish": "grate", "repeat": {"count": 7, "step": [5, 0, 0]}},
+        {"shape": "text", "text": "DOCKS", "h": 0.5, "depth": 0.03, "at": [71.0, 0.04, 0], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "text", "text": "BARRACKS", "h": 0.5, "depth": 0.03, "at": [37.5, 0.04, 0], "finish": "yellow", "rot": [-90, -90, 0]},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, 3.6], "finish": "hazard"},
+        {"shape": "box", "size": [0.4, 0.02, 0.4], "at": [35.2, 0.012, -3.6], "finish": "hazard"},
+        {"kit": "sandbags", "at": [68.2, 0, 3.1]},
+        {"kit": "crate_mil", "at": [46, 0, 3.4]},
+        {"kit": "crate_mil", "at": [47.8, 0, 3.4], "yaw": 6},
+        {"kit": "stand_sign", "at": [66, 0, -3.6], "yaw": -90, "swap": {"body": "red"}},
+        {"shape": "text", "text": "AUTHORISED ONLY", "h": 0.12, "depth": 0.07, "at": [66, 1.6, -3.6], "finish": "white", "yaw": -90},
+        {"kit": "stand_sign", "at": [42, 0, -3.6], "yaw": 90, "swap": {"body": "blue"}},
+        {"shape": "text", "text": "JOIN THE FLEET", "h": 0.12, "depth": 0.07, "at": [42, 1.6, -3.6], "finish": "white", "yaw": 90}
+      ]
+    },
+    {
+      "id": "town",
+      "frame": "town",
+      "see_m": 120.0,
+      "pieces": [
+        {"shape": "cyl", "size": [0.12, 0.12, 6.337], "at": [0, 1.1, 0], "finish": "rust2", "rot": [90, 0, 0], "seg": 8, "ring": {"r": 72.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "cyl", "size": [0.07, 0.07, 6.337], "at": [0, 1.5, 0], "finish": "brass", "rot": [90, 0, 0], "seg": 6, "ring": {"r": 72.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "box", "size": [0.26, 0.62, 0.06], "at": [-0.13, 1.3, 0], "finish": "dark", "ring": {"r": 72.64, "count": 72, "skip": [[-8, 8]]}},
+        {"pick": ["poster_fleet", "poster_hydro", "poster_scrap", "poster_wanted", "lost_poster"], "at": [0, 2.6, 0], "yaw": 90, "ring": {"r": 72.87, "count": 10, "skip": [[-12, 12]]}},
+        {"shape": "box", "size": [2.0, 0.015, 0.14], "at": [0, 0.012, 0], "finish": "yellow", "repeat": {"count": 14, "step": [4, 0, 0]}},
+        {"kit": "lamp_string_posts", "at": [10, 0, 0], "repeat": {"count": 5, "step": [10, 0, 0]}},
+        {"shape": "cyl", "size": [0.5, 0.5, 0.02], "at": [18, 0.012, 2.6], "finish": "grate", "seg": 14},
+        {"shape": "cyl", "size": [0.5, 0.5, 0.02], "at": [38, 0.012, -2.4], "finish": "grate", "seg": 14},
+        {"shape": "cyl", "size": [0.5, 0.5, 0.02], "at": [-2, 0.012, -2.8], "finish": "grate", "seg": 14},
+        {"shape": "box", "size": [0.5, 0.015, 3.2], "at": [-7.5, 0.012, -3.0], "finish": "white", "repeat": {"count": 5, "step": [0, 0, 1.3]}},
+        {"kit": "signpost", "at": [-7.2, 0, 7.4], "yaw": 10},
+        {"kit": "statue", "at": [-10.5, 0, -8.6], "yaw": 60, "egg": "the founder's statue, a little droid head perched on his"},
+        {"kit": "aboard", "at": [-20.2, 0, 2.3], "yaw": 90, "egg": "a sandwich board: HAPPY HOUR - NEVER"},
+        {"kit": "neon_open", "at": [-21.07, 1.8, -5.0], "yaw": 90},
+        {"kit": "chess_table", "at": [-12.0, 0, 6.2], "yaw": 20, "egg": "a chess game left mid-move on a crate by the square"},
+        {"kit": "bazaar_arch", "at": [12.0, 0, -15.0]},
+        {"kit": "crate_s", "at": [9.0, 0, -9.4], "yaw": 10},
+        {"shape": "ball", "size": [0.12, 0.24], "at": [9.0, 0.78, -9.4], "finish": "orange", "seg": 6, "repeat": {"count": 3, "step": [0.2, 0, 0.05]}},
+        {"kit": "crate_s", "at": [9.8, 0, -10.4], "yaw": -15},
+        {"shape": "ball", "size": [0.12, 0.24], "at": [9.8, 0.78, -10.4], "finish": "leaf", "seg": 6, "repeat": {"count": 3, "step": [0.18, 0, -0.08]}},
+        {"kit": "sacks", "at": [-6.6, 0, -13.5], "yaw": 90},
+        {"kit": "barrel", "at": [9.2, 0, -21.6], "swap": {"body": "blue"}},
+        {"kit": "barrel", "at": [9.9, 0, -22.4], "swap": {"body": "red"}},
+        {"shape": "string", "at": [-4.5, 3.0, -9.0], "to": [7.5, 3.0, -9.0], "count": 10, "sag": 0.4, "bulb": 0.11, "finish": "amber", "wire": "black"},
+        {"shape": "string", "at": [-4.5, 3.0, -18.0], "to": [7.5, 3.0, -18.0], "count": 10, "sag": 0.4, "bulb": 0.11, "finish": "amber", "wire": "black"},
+        {"shape": "rod", "size": [0.05], "at": [-4.7, 0, -9.0], "to": [-4.7, 3.0, -9.0], "finish": "dark"},
+        {"shape": "rod", "size": [0.05], "at": [7.7, 0, -9.0], "to": [7.7, 3.0, -9.0], "finish": "dark"},
+        {"shape": "rod", "size": [0.05], "at": [-4.7, 0, -18.0], "to": [-4.7, 3.0, -18.0], "finish": "dark"},
+        {"shape": "rod", "size": [0.05], "at": [7.7, 0, -18.0], "to": [7.7, 3.0, -18.0], "finish": "dark"},
+        {"kit": "vend", "at": [17.0, 0, 8.4], "yaw": 180, "swap": {"body": "blue"}},
+        {"kit": "vend", "at": [18.2, 0, 8.4], "yaw": 180, "swap": {"body": "red"}},
+        {"kit": "vend", "at": [36.5, 0.5, -8.6], "rot": [0, 20, 90], "swap": {"body": "yellow"}, "solid": false, "egg": "a drinks machine tipped on its side, cans spilt"},
+        {"shape": "cyl", "size": [0.04, 0.04, 0.12], "at": [35.5, 0.04, -7.6], "finish": "red", "rot": [90, 40, 0], "seg": 6},
+        {"shape": "cyl", "size": [0.04, 0.04, 0.12], "at": [36.1, 0.04, -7.2], "finish": "red", "rot": [90, 110, 0], "seg": 6},
+        {"shape": "cyl", "size": [0.04, 0.04, 0.12], "at": [34.8, 0.04, -7.4], "finish": "red", "rot": [90, 200, 0], "seg": 6},
+        {"kit": "legs_in_barrel", "at": [33.8, 0, 9.6], "yaw": 40, "egg": "somebody's legs sticking up out of a blue drum"},
+        {"kit": "fishing_hole", "at": [26.0, 0, 11.0], "yaw": -20, "egg": "someone fishing down an open drain, a cone either side"},
+        {"kit": "bench", "at": [44.0, 0, 7.8], "yaw": 180},
+        {"kit": "bench", "at": [14.0, 0, -7.8]},
+        {"kit": "pot_plant", "at": [42.6, 0, 7.9]},
+        {"kit": "pot_plant", "at": [15.6, 0, -8.0]},
+        {"kit": "crate_stack", "at": [48.0, 0, -22.0], "yaw": 12},
+        {"kit": "tyres", "at": [36.0, 0, -22.0]},
+        {"kit": "barrel", "at": [22.5, 0, -19.5], "swap": {"body": "rust"}},
+        {"kit": "barrel", "at": [23.2, 0, -20.3], "swap": {"body": "rust"}},
+        {"kit": "barrel_down", "at": [22.0, 0, -21.0], "yaw": 60, "swap": {"body": "rust"}},
+        {"kit": "cable_spool", "at": [52.0, 0, 18.0], "yaw": 70},
+        {"kit": "crate_mil", "at": [56.0, 0, 15.0], "yaw": -20},
+        {"shape": "rod", "size": [0.05], "at": [15.4, 0, 27.0], "to": [15.4, 3.2, 27.0], "finish": "dark"},
+        {"shape": "rod", "size": [0.05], "at": [24.6, 0, 27.0], "to": [24.6, 3.2, 27.0], "finish": "dark"},
+        {"shape": "string", "at": [15.4, 3.1, 27.0], "to": [24.6, 3.1, 27.0], "count": 7, "sag": 0.35, "bulb": 0.5, "finish": "cloth", "wire": "dark"},
+        {"shape": "string", "at": [15.4, 3.05, 27.06], "to": [24.6, 3.05, 27.06], "count": 5, "sag": 0.38, "bulb": 0.42, "finish": "white", "wire": "dark", "egg": "washing hung out between two houses"},
+        {"kit": "boot", "at": [29.0, 5.5, 27.5], "yaw": 40, "egg": "a boot on a rooftop: how?"},
+        {"kit": "shrine", "at": [-48.0, 0, -24.5], "yaw": 20, "egg": "a tiny shrine to the gear behind the west houses"},
+        {"kit": "cage", "at": [6.0, 0, 18.0]},
+        {"kit": "do_not_feed", "at": [7.2, 0, 17.2], "yaw": -30, "egg": "DO NOT FEED: a furry thing with green eyes in a cage"},
+        {"kit": "pot_plant", "at": [-29.0, 0, 18.0]}
+      ],
+      "lights": [
+        {"at": [-20.6, 2.0, -5.0], "colour": "#ff4fa0", "energy": 1.0, "range": 6, "see_m": 90.0},
+        {"at": [17.6, 1.6, 7.4], "colour": "#c8e8ff", "energy": 0.8, "range": 5, "see_m": 90.0},
+        {"at": [12.0, 3.5, -15.0], "colour": "#ffb347", "energy": 1.0, "range": 9, "see_m": 90.0},
+        {"at": [20.0, 4.2, 0], "colour": "#ffb347", "energy": 0.9, "range": 10, "see_m": 90.0},
+        {"at": [40.0, 4.2, 0], "colour": "#ffb347", "energy": 0.9, "range": 10, "see_m": 90.0}
+      ],
+      "note": "the town dome: the street, the square, the bazaar and the lanes"
+    },
+    {
+      "id": "salvage",
+      "frame": "dome:salvage",
+      "see_m": 120.0,
+      "pieces": [
+        {"shape": "cyl", "size": [0.12, 0.12, 5.203], "at": [0, 1.1, 0], "finish": "rust2", "rot": [90, 0, 0], "seg": 8, "ring": {"r": 59.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "cyl", "size": [0.07, 0.07, 5.203], "at": [0, 1.5, 0], "finish": "brass", "rot": [90, 0, 0], "seg": 6, "ring": {"r": 59.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "box", "size": [0.26, 0.62, 0.06], "at": [-0.13, 1.3, 0], "finish": "dark", "ring": {"r": 59.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "text", "text": "SALVAGE 406", "h": 1.6, "depth": 0.03, "at": [44, 0.04, 0], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "box", "size": [30.0, 0.015, 0.3], "at": [30, 0.012, 6.0], "finish": "yellow"},
+        {"shape": "box", "size": [30.0, 0.015, 0.3], "at": [30, 0.012, -6.0], "finish": "yellow"},
+        {"shape": "box", "size": [0.5, 0.02, 60.0], "at": [-4.6, 0.012, 0], "finish": "hazard"},
+        {"shape": "text", "text": "KEEP CLEAR", "h": 0.7, "depth": 0.03, "at": [-2.6, 0.04, 12], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "text", "text": "KEEP CLEAR", "h": 0.7, "depth": 0.03, "at": [-2.6, 0.04, -12], "finish": "yellow", "rot": [-90, 90, 0]},
+        {"shape": "box", "size": [0.3, 2.0, 1.0], "at": [0, 3.2, 0], "finish": "amber", "ring": {"r": 59.72, "count": 24, "skip": [[-8, 8]]}},
+        {"kit": "pile", "at": [40, 0.0, 30], "yaw": 20},
+        {"kit": "pile", "at": [46, 0.0, -22], "yaw": -40, "scale": 1.2},
+        {"kit": "pile", "at": [16, 0.0, 44], "yaw": 70},
+        {"kit": "pile", "at": [18, 0.0, -46], "yaw": 200, "scale": 0.9},
+        {"kit": "pile", "at": [-24, 0.0, 44], "yaw": 110, "scale": 1.3},
+        {"kit": "pile", "at": [-26, 0.0, -44], "yaw": 10},
+        {"kit": "engine", "at": [38, 0.0, 26], "yaw": 60, "egg": "a whole engine on a cradle, a rubber duck on top"},
+        {"kit": "duck", "at": [38.0, 2.6, 26.0], "yaw": 150},
+        {"kit": "cockpit", "at": [38, 0.0, -36], "yaw": -130, "egg": "a fighter's nose cut off at the seat, its pilot still strapped in"},
+        {"kit": "fire_barrel", "at": [34.5, 0.0, -12.5]},
+        {"kit": "crate_s", "at": [36.2, 0.0, -10.8], "yaw": 20},
+        {"kit": "crate_s", "at": [36.4, 0.0, -14.2], "yaw": -35},
+        {"kit": "tyre", "at": [33.0, 0.0, -14.6]},
+        {"kit": "wrench", "at": [-14.0, 1.65, -29.5], "rot": [0, 0, 75], "egg": "a three-metre spanner leaning on the hull"},
+        {"kit": "hook", "at": [-1.0, 29.7, 0.0], "spin": {"s": 14.0}},
+        {"kit": "chain", "at": [0.4, 29.7, 2.0]},
+        {"kit": "chain", "at": [0.4, 29.7, -2.0]},
+        {"kit": "mug", "at": [-2.4, 30.0, 1.6], "egg": "a coffee mug left on top of the 30 m scaffold"},
+        {"kit": "flood", "at": [7.5, 0.0, 17.5], "yaw": -113},
+        {"kit": "flood", "at": [7.5, 0.0, -16.5], "yaw": -67},
+        {"kit": "flood", "at": [-2.0, 0.0, 26.0], "yaw": -141},
+        {"kit": "flood", "at": [-2.0, 0.0, -26.0], "yaw": -39},
+        {"kit": "workbench", "at": [20.0, 0.0, 14.0], "yaw": 180},
+        {"kit": "workbench", "at": [20.0, 0.0, -11.0]},
+        {"kit": "loader", "at": [12.0, 0.0, 30.0], "yaw": -30},
+        {"kit": "cable_spool", "at": [26.0, 0.0, -38.0], "yaw": 10},
+        {"kit": "cable_spool", "at": [28.2, 0.0, -37.0], "yaw": 40},
+        {"kit": "tyres", "at": [50.0, 0.0, 12.0]},
+        {"kit": "tyres", "at": [8.0, 0.0, -34.0]},
+        {"pick": ["parts_rack", "bottle_rack", "supply_rack", "crate_stack", "parts_rack", "tyres"], "at": [0, 0.0, 0], "yaw": 90, "ring": {"r": 56.4, "count": 14, "skip": [[-14, 14], [128, 232]]}},
+        {"kit": "barrel", "at": [0, 0.0, 0], "swap": {"body": "rust"}, "ring": {"r": 54.2, "count": 10, "from": 20, "to": 50}},
+        {"kit": "barrel", "at": [0, 0.0, 0], "swap": {"body": "yellow"}, "ring": {"r": 54.8, "count": 6, "from": 300, "to": 330}},
+        {"kit": "shrine", "at": [8.0, 0.0, 48.0], "yaw": 210, "egg": "the scrappers' own shrine to the gear"},
+        {"kit": "rat_house", "at": [-12.0, 0.0, -48.5], "yaw": 70},
+        {"kit": "do_not_feed", "at": [-10.6, 0.0, -48.0], "yaw": 60, "egg": "a scrap rat's house with a sign: DO NOT FEED"},
+        {"kit": "droid_flowers", "at": [52.0, 0.0, -6.6], "yaw": 90, "egg": "a droid by the gate holding out a pot of flowers"},
+        {"kit": "crate_s", "at": [0, 0, 0], "ring": {"r": 56.2, "count": 1, "from": 99, "to": 99}, "scale": [1, 0.5, 1]},
+        {"kit": "skeleton_sit", "at": [0.1, 0.05, 0], "ring": {"r": 56.2, "count": 1, "from": 99, "to": 99}, "egg": "a skeleton sat on a crate by the wall, waiting for a shift that never came"},
+        {"kit": "gantry_sign", "at": [56.0, 0.0, 0]},
+        {"shape": "text", "text": "MIND YOUR FINGERS", "h": 0.22, "depth": 0.03, "at": [55.97, 3.7, 0], "finish": "white", "yaw": 90},
+        {"shape": "text", "text": "TO THE DOCKS", "h": 0.22, "depth": 0.03, "at": [56.03, 3.7, 0], "finish": "white", "yaw": -90}
+      ],
+      "lights": [
+        {"at": [34.5, 1.6, -12.5], "colour": "#ff7a1c", "energy": 1.6, "range": 9, "see_m": 90.0},
+        {"at": [7.5, 3.0, 17.5], "colour": "#fff1d0", "energy": 1.6, "range": 18, "see_m": 90.0},
+        {"at": [7.5, 3.0, -16.5], "colour": "#fff1d0", "energy": 1.6, "range": 18, "see_m": 90.0},
+        {"at": [-2.0, 3.0, 26.0], "colour": "#fff1d0", "energy": 1.4, "range": 16, "see_m": 90.0},
+        {"at": [-2.0, 3.0, -26.0], "colour": "#fff1d0", "energy": 1.4, "range": 16, "see_m": 90.0},
+        {"at": [38, 3.0, 26], "colour": "#ffb347", "energy": 1.0, "range": 10, "see_m": 90.0},
+        {"at": [36, 3.2, -33], "colour": "#ffd8a0", "energy": 1.0, "range": 9, "see_m": 90.0},
+        {"at": [32, 14, 0], "colour": "#ffe2b0", "energy": 1.3, "range": 36, "see_m": 130},
+        {"at": [18, 14, 30], "colour": "#ffe2b0", "energy": 1.1, "range": 30, "see_m": 130},
+        {"at": [18, 14, -30], "colour": "#ffe2b0", "energy": 1.1, "range": 30, "see_m": 130}
+      ],
+      "note": "the breaker's yard round the hull"
+    },
+    {
+      "id": "garden",
+      "frame": "dome:garden",
+      "see_m": 140.0,
+      "pieces": [
+        {"shape": "cyl", "size": [0.12, 0.12, 7.122], "at": [0, 1.1, 0], "finish": "rust2", "rot": [90, 0, 0], "seg": 8, "ring": {"r": 81.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "cyl", "size": [0.07, 0.07, 7.122], "at": [0, 1.5, 0], "finish": "brass", "rot": [90, 0, 0], "seg": 6, "ring": {"r": 81.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "box", "size": [0.26, 0.62, 0.06], "at": [-0.13, 1.3, 0], "finish": "dark", "ring": {"r": 81.64, "count": 72, "skip": [[-8, 8]]}},
+        {"shape": "text", "text": "HYDRO 406", "h": 1.4, "depth": 0.03, "at": [58, 0.04, 0], "finish": "green", "rot": [-90, 90, 0]},
+        {"shape": "text", "text": "TERRACE 1", "h": 0.6, "depth": 0.03, "at": [30.0, 0.75, -14], "finish": "white", "yaw": 90},
+        {"shape": "text", "text": "TERRACE 1", "h": 0.6, "depth": 0.03, "at": [30.0, 0.75, 14], "finish": "white", "yaw": 90},
+        {"shape": "box", "size": [0.3, 0.02, 130.0], "at": [29.8, 1.512, 0], "finish": "hazard"},
+        {"kit": "sacks", "at": [48, 0, -14], "yaw": 10},
+        {"kit": "sacks", "at": [49.4, 0, -12.0], "yaw": -20},
+        {"kit": "sacks", "at": [46.5, 0, 16], "yaw": 30},
+        {"kit": "wheelbarrow", "at": [44, 0, 7.4], "yaw": -140},
+        {"kit": "hose_reel", "at": [52, 0, 20], "yaw": 200},
+        {"kit": "tool_rack", "at": [56, 0, -22], "yaw": 30},
+        {"kit": "tool_rack", "at": [58, 0, 24], "yaw": 150},
+        {"kit": "prize_carrot", "at": [62, 0, -8], "yaw": 100, "egg": "a prize carrot the size of a person, blue rosette and all"},
+        {"kit": "cold_frame", "at": [42, 0, -24], "yaw": 10},
+        {"kit": "cold_frame", "at": [42, 0, 26], "yaw": -10},
+        {"kit": "compost", "at": [66, 0, 30], "yaw": -140},
+        {"kit": "hive", "at": [64, 0, -28], "yaw": 110},
+        {"kit": "drones", "at": [64, 0.2, -28], "spin": {"s": 7.0}},
+        {"kit": "watering_can", "at": [45.0, 0, 6.0], "yaw": 30},
+        {"kit": "sprinkler", "at": [12.5, 1.5, -14], "spin": {"s": 2.6}},
+        {"kit": "sprinkler", "at": [12.5, 1.5, 4], "spin": {"s": 3.1}},
+        {"kit": "sprinkler", "at": [12.8, 1.5, 27], "spin": {"s": 2.8}},
+        {"kit": "scarecrow", "at": [20, 2.4, 40], "yaw": 70, "egg": "a scarecrow made from an old droid head in a straw hat"},
+        {"kit": "hive", "at": [27, 1.5, -54], "yaw": 60},
+        {"kit": "drones", "at": [27, 1.7, -54], "spin": {"s": 6.0}},
+        {"kit": "pot_plant", "at": [27.6, 1.5, -24.0]},
+        {"kit": "pot_plant", "at": [27.6, 1.5, 24.0]},
+        {"kit": "watering_can", "at": [27.0, 1.5, 22.8], "yaw": 120},
+        {"kit": "wheelbarrow", "at": [9.0, 1.5, -46], "yaw": 40},
+        {"kit": "sacks", "at": [28, 1.5, 54], "yaw": 30},
+        {"kit": "tool_rack", "at": [-2, 3.0, -49.6], "yaw": 180},
+        {"kit": "tool_rack", "at": [-10, 3.0, 49.4], "yaw": 0},
+        {"kit": "duck", "at": [-6.0, 5.8, 64.0], "scale": 8.0, "yaw": -60, "egg": "a rubber duck the size of a sheep on top of a water tank"},
+        {"kit": "compost", "at": [-14, 3.0, -62], "yaw": 20},
+        {"kit": "sprinkler", "at": [-10, 3.0, 0], "spin": {"s": 2.4}},
+        {"kit": "hose_reel", "at": [3.4, 3.0, 12], "yaw": 90},
+        {"kit": "shrine", "at": [-20.5, 4.5, -10], "yaw": 90, "egg": "a shrine to the gear on the third terrace, fruit for an offering"},
+        {"shape": "ball", "size": [0.06, 0.12], "at": [-20.3, 5.1, -9.8], "finish": "orange", "seg": 6},
+        {"shape": "ball", "size": [0.06, 0.12], "at": [-20.3, 5.1, -10.2], "finish": "leaf", "seg": 6},
+        {"kit": "cold_frame", "at": [-36, 4.5, -30], "yaw": 90},
+        {"kit": "cold_frame", "at": [-40, 4.5, 26], "yaw": 90},
+        {"kit": "sacks", "at": [-22, 4.5, 50], "yaw": -30},
+        {"kit": "bench", "at": [-45, 6, 10], "yaw": 90},
+        {"kit": "bench", "at": [-45, 6, -10], "yaw": 90},
+        {"kit": "pot_plant", "at": [-46, 6, 5.0]},
+        {"kit": "chess_table", "at": [-56, 6, 8], "yaw": 40},
+        {"kit": "hive", "at": [-60, 6, -36], "yaw": 20}
+      ],
+      "lights": [
+        {"at": [62, 2.0, -8], "colour": "#ffb347", "energy": 0.8, "range": 8, "see_m": 90.0},
+        {"at": [-20.5, 5.6, -10], "colour": "#ffd36a", "energy": 0.6, "range": 4, "see_m": 90.0}
+      ],
+      "note": "the hydro terraces"
+    },
+    {
+      "id": "barracks",
+      "frame": "dome:barracks",
+      "see_m": 120.0,
+      "pieces": [
+        {"shape": "text", "text": "DROID WORKS", "h": 0.9, "depth": 0.03, "at": [20, -5.96, 7.0], "finish": "yellow", "rot": [-90, 0, 0]},
+        {"shape": "text", "text": "LINE 1", "h": 0.6, "depth": 0.03, "at": [5.2, -5.96, 23], "finish": "white", "rot": [-90, -90, 0]},
+        {"shape": "text", "text": "LINE 2", "h": 0.6, "depth": 0.03, "at": [5.2, -5.96, 11], "finish": "white", "rot": [-90, -90, 0]},
+        {"shape": "text", "text": "LINE 3", "h": 0.6, "depth": 0.03, "at": [5.2, -5.96, -11], "finish": "white", "rot": [-90, -90, 0]},
+        {"shape": "text", "text": "LINE 4", "h": 0.6, "depth": 0.03, "at": [5.2, -5.96, -23], "finish": "white", "rot": [-90, -90, 0]},
+        {"shape": "box", "size": [0.4, 0.02, 68.0], "at": [40.25, 0.012, 0], "finish": "hazard"},
+        {"shape": "box", "size": [50.0, 0.02, 0.4], "at": [15, 0.012, 34.25], "finish": "hazard"},
+        {"shape": "box", "size": [50.0, 0.02, 0.4], "at": [15, 0.012, -34.25], "finish": "hazard"},
+        {"shape": "box", "size": [50.0, 0.02, 0.3], "at": [15, 0.012, 2.8], "finish": "hazard"},
+        {"shape": "box", "size": [50.0, 0.02, 0.3], "at": [15, 0.012, -2.8], "finish": "hazard"},
+        {"shape": "cyl", "size": [0.6, 0.6, 0.01], "at": [21, -5.988, 16.8], "finish": "scorch", "seg": 10, "scatter": {"seed": 7, "count": 10, "area": [26, 3], "scale": [0.35, 0.8]}},
+        {"shape": "cyl", "size": [0.6, 0.6, 0.01], "at": [21, -5.988, -16.8], "finish": "scorch", "seg": 10, "scatter": {"seed": 9, "count": 10, "area": [26, 3], "scale": [0.35, 0.8]}},
+        {"shape": "cyl", "size": [0.6, 0.6, 0.01], "at": [35.0, -5.988, 13.4], "finish": "oil", "seg": 10, "scale": [1, 1, 1.5]},
+        {"shape": "cyl", "size": [0.6, 0.6, 0.01], "at": [35.0, -5.988, -25.4], "finish": "oil", "seg": 10, "scale": [1, 1, 1.3]},
+        {"pick": ["parts_rack", "supply_rack", "parts_rack", "bottle_rack"], "at": [7, -6.0, 33.4], "yaw": 180, "repeat": {"count": 7, "step": [4.4, 0, 0]}},
+        {"pick": ["parts_rack", "bottle_rack", "parts_rack", "supply_rack"], "at": [7, -6.0, -33.4], "yaw": 0, "repeat": {"count": 7, "step": [4.4, 0, 0]}},
+        {"shape": "box", "size": [1.6, 0.6, 1.2], "at": [-2.5, -5.7, 16.8], "finish": "rust", "solid": [1.6, 0.6, 1.2]},
+        {"shape": "box", "size": [1.6, 0.6, 1.2], "at": [-2.5, -5.7, -16.8], "finish": "rust", "solid": [1.6, 0.6, 1.2]},
+        {"kit": "droid_head", "at": [-2.9, -5.4, 16.6], "swap": {"eye": "black"}},
+        {"kit": "droid_head", "at": [-2.2, -5.4, 17.0], "yaw": 90, "swap": {"eye": "black"}},
+        {"kit": "droid_head", "at": [-2.5, -5.25, 16.6], "yaw": 200, "swap": {"eye": "redg"}},
+        {"kit": "droid_head", "at": [-2.9, -5.4, -16.6], "yaw": 30, "swap": {"eye": "black"}},
+        {"kit": "droid_head", "at": [-2.1, -5.4, -17.0], "swap": {"eye": "tealg"}},
+        {"kit": "workbench", "at": [-6.4, -6.0, 6.6], "yaw": 90},
+        {"kit": "workbench", "at": [-6.4, -6.0, -6.6], "yaw": 90},
+        {"kit": "cage", "at": [-2.0, -6.0, -29.0]},
+        {"kit": "do_not_feed", "at": [-0.8, -6.0, -28.0], "yaw": -40, "egg": "the yard's pet in a cage: DO NOT FEED"},
+        {"kit": "droid_flowers", "at": [34.5, -6.0, 16.8], "yaw": -90, "egg": "a droid just off the line, holding flowers by the furnace"},
+        {"kit": "dummy", "at": [-2.5, -6.0, 28.0], "yaw": 90},
+        {"kit": "crate_stack", "at": [30, -6.0, 30.6]},
+        {"kit": "cable_spool", "at": [-2.0, -6.0, -22.0], "yaw": 90},
+        {"kit": "sandbags", "at": [54.2, 0, 6.0]},
+        {"kit": "sandbags", "at": [54.2, 0, -6.0]},
+        {"kit": "crate_mil", "at": [60, 0, 16], "yaw": 10},
+        {"kit": "crate_mil", "at": [60, 0, -16], "yaw": -10},
+        {"kit": "crate_mil", "at": [58.4, 0, 16.6], "yaw": 80},
+        {"shape": "box", "size": [0.5, 0.015, 0.5], "at": [-12.5, 0.012, -6.0], "finish": "yellow", "repeat": {"count": 5, "step": [0, 0, 3.0], "count2": 2, "step2": [-3.0, 0, 0]}},
+        {"kit": "banner", "at": [-19.2, 3.6, 10.2]},
+        {"kit": "banner", "at": [-19.2, 3.6, -10.2]},
+        {"kit": "incident", "at": [-19.95, 2.0, -2.55], "yaw": 90, "egg": "DAYS WITHOUT AN INCIDENT: 0"},
+        {"kit": "posters", "at": [-19.97, 1.7, 7.65], "yaw": 90},
+        {"kit": "weights", "at": [-14.0, 0, 18.0], "yaw": 90},
+        {"kit": "dummy", "at": [-12.0, 0, 22.0], "yaw": 180, "egg": "a training dummy with a smile and a target on its chest"},
+        {"kit": "vend", "at": [-19.4, 0, -14.3], "yaw": 90, "swap": {"body": "blue"}},
+        {"kit": "mop_bucket", "at": [-18.6, 0, 7.5]},
+        {"kit": "droid_head", "at": [-18.6, 0.32, 7.5], "yaw": 40, "swap": {"eye": "tealg"}, "egg": "a droid head in the mop bucket, still awake"},
+        {"kit": "pot_plant", "at": [-19.4, 0, 16.2]}
+      ],
+      "lights": [
+        {"at": [-2.5, -4.2, 16.8], "colour": "#ffb347", "energy": 0.9, "range": 8, "see_m": 90.0},
+        {"at": [-2.5, -4.2, -16.8], "colour": "#ffb347", "energy": 0.9, "range": 8, "see_m": 90.0},
+        {"at": [-6.4, -3.8, 0], "colour": "#fff1d0", "energy": 1.0, "range": 10, "see_m": 90.0}
+      ],
+      "note": "the droid works yard and the barracks' front"
+    },
+    {
+      "id": "cells",
+      "frame": "dome:barracks",
+      "see_m": 110.0,
+      "pieces": [
+        {"kit": "tally", "at": [-2.2, 1.4, -0.6], "yaw": 90, "cell": [62, 0], "repeat": {"count": 5, "step": [0, 0, 0.36], "count2": 3, "step2": [0, -0.35, 0]}, "egg": "weeks of tally marks on a cell wall"},
+        {"kit": "cards", "at": [-1.4, 0, -0.9], "yaw": 30, "cell": [62, 0]},
+        {"kit": "pet_rock", "at": [-1.6, 0, -0.4], "yaw": 60, "cell": [75, 0], "egg": "a pet rock with googly eyes on its own blanket"},
+        {"kit": "drawing", "at": [-2.2, 1.5, -0.6], "yaw": 90, "cell": [75, 0]},
+        {"kit": "tunnel", "at": [-2.2, 0.45, -0.7], "yaw": 90, "cell": [88, 0], "egg": "a hole dug in a cell's back wall, half behind a poster, a spoon beside it"},
+        {"kit": "cards", "at": [-1.6, 0, -0.5], "yaw": -20, "cell": [95, 1], "egg": "a house of cards on a cell floor"},
+        {"kit": "books", "at": [-1.7, 0, -0.9], "yaw": 20, "cell": [95, 1]},
+        {"kit": "yarn", "at": [-1.3, 0, -0.6], "yaw": 40, "cell": [108, 0], "egg": "a prisoner's knitting, a scarf half done"},
+        {"kit": "chess", "at": [-1.5, 0, -0.5], "yaw": 15, "cell": [120, 0], "egg": "a chess game in a cell, one player"},
+        {"kit": "flower_pot", "at": [-1.9, 0, -1.2], "cell": [120, 0]},
+        {"kit": "bucket", "at": [-1.8, 0, -1.1], "cell": [35, 0]},
+        {"kit": "tally", "at": [-2.2, 1.2, -0.4], "yaw": 90, "cell": [35, 0]},
+        {"kit": "dumbbell", "at": [-1.2, 0, -0.6], "yaw": 70, "cell": [150, 2]},
+        {"kit": "dumbbell", "at": [-1.5, 0, -0.9], "yaw": 10, "cell": [150, 2]},
+        {"kit": "drawing", "at": [-2.2, 1.5, -0.4], "yaw": 90, "cell": [172, 1]},
+        {"kit": "pet_rock", "at": [-1.3, 0, -0.9], "yaw": -30, "cell": [200, 0]},
+        {"kit": "books", "at": [-1.6, 0, -0.6], "yaw": -10, "cell": [228, 1]},
+        {"kit": "tally", "at": [-2.2, 1.3, -0.5], "yaw": 90, "cell": [255, 2], "repeat": {"count": 3, "step": [0, 0, 0.36]}},
+        {"kit": "duck", "at": [-1.5, 0, -0.7], "yaw": 120, "cell": [282, 0], "egg": "a rubber duck in a prison cell"},
+        {"kit": "posters", "at": [-2.2, 1.6, -0.4], "yaw": 90, "cell": [305, 1], "scale": 0.6},
+        {"kit": "yarn", "at": [-1.4, 0, -0.8], "yaw": 200, "cell": [330, 0]}
+      ],
+      "note": "small things in the prison cells"
+    }
+  ]
+}

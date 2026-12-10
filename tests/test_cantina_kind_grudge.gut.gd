@@ -108,7 +108,7 @@ func test_both_blocks_pass_their_check() -> void:
 			found.append(str(e.id))
 			assert_eq(CantinaInteractions.check(e), "", "%s's grudge is good data" % e.id)
 	found.sort()
-	assert_eq(found, ["highfold", "sootwell"], "the Hayloft and the Crucible")
+	assert_eq(found, ["highfold", "paper_moon", "sootwell"], "the Hayloft, the Paper Moon and the Crucible")
 	var bad := { "kind": "grudge", "self_start": true, "crowd": [], "odds": 0.5, "roll_s": 30, "cooldown_s": 60 }
 	assert_ne(load("res://src/systems/world/cantina_kinds/grudge.gd").check(bad, {}), "", "no crowd: refused")
 

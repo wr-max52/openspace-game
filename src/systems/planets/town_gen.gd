@@ -248,6 +248,11 @@ func build(town_id: String, size: int, seed: int, opts: Dictionary = {}) -> Dict
 				"door_height": float(ring_cfg.get("liner_door_height", 6.0)) },
 			"domes": [],
 		}
+		# Issue #949's own look (its colours and lamp scales) and the port's dressing
+		# (PortFlair: content/look/ports/<flair>.json), for AsteroidWorld.
+		for key in ["look", "flair"]:
+			if ring_cfg.has(key):
+				station[key] = ring_cfg[key]
 		for wing in wings:
 			station.domes.append(_dome_wing(wing[0], wing[1], Vector2(px, 0.0), half, pring, hall_min, rw, hw, ring_cfg))
 	elif pit:

@@ -77,6 +77,31 @@ static func rust(tint := Color("#5a5450"), plate := 3.2) -> StandardMaterial3D:
 	return _mat("rust_%s_%s" % [tint.to_html(), plate], func(): return _paint_rust(tint), 1.0 / plate, 0.82, 0.45, 1.1, tint)
 
 
+## A work floor (AZ-406's port, PortFlair): steel floor plates `plate` metres
+## across, four to a tile, scuffed along the way things are dragged, with oil
+## stains and a scorch here and there.
+static func shopfloor(tint := Color("#4a4640"), plate := 2.0) -> StandardMaterial3D:
+	return _mat("shopfloor_%s_%s" % [tint.to_html(), plate], func(): return _paint_shopfloor(tint), 1.0 / (plate * 2.0), 0.62, 0.5, 0.7, tint)
+
+
+## Poured concrete (AZ-406's port): slabs `slab` metres across, two to a tile,
+## with joints, hairline cracks, pores and water stains.
+static func concrete(tint := Color("#8a857c"), slab := 3.0) -> StandardMaterial3D:
+	return _mat("concrete_%s_%s" % [tint.to_html(), slab], func(): return _paint_concrete(tint), 1.0 / (slab * 2.0), 0.9, 0.0, 0.6, tint)
+
+
+## Hazard paint (AZ-406's port): diagonal stripes of `a` and `b`, `stripe` metres
+## each, chipped at the edges.
+static func hazard(a := Color("#e0b020"), b := Color("#1c1a18"), stripe := 0.25) -> StandardMaterial3D:
+	return _mat("hazard_%s_%s_%s" % [a.to_html(), b.to_html(), stripe], func(): return _paint_hazard(a, b), 1.0 / (stripe * 8.0), 0.6, 0.3, 0.3, a.lerp(b, 0.5))
+
+
+## A floor grating (AZ-406's port): flat bars `pitch` metres apart over the dark
+## underneath, a cross bar every fourth.
+static func grate(tint := Color("#5a5c60"), pitch := 0.06) -> StandardMaterial3D:
+	return _mat("grate_%s_%s" % [tint.to_html(), pitch], func(): return _paint_grate(tint), 1.0 / (pitch * 16.0), 0.5, 0.7, 1.4, tint)
+
+
 ## #269 cleanup: a solar panel: navy cells `cell` metres across in a dark frame,
 ## the lines between them glowing `line` (emission from the same tile).
 static func solar(line := Color("#3aa8ff"), cell := 0.5, energy := 1.4) -> StandardMaterial3D:
@@ -520,3 +545,114 @@ static func _paint_solar_glow() -> Image:
 			var k := clampf(1.0 - d / 1.5, 0.0, 1.0)
 			img.set_pixel(x, y, _gray(k))
 	return img
+
+
+## Steel floor plates, 2 x 2 a tile: seams, a bolt in each corner, drag scuffs
+## along x, dark oil blots and a few scorches.
+static func _paint_shopfloor(tint: Color) -> Array:
+	var out := _pair()
+	var grime := _noise(101, 0.02, 4)
+	var blot := _noise(103, 0.035, 2)
+	var scuff := _noise(107, 0.09, 2)
+	var pw := TEX / 2
+	var oil := Color("#14110e")
+	for y in TEX:
+		for x in TEX:
+			var u := x % pw
+			var v := y % pw
+			var e := mini(mini(u, pw - 1 - u), mini(v, pw - 1 - v))
+			var corner := maxi(mini(u, pw - 1 - u), mini(v, pw - 1 - v))
+			var bolt := e >= 5 and e <= 8 and corner <= 8
+			var g := grime.get_pixel(x, y).r
+			# Scuffs: noise stretched along x, so they read as drag marks.
+			var s := scuff.get_pixel((x / 6) % TEX, (y * 3) % TEX).r
+			var c := tint * (0.78 + g * 0.4)
+			c = c.lightened(clampf((s - 0.62) * 1.6, 0.0, 0.25))
+			var o := clampf((blot.get_pixel(x, y).r - 0.72) * 5.0, 0.0, 1.0)
+			c = c.lerp(oil, o * 0.45)
+			var h := 0.55 + (s - 0.5) * 0.08
+			if e < 2:
+				c = c.darkened(0.6)
+				h = 0.1
+			elif bolt:
+				c = c.lightened(0.18)
+				h = 0.95
+			c.a = 1.0
+			out[0].set_pixel(x, y, c)
+			out[1].set_pixel(x, y, _gray(h))
+	return out
+
+
+## Concrete slabs, 2 x 2 a tile: a joint round each, pores, stains and cracks
+## (thin dark lines where two noises cross).
+static func _paint_concrete(tint: Color) -> Array:
+	var out := _pair()
+	var cloud := _noise(111, 0.012, 4)
+	var pore := _noise(113, 0.2, 2)
+	var crack := _noise(117, 0.022, 3)
+	var pw := TEX / 2
+	for y in TEX:
+		for x in TEX:
+			var u := x % pw
+			var v := y % pw
+			var e := mini(mini(u, pw - 1 - u), mini(v, pw - 1 - v))
+			var w := cloud.get_pixel(x, y).r
+			var p := pore.get_pixel(x, y).r
+			var c := tint * (0.8 + w * 0.36)
+			c = c.darkened(clampf((p - 0.72) * 2.0, 0.0, 0.3))
+			var k := absf(crack.get_pixel(x, y).r - 0.5)
+			var cracked := k < 0.006 and w > 0.5
+			var h := 0.6 - clampf((p - 0.72) * 1.5, 0.0, 0.2)
+			if e < 2:
+				c = c.darkened(0.45)
+				h = 0.2
+			elif cracked:
+				c = c.darkened(0.5)
+				h = 0.25
+			c.a = 1.0
+			out[0].set_pixel(x, y, c)
+			out[1].set_pixel(x, y, _gray(h))
+	return out
+
+
+## Diagonal stripes, four pairs a tile, with paint chipped off along their edges.
+static func _paint_hazard(a: Color, b: Color) -> Array:
+	var out := _pair()
+	var chip := _noise(121, 0.12, 2)
+	var wear := _noise(123, 0.03, 3)
+	var band := TEX / 4
+	var steel := Color("#55575a")
+	for y in TEX:
+		for x in TEX:
+			var t := (x + y) % band
+			var first := t < band / 2
+			var edge := mini(t % (band / 2), band / 2 - 1 - t % (band / 2))
+			var c := a if first else b
+			var w := wear.get_pixel(x, y).r
+			c = c * (0.82 + w * 0.3)
+			var chipped := chip.get_pixel(x, y).r > 0.74 - clampf(1.0 - edge / 5.0, 0.0, 1.0) * 0.12
+			var h := 0.6
+			if chipped:
+				c = steel * (0.8 + w * 0.3)
+				h = 0.45
+			c.a = 1.0
+			out[0].set_pixel(x, y, c)
+			out[1].set_pixel(x, y, _gray(h))
+	return out
+
+
+## Grating: sixteen bars a tile along y, a cross bar every quarter tile, dark between.
+static func _paint_grate(tint: Color) -> Array:
+	var out := _pair()
+	var wear := _noise(127, 0.06, 2)
+	var pitch := TEX / 16
+	var cross := TEX / 4
+	var gap := Color("#0c0c0d")
+	for y in TEX:
+		for x in TEX:
+			var bar := x % pitch < pitch / 2 or y % cross < 5
+			var c := tint * (0.85 + wear.get_pixel(x, y).r * 0.3) if bar else gap
+			c.a = 1.0
+			out[0].set_pixel(x, y, c)
+			out[1].set_pixel(x, y, _gray(0.85 if bar else 0.1))
+	return out
