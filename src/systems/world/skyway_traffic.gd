@@ -54,6 +54,7 @@ var _basis := {}                 ## car id -> the basis it was last drawn with (
 var heard := {}                  ## issue #1172, a LAN guest: car id -> [where, rotation, speed, lean, when heard, model, paint, low]
 var copies := 0                  ## a LAN guest: copies of the host's cars built (tests)
 var net: Node                    ## issue #1172: NetCity, while a LAN game is on (it sets this)
+var stolen_id := -1             ## issue #1173: the car a street event's thief drives (-1: none); a LAN guest's copy of it wears the mark
 
 const GROUP := "city_traffic"    ## issue #1172: every traffic node, found by name by NetCity
 
@@ -453,6 +454,8 @@ func _copy_step(dt: float) -> void:
 				continue
 		elif not is_instance_valid(s):
 			continue
+		if int(id) == stolen_id and not s.has_meta("street_stolen"):
+			s.set_meta("street_stolen", true)   # the hop takes it from a speeder too (Hijack.find)
 		var rot := (h[1] as Quaternion).normalized()
 		var since := clampf(now - float(h[4]), 0.0, 0.25)
 		var b := Basis(rot)
@@ -485,6 +488,18 @@ func _copy(id: int, model_id: String, paint: String) -> SpeederNode:
 	var h: Array = heard[id]
 	s.carry(Transform3D(Basis((h[1] as Quaternion).normalized()), h[0]), float(h[2]), 0.0, 0.0)
 	return s
+
+
+## Issue #1173: car `id` is the street thief's now (-1: none). The host's game
+## tells the guests, whose copy of it wears the mark.
+func mark_stolen(id: int) -> void:
+	if stolen_id >= 0 and stolen_id != id:
+		var was = nodes.get(stolen_id)
+		if was != null and is_instance_valid(was) and lan_mode() == "copy":
+			was.remove_meta("street_stolen")
+	stolen_id = id
+	if lan_mode() == "run" and _net():
+		net.send_stolen(self, id)
 
 
 ## Host -> here: car `id` blew up there: the copy bursts here.

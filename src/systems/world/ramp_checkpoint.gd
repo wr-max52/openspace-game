@@ -16,9 +16,16 @@ extends Node3D
 ##   running it   cross the barrier on the way down without being waved on and
 ##                the troopers fire and their speeder comes after you, a driver
 ##                and a gunner, until you lose them. One chase a visit.
-## The other two ramps are open: going round is a fair answer. Off in a LAN game.
+## The other two ramps are open: going round is a fair answer.
+##
+## Issue #1173, LAN: the host's game rolls it and runs it for every player. A guest
+## in the host's town builds the barrier and booth at the host's ramp (hear_ramp;
+## the people are the host's, copies); a guest who rides into it gets the stop (no
+## talk on their game: after talk.lan_wait_s stopped the officer gives
+## talk.default), and running it starts the chase on them.
 
 const Routes := preload("res://src/systems/world/skyway_routes.gd")
+const Players := preload("res://src/systems/world/city_players.gd")
 
 enum State { IDLE, HALTED, TALK, CLEARED, RUN }
 
@@ -46,6 +53,10 @@ var spot                         ## the officer's TalkSpot
 var verdict := ""
 var chaser: Node3D               ## the speeder after you (SpeederNode)
 var crew: Array = []
+var peer := 0                    ## issue #1173: who it is dealing with (0 you, else a LAN guest's peer id)
+var chase_peer := 0              ## who the speeder is after
+var _sky: Dictionary = {}        ## a LAN guest: the skyway, to put the host's ramp's barrier on
+var _lan_wait := 0.0
 
 var _side := 0.0                 ## where you were last, along the ramp from the barrier (+: past it)
 var _lines := 0
@@ -75,7 +86,8 @@ func setup(town_demo, world_ground: WorldGround, sky: Dictionary, checkpoint_cfg
 	ground = world_ground
 	cfg = checkpoint_cfg
 	name = "RampCheckpoint"
-	if NetSession.active():
+	if Players.guest_here(demo):
+		_sky = sky                                 # the host says which ramp (hear_ramp)
 		return
 	ramp_id = roll(cfg, randf(), randf())
 	if ramp_id == "" or not place_at(sky, ramp_id):
@@ -87,6 +99,19 @@ func setup(town_demo, world_ground: WorldGround, sky: Dictionary, checkpoint_cfg
 		lane = _lane_of(traffic)
 	if is_inside_tree():
 		build()
+
+
+## Issue #1173: a LAN guest hears today's ramp from the host ("" none): the
+## barrier and booth go there (the officer and troopers are the host's, copies).
+func hear_ramp(id: String) -> void:
+	if id == ramp_id or _sky.is_empty():
+		return
+	for c in get_children():
+		c.queue_free()
+	ramp_id = ""
+	if id != "" and place_at(_sky, id):
+		ramp_id = id
+		build(true)
 
 
 ## The barrier's frame at ramp `id`'s foot (`at_m` back up it). False: no such ramp.
@@ -134,9 +159,10 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ the place
 
-## The barrier, its booth, the officer and his troopers, the speeder.
-func build() -> void:
-	if ramp_id == "" or get_child_count() > 0:
+## The barrier, its booth, the officer and his troopers, the speeder (`props_only`:
+## the barrier and booth, a LAN guest's).
+func build(props_only := false) -> void:
+	if ramp_id == "" or (get_child_count() > 0 and not props_only):
 		return
 	var off := (lane - xf.origin).dot(xf.basis.x)
 	var w := 3.4                                   # the lane's width
@@ -155,7 +181,7 @@ func build() -> void:
 	# People: the officer by the boom on the lane's outer side, a trooper either side.
 	var face := xf.basis.z                          # they face the traffic coming down
 	var yaw := atan2(face.x, face.z)
-	if demo != null and demo.has_method("make_soldier"):
+	if demo != null and demo.has_method("make_soldier") and not props_only:
 		officer = demo.make_soldier(str(cfg.get("officer", "checkpoint_officer")), _on_ground(Vector3(off + side * (w * 0.5 + 0.9), 0.0, 1.2)),
 			yaw, "skyway_checkpoint/officer", "npc:skyway_checkpoint/officer")
 		var spots := [Vector3(off + side * (w * 0.5 + 1.2), 0.0, 4.5), Vector3(off - side * (w * 0.5 + 1.4), 0.0, 2.0)]
@@ -207,21 +233,39 @@ func _box(size: Vector3, local: Vector3, m: Material) -> void:
 # ------------------------------------------------------------------ you
 
 func _physics_process(dt: float) -> void:
-	if ramp_id == "" or demo == null:
+	if ramp_id == "" or demo == null or Players.guest_here(demo):
 		return
-	var p = demo.get("_player")
-	if not (p is Node3D) or not is_instance_valid(p):
-		return
-	var riding: bool = bool(p.get("piloting")) and p.get("vehicle") is SpeederNode
-	var at: Vector3 = (p.get("vehicle") as SpeederNode).model.position if riding else (p as Node3D).global_position
-	var vel: Vector3 = (p.get("vehicle") as SpeederNode).threat_velocity() if riding else ((p as CharacterBody3D).velocity if p is CharacterBody3D else Vector3.ZERO)
-	step_player(dt, at, vel)
+	# Issue #1173: one player at the barrier at a time: while it is a stranger's
+	# again, the nearest (a LAN host's guests too).
+	if state == State.IDLE:
+		var best := INF
+		var was_peer := peer
+		for t in Players.all(demo):
+			var d: float = (t.at as Vector3).distance_to(xf.origin)
+			if d < best:
+				best = d
+				peer = int(t.peer)
+		if peer != was_peer:
+			var np := Players.of(demo, peer)
+			if not np.is_empty():
+				_side = ((np.at as Vector3) - xf.origin).dot(-xf.basis.z)   # (where they are: no crossing from the last one's side)
+	var p := Players.of(demo, peer)
+	if not p.is_empty():
+		step_player(dt, p.at, p.vel)
+	if peer != Players.LOCAL and state == State.TALK:
+		_lan_wait -= dt
+		if _lan_wait <= 0.0:
+			decide(str(cfg.get("talk", {}).get("default", "search")))   # no talk on their game: he gives his verdict
 	if host == null and demo.get("bar") != null:
 		attach_host(demo.bar)
 	if host != null and spot != null:
 		_watch_talk()
 	if chaser != null:
-		_tick_chase(dt, p, riding, at, vel)
+		var c := Players.of(demo, chase_peer)
+		if c.is_empty():
+			chaser = null
+		else:
+			_tick_chase(dt, null, bool(c.riding), c.at, c.vel)
 
 
 ## You, at `at` going `vel`: halted, talked to, waved on, or running it.
@@ -266,6 +310,10 @@ func open_talk() -> void:
 	_lines = 0
 	_insults = 0
 	verdict = ""
+	if peer != Players.LOCAL:
+		_lan_wait = float(cfg.get("talk", {}).get("lan_wait_s", 3.0))
+		_toast(_line("hold"))
+		return                                     # a LAN guest: the verdict comes after lan_wait_s
 	if host == null or spot == null:
 		return                                     # (no host: headless) decide() ends it
 	var tc: Dictionary = cfg.get("talk", {})
@@ -311,6 +359,9 @@ func _on_line(turn: Dictionary) -> void:
 
 ## Each insult costs standing; too many and he searches you.
 func _watch_talk() -> void:
+	if peer != Players.LOCAL:
+		_was_talking = false
+		return
 	var talking: bool = host.is_talking() and host.active == spot
 	if talking and state == State.TALK:
 		while _insults_seen < spot.brain.insults:
@@ -332,14 +383,19 @@ func decide(kind: String) -> bool:
 	state = State.CLEARED
 	var st: Dictionary = cfg.get("standing", {})
 	var said := _line("let_go")
-	if kind == "search":
+	if kind == "search" and peer != Players.LOCAL:
+		searches += 1
+		Players.apply(demo, peer, { "search": { "faction": "imperial_remnant", "found": int(st.get("search_found", 0)), "clean": int(st.get("search_clean", 0)),
+			"why": "The Remnant searched a driver at the skyway checkpoint.", "took": _line("search_took"), "none": _line("search_clean") } })
+		said = ""                                  # (their game says what it took)
+	elif kind == "search":
 		searches += 1
 		var took := WorldState.search_player()
 		WorldState.change_standing("imperial_remnant", int(st.get("search_found" if not took.is_empty() else "search_clean", 0)),
 			"The Remnant searched a driver at the skyway checkpoint.")
 		said = _line("search_took") % ", ".join(PackedStringArray(took)) if not took.is_empty() else _line("search_clean")
 	else:
-		WorldState.change_standing("imperial_remnant", int(st.get("let_go", 0)))
+		Players.apply(demo, peer, { "standing": [["imperial_remnant", int(st.get("let_go", 0))]] })
 	_toast(said)
 	if spot != null:
 		spot.hold_line = ""
@@ -371,6 +427,7 @@ func run_it() -> void:
 	if garrison != null and is_instance_valid(garrison):
 		garrison._raise("checkpoint_run")
 	if first:
+		chase_peer = peer
 		_start_chase()
 
 
@@ -427,7 +484,7 @@ func _tick_chase(dt: float, p, riding: bool, at: Vector3, vel: Vector3) -> void:
 		if _far_t >= float(cfg.get("chase", {}).get("give_up_s", 6.0)):
 			sp.brain.shoot_at = Vector3.INF
 			sp.brain.flee()
-			_toast(_line("lost_them"))
+			_toast(_line("lost_them"), chase_peer)
 			chaser = null
 
 
@@ -435,7 +492,5 @@ func _line(key: String) -> String:
 	return str((cfg.get("lines", {}) as Dictionary).get(key, ""))
 
 
-func _toast(text: String) -> void:
-	var g = demo.get("gear") if demo != null else null
-	if text != "" and g != null and g.get("hud") != null:
-		g.hud.toast(text, 4.0)
+func _toast(text: String, to := -1) -> void:
+	Players.toast(demo, peer if to < 0 else to, text, 4.0)

@@ -393,12 +393,16 @@ func _take_scenery(s: SpeederNode) -> void:
 		var city = NetSession.link.get_node_or_null("City") if NetSession.link != null else null
 		if not driven and city != null:
 			city.send_driver(from, xf.origin)
+		# Issue #1173: the host's game runs the city: a taken-back car is its to
+		# hear (traffic_take); a theft it is told of, and its guards come after you.
+		if not back and city != null and h != null and h.get("heat") != null:
+			city.send_theft(xf.origin)
 	else:
 		g = _driver(from, xf.origin, driven)
-	if back:
-		street.on_retaken(r, g)
-	elif h != null and h.get("heat") != null:
-		h.heat.on_theft(r, xf.origin)    # issue #1102: seen, and the city's guards come after you
+		if back:
+			street.on_retaken(r, g)
+		elif h != null and h.get("heat") != null:
+			h.heat.on_theft(r, xf.origin)    # issue #1102: seen, and the city's guards come after you
 	_toast(fmt("took", [_scenery_label(r)]))
 	if g != null:
 		var lines: Array = (cfg().get("scenery", {}) as Dictionary).get("shouts", [])
