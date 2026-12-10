@@ -23,7 +23,24 @@ func setup(town_demo, world_ground: WorldGround) -> void:
 	name = "DroidMerchantOutposts"
 
 
+## Issue #1191: a generated planet's droid posts (its `places` block, PlanetPlaces):
+## landmarks of a droid_post_* location with a "place". Those not in sight yet wait
+## here ({ lm, loc, at }); the town's trickle builds each as it comes into view.
+var _pending: Array = []
+
+
+## Whether world `w` (a generated planet's) has droid posts of its own (issue #1191).
+static func on_world(w: Dictionary) -> bool:
+	for lm in w.get("landmarks", []):
+		if lm.has("place") and str(lm.get("location", "")).begins_with("droid_post_"):
+			return true
+	return false
+
+
 func _ready() -> void:
+	if demo != null and ground != null and str(demo.planet.get("id", "")) != PlanetGen.home_id() and on_world(demo.world):
+		_ready_places()
+		return
 	if demo == null or ground == null or str(demo.planet.get("id", "")) != PlanetGen.home_id():
 		return
 	var cc: CoreContent = CoreContent.shared()
@@ -37,6 +54,47 @@ func _ready() -> void:
 				push_error("DroidMerchantOutposts: missing location " + id)
 				continue
 			_build_site(lm, loc)
+
+
+## Issue #1191: a generated planet's posts: those the player could see now are
+## built, the rest wait for late_step (build by sight, as the ranches).
+func _ready_places() -> void:
+	var cc: CoreContent = CoreContent.shared()
+	for lm in demo.world.get("landmarks", []):
+		if not (lm.has("place") and str(lm.get("location", "")).begins_with("droid_post_")):
+			continue
+		var loc := cc.get_location(str(lm.location))
+		if loc.is_empty():
+			push_error("DroidMerchantOutposts: missing location " + str(lm.location))
+			continue
+		var at := WorldGround._v3(lm.get("at", [0, 0, 0]))
+		var sp := ground.sphere()
+		var origin := sp.surface_at(at.x, at.z) if sp != null else Vector3(at.x, ground.terrain.height_at(at.x, at.z), at.z)
+		_pending.append({ "lm": lm, "loc": loc, "at": origin })
+	_take_in_sight(false)
+
+
+## Issue #1191: the town's trickle (town_demo._build_by_sight): the next post that
+## has come into sight, built and handed to the droid merchants. True when one was.
+func late_step() -> bool:
+	return _take_in_sight(true, 1) > 0
+
+
+## Builds up to `most` waiting posts the player could see (all with -1).
+## `late`: hand each to DroidController's vendor sites (it read them at its start).
+func _take_in_sight(late: bool, most := -1) -> int:
+	var made := 0
+	for p in _pending.duplicate():
+		if most >= 0 and made >= most:
+			break
+		if not demo.has_method("could_see") or demo.could_see(p.at):
+			_pending.erase(p)
+			_build_site(p.lm, p.loc)
+			made += 1
+			var droids = demo.get("droids") if late else null
+			if droids != null and is_instance_valid(droids) and "vendor_sites" in droids and not droids.vendor_sites.has(sites[-1]):
+				droids.vendor_sites.append(sites[-1])
+	return made
 
 
 func _build_site(lm: Dictionary, loc: Dictionary) -> void:
