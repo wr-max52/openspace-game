@@ -16,6 +16,11 @@ extends Node3D
 ##         leather booths with candlelit tables, round tables over the cantina's
 ##         own, warm and blue stage spots through the haze, a neon sign over the
 ##         door and an upright piano and a saxophone on a stand by the stage.
+##         Issue #1228: booths all the way round the wall from the door to the
+##         bar, a dancer's podium on each of the town's "podium" boxes, a bottle
+##         chandelier over the stage, two brass rings in the floor round the
+##         checker, a velvet rope inside the door and instruments hung on the
+##         wall by the bar. All of it is one mesh a material (`fill`).
 ##   rave  the moon: the whole dome is the club (no building). A round stage
 ##         with a laser droid hovering over it (shoot it and the lasers stop),
 ##         moving heads behind it, a hologram wall behind the DJ, rave speaker
@@ -38,6 +43,20 @@ var stage_c := Vector3.ZERO   ## the stage's centre on its top
 var stage_r := 0.0
 var round_c := Vector3.ZERO   ## issue #237: a round room (a "cantina_body" ring): its centre
 var round_r := 0.0            ## and inside radius; 0 for the square room
+var fill: Dictionary = {}     ## issue #1228: the jazz room's batched pieces (material -> PrimBatch), committed once
+
+## Issue #1228: the jazz room's added pieces, in metres.
+const BOOTH_LEN := 3.1            ## a booth between two of the round wall's pilasters
+const BOOTH_LIGHT_EVERY := 4      ## one booth table in this many has a candle that lights (the rest only glow)
+const RING_OUT := 0.7             ## the first floor ring, past the checker's corners
+const RING_GAP := 1.05            ## the second, this far outside the first
+const RING_PROUD := 0.02          ## both stand this far over the planks (render rule 7b)
+const ROPE_IN := 1.3              ## the rope's first post, in from the door
+const ROPE_LEN := 2.2
+const ROPE_SIDE := 1.75           ## and off the door's middle line
+const HUNG_WIDTH := 3.3           ## the row of hung instruments
+const HUNG_LIFT := 1.6            ## a second, shorter row this far over the first
+const PODIUM_LIGHT := 1.1         ## the one light over each podium's dancer (no shadow); 0: none
 
 
 ## Issue #574: `sb` (a StagedBuild, may be null) spreads the room over frames.
@@ -140,9 +159,20 @@ func _jazz(town, scene: Node, sb: StagedBuild = null) -> void:
 		_slab(Vector3(0.06, 0.016, side), Vector3(stage_c.x + side * 0.5, 0.008, stage_c.z), ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9))
 		# The stage's own top in planks, a velvet skirt round its rim.
 		props._cone(props, stage_r - 0.13, stage_r - 0.13, 0.012, stage_c + Vector3(0, 0.007, 0), ClubTextures.wood(Dressing.c("club", "stage_wood", "#6a4024"), 0.12, 0.4))
+		_floor_rings(side)
+	fill = {}
 	_walls(town)
 	await StagedBuild.slice_of(sb)
 	await _booths(town, sb)
+	await StagedBuild.slice_of(sb)
+	_podiums(town, scene)
+	_chandelier()
+	_rope(town)
+	_hung(town)
+	await StagedBuild.slice_of(sb)
+	var holder := props._group("ClubFill", Transform3D.IDENTITY)
+	props._commit(fill, holder)
+	props._glows_cast_nothing(holder)
 	await StagedBuild.slice_of(sb)
 	_tables(town, scene)
 	await StagedBuild.slice_of(sb)
@@ -237,10 +267,46 @@ func _round_walls(town) -> void:
 		var at := _on_wall(a, 0.03)
 		_slab_at(Vector3(run, 1.3, 0.05), at, 0.65, panel)
 		_slab_at(Vector3(run, 0.05, 0.09), _on_wall(a, 0.05), 1.32, rail)
-		if i % 2 == 0:
-			var h := minf(4.2, ceiling - 3.0)
-			_slab_at(Vector3(run * 0.9, h, 0.06), _on_wall(a, 0.07), 1.45 + h * 0.5, velvet)
-			_slab_at(Vector3(run, 0.08, 0.12), _on_wall(a, 0.09), 1.45 + h + 0.04, rail)
+	# Issue #1228: a drape in every bay between TownDecor's pilasters, as on the
+	# square room's long walls, so each booth has one behind it. Not where the
+	# instruments hang.
+	var h := minf(4.2, ceiling - 3.0)
+	var hung := _hung_bay(town)
+	for b in _round_bays(town):
+		if not bool(b.free) or int(b.k) == hung:
+			continue
+		var a := float(b.a)
+		_slab_at(Vector3(2.9, h, 0.06), _on_wall(a, 0.07), 1.45 + h * 0.5, velvet)
+		_slab_at(Vector3(3.0, 0.08, 0.12), _on_wall(a, 0.09), 1.45 + h + 0.04, rail)
+
+
+## Issue #1228: the round wall's bays, one between each pair of TownDecor's
+## pilasters (_dress_round_cantina: one every 4 m): [{ k, a (its middle's angle),
+## free (clear of the door, the tower and the back bar) }].
+func _round_bays(town) -> Array:
+	var out: Array = []
+	var keep_out := _round_keep_out(town)
+	var n := int(TAU * round_r / 4.0)
+	for k in n:
+		var a := TAU * (k + 0.5) / n
+		out.append({ "k": k, "a": a, "free": not _round_blocked(keep_out, a, (BOOTH_LEN * 0.5 + 0.1) / round_r) })
+	return out
+
+
+## The bay the instruments hang in: the first free one past the back bar on
+## the room's south side (-1: none, or the square room).
+func _hung_bay(town) -> int:
+	if round_r <= 0.0 or town.get_box("bar_counter").is_empty():
+		return -1
+	var bar_a: float = float((_round_keep_out(town).back() as Array)[0])
+	var best := -1
+	var best_d := INF
+	for b in _round_bays(town):
+		var d := wrapf(float(b.a) - bar_a, 0.0, TAU)       # round from the bar through the south wall
+		if bool(b.free) and sin(float(b.a)) < 0.0 and d < best_d:
+			best = int(b.k)
+			best_d = d
+	return best
 
 
 ## Angle ranges [centre, half] (radians, round the room's centre) kept clear of
@@ -277,32 +343,140 @@ func _slab_at(size: Vector3, at: Transform3D, y: float, mat: Material) -> void:
 	mi.transform = Transform3D(at.basis, at.origin + Vector3(0, y, 0))
 
 
-## Leather booths along the side walls, each with a candlelit table.
+## Leather booths, each with a candlelit table. Issue #1228: all the way round
+## from the door to the bar: in the round room one in every free bay between
+## the pilasters (not where the piano stands or the instruments hang), in the
+## square room one under every drape on the two long walls. Batched (`fill`);
+## one table in BOOTH_LIGHT_EVERY has a candle that lights, the rest only glow.
 func _booths(town, sb: StagedBuild = null) -> void:
-	var x0 := inner.position.x
-	var x1 := inner.end.x
+	var spots: Array = []           ## the booths' frames: on the wall, +Z into the room
+	var length := BOOTH_LEN
+	if round_r > 0.0:
+		var hung := _hung_bay(town)
+		var piano_a := _piano_angle()
+		var tower_a := INF          # past the tower is the bar's end of the room, not the door's
+		for g in town.get_box("cantina_body").get("gaps", []):
+			if str(g.get("id", "")) == "stair_tower":
+				tower_a = deg_to_rad(float(g.get("deg", 0.0)))
+		for b in _round_bays(town):
+			if not bool(b.free) or int(b.k) == hung:
+				continue
+			if tower_a != INF and sin(float(b.a)) > 0.0 and cos(float(b.a)) < cos(tower_a):
+				continue
+			if absf(wrapf(float(b.a) - piano_a, -PI, PI)) < (BOOTH_LEN * 0.5 + 1.2) / round_r:
+				continue
+			spots.append(_on_wall(float(b.a), 0.05 + length * length / (8.0 * round_r)))
+	else:
+		length = 2.9
+		var tower: Dictionary = town.get_box("stair_tower")
+		var tower_x := float(tower.max[0]) + 0.3 if not tower.is_empty() else inner.position.x
+		var piano_x := stage_c.x - 4.6
+		var counter: Dictionary = town.get_box("bar_counter")
+		var bar_x := float(counter.max[0]) + 1.5 if not counter.is_empty() else inner.position.x      # from the bar's front to the door
+		var x := inner.position.x + 5.0          # under the drapes (_walls)
+		while x < inner.end.x - 2.5:
+			if x > bar_x:
+				spots.append(Transform3D(Basis.IDENTITY, Vector3(x, 0, inner.position.y + 0.05)))
+				if x >= tower_x + 1.4 and absf(x - piano_x) > length * 0.5 + 0.75:
+					spots.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, inner.end.y - 0.05)))
+			x += 4.0
+	var tint := Dressing.c("club", "booth_jazz", "#5a1e1a")
+	for i in spots.size():
+		var at: Transform3D = spots[i]
+		props.booth_into(fill, at, length, tint)
+		var table := at * Vector3(0, 0, 1.15)
+		props.table_into(fill, table, 0.38, 0.72)
+		if i % BOOTH_LIGHT_EVERY == 1:
+			props.candle_light(props, table + Vector3(0, 0.72, 0))
+		if i % 4 == 3:
+			await StagedBuild.slice_of(sb)
+
+
+## Where the piano stands (_piano_and_sax), as an angle round the round room.
+func _piano_angle() -> float:
+	var dx := stage_c.x - 4.6 - round_c.x
+	return atan2(sqrt(maxf(round_r * round_r - dx * dx, 0.0)), dx)
+
+
+## Issue #1228: two brass rings inlaid in the floor round the checker (`side`
+## across), RING_PROUD over the planks.
+func _floor_rings(side: float) -> void:
+	var brass := ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9)
+	var r := side * 0.5 * sqrt(2.0) + RING_OUT
+	var top := 0.012 + RING_PROUD
+	for ring in [[r, 0.1], [r + RING_GAP, 0.07]]:
+		var mi := LookMeshKit.mi(props, LookMeshKit.ring_segment(float(ring[0]), float(ring[0]) + float(ring[1]), 0.0, top, 0.0, TAU, 96), brass, Vector3(stage_c.x, 0, stage_c.z))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Issue #1228: a dancer's podium over each of the town's "podium" boxes (their
+## greybox hidden; the box still blocks and holds the dancer up), their rims
+## pulsing together on the beat.
+func _podiums(town, scene: Node) -> void:
+	var rim: StandardMaterial3D = null
+	for b in town.boxes():
+		if not bool(b.get("podium", false)) or str(b.get("zone", "")) != "cantina":
+			continue
+		if rim == null:
+			rim = ClubTextures.glow(Dressing.c("club", "podium_rim", "#ffc060"), 2.5)
+			props.pulses.append([rim, 1.2, 2.6, 2.0, 0.0])
+		_hide_box(scene, str(b.id))
+		var at := Vector3((float(b.min[0]) + float(b.max[0])) * 0.5, float(b.min[1]), (float(b.min[2]) + float(b.max[2])) * 0.5)
+		props.podium_into(fill, at, (float(b.max[0]) - float(b.min[0])) * 0.5, float(b.max[1]) - float(b.min[1]), rim, PODIUM_LIGHT)
+
+
+## Issue #1228: the bottle chandelier over the stage, round the mirror ball: a
+## small hoop high up inside the stage's lighting ring and a wide one lower
+## down outside it. Only under a tall roof.
+func _chandelier() -> void:
+	if stage_r <= 0.0 or ceiling < 7.5:
+		return
+	var glows := props.bottle_chandelier(fill, stage_c, ceiling, [[stage_r - 1.7, ceiling - 1.9, 14], [stage_r + 0.9, ceiling - 2.9, 30]],
+		Dressing.list("club", "chandelier_bottles", "#e0a040"))
+	for i in glows.size():
+		props.pulses.append([glows[i], 1.8, 3.2, 4.0, float(i) / glows.size()])
+
+
+## Issue #1228: a velvet rope on two posts just inside the door, along the way
+## in on its south side (the walkers' routes go down the middle).
+func _rope(town) -> void:
+	var lintel: Dictionary = town.get_box("cantina_door_lintel")
+	if lintel.is_empty() or inner.size == Vector2.ZERO:
+		return
+	var mid := Vector3(inner.get_center().x, 0, inner.get_center().y)
+	var door := Vector3((float(lintel.min[0]) + float(lintel.max[0])) * 0.5, 0, (float(lintel.min[2]) + float(lintel.max[2])) * 0.5)
+	var into := (mid - door).normalized()
+	var side := into.cross(Vector3.UP)
+	if side.z > 0.0 or (is_zero_approx(side.z) and side.x > 0.0):
+		side = -side
+	var a := door + into * ROPE_IN + side * ROPE_SIDE
+	props.rope_into(fill, a, a + into * ROPE_LEN)
+
+
+## Issue #1228: the wall of hung instruments by the bar: in the round room the
+## bay past the back bar on the south side, in the square room the bar wall
+## south of the counter.
+func _hung(town) -> void:
+	var counter: Dictionary = town.get_box("bar_counter")
+	if counter.is_empty():
+		return
+	if round_r > 0.0:
+		var k := _hung_bay(town)
+		if k >= 0:
+			_hang(_on_wall(float(_round_bays(town)[k].a), HUNG_WIDTH * HUNG_WIDTH / (8.0 * round_r)))
+		return
 	var z0 := inner.position.y
-	var z1 := inner.end.y
-	var tower: Dictionary = town.get_box("stair_tower")
-	var west_n := float(tower.max[0]) + 0.6 if not tower.is_empty() else x0 + 1.0
-	var spots := [
-		[Vector3(x0 + 12.5, 0, z0 + 0.05), 0.0, 3.4], [Vector3(x1 - 2.5, 0, z0 + 0.05), 0.0, 3.0],
-		[Vector3(west_n + 2.0, 0, z1 - 0.05), PI, 3.4], [Vector3(x1 - 4.0, 0, z1 - 0.05), PI, 3.4],
-	]
-	for s in spots:
-		var p: Vector3 = s[0]
-		var yaw: float = s[1]
-		var len: float = s[2]
-		if round_r > 0.0:
-			# Issue #237: the same spot, on the curved wall, facing into the room.
-			var at := _on_wall(atan2(p.z - round_c.z, p.x - round_c.x), 0.05 + len * len / (8.0 * round_r))
-			p = at.origin
-			yaw = at.basis.get_euler().y
-		props.booth(Transform3D(Basis(Vector3.UP, yaw), p), len, Dressing.c("club", "booth_jazz", "#5a1e1a"))
-		await StagedBuild.slice_of(sb)
-		var fwd := Basis(Vector3.UP, yaw) * Vector3(0, 0, 1)
-		props.cocktail_table(p + fwd * 1.15, 0.38, 0.72)
-		await StagedBuild.slice_of(sb)
+	var z1 := float(counter.min[2]) - 1.2
+	if z1 - z0 < HUNG_WIDTH + 0.4:
+		return
+	_hang(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(inner.position.x, 0, (z0 + z1) * 0.5)))
+
+
+## Two rows of instruments on the wall at `at` (its frame: +Z into the room).
+func _hang(at: Transform3D) -> void:
+	props.hung_instruments(fill, at, HUNG_WIDTH)
+	if ceiling > 7.5:
+		props.hung_instruments(fill, at, HUNG_WIDTH - 0.6, 5, 3, HUNG_LIFT)
 
 
 ## A round table over each of the cantina's own (their greybox hidden; the box still

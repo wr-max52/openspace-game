@@ -67,6 +67,102 @@ func test_the_port_has_a_band_of_three_and_a_crowd() -> void:
 	assert_eq(str(t.data.get("club", {}).get("style", "")), "jazz")
 
 
+## Issue #1228: four club dancers in the band's black and brass, each on the top
+## of her own podium, in both of the port's layouts; nobody new in the band; and
+## the walk to the bar is the one it was.
+func test_four_dancers_stand_on_the_podiums() -> void:
+	var cc = CoreContent.new()
+	cc.load_from()
+	for layout in ["port_round", "port_square"]:
+		var t = TownLayout.new()
+		assert_true(t.load_town("port_town", layout))
+		assert_eq(t.validate(), [], "%s still validates" % layout)
+		var podiums := []
+		for b in t.boxes():
+			if bool(b.get("podium", false)):
+				podiums.append(b)
+				assert_true(bool(b.get("standable", false)), "%s holds a dancer up" % b.id)
+		assert_eq(podiums.size(), 4, "%s has four podiums" % layout)
+		var stage: Dictionary = t.get_box("cantina_stage")
+		var sc := Vector2((float(stage.min[0]) + float(stage.max[0])) * 0.5, (float(stage.min[2]) + float(stage.max[2])) * 0.5)
+		var taken := {}
+		var dancers := 0
+		for m in t.markers():
+			if str(m.get("soldier", "")) != "dancer_home":
+				continue
+			dancers += 1
+			var s: Dictionary = cc.get_soldier("dancer_home")
+			assert_true(bool(s.get("ambient", false)), "a dancer, not a fighter")
+			assert_false(bool(s.get("band", false)), "nobody is added to the band")
+			var p: Vector3 = t.marker_pos(str(m.id))
+			var on := ""
+			for b in podiums:
+				var c := Vector2((float(b.min[0]) + float(b.max[0])) * 0.5, (float(b.min[2]) + float(b.max[2])) * 0.5)
+				var r := (float(b.max[0]) - float(b.min[0])) * 0.5
+				if Vector2(p.x, p.z).distance_to(c) < r * 0.5 and is_equal_approx(p.y, float(b.max[1])):
+					on = str(b.id)
+					assert_gt(c.distance_to(sc), (float(stage.max[0]) - float(stage.min[0])) * 0.5 + r + 1.0, "%s stands clear of the stage" % b.id)
+			assert_ne(on, "", "%s stands on a podium's top" % m.id)
+			assert_false(taken.has(on), "%s has %s to herself" % [m.id, on])
+			taken[on] = true
+		assert_eq(dancers, 4, "%s has four dancers" % layout)
+	var round = TownLayout.new()
+	round.load_town("port_town", "port_round")
+	for r in round.routes():
+		if str(r.id) == "spawn_to_cantina":
+			var pts: Array = r.points
+			assert_eq(pts.slice(pts.size() - 5), [[-83.0, 0.0], [-88.0, 0.0], [-88.0, -6.0], [-102.0, -6.0], [-103.5, 0.0]], "the way in to the bar is unchanged")
+
+
+## PR 1235: three to five party-goers fill the club's empty floor in both layouts:
+## the club's own patrons moving to the band's beat where they stand, off the
+## stage and the podiums, out of the seats the other patrons use and clear of
+## the walks to the bar.
+func test_party_goers_fill_the_empty_floor() -> void:
+	var cc = CoreContent.new()
+	cc.load_from()
+	for layout in ["port_round", "port_square"]:
+		var t = TownLayout.new()
+		assert_true(t.load_town("port_town", layout))
+		var party := []
+		var others := []
+		for m in t.markers():
+			if str(m.id).begins_with("club_party_"):
+				party.append(m)
+			elif m.has("soldier") and not m.has("patrol"):
+				others.append(m)
+		assert_between(party.size(), 3, 5, "%s has three to five party-goers" % layout)
+		var blocks := []
+		for b in t.boxes():
+			if bool(b.get("podium", false)) or str(b.id) in ["cantina_stage", "bar_counter", "fixer_table"] or str(b.id).begins_with("cantina_table_"):
+				blocks.append(b)
+		for m in party:
+			assert_eq(str(m.soldier), "local_patron", "%s is one of the club's own patrons" % m.id)
+			assert_gt(float(m.get("profile", {}).get("groove", 0.0)), 0.0, "%s dances" % m.id)
+			assert_false(m.has("patrol"), "%s dances on the spot" % m.id)
+			var p3: Vector3 = t.marker_pos(str(m.id))
+			var p := Vector2(p3.x, p3.z)
+			assert_eq(p3.y, 0.0, "%s is on the floor" % m.id)
+			for b in blocks:
+				var near := Vector2(clampf(p.x, float(b.min[0]), float(b.max[0])), clampf(p.y, float(b.min[2]), float(b.max[2])))
+				assert_gt(p.distance_to(near), 1.0, "%s is clear of %s" % [m.id, b.id])
+			for o in others:
+				var q: Vector3 = t.marker_pos(str(o.id))
+				assert_gt(p.distance_to(Vector2(q.x, q.z)), 1.2, "%s is not in %s's spot" % [m.id, o.id])
+			for o in party:
+				if o != m:
+					var q2: Vector3 = t.marker_pos(str(o.id))
+					assert_gt(p.distance_to(Vector2(q2.x, q2.z)), 1.0, "%s and %s have room" % [m.id, o.id])
+			for r in t.routes():
+				if not (str(r.id).ends_with("_to_cantina") or str(r.id).begins_with("cantina_to_") or str(r.id).begins_with("club_stroll_")):
+					continue
+				var pts: Array = r.points
+				for i in pts.size() - 1:
+					var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+					var c := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+					assert_gt(p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, c)), 1.5, "%s leaves %s clear" % [m.id, r.id])
+
+
 func test_oda_changes_the_vibe_for_free_only_to_a_real_mood() -> void:
 	var briefing := { "allowed": ["club_vibe"], "moods": ["chill", "hard"] }
 	var v := ActionValidator.validate([{ "type": "club_vibe", "mood": "Hard" }], briefing, {})

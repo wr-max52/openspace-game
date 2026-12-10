@@ -111,7 +111,7 @@
   "cantina_build": {
     "note": "Issue #1224: the cantina is the Lamp Tower (content/core/cantinas/lamp_tower.json, content/look/cantinas/lamp_tower.json): a lighthouse on the cantina's own plot, the bar in its lamp room, a plank terrace at its foot.",
     "plan": "lamp_tower",
-    "party_soldier": "tide_local_partygoer"
+    "party": "tide_local_partygoer"
   },
   "stage_dancer": "dancer_tide",
   "cantina_band": {

@@ -175,6 +175,12 @@ static func _pack_houses(out: Dictionary, kit: Dictionary, place: Dictionary) ->
 			continue
 		taken.append(Rect2(float(bx.min[0]), float(bx.min[2]), float(bx.max[0]) - float(bx.min[0]),
 			float(bx.max[2]) - float(bx.min[2])))
+	# Issue #1226: a cantina built to a plan keeps its whole plot, as the box's
+	# walls and roof did, so no house is packed into a corner the plan leaves open.
+	if str((out.get("cantina", {}) as Dictionary).get("plan", "")) != "":
+		for zn in out.get("zones", []):
+			if str(zn.get("id", "")) == "cantina":
+				taken.append(Rect2(float(zn.min[0]), float(zn.min[1]), float(zn.max[0]) - float(zn.min[0]), float(zn.max[1]) - float(zn.min[1])))
 	for r in out.routes:
 		var pts: Array = r.points
 		for k in range(1, pts.size()):

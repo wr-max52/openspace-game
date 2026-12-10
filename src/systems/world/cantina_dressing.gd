@@ -120,7 +120,11 @@ func dress(town, materials: LookMaterials) -> void:
 	LookMeshKit.mi(self, LookMeshKit.box(Vector3(cmax.x - cmin.x + 0.2, 0.06, cmax.z - cmin.z + 0.2)), top, Vector3((cmin.x + cmax.x) * 0.5, cmax.y + 0.03, 0.0))
 	LookMeshKit.mi(self, LookMeshKit.cyl(0.03, 0.03, cmax.z - cmin.z, 10), brass, Vector3(cmax.x + 0.25, 0.2, 0.0), Basis.from_euler(Vector3(PI * 0.5, 0, 0)))
 	# Back bar: three shelves of bottles against the west wall.
+	# Issue #1228: the bottles are one mesh a colour (each was two meshes and a
+	# material of its own: about 350 mesh nodes on the three shelves).
 	var shelf_z := 6.5
+	var cols := [Color("#7fb07a"), Color("#c98a3a"), Color("#6a2a24"), Color("#c9b896"), Color("#4a6a8a"), Color("#e0a050")]
+	var glass: Dictionary = {}       # colour -> PrimBatch
 	for i in 3:
 		var y := 1.2 + i * 0.55
 		LookMeshKit.mi(self, LookMeshKit.box(Vector3(0.4, 0.05, shelf_z * 2.0)), dark_wood, Vector3(back_x + 0.2, y, 0.0))
@@ -129,19 +133,16 @@ func dress(town, materials: LookMaterials) -> void:
 		var z := -shelf_z + 0.25
 		while z < shelf_z - 0.2:
 			var h := rng.randf_range(0.22, 0.38)
-			var col: Color = [Color("#7fb07a"), Color("#c98a3a"), Color("#6a2a24"), Color("#c9b896"), Color("#4a6a8a"), Color("#e0a050")][rng.randi() % 6]
-			var glass := StandardMaterial3D.new()
-			glass.albedo_color = Color(col.r, col.g, col.b, 0.75)
-			glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			glass.roughness = 0.15
-			glass.emission_enabled = true
-			glass.emission = col
-			glass.emission_energy_multiplier = 0.25
+			var ci := rng.randi() % cols.size()
 			var at := Vector3(back_x + 0.2 + rng.randf_range(-0.08, 0.08), y + 0.025 + h * 0.5, z)
 			var br := rng.randf_range(0.035, 0.055)   # drawn after the spot, as before
-			LookMeshKit.mi(self, LookMeshKit.cyl(br, br, h, 10), glass, at)
-			LookMeshKit.mi(self, LookMeshKit.cyl(0.015, 0.015, 0.1, 10), glass, Vector3(back_x + 0.2, y + 0.025 + h + 0.05, z))
+			if not glass.has(ci):
+				glass[ci] = PrimBatch.new()
+			(glass[ci] as PrimBatch).add(LookMeshKit.cyl(br, br, h, 10), Transform3D(Basis.IDENTITY, at))
+			(glass[ci] as PrimBatch).add(LookMeshKit.cyl(0.015, 0.015, 0.1, 10), Transform3D(Basis.IDENTITY, Vector3(back_x + 0.2, y + 0.025 + h + 0.05, z)))
 			z += rng.randf_range(0.14, 0.3)
+	for ci in glass:
+		LookMeshKit.mi(self, (glass[ci] as PrimBatch).commit(), _bottle_glass(cols[ci]), Vector3.ZERO)
 	# Back bar cabinet under the shelves.
 	LookMeshKit.mi(self, LookMeshKit.box(Vector3(0.7, 1.0, shelf_z * 2.0)), wood, Vector3(back_x + 0.35, 0.5, 0.0))
 	if wall_w.is_empty():
@@ -286,15 +287,7 @@ func _dress_arc(town, counter: Dictionary) -> void:
 				(glass[ci] as PrimBatch).add(LookMeshKit.cyl(0.015, 0.015, 0.1, 10), Transform3D(Basis.IDENTITY, Vector3(p.x, y + 0.025 + hb + 0.05, p.y)))
 				u += rng.randf_range(0.14, 0.3)
 		for ci in glass:
-			var col: Color = cols[ci]
-			var g := StandardMaterial3D.new()
-			g.albedo_color = Color(col.r, col.g, col.b, 0.75)
-			g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			g.roughness = 0.15
-			g.emission_enabled = true
-			g.emission = col
-			g.emission_energy_multiplier = 0.25
-			LookMeshKit.mi(world, (glass[ci] as PrimBatch).commit(), g, Vector3.ZERO)
+			LookMeshKit.mi(world, (glass[ci] as PrimBatch).commit(), _bottle_glass(cols[ci]), Vector3.ZERO)
 		# The framed card deck, her famous cursed deck, on the panel in the middle.
 		var dp := wc + d0 * (rb - 0.03)
 		var face := Basis(Vector3.UP, atan2(-d0.x, -d0.y))      # +z out to the room
@@ -334,6 +327,18 @@ func _dress_arc(town, counter: Dictionary) -> void:
 		l.shadow_enabled = false
 		l.position = p + Vector3(0, -0.25, 0)
 		world.add_child(l)
+
+
+## The back bar's bottle glass in `col`: see-through, glowing a little.
+static func _bottle_glass(col: Color) -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(col.r, col.g, col.b, 0.75)
+	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	g.roughness = 0.15
+	g.emission_enabled = true
+	g.emission = col
+	g.emission_energy_multiplier = 0.25
+	return g
 
 
 ## A rod lying from `a` to `b` (floor points), `y` up: an upright cylinder turned onto its side.
