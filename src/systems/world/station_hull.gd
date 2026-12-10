@@ -552,9 +552,9 @@ static func town_for(town_id: String, lm: Dictionary, sp: PlanetSphere, world: D
 	# the room), its dancer's spot and just outside its door.
 	var pr := h.private_room()
 	if not pr.is_empty():
-		var bx: Transform3D = xf * (pr.bed as Transform3D)
-		var ba := bx.origin
-		var bf: Vector3 = bx * Vector3(0, 0, 1)
+		var bxf: Transform3D = xf * (pr.bed as Transform3D)
+		var ba := bxf.origin
+		var bf: Vector3 = bxf * Vector3(0, 0, 1)
 		var da: Vector3 = xf * (pr.dance as Vector3)
 		var dr: Vector3 = xf * (pr.door as Vector3)
 		markers.append({ "id": "private_room_bed", "pos": [ba.x, ba.y, ba.z], "role": "interact", "face": [bf.x, bf.y, bf.z], "num": int(pr.num) })
@@ -865,9 +865,9 @@ static func set_private_taken(sid: String, on: bool) -> void:
 
 ## StationFill hands over the private room's door frame (a mesh of its own) and
 ## its two shared materials; it shows the room as it is now.
-static func register_private_light(sid: String, mi: MeshInstance3D, free: Material, taken: Material) -> void:
-	_private_lights[sid] = [mi, free, taken]
-	mi.material_override = taken if private_taken(sid) else free
+static func register_private_light(sid: String, mi: MeshInstance3D, free_mat: Material, taken_mat: Material) -> void:
+	_private_lights[sid] = [mi, free_mat, taken_mat]
+	mi.material_override = taken_mat if private_taken(sid) else free_mat
 
 
 ## Issue #1223: the dancers and the band of the first cantina's layout, in the

@@ -440,7 +440,7 @@ func _turning(at: Vector3, items: Array, mat: Material, period: float) -> void:
 ## Issue #1245: a light that changes: `items` ([mesh, where] in the current frame)
 ## as one small mesh of its own, `free` or `taken` (both shared glows) by
 ## StationHull.set_private_taken. A look only, no real light, no collider.
-func _switch_light(items: Array, free: Material, taken: Material) -> void:
+func _switch_light(items: Array, free_mat: Material, taken_mat: Material) -> void:
 	if solids_only:
 		return
 	var acc := { "v": [], "n": [], "uv": [] }
@@ -451,7 +451,7 @@ func _switch_light(items: Array, free: Material, taken: Material) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.transform = kit._xf
 	_parent.add_child(mi)
-	StationHull.register_private_light(hull.id, mi, free, taken)
+	StationHull.register_private_light(hull.id, mi, free_mat, taken_mat)
 	draws += 1
 	_count("private_light")
 

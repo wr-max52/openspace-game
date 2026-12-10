@@ -110,11 +110,11 @@ func test_the_fill_makes_its_door_light_switchable() -> void:
 	var light: Array = parent.get_children().filter(func(n): return str(n.name).begins_with("Fill_private_light"))
 	assert_eq(light.size(), 1)
 	var mi: MeshInstance3D = light[0]
-	var free := mi.material_override
+	var was_mat := mi.material_override
 	StationHull.set_private_taken(DARK, true)
-	assert_ne(mi.material_override, free, "taken: it changes")
+	assert_ne(mi.material_override, was_mat, "taken: it changes")
 	StationHull.set_private_taken(DARK, false)
-	assert_eq(mi.material_override, free, "and back")
+	assert_eq(mi.material_override, was_mat, "and back")
 
 
 func test_paying_takes_credits_and_the_room_and_stopping_frees_it() -> void:
