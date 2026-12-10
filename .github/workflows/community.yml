@@ -1,0 +1,183 @@
+# Issue #1178: community pull requests are checked on GitHub before you read them.
+#
+# A player's pull request that adds a stall keeper gets a green tick or a red
+# cross by itself. The reviewer reads the character's text and presses merge.
+# Nothing merges by itself. This is not the full gate (scripts/ci.sh stays a
+# thing you run by hand); it wakes only for community content.
+#
+# Two jobs:
+#   check  runs on pull_request: the strangers' files, a read-only token, no
+#          secrets. A fork's run uses the pull request's own copy of this file.
+#   label  runs on pull_request_target: it has write access to labels, so it
+#          never checks out the pull request's files. It only reads the list of
+#          changed paths from the API. It uses the copy of this file on main.
+#
+# A later kind (a planet, a town) adds its folder to KINDS, its validator test
+# to the GUT list and its label; the folder rule, the author rule and the
+# labelling stay as they are.
+
+name: Community check
+
+on:
+  pull_request:
+    paths:
+      - "content/community/**"
+      - "docs/community/**"
+      # So a change to the check itself runs the check.
+      - ".github/workflows/community.yml"
+      - "scripts/community_author_check.py"
+      - "scripts/community_picture_check.py"
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    paths:
+      - "content/community/**"
+      - "docs/community/**"
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      OPENER: ${{ github.event.pull_request.user.login }}
+      ASSOCIATION: ${{ github.event.pull_request.author_association }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      # The pull request merged onto main, as GitHub would merge it. Full history
+      # for the commit messages, but no old file contents (blob:none): the repo's
+      # history is large and only its commits and folders are needed.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: List the changed files
+        run: |
+          git fetch --no-tags --filter=blob:none origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+          # HEAD is the merge commit; its first parent is main as it stands.
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          echo "This pull request changes $(wc -l < "$RUNNER_TEMP/changed.txt") file(s):"
+          cat "$RUNNER_TEMP/changed.txt"
+
+      # The folder rule: a community pull request may only change files in
+      # content/community/ and docs/community/, so it can never carry code.
+      # It applies to everyone who is not a maintainer of the repo (author
+      # association OWNER, MEMBER or COLLABORATOR). A maintainer's pull request
+      # may change this workflow, its scripts or the game's code along with a
+      # community file; that is ordinary work, read as usual.
+      - name: Folder rule (only community files)
+        run: |
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR)
+              echo "folder rule: skipped, $OPENER is a maintainer ($ASSOCIATION)"
+              exit 0 ;;
+          esac
+          bad=0
+          while IFS= read -r f; do
+            case "$f" in
+              content/community/*|docs/community/*) ;;
+              *)
+                echo "folder rule: FAILED -- $f: a community pull request may only change files in content/community/ and docs/community/. Take this file out of the pull request."
+                bad=1 ;;
+            esac
+          done < "$RUNNER_TEMP/changed.txt"
+          if [ "$bad" -ne 0 ]; then exit 1; fi
+          echo "folder rule: ok (every file is in content/community/ or docs/community/)"
+
+      - name: Author rule (the file's author opened the pull request)
+        run: |
+          mapfile -t changed < "$RUNNER_TEMP/changed.txt"
+          python3 scripts/community_author_check.py --opener "$OPENER" \
+            --association "$ASSOCIATION" --base HEAD^1 "${changed[@]}"
+
+      - name: Picture rule (a PNG named by the file's id, within the size limits)
+        run: |
+          mapfile -t changed < "$RUNNER_TEMP/changed.txt"
+          python3 scripts/community_picture_check.py "${changed[@]}"
+
+      - name: Commit messages (no franchise names)
+        run: ./scripts/check_commit_messages.sh "origin/$BASE_REF"
+
+      # The engine version is the pin in scripts/pin.txt, from Godot's own
+      # release builds.
+      - name: Install Godot
+        run: |
+          PIN="$(cat scripts/pin.txt)"
+          url="https://github.com/godotengine/godot-builds/releases/download/${PIN}-stable/Godot_v${PIN}-stable_linux.x86_64.zip"
+          echo "Godot $PIN from $url"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" "$url"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          install -m 755 "$RUNNER_TEMP/godot/Godot_v${PIN}-stable_linux.x86_64" /usr/local/bin/godot
+          ver="$(godot --headless --version)"
+          echo "pinned=$PIN  actual=$ver"
+          case "$ver" in
+            "$PIN" | "$PIN".*) ;;
+            *) echo "Godot $ver is not the pinned $PIN (scripts/pin.txt)"; exit 1 ;;
+          esac
+
+      # A fresh checkout has no .godot/ folder: GUT does not know the class
+      # names until the project has been imported once.
+      - name: Import the project
+        run: |
+          mkdir -p test_results/logs
+          godot --headless --path . --import > test_results/logs/import.log 2>&1 || true
+          tail -n 5 test_results/logs/import.log
+
+      # The builder's own checks (CommunityNpc.validate) on every file, and the
+      # franchise-name scan. A failed check prints the file, the field and the
+      # builder's words for what is wrong.
+      - name: File checks and franchise-name scan
+        run: |
+          set -o pipefail
+          rc=0
+          godot --headless --path . -s res://addons/gut/gut_cmdln.gd \
+            -gtest=res://tests/test_community_npc.gut.gd,res://tests/test_ip_neutral.gut.gd \
+            -gexit=true -gjunit_xml_file=res://test_results/junit.xml 2>&1 | tee test_results/logs/tests.log || rc=$?
+          # A script error is a break even when Godot exits 0 (as in scripts/ci.sh).
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid access' test_results/logs/tests.log; then
+            echo "A script error in the test run (see above)."
+            exit 1
+          fi
+          if [ ! -f test_results/junit.xml ]; then
+            echo "The tests did not finish (no test_results/junit.xml)."
+            exit 1
+          fi
+          exit "$rc"
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-check-logs
+          path: test_results/
+          if-no-files-found: ignore
+
+  label:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      # No checkout: this job has write access, so it never runs or reads the
+      # pull request's files. It asks the API which paths changed.
+      - name: Label by kind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')"
+          labels=(-f "labels[]=community")
+          # KINDS: a path under one of these folders adds its label.
+          if grep -Eq '^(content|docs)/community/npcs/' <<< "$files"; then
+            labels+=(-f "labels[]=community: npc")
+          fi
+          gh api --method POST "repos/$REPO/issues/$PR/labels" "${labels[@]}" --jq '.[].name'
