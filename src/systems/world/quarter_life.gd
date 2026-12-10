@@ -10,6 +10,9 @@ extends Node3D
 ##     person every time (its name key). They are NpcBodies run by one Townsfolk
 ##     of their own, walking straight between their points (no navmesh up
 ##     here: NpcBody.free_walk), so hurt one and the street fights back.
+##     Issue #1172, a LAN game: the host's game builds them by the nearest
+##     player there (its eye or a guest's feet) and they ride NetWorld with the
+##     town's locals; a guest in the host's town builds none of its own.
 ##   - Parked speeders: the three models in their paints, stock, left along the
 ##     wall street and up the avenues (with traffic: only at the avenues' far
 ##     ends, the streets kept clear for it). Scenery (SpeederNode, not rideable,
@@ -110,6 +113,14 @@ func _reach(eye: Vector3, at: Vector3, slot: Dictionary, hidden_x: float) -> flo
 	return d if p.distance_to(a + ab * t) < float(slot.w) * 0.5 + 2.0 else d * hidden_x
 
 
+## Issue #1172: _reach from the nearest of your eye and a LAN host's guests here.
+func _reach_any(eye: Vector3, spots: Array, at: Vector3, slot: Dictionary, hidden_x: float) -> float:
+	var d := _reach(eye, at, slot, hidden_x)
+	for s in spots:
+		d = minf(d, (s as Vector3).distance_to(at))     # a guest: plain distance (their roofs are not ours to judge)
+	return d
+
+
 ## Whether the camera is looking at `at` (so a thing built there would be seen to appear).
 func _in_view(at: Vector3) -> bool:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -149,8 +160,9 @@ func _physics_process(dt: float) -> void:
 
 func _walkers_step(eye: Vector3) -> void:
 	var wc: Dictionary = cfg.get("walkers", {})
-	if wc.is_empty() or NetSession.active():
-		return                        # a LAN game: the host runs everyone, and guests would not see these
+	if wc.is_empty() or (NetSession.is_guest() and (bool(demo.get("lan_shared")) or not bool(demo.get("_lan_decided")))):
+		return                        # a LAN guest in the host's town: the host's game runs them (NetWorld)
+	var spots := Traffic.guest_spots()
 	var out_m := float(wc.get("out_m", 130.0))
 	var hidden_x := float(wc.get("hidden_x", 2.0))
 	var let_go := 0
@@ -162,7 +174,7 @@ func _walkers_step(eye: Vector3) -> void:
 			gone[id] = true           # it lies where it fell; nobody new takes the slot
 			walkers.erase(id)
 			_forget(g)
-		elif let_go < 2 and not g.has_meta("street_event") and _reach(eye, g.global_position, g.get_meta("slot"), hidden_x) > out_m:   # (issue #1105: one in a street event waits)
+		elif let_go < 2 and not g.has_meta("street_event") and _reach_any(eye, spots, g.global_position, g.get_meta("slot"), hidden_x) > out_m:   # (issue #1105: one in a street event waits)
 			walkers.erase(id)
 			_forget(g)
 			g.queue_free()
@@ -179,8 +191,8 @@ func _walkers_step(eye: Vector3) -> void:
 		if walkers.has(slot.id) or gone.has(slot.id):
 			continue
 		var at := world(slot.pts[0])
-		var d := _reach(eye, at, slot, hidden_x)
-		if d >= best_d or d < pop_m:
+		var d := _reach_any(eye, spots, at, slot, hidden_x)
+		if d >= best_d or d < pop_m or Traffic.nearest(at, eye, spots) < pop_m:
 			continue
 		# In front of the camera, only far off: nobody appears before your eyes.
 		if eye.distance_to(at) < pop_seen_m and _in_view(at + Vector3.UP):
@@ -202,6 +214,7 @@ func _walker(slot: Dictionary) -> void:
 		return
 	walkers[slot.id] = g
 	g.set_meta("slot", slot)
+	g.set_meta("name_key", "npc:" + post)       # issue #1172: a LAN guest's copy is made with the same name and look
 	_join(g, pts)
 
 

@@ -361,9 +361,9 @@ func _take_scenery(s: SpeederNode) -> void:
 	if driven:
 		var tr = s.get_parent()            # the skyway's traffic, or a quarter's street traffic
 		if tr != null and tr.has_method("take"):
-			tr.take(int(s.get_meta("traffic")))
+			tr.take(int(s.get_meta("traffic")), from)
 		elif h != null and h.traffic != null:
-			h.traffic.take(int(s.get_meta("traffic")))
+			h.traffic.take(int(s.get_meta("traffic")), from)
 		else:
 			s.queue_free()
 	else:
@@ -386,7 +386,15 @@ func _take_scenery(s: SpeederNode) -> void:
 	var back: bool = street != null and s.has_meta("street_stolen")
 	if not back:
 		_mark_stolen(r)
-	var g := _driver(from, xf.origin, driven)
+	# Issue #1172: a LAN guest in the host's town: the host's game puts the driver
+	# out (a copy here, like the town's other people); a traffic car's take says so.
+	var g: NpcBody = null
+	if bool(demo.get("lan_shared")):
+		var city = NetSession.link.get_node_or_null("City") if NetSession.link != null else null
+		if not driven and city != null:
+			city.send_driver(from, xf.origin)
+	else:
+		g = _driver(from, xf.origin, driven)
 	if back:
 		street.on_retaken(r, g)
 	elif h != null and h.get("heat") != null:
@@ -442,6 +450,13 @@ func _driver(at: Vector3, from: Vector3, aboard: bool) -> NpcBody:
 		var folk = demo.make_townsfolk("HijackedFolk_%d" % takes, [g], str(sc.get("place", "")))
 		folk.provoke()               # their alarm: armed, they fight; unarmed, they cower
 	return g
+
+
+## Issue #1172, the LAN host: a guest took a scenery speeder at `from` in their
+## game: its driver (or owner) gets out here, by the same rules.
+func lan_driver(at: Vector3, from: Vector3) -> NpcBody:
+	takes += 1
+	return _driver(at, from, true)
 
 
 # ------------------------------------------------------------------ LAN: the hijacker's side
