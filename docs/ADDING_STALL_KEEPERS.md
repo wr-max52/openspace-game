@@ -25,7 +25,10 @@ sell nothing and pour no drinks.
    them as you would to anyone. **Back to the builder** over the chat box opens
    it again. A try-out is never written to your save, and what you make is kept
    as a draft for that stall (`user://community_npcs/drafts/`).
-4. **Open pull request on GitHub** opens GitHub's new-file page with the path and
+4. **Connect GitHub** (on Check & send, or Settings > Community) once: the game
+   shows a short code, opens `github.com/login/device`, and connects when you
+   approve (issue #1175). Connected, the handle is your account's.
+   **Open pull request on GitHub** opens GitHub's new-file page with the path and
    the file filled in. Sign in, click **Propose new file**, then **Create pull
    request**. Without write access GitHub forks the repo for you first; the pull
    request is from your account.
@@ -78,8 +81,47 @@ they say. The wording is `community.json` `credit`.
 
 ## Reviewing a pull request
 
-`tests/test_community_npc.gut.gd` runs every check on every file. Beyond that,
-read the text: it is what the character says to players. Then merge. They are in
-everyone's game from the next share build.
+A pull request that touches `content/community/` or `docs/community/` is
+checked on GitHub by itself (`.github/workflows/community.yml`, issue #1178).
+It shows a green tick or a red cross. Nothing merges by itself.
+
+What the tick covers:
+
+- **Only community files.** From anyone who is not a maintainer, a pull request
+  that changes a file outside `content/community/` and `docs/community/` goes
+  red. A stall keeper's pull request can never carry code.
+- **Every check the builder shows.** `tests/test_community_npc.gut.gd` runs
+  `CommunityNpc.validate` on every file, and builds each one into a card that
+  only talks.
+- **No franchise names**, in the files (`tests/test_ip_neutral.gut.gd`) and in
+  the commit messages (`scripts/check_commit_messages.sh`).
+- **The author is who they say.** A file's `author` must be the account that
+  opened the pull request, and nobody else's file may be changed or removed
+  (`scripts/community_author_check.py`). A maintainer's own pull request may
+  carry anyone's file.
+- **The picture is sane.** Anything in `docs/community/` must be
+  `docs/community/npcs/<id>.png`, for a file in the same pull request, within
+  the `still` size in `content/core/flow/community.json`
+  (`scripts/community_picture_check.py`).
+
+The pull request is labelled `community` and `community: npc`. A red cross:
+open the failed step. Its log names the file, the field and the reason, in the
+builder's words. Both scripts also run by hand from the repo root; each one's
+first lines say how.
+
+What is still yours to read:
+
+- **The text.** It is what the character says to players. The checks catch
+  lengths, made-up fields and franchise names, not tone, insults, spam or a
+  real person's name.
+- **The picture**, if there is one. The check sees its size, not what is in it.
+- **The file list.** If a stranger's pull request changes anything outside the
+  two folders (the workflow itself, say), do not merge it, whatever the tick
+  says: a pull request from a fork runs its own copy of the workflow.
+
+A first-time contributor's run waits until you click **Approve and run** on
+the pull request. That is GitHub's safe default; leave it.
+
+Then merge. They are in everyone's game from the next share build.
 
 To take one out, delete their file.

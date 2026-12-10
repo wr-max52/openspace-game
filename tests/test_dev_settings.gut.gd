@@ -123,11 +123,11 @@ func test_pages_are_built_on_first_open_only() -> void:
 	assert_eq(p.tabs.get_tab_count(), 0)
 	p.open()
 	assert_true(p.tabs_built)
-	assert_eq(p.tabs.get_tab_count(), 6, "six pages once it opens")
+	assert_eq(p.tabs.get_tab_count(), 7, "seven pages once it opens")
 	var titles: Array = []
 	for i in p.tabs.get_tab_count():
 		titles.append(p.tabs.get_tab_title(i))
-	assert_eq(titles, ["Map", "Ledger", "Game", "Player", "Standing", "Options"])
+	assert_eq(titles, ["Map", "Ledger", "Game", "Player", "Standing", "Community", "Options"])
 	p.close()
 	p.open_tab("LLM")
 	assert_eq(p.tabs.get_tab_title(p.tabs.current_tab), "Options", "F10 lands on the AI brain, under Options")

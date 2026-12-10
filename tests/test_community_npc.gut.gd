@@ -45,7 +45,10 @@ func test_every_file_is_valid_and_named_by_its_id() -> void:
 		assert_false(d.is_empty(), "%s parses as a JSON object" % e.file)
 		assert_eq(str(d.get("id", "")) + ".json", str(e.file), "%s is named by its id" % e.file)
 		var errs := CommunityNpc.validate(d, seen)
-		assert_eq(errs, [], "%s passes every check" % e.file)
+		# Each problem in full, field and the builder's words (issue #1178: the
+		# GitHub log says what failed).
+		var why := PackedStringArray(errs.map(func(x): return "field '%s': %s" % [x.field, x.text]))
+		assert_true(errs.is_empty(), "%s passes every check%s" % [e.file, "" if why.is_empty() else " -- " + "; ".join(why)])
 		seen.append(d)
 
 

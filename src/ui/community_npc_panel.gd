@@ -34,6 +34,7 @@ var tabs: TabContainer
 var look: CharacterBuilder
 var status: Label
 var pr_button: Button
+var connect_box: GitHubConnectBox    ## issue #1175: connect GitHub, on the Check & send page
 var _panel: PanelContainer
 var _title: Label
 var _f: Dictionary = {}              ## field -> its control
@@ -102,6 +103,7 @@ func open(data: Dictionary, taken: Array = []) -> void:
 	_fit()
 	_fill()
 	_title.text = "Your stall keeper  ·  %s" % _stall_name()
+	connect_box.refresh()
 	tabs.current_tab = 0
 	status.text = ""
 	visible = true
@@ -196,7 +198,7 @@ func _scroll(title: String) -> ScrollContainer:
 func _who_page() -> Control:
 	var scroll := _scroll("Who")
 	var v: VBoxContainer = scroll.get_child(0)
-	_line(v, "author", "Your handle", "Your GitHub name: the pull request and the file say who made them.")
+	_line(v, "author", "Your handle", "Your GitHub name: the pull request and the file say who made them. Connected (Check & send), it is your account's.")
 	_line(v, "name", "Their name", "Leave it empty and they never give a name: people call them by their label.")
 	_line(v, "label", "What people call them", "Their trade, in a word or two: Potter, Water seller.")
 	var grid := GridContainer.new()
@@ -258,6 +260,9 @@ func _send_page() -> Control:
 	page.add_child(_where)
 	_checks = VBoxContainer.new()
 	page.add_child(_checks)
+	connect_box = GitHubConnectBox.new()
+	connect_box.changed.connect(func(_login): _use_account(); _changed())
+	page.add_child(connect_box)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	page.add_child(h)
@@ -361,6 +366,7 @@ func _fill() -> void:
 	_apply_scale()
 	for k in ["author", "name", "label", "secret"]:
 		(_f[k] as LineEdit).text = str(npc.get(k, ""))
+	_use_account()
 	for k in ["voice", "wares", "temperament", "sentences", "side"]:
 		_select(_f[k], npc.get(k, ""))
 	for k in ["identity", "backstory"]:
@@ -405,6 +411,20 @@ func _pull() -> void:
 	CommunityNpc.save_draft(npc)
 	if str(npc.author) != "":
 		CommunityNpc.save_author(str(npc.author))
+
+
+## Issue #1175: connected, the handle is the account's and can not be typed over.
+func _use_account() -> void:
+	var le: LineEdit = _f.get("author")
+	if le == null:
+		return
+	var login := GitHubAuth.login()
+	le.editable = login == ""
+	if login != "":
+		le.text = login
+		le.tooltip_text = "Your connected GitHub account. Disconnect on Check & send to change it."
+	else:
+		le.tooltip_text = ""
 
 
 func _lines_of(field: String) -> Array:
