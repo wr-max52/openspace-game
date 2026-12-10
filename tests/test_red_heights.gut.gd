@@ -1198,12 +1198,15 @@ func test_a_skyway_runs_from_the_ring_to_every_village() -> void:
 	var sky: Dictionary = Heights.skyway_of(data, sp, spots.values(), roads, [])
 	var loop: PackedVector3Array = sky.path
 	var branches: Array = sky.branches
-	assert_eq(branches.map(func(b: Dictionary) -> String: return str(b.id)), ["kiln_straight", "wren_reach", "market_climb", "soot_climb"])
+	assert_eq(branches.map(func(b: Dictionary) -> String: return str(b.id)), ["kiln_straight", "wren_reach", "market_climb", "soot_climb", "west_wall"])
 	var named: Array = []
 	for b in branches:
 		for nm in b.names:
 			named.append(str(nm[1]))
-	assert_eq(named, ["Kiln Straight", "Wren Reach", "Market Climb", "Soot Climb", "Tarn Rise"], "five skyways by name")
+	assert_eq(named, ["Kiln Straight", "Wren Reach", "Market Climb", "Gorge Run", "Soot Climb", "Tarn Rise", "North Arc", "West Wall"], "eight skyways by name")
+	var by_id := {}
+	for b in branches:
+		by_id[str(b.id)] = b
 	var floors := {}
 	var kerbs := {}
 	for p in sky.pieces:
@@ -1218,7 +1221,24 @@ func test_a_skyway_runs_from_the_ring_to_every_village() -> void:
 		var to_ring := INF
 		for q in loop:
 			to_ring = minf(to_ring, q.distance_to(path[0]))
-		assert_lt(to_ring, float(sky.width) * 0.5 + 21.0, "%s: it starts at the ring's edge" % b.id)
+		if str(b.from_deck) == "":
+			assert_lt(to_ring, float(sky.width) * 0.5 + 21.0, "%s: it starts at the ring's edge" % b.id)
+		# One that leaves another skyway or ends on one: at that deck's edge, square
+		# on to it, and that deck has no kerb across its mouth.
+		for e in [[str(b.from_deck), path[0], path[1]], [str(b.to_deck), path[path.size() - 1], path[path.size() - 2]]]:
+			if str(e[0]) == "":
+				continue
+			var host: Dictionary = by_id[str(e[0])]
+			var hp: PackedVector3Array = host.path
+			var hi := 0
+			for i in hp.size():
+				if hp[i].distance_to(e[1]) < hp[hi].distance_to(e[1]):
+					hi = i
+			assert_almost_eq(hp[hi].distance_to(e[1]), float(host.half), 0.6, "%s: it meets %s at its edge" % [b.id, e[0]])
+			var along := (hp[hi + 1] - hp[hi - 1]).normalized()
+			assert_lt(absf(along.dot(((e[2] as Vector3) - (e[1] as Vector3)).normalized())), 0.2, "%s: square on to %s" % [b.id, e[0]])
+			var hk := branches.find(host)
+			assert_false(kerbs.has("road_b%d_%03d_kerb_l" % [hk, hi]) and kerbs.has("road_b%d_%03d_kerb_r" % [hk, hi]), "%s: no kerb across its mouth on %s" % [b.id, e[0]])
 		var bend := INF
 		for i in path.size() - 1:
 			var up := sp.up_at(path[i])
@@ -1228,10 +1248,31 @@ func test_a_skyway_runs_from_the_ring_to_every_village() -> void:
 				var c := (path[i + 1] - path[i]).normalized()
 				bend = minf(bend, path[i].distance_to(path[i + 1]) / maxf(a.angle_to(c), 1e-4))
 			assert_true(floors.has("road_b%d_%03d" % [k, i]), "%s: a piece a point" % b.id)
-		assert_gt(bend, 40.0, "%s: no bend tighter than 40 m (%.0f)" % [b.id, bend])
-		assert_true(kerbs.has("road_b%d_020_kerb_l" % k) and kerbs.has("road_b%d_020_kerb_r" % k), "%s: kerbed both sides" % b.id)
-		assert_true(kerbs.has("road_b%d_0_kerb_end" % k) and kerbs.has("road_b%d_1_kerb_end" % k), "%s: its end is kerbed either side of the gate road" % b.id)
+		# (North Arc's three switchbacks, on Soot Climb's deck, are 28 m round; a T is tight for its last pieces.)
+		assert_gt(bend, 25.0 if str(b.id) == "soot_climb" else 30.0, "%s: no bend tighter than that (%.0f)" % [b.id, bend])
+		var mid := (path.size() - 1) / 2
+		assert_true(kerbs.has("road_b%d_%03d_kerb_l" % [k, mid]) and kerbs.has("road_b%d_%03d_kerb_r" % [k, mid]), "%s: kerbed both sides" % b.id)
+		if str(b.to_deck) == "":
+			assert_true(kerbs.has("road_b%d_0_kerb_end" % k) and kerbs.has("road_b%d_1_kerb_end" % k), "%s: its end is kerbed either side of the gate road" % b.id)
+		# Banked: into its bends, never past 8 degrees, flat at both ends, and a
+		# piece never far off its neighbour's lean.
+		var bank: PackedFloat32Array = b.bank
+		assert_eq(bank.size(), path.size() - 1, "%s: a lean a piece" % b.id)
+		assert_eq(bank[0], 0.0, "%s: flat where it starts" % b.id)
+		assert_eq(bank[bank.size() - 1], 0.0, "%s: flat where it ends" % b.id)
+		for i in range(1, bank.size()):
+			assert_lt(absf(bank[i]), deg_to_rad(8.01), "%s: no more than 8 degrees" % b.id)
+			assert_lt(absf(bank[i] - bank[i - 1]), deg_to_rad(1.21), "%s: eased from piece to piece" % b.id)
 		k += 1
+	# The switchbacks lean each into its own turn: both ways on the one deck.
+	var soot: PackedFloat32Array = by_id["soot_climb"].bank
+	var lo := 0.0
+	var hi := 0.0
+	for v in soot:
+		lo = minf(lo, v)
+		hi = maxf(hi, v)
+	assert_gt(hi, deg_to_rad(6.0), "North Arc leans right in its right-hand switchbacks")
+	assert_lt(lo, deg_to_rad(-6.0), "and left in its left-hand one")
 	# The links: lanes beside both decks, no kerb between.
 	var links: Array = sky.links
 	assert_eq(links.size(), 7, "an exit and an entry at each fork, an exit alone at Soot Climb's")

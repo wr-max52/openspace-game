@@ -357,7 +357,12 @@ SKY_GAME = {
 # deck's outbound side, "entry" from its inbound side onto the ring. A link is
 # a lane beside the ring (link_lane pieces, no kerb between), a quarter turn
 # that leaves the ring's edge link_at pieces from the deck's middle, and a lane
-# beside the deck. `names`: a deck that is two skyways end to end ([id, label,
+# beside the deck. A later skyway leaves another deck's edge and ends on one:
+# `from` ("deck", its id, a map point on it, side: 1 its left, -1 its right) and
+# `to` (id, point, side), square on to both (a T: the host's kerb is left out
+# across its mouth). ("stack", r, end leg, leg, heading, side) in its way: three switchbacks of
+# radius r from where it is, going on the way `heading`, its legs across that
+# way (side 1: the first turn is to the right, -1 to the left). `names`: a deck that is two skyways end to end ([id, label,
 # the map point where the second starts]).
 # `gate`: the borough's gate road, from the deck's end (or, with `lane_at`, from
 # a lane beside the deck's left edge that starts at that map point: the deck
@@ -371,6 +376,9 @@ SKY_GAME = {
 BRANCH_OVER_M = 50.0     # a peak this tall reaches a deck that passes over its top
 SKY_BRANCH = {
     "width_m": 24.0, "link_width_m": 10.0, "link_at": 6, "link_lane": 4,
+    # Banking: a bend tighter than under_m leans into the turn, max_deg at
+    # tight_m and under, changing step_deg a piece at most.
+    "bank": {"under_m": 150.0, "tight_m": 60.0, "max_deg": 8.0, "step_deg": 0.6, "flat_ends": 4},
     "decks": [
         {"id": "kiln_straight", "label": "Kiln Straight", "from": ("ring", 0.0), "lead_m": 96.0, "links": ("exit", "entry"),
          "way": [(600, 22), (690, 58), (790, 92), (860, 88)], "end": ("f", 165, 52),
@@ -384,20 +392,32 @@ SKY_BRANCH = {
                   "rock_x": (-0.2172, 1.0121), "rock_z": (-0.9921, -0.2176), "turn": 0.0,
                   "bridge_z": 19.0, "bridge_from": 46.0, "end": 21.0, "way": [("f", 120, 36), ("f", 80, 22)]}},
         {"id": "market_climb", "label": "Market Climb", "from": (178.0, -565.0), "lead_m": 96.0, "links": ("exit", "entry"),
-         "way": [(330, -700)], "end": (400, -775),
-         "gate": {"id": "highfold", "label": "the Highfold road", "village": "highfold", "rock_at": (820.6, -909.3),
-                  "rock_x": (-0.9528, -0.3827), "rock_z": (0.3700, -0.9449), "turn": -35.0,
-                  "bridge_z": 0.0, "bridge_from": 82.0, "end": 50.0, "way": [(445, -812), (493, -834)]}},
+         "names": [("gorge_run", "Gorge Run", (470, -806))],
+         "way": [(330, -700), (400, -775), (500, -812), (600, -834), (720, -800), (860, -768), (940, -722), (962, -650), (952, -575),
+                 (1000, -505), (1040, -452), (1050, -380), (1025, -295), (992, -225), (975, -160), (945, -95), (918, -48), (890, -12), (872, 20)],
+         "to": ("kiln_straight", (893, 76), 1), "to_lead_m": 20.0,
+         "side_gates": [{"id": "highfold", "label": "the Highfold road", "village": "highfold", "rock_at": (820.6, -909.3),
+                         "rock_x": (-0.9528, -0.3827), "rock_z": (0.3700, -0.9449), "turn": -35.0,
+                         "lane_at": (345, -715), "bridge_z": 0.0, "bridge_from": 86.0, "end": 50.0, "way": [(470, -852), (560, -870)]}]},
         {"id": "soot_climb", "label": "Soot Climb", "from": (-196.3, -549.9), "lead_m": 120.0, "links": ("exit",),
          "off_m": 12.0, "open_gate": ("sootwell", [2, 3]),
-         "names": ("tarn_rise", "Tarn Rise", (-352, -712)),
-         "way": [(-352, -712), (-352, -820), (-345, -930), (-335, -1010), (-312, -1100), (-296, -1170), ("f", 122, 150)], "end": ("f", 120, 80),
-         "side_gate": {"id": "scree", "label": "the Scree road", "village": "scree", "rock_at": (-811.0, -865.6),
-                       "rock_x": (0.9631, -0.3544), "rock_z": (0.3439, 0.9559), "turn": 35.0,
-                       "lane_at": (-268, -623), "bridge_z": 0.0, "bridge_from": 86.0, "end": 50.0, "way": [(-430, -764)]},
-         "gate": {"id": "tarn", "label": "the Tarn road", "village": "tarn", "rock_at": (-345.9, -1387.5),
-                  "rock_x": (1.0005, 0.2501), "rock_z": (-0.2607, 0.9853), "turn": 0.0,
-                  "bridge_z": 19.0, "bridge_from": 46.0, "end": 21.0, "way": [("f", 118, 62), ("f", 100, 36), ("f", 72, 21)]}},
+         "names": [("tarn_rise", "Tarn Rise", (-352, -712)), ("north_arc", "North Arc", (-232, -1320))],
+         "way": [(-352, -712), (-352, -820), (-345, -930), (-335, -1010), (-312, -1100), (-296, -1170), (-262, -1215), (-240, -1262),
+                 (-232, -1320), (-228, -1400), (-205, -1470), (-150, -1560), (-60, -1650), (-20, -1725), (25, -1762), (60, -1765),
+                 ("stack", 28.0, 27.0, 110.0, (1.0, 0.0), -1), (330, -1755), (410, -1700), (480, -1625), (570, -1525), (640, -1417),
+                 (665, -1300), (690, -1150), (692, -1010), (702, -940)],
+         "to": ("market_climb", (661, -818), 1), "to_lead_m": 40.0,
+         "side_gates": [{"id": "scree", "label": "the Scree road", "village": "scree", "rock_at": (-811.0, -865.6),
+                         "rock_x": (0.9631, -0.3544), "rock_z": (0.3439, 0.9559), "turn": 35.0,
+                         "lane_at": (-268, -623), "bridge_z": 0.0, "bridge_from": 86.0, "end": 50.0, "way": [(-430, -764)]},
+                        {"id": "tarn", "label": "the Tarn road", "village": "tarn", "rock_at": (-345.9, -1387.5),
+                         "rock_x": (1.0005, 0.2501), "rock_z": (-0.2607, 0.9853), "turn": 0.0,
+                         "lane_at": (-258, -1222), "bridge_z": 19.0, "bridge_from": 46.0, "end": 21.0, "way": [("f", 86, 24)]}]},
+        {"id": "west_wall", "label": "West Wall", "from": ("deck", "wren_reach", (-642, 100), -1), "lead_m": 30.0,
+         "way": [(-688, -25), (-700, -135), (-760, -195), (-800, -240), (-850, -285), (-920, -298), (-985, -296), (-1030, -340),
+                 (-1045, -400), (-1040, -450), (-1030, -545), (-985, -640), (-920, -705), (-800, -738), (-720, -772), (-650, -824), (-560, -830),
+                 (-460, -812)],
+         "to": ("soot_climb", (-352, -815), 1), "to_lead_m": 30.0},
     ],
 }
 
@@ -484,25 +504,74 @@ def branch_decks(loop, gates):
     half, lh = B["width_m"] * 0.5, B["link_width_m"] * 0.5
     villages = {v["id"]: v for v in VILLAGES}
     decks, links, roads = [], [], []
+    def tee(spec):
+        """A T on another deck's edge: (its point there, the way out from it, { deck, piece, side, mouth })."""
+        host = next(k for k in decks if k["id"] == spec[0])
+        hp = [(q[0], q[1]) for q in host["pts"]]
+        j = min(max(nearest_index(hp, spec[1]), 2), len(hp) - 3)
+        e = offset_pts(hp, [j], spec[2] * half, False)[0]
+        return e, ((e[0] - hp[j][0]) / half, (e[1] - hp[j][1]) / half), {"deck": spec[0], "piece": j, "side": spec[2], "mouth": [j - 1, j]}
+
+    def stack(p, h, r, a, b, side):
+        """Three switchbacks from p going h: a quarter turn right, a leg a, a turn
+        back left, a leg b, right, b, left, a, and a quarter right to go on."""
+        out = []
+        x, z, hx, hz = p[0], p[1], h[0], h[1]
+        for turn, leg in ((-0.5, a), (1.0, b), (-1.0, b), (1.0, a), (-0.5, 0.0)):
+            # (map: x east, z south; left of (hx, hz) is (hz, -hx))
+            sgn = (1.0 if turn > 0 else -1.0) * side
+            cx, cz = x + hz * sgn * r, z - hx * sgn * r
+            steps = max(4, int(abs(turn) * math.pi * r / 7.0))
+            a0 = math.atan2(z - cz, x - cx)
+            for k in range(1, steps + 1):
+                t = a0 - sgn * abs(turn) * math.pi * k / steps
+                out.append((cx + r * math.cos(t), cz + r * math.sin(t)))
+            ang = -sgn * abs(turn) * math.pi
+            hx, hz = hx * math.cos(ang) - hz * math.sin(ang), hx * math.sin(ang) + hz * math.cos(ang)
+            x, z = out[-1]
+            for k in range(1, int(leg / 9.0) + 1):
+                out.append((x + hx * leg * k / int(leg / 9.0), z + hz * leg * k / int(leg / 9.0)))
+            if leg >= 9.0:
+                x, z = out[-1]
+        return out
+
     for d in B["decks"]:
-        at = ring(g["ring_r"], d["from"][1]) if d["from"][0] == "ring" else d["from"]
-        i = nearest_index(loop, at)
-        off0 = SKY_HALF + d.get("off_m", 0.0)
-        s0 = offset_pts(loop, [i], off0, True)[0]
-        nx, nz = (s0[0] - loop[i][0]) / off0, (s0[1] - loop[i][1]) / off0
         lead = d["lead_m"]
-        _line, frame = gate_line(d["gate"])
-        way = [s0, (s0[0] + nx * lead * 0.5, s0[1] + nz * lead * 0.5), (s0[0] + nx * lead, s0[1] + nz * lead)] \
-            + [frame(q[1:]) if q[0] == "f" else q for q in list(d["way"]) + [d["end"]]]
+        frm = {}
+        if d["from"][0] == "deck":
+            s0, (nx, nz), frm = tee(d["from"][1:])
+            i = -1
+        else:
+            at = ring(g["ring_r"], d["from"][1]) if d["from"][0] == "ring" else d["from"]
+            i = nearest_index(loop, at)
+            off0 = SKY_HALF + d.get("off_m", 0.0)
+            s0 = offset_pts(loop, [i], off0, True)[0]
+            nx, nz = (s0[0] - loop[i][0]) / off0, (s0[1] - loop[i][1]) / off0
+            frm = {"piece": i}
+        frame = gate_line(d["gate"])[1] if d.get("gate") else None
+        frames = {}
+        way = [s0, (s0[0] + nx * lead * 0.5, s0[1] + nz * lead * 0.5), (s0[0] + nx * lead, s0[1] + nz * lead)]
+        for q in list(d["way"]) + ([d["end"]] if d.get("end") else []):
+            if q[0] == "stack":
+                way += stack(way[-1], q[4], q[1], q[2], q[3], q[5])
+            else:
+                way.append(frame(q[1:]) if q[0] == "f" else q)
+        to = {}
+        if d.get("to"):
+            e0, (ex, ez), to = tee(d["to"])
+            tl = d.get("to_lead_m", 30.0)
+            way += [(e0[0] + ex * tl, e0[1] + ez * tl), (e0[0] + ex * tl * 0.5, e0[1] + ez * tl * 0.5), e0]
         pts = resample(catmull_even(way), g["piece_m"], False)
-        deck = {"id": d["id"], "label": d["label"], "width_m": B["width_m"], "from": {"piece": i},
+        deck = {"id": d["id"], "label": d["label"], "width_m": B["width_m"], "from": frm,
                 "pts": [[round(q[0], 1), round(q[1], 1)] for q in pts]}
+        if to:
+            deck["to"] = to
         if d.get("open_gate"):
             next(r for r in gates if r["id"] == d["open_gate"][0])["open"] = d["open_gate"][1]
-        else:
+        elif i >= 0:
             deck["from"]["mouth"] = [(i - 1) % n, i]
         if d.get("names"):
-            deck["names"] = [[d["id"], d["label"], 0], [d["names"][0], d["names"][1], nearest_index(pts, d["names"][2])]]
+            deck["names"] = [[d["id"], d["label"], 0]] + [[nm[0], nm[1], nearest_index(pts, nm[2])] for nm in d["names"]]
         decks.append(deck)
         # Its links. The ring's outer half is driven against the loop's points, so
         # the exit's lane is beside the pieces after the deck's and the entry's
@@ -527,8 +596,7 @@ def branch_decks(loop, gates):
                           "deck_lane": [kb, kb + ln - 1], "deck_from": kb if kind == "exit" else kb + ln,
                           "pts": [[round(q[0], 1), round(q[1], 1)] for q in line]})
         # Its gate roads.
-        for key in ("side_gate", "gate"):
-            gt = d.get(key)
+        for key, gt in [("side_gate", q) for q in d.get("side_gates", [])] + [("gate", d.get("gate"))]:
             if not gt:
                 continue
             v = villages[gt["village"]]
@@ -555,7 +623,8 @@ def branch_decks(loop, gates):
             road = {"id": gt["id"], "label": gt["label"], "village": v["id"], "rock": "butte_" + v["place"], "on": d["id"], "lane_pieces": k0, "pts": gp}
             if key == "side_gate":
                 road.update({"side": 1, "deck": -1, "lane": [j0, j0 + k0 - 1]})
-                deck["names"][1][2] = j0 + k0
+                if gt["id"] == "scree":
+                    deck["names"][1][2] = j0 + k0
             roads.append(road)
     return decks, links, roads
 
@@ -1197,7 +1266,9 @@ SKY_NOTE = ("The skyway (heights.gd): one closed loop of deck, width_m wide, lev
             "top: pts t 0 at the skyway's height, 1 at the top's. branches: the skyways out to the boroughs, each an "
             "open deck width_m wide at the skyway's height from the loop's outer edge at piece from.piece (mouth: the "
             "loop's pieces with no outer kerb there) along its pts; names: [id, label, first piece] where it changes "
-            "name. links: one-way lanes link_width_m wide for the right turns between the loop and a branch (`deck`): "
+            "name; from.deck / to: { deck, piece, side, mouth } where it leaves or ends on another branch's edge (a T: that deck has no "
+            "kerb across mouth). bank: a bend of a branch tighter than under_m leans into the turn, max_deg at tight_m and under, by "
+            "step_deg a piece at most, flat at its ends and beside every open kerb. links: one-way lanes link_width_m wide for the right turns between the loop and a branch (`deck`): "
             "pts the way it is driven, lane_pieces pieces beside the loop's outer edge (its pieces ring_lane; the "
             "lane's points are beside the loop's ring_from, ring_from - 1, ...) and as many beside the branch (its "
             "pieces deck_lane, from point deck_from: forwards on its right for an exit, backwards on its left for an "
@@ -1296,7 +1367,7 @@ def write_game(L, byid):
         # Its gate road off a skyway lands round from the gate: squares kept clear
         # of homes along it, from the rim in to its end.
         for dk in SKY_BRANCH["decks"]:
-            for gt in (dk.get("gate"), dk.get("side_gate")):
+            for gt in [dk.get("gate")] + dk.get("side_gates", []):
                 if gt and gt["village"] == v["id"] and gt.get("turn", 0.0) != 0.0 and "quarter" in h:
                     a = math.radians(gt["turn"])
                     h["quarter"]["road_clear"] = [[round(x * math.cos(a) - gt["bridge_z"] * math.sin(a), 1),
@@ -1381,7 +1452,8 @@ def write_game(L, byid):
               "low": L["low_loop"], "arc_width_m": SKY_GAME["arc_width_m"], "arcs": L["arc_ramps"],
               "ground_width_m": SKY_GAME["ground_width_m"], "grounds": L["ground_ramps"],
               "gate_width_m": SKY_GAME["gate_width_m"], "gates": L["gate_roads"],
-              "branches": L["branch_decks"], "link_width_m": SKY_BRANCH["link_width_m"], "links": L["links"]}
+              "branches": L["branch_decks"], "link_width_m": SKY_BRANCH["link_width_m"], "links": L["links"],
+              "bank": SKY_BRANCH["bank"]}
     out += ["  ],", '  "places": ' + row(places) + ",", '  "outposts": ' + row(outposts) + ",", '  "outpost_tops": ' + row(tops) + ",",
             '  "skyway": ' + row(skyway) + ",",
             '  "junctions": ' + row(junctions) + ",", '  "roads": [']
