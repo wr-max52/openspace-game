@@ -14,7 +14,11 @@ extends CanvasLayer
 ##                   pull request from your account) / Send without connecting (the
 ##                   browser route) / Export file / Copy file
 ##
-## Every change is kept as a draft for this stall (CommunityNpc.save_draft), so
+## Issue #1182: opened at a free place at the cantina's bar too ([E] Make this
+## regular yours): the same pages, with no "On the counter" (community.json
+## spots: only a stall keeper has wares).
+##
+## Every change is kept as a draft for this place (CommunityNpc.save_draft), so
 ## coming back carries on. "Try them out" closes the panel and puts them behind
 ## the counter to talk to (tried); nothing of them goes in the save. The game
 ## is paused while it is open.
@@ -45,6 +49,7 @@ var _sending := false
 var connect_box: GitHubConnectBox    ## issue #1175: connect GitHub, on the Check & send page
 var _panel: PanelContainer
 var _title: Label
+var _wares_heading: Label            ## issue #1182: hidden for a regular (no counter)
 var _f: Dictionary = {}              ## field -> its control
 var _counts: Dictionary = {}         ## field -> Label "12 / 300"
 var _knows: Dictionary = {}          ## knowable id -> [CheckBox, LineEdit]
@@ -88,7 +93,7 @@ func _ready() -> void:
 	v.add_child(h)
 	var try_b := Button.new()
 	try_b.text = "Try them out"
-	try_b.tooltip_text = "Close the builder and talk to them at the stall. Nothing of them goes in your save."
+	try_b.tooltip_text = "Close the builder and talk to them where they stand. Nothing of them goes in your save."
 	try_b.pressed.connect(_try)
 	h.add_child(try_b)
 	var close_b := Button.new()
@@ -110,7 +115,9 @@ func open(data: Dictionary, taken: Array = []) -> void:
 	others = taken
 	_fit()
 	_fill()
-	_title.text = "Your stall keeper  ·  %s" % _stall_name()
+	_title.text = "Your %s  ·  %s" % [CommunityNpc.title(CommunityNpc.spot_of(npc)), _stall_name()]
+	_wares_heading.visible = _has("wares")
+	(_f.wares as Control).visible = _has("wares")
 	connect_box.refresh()
 	tabs.current_tab = 0
 	status.text = ""
@@ -149,9 +156,14 @@ func _try() -> void:
 	tried.emit(data)
 
 
+## Issue #1182: where they are ("stall 7 in the market", "place 3 at the cantina's bar").
 func _stall_name() -> String:
-	var n := str(npc.get("stall", "")).get_slice("_", 1)
-	return "stall %s in the market" % n if n != "" else "a market stall"
+	return CommunityNpc.place_name(npc)
+
+
+## Issue #1182: the builder fits the spot: what is on the counter only for a stall keeper.
+func _has(field: String) -> bool:
+	return CommunityNpc.has_field(CommunityNpc.spot_of(npc), field)
 
 
 func _fit() -> void:
@@ -185,7 +197,8 @@ func _look_page() -> Control:
 		_f[k] = s
 	col.add_child(_heading("Voice"))
 	col.add_child(_options("voice", CommunityNpc.voices().map(func(id): return [id, str(id).capitalize()])))
-	col.add_child(_heading("On the counter"))
+	_wares_heading = _heading("On the counter")
+	col.add_child(_wares_heading)
 	var wares: Dictionary = CommunityNpc.template().get("wares", {})
 	col.add_child(_options("wares", wares.keys().map(func(id): return [id, str(wares[id]).capitalize()])))
 	return scroll
@@ -426,6 +439,9 @@ func _pull() -> void:
 	for k in ["author", "name", "label", "secret"]:
 		npc[k] = (_f[k] as LineEdit).text.strip_edges()
 	for k in ["voice", "wares", "temperament", "side"]:
+		if k == "wares" and not _has("wares"):
+			npc.erase("wares")              # issue #1182: a regular has no counter
+			continue
 		npc[k] = str((_f[k] as OptionButton).get_selected_metadata())
 	npc["sentences"] = int((_f.sentences as OptionButton).get_selected_metadata())
 	for k in ["identity", "backstory"]:
@@ -505,8 +521,8 @@ func _refresh_checks() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_color_override("font_color", RED)
 		_checks.add_child(l)
-	_where.text = "%s keeps %s. Once the pull request is merged, everyone meets them there in the next build. The file: %s" % [
-		CommunityNpc.display_name(npc), _stall_name(), CommunityNpc.repo_path(npc)]
+	_where.text = "%s %s. Once the pull request is merged, everyone meets them there in the next build. The file: %s" % [
+		CommunityNpc.display_name(npc), ("keeps " if _has("wares") else "is a regular at ") + _stall_name(), CommunityNpc.repo_path(npc)]
 	_file.text = CommunityNpc.to_json(npc)
 	pr_button.disabled = not errors.is_empty()
 	_sync_send()

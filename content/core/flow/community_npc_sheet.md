@@ -1,6 +1,6 @@
 > {identity}
 
-**{who}**, by @{author}. Keeps {stall} in {town}, selling {wares}.
+**{who}**, by @{author}. {where}
 
 {picture}
 

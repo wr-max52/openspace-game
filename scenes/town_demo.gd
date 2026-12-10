@@ -1916,7 +1916,8 @@ func _build_dark_master() -> void:
 
 
 ## Issue #147: the market's player-made stall keepers (content/community/npcs),
-## and the NPC builder at every free stall. Made the first time a body asks.
+## and the NPC builder at every free stall (issue #1182: and the cantina's
+## regulars at the bar, their bodies made in attach). Made the first time a body asks.
 func _community() -> CommunityStalls:
 	if community == null:
 		community = CommunityStalls.new()

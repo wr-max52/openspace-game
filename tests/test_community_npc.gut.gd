@@ -192,7 +192,7 @@ func test_a_long_file_goes_as_a_blank_page() -> void:
 func test_the_file_reads_back_the_same() -> void:
 	var n := _good()
 	var text := CommunityNpc.to_json(n)
-	assert_string_starts_with(text, "{\n  \"schema\": 1,")
+	assert_string_starts_with(text, "{\n  \"schema\": 2,\n  \"spot\": \"stall\",")
 	var back = JSON.parse_string(text)
 	assert_eq(CommunityNpc.validate(back), [])
 	assert_eq(CommunityNpc.to_json(back), text, "stable: the same file every time")

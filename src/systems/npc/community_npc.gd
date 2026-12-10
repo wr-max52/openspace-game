@@ -15,6 +15,13 @@ extends RefCounted
 ## asking for the same stall are settled by id, and the later goes to the first
 ## stall left (`assign`). The same answer on every machine.
 ##
+## Issue #1182: a second kind of spot, a regular at the cantina's bar. The file
+## says which (schema 2 "spot"; a schema 1 file is a stall keeper). community.json
+## "spots" says, for each kind, the field naming its place ("stall", "seat"), where
+## the free places come from (`free_places`: the market's stalls, the bar's
+## `seats`), which part of the card template it is built from and which builder
+## fields only it has (the stall's wares). `assign` settles each kind on its own.
+##
 ## Settings: content/core/flow/community.json. Checked by
 ## tests/test_community_npc.gut.gd on every file in the folder.
 
@@ -25,7 +32,7 @@ const BLOCKLIST_PATH := "res://content/core/llm/ip_blocklist.json"
 const CORE := "res://content/core/"
 const CARD_PREFIX := "community_"
 const DRAFT_PREFIX := "community_draft_"
-const KEYS := ["schema", "id", "author", "town", "stall", "wares", "name", "label", "look", "voice", "temperament",
+const KEYS := ["schema", "spot", "id", "author", "town", "stall", "seat", "wares", "name", "label", "look", "voice", "temperament",
 	"sentences", "side", "identity", "backstory", "speech", "knows", "secret", "greetings", "lines"]
 
 static var _cfg: Dictionary = {}
@@ -123,16 +130,17 @@ static func core_names() -> Array:
 	return _core_names
 
 
-## A new file for the stall `stall` in `town`, filled with defaults the player edits.
-static func blank(town: String, stall: String, author: String = "") -> Dictionary:
+## A new file for the place `place` (a stall, or issue #1182 a seat at the bar:
+## `kind`) in `town`, filled with defaults the player edits.
+static func blank(town: String, place: String, author: String = "", kind: String = "stall") -> Dictionary:
 	var look: Dictionary = config().get("look", {})
-	return {
+	var n := {
 		"schema": int(config().get("schema", 1)),
+		"spot": kind,
 		"id": "",
 		"author": author,
 		"town": town,
-		"stall": stall,
-		"wares": "pottery",
+		place_key(kind): place,
 		"name": "",
 		"label": "",
 		"look": { "head": "local", "torso": "local", "legs": "local",
@@ -150,6 +158,56 @@ static func blank(town: String, stall: String, author: String = "") -> Dictionar
 		"greetings": { "stranger": [], "regular": [] },
 		"lines": { "small_talk": [], "bye": [] },
 	}
+	if has_field(kind, "wares"):
+		n["wares"] = "pottery"
+	return n
+
+
+# ------------------------------------------------------------------ spots (issue #1182)
+
+## community.json "spots": { kind: its row }.
+static func spots() -> Dictionary:
+	var out := {}
+	var all: Dictionary = config().get("spots", {})
+	for k in all:
+		if all[k] is Dictionary:
+			out[k] = all[k]
+	return out
+
+
+static func spot(kind: String) -> Dictionary:
+	return spots().get(kind, {})
+
+
+## The kind of spot a file asks for: its "spot"; a schema 1 file is a stall keeper.
+static func spot_of(npc: Dictionary) -> String:
+	return str(npc.get("spot", "stall")) if int(npc.get("schema", 1)) >= 2 else "stall"
+
+
+## The file's field naming the place a kind asks for ("stall", "seat").
+static func place_key(kind: String) -> String:
+	return str(spot(kind).get("place", "stall"))
+
+
+## The place a file asks for (its stall, or its seat at the bar).
+static func place_of(npc: Dictionary) -> String:
+	return str(npc.get(place_key(spot_of(npc)), ""))
+
+
+static func has_field(kind: String, field: String) -> bool:
+	return (spot(kind).get("fields", []) as Array).has(field)
+
+
+## What the game calls one of a kind ("stall keeper", "regular").
+static func title(kind: String) -> String:
+	return str(spot(kind).get("title", "stall keeper"))
+
+
+## How the builder and the sheet name a file's place: "stall 7 in the market".
+static func place_name(npc: Dictionary) -> String:
+	var row := spot(spot_of(npc))
+	var n := place_of(npc).get_slice("_", 1)
+	return str(row.get("place_name", "{n}")).replace("{n}", n) if n != "" else str(row.get("place_none", "a market stall"))
 
 
 ## The file's id from a name (or label): lower case, letters, digits and _.
@@ -235,9 +293,9 @@ static func mine_problems() -> Dictionary:
 ## request in My submissions.
 static func keep_mine(npc: Dictionary, url: String, number: int = 0) -> void:
 	CommunityMine.keep("npcs", str(npc.get("id", "")) + ".json", to_json(npc))
-	var n := str(npc.get("stall", "")).get_slice("_", 1)
+	var n := place_of(npc).get_slice("_", 1)
 	CommunityMine.record("npc", str(npc.get("id", "")), display_name(npc),
-		("stall %s, %s" % [n, str(npc.get("town", ""))]) if n != "" else str(npc.get("town", "")), url, number)
+		("%s, %s" % [place_name(npc), str(npc.get("town", ""))]) if n != "" else str(npc.get("town", "")), url, number)
 
 
 # ------------------------------------------------------------------ stalls
@@ -268,12 +326,117 @@ static func free_stalls(town, location: String, content = null) -> Array:
 	return out
 
 
-## Who keeps which stall: { marker: npc }. Each in id order (shipped before this
-## player's own, issue #1179) takes the stall it asks
-## for if it is still free; the rest then take the first free stalls in order. More
-## NPCs than stalls: the last ones (by id) wait for a stall.
-static func assign(npcs: Array, stalls: Array) -> Dictionary:
-	var list := npcs.duplicate()
+## Issue #1182: the free places of a kind of spot in a town, in order: the
+## market's free stalls, or the bar's seats.
+static func free_places(kind: String, town, location: String, content = null) -> Array:
+	match str(spot(kind).get("from", "")):
+		"market":
+			return free_stalls(town, location, content)
+		"bar":
+			return seats(town, location).map(func(s): return str(s.id))
+	return []
+
+
+## Issue #1182: the regulars' places at the town's bar: [{ id, pos, face }] (town
+## space, on the floor), the first spots.cantina "count" that are clear, in order
+## along the bar. A place is a gap between two of the bar's stools (CantinaDressing
+## sets them), out of the way of everyone the town already puts there: its
+## patrons, band, dancer and club crowd, the owner and bar_front, the door, the
+## walk routes, the stage and the tables (the "clear" distances). Its id is
+## "bar_<gap>", the gap's number along the whole bar, so the same town data gives
+## the same places on every machine. None in a town not in "towns" or with no bar.
+static func seats(town, location: String) -> Array:
+	var row := spot("cantina")
+	if town == null or row.is_empty() or not towns().has(location) or not town.has_method("get_box"):
+		return []
+	var counter: Dictionary = town.get_box(str(row.get("counter", "bar_counter")))
+	if counter.is_empty():
+		return []
+	var out_m := float(row.get("out_m", CantinaDressing.STOOL_OUT))
+	var gaps: Array = []             # [where they stand, the point on the counter they face]
+	if counter.has("arc"):
+		var a: Dictionary = counter.arc
+		var arc := { "c": _xz(a.c), "r": float(a.r), "back": _xz(a.back) }
+		var half := deg_to_rad(float(a.half_deg))
+		var hd := float(a.get("depth", 1.2)) * 0.5
+		var n := CantinaDressing.arc_stools(float(a.r), hd, half)
+		for i in range(1, n):
+			var ang := lerpf(-half, half, float(i) / n)
+			gaps.append([TownGen.bar_point(arc, ang, hd + out_m), TownGen.bar_point(arc, ang, 0.0)])
+	else:
+		var frame := CantinaDressing.bar_frame(counter)
+		var lc := CantinaDressing.local_counter(counter)
+		var zs := CantinaDressing.stool_zs(lc[0], lc[1])
+		zs.sort()
+		for i in range(1, zs.size()):
+			var z := (float(zs[i - 1]) + float(zs[i])) * 0.5
+			var p: Vector3 = frame * Vector3((lc[1] as Vector3).x + out_m, 0.0, z)
+			var f: Vector3 = frame * Vector3((lc[0] as Vector3).x, 0.0, z)
+			gaps.append([Vector2(p.x, p.z), Vector2(f.x, f.z)])
+	var clear: Dictionary = row.get("clear", {})
+	var people := float(clear.get("people", 1.2))
+	var walks := float(clear.get("walks", 1.0))
+	var boxes := float(clear.get("boxes", 0.9))
+	var kinds: Array = row.get("box_kinds", ["cover"])
+	var wide: Dictionary = clear.get("markers", {})
+	var taken: Array = []            # everyone and everything the town already puts here: [point, how far to keep]
+	for m in town.markers():
+		var q := _xz(m.get("pos", []))
+		if q != Vector2.INF:
+			taken.append([q, float(wide.get(str(m.get("id", "")), people))])
+	var segs: Array = []
+	if town.has_method("routes"):
+		for r in town.routes():
+			var pts: Array = r.get("points", [])
+			for i in range(pts.size() - 1):
+				segs.append([_xz(pts[i]), _xz(pts[i + 1])])
+	var rects: Array = []
+	if town.has_method("boxes"):
+		for b in town.boxes():
+			if kinds.has(str(b.get("kind", ""))):
+				rects.append(Rect2(float(b.min[0]), float(b.min[2]), float(b.max[0]) - float(b.min[0]), float(b.max[2]) - float(b.min[2])))
+	var out: Array = []
+	var want := int(row.get("count", 3))
+	for i in gaps.size():
+		if out.size() >= want:
+			break
+		var p: Vector2 = gaps[i][0]
+		if _clear_of(p, taken, segs, rects, walks, boxes):
+			var f: Vector2 = gaps[i][1]
+			out.append({ "id": "bar_%d" % (i + 1), "pos": Vector3(p.x, 0.0, p.y), "face": Vector3(f.x, 0.0, f.y) })
+	return out
+
+
+static func _clear_of(p: Vector2, taken: Array, segs: Array, rects: Array, walks: float, boxes: float) -> bool:
+	for q in taken:
+		if p.distance_to(q[0]) < float(q[1]):
+			return false
+	for sg in segs:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, sg[0], sg[1])) < walks:
+			return false
+	for rc in rects:
+		var c := Vector2(clampf(p.x, rc.position.x, rc.end.x), clampf(p.y, rc.position.y, rc.end.y))
+		if p.distance_to(c) < boxes:
+			return false
+	return true
+
+
+## [x, y, z] (or [x, z]) as a point on the floor; INF for anything else.
+static func _xz(a) -> Vector2:
+	if a is Array and a.size() >= 3:
+		return Vector2(float(a[0]), float(a[2]))
+	if a is Array and a.size() == 2:
+		return Vector2(float(a[0]), float(a[1]))
+	return Vector2.INF
+
+
+## Who keeps which place: { place: npc }. Only the files of `kind` (issue #1182:
+## a regular never takes a stall). Each in id order (shipped before this
+## player's own, issue #1179) takes the place it asks
+## for if it is still free; the rest then take the first free places in order. More
+## NPCs than places: the last ones (by id) wait for one.
+static func assign(npcs: Array, stalls: Array, kind: String = "stall") -> Dictionary:
+	var list := npcs.filter(func(n): return spot_of(n) == kind)
 	# Issue #1179: the shipped keepers settle first, everywhere the same; this
 	# player's own (_mine) then take what is left and never move a shipped one.
 	list.sort_custom(func(a, b):
@@ -285,7 +448,7 @@ static func assign(npcs: Array, stalls: Array) -> Dictionary:
 	var out := {}
 	var waiting: Array = []
 	for n in list:
-		var want := str(n.get("stall", ""))
+		var want := place_of(n)
 		if stalls.has(want) and not out.has(want):
 			out[want] = n
 		else:
@@ -313,7 +476,7 @@ static func display_name(npc: Dictionary) -> String:
 
 ## The full NpcBrain card. `draft`: a try-out in the builder (its own id).
 static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
-	var t := template()
+	var t := card_part(spot_of(npc))
 	var name := display_name(npc)
 	var label := str(npc.get("label", "")).strip_edges()
 	var wares := str(t.get("wares", {}).get(str(npc.get("wares", "")), "goods"))
@@ -338,7 +501,7 @@ static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
 	var rules: Array = []
 	for r in t.get("rules", []):
 		rules.append(fill(str(r), ctx))
-	rules.insert(rules.size() - 1, fill(str(t.get("stall_rule", "")), ctx))
+	rules.insert(rules.size() - 1, fill(str(t.get("stall_rule", "")), ctx))     # a regular's own rule (card_part)
 	var people: PackedStringArray = []
 	var known := knowable(str(npc.get("town", "")))
 	var knows: Dictionary = npc.get("knows", {})
@@ -397,6 +560,23 @@ static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
 		if not planet.is_empty():
 			c["world_text"] = (PlanetOwner.card(planet).get("world_text", {}) as Dictionary).duplicate(true)
 	return c
+
+
+## Issue #1182: the card template for a kind of spot: the template, with the part
+## community.json names for it (template "parts") over the top. A part's "rule"
+## takes the place of "stall_rule"; a regular has no wares.
+static func card_part(kind: String) -> Dictionary:
+	var t := template()
+	var part_id := str(spot(kind).get("card", ""))
+	if part_id == "":
+		return t
+	var part: Dictionary = t.get("parts", {}).get(part_id, {})
+	var out := t.duplicate(true)
+	out.erase("parts")
+	out.erase("wares")
+	for k in part:
+		out["stall_rule" if k == "rule" else k] = part[k]
+	return out
 
 
 static func fill(text: String, ctx: Dictionary) -> String:
@@ -477,26 +657,43 @@ static func validate(npc: Dictionary, others: Array = []) -> Array:
 	var add := func(field: String, text: String) -> void:
 		errs.append({ "field": field, "text": text })
 	var t := template()
-	if int(npc.get("schema", 0)) != int(config().get("schema", 1)):
+	# Issue #1182: schema 1 (a stall keeper, no "spot") and schema 2 (says its spot) both load.
+	var schema := int(npc.get("schema", 0))
+	var schemas: Array = config().get("schemas", [config().get("schema", 1)])
+	if not schemas.map(func(x): return int(x)).has(schema):
 		add.call("schema", "Made by a different version of the builder.")
+	var kind := spot_of(npc)
+	if schema >= 2 and not spots().has(str(npc.get("spot", ""))):
+		add.call("spot", "Pick where they are: %s." % ", ".join(PackedStringArray(spots().keys())))
+		kind = "stall"
+	elif schema < 2 and npc.has("spot"):
+		add.call("schema", "A schema 1 file is a stall keeper and has no 'spot'.")
+	var who := title(kind)
 	var id := str(npc.get("id", ""))
 	var lid := limit("id")
 	if id.length() < int(lid.get("min", 3)) or id.length() > int(lid.get("max", 40)) or slug(id) != id:
 		add.call("id", "Needs a name or label of at least 3 letters.")
 	for o in others:
 		if str(o.get("id", "")) == id and o != npc:
-			add.call("id", "Another stall keeper already has the id '%s'. Change the name." % id)
+			add.call("id", "Someone else already has the id '%s'. Change the name." % id)
 	_text(add, npc, "author", "Your handle", true)
 	if not RegEx.create_from_string("^[A-Za-z0-9-]*$").search(str(npc.get("author", ""))):
 		add.call("author", "Your handle: letters, digits and - only (your GitHub name).")
 	if str(npc.get("town", "")) == "":
 		add.call("town", "No town.")
 	elif not towns().has(str(npc.town)):
-		add.call("town", "Stall keepers can not stand in %s." % str(npc.town))
-	if str(npc.get("stall", "")) == "":
-		add.call("stall", "No stall.")
-	if not t.get("wares", {}).has(str(npc.get("wares", ""))):
-		add.call("wares", "Pick what is on the counter.")
+		add.call("town", "%ss can not be in %s." % [who.left(1).to_upper() + who.substr(1), str(npc.town)])
+	var pk := place_key(kind)
+	if str(npc.get(pk, "")) == "":
+		add.call(pk, "No %s." % pk)
+	for k in spots():
+		if place_key(k) != pk and npc.has(place_key(k)):
+			add.call("schema", "A %s has no '%s'." % [who, place_key(k)])
+	if has_field(kind, "wares"):
+		if not t.get("wares", {}).has(str(npc.get("wares", ""))):
+			add.call("wares", "Pick what is on the counter.")
+	elif npc.has("wares"):
+		add.call("wares", "A %s has nothing on a counter." % who)
 	var name := str(npc.get("name", "")).strip_edges()
 	if name != "":
 		_text(add, npc, "name", "The name", true)
@@ -509,7 +706,7 @@ static func validate(npc: Dictionary, others: Array = []) -> Array:
 				add.call("name", "%s is already someone in the game." % n)
 		for o in others:
 			if o != npc and NameEngine.normalize(str(o.get("name", ""))) == NameEngine.normalize(name):
-				add.call("name", "Another stall keeper is already called %s." % name)
+				add.call("name", "Someone else is already called %s." % name)
 	_text(add, npc, "label", "What people call them", true)
 	if str(npc.get("label", "")) != "" and not name_ok(str(npc.label)):
 		add.call("label", "That label is not allowed here. Try another.")
@@ -673,10 +870,9 @@ static func pr_body(npc: Dictionary, picture: bool = false) -> String:
 	for id in (npc.get("knows", {}) as Dictionary):
 		knows.append("%s: %s" % [str(known.get(id, id)), str(npc.knows[id])])
 	var l: Dictionary = npc.get("look", {})
-	var n := str(npc.get("stall", "")).get_slice("_", 1)
 	var ctx := {
 		"identity": str(npc.get("identity", "")), "who": display_name(npc), "author": str(npc.get("author", "")),
-		"stall": ("stall %s in the market" % n) if n != "" else "a market stall", "town": str(npc.get("town", "")),
+		"place": place_name(npc), "town": str(npc.get("town", "")),
 		"wares": str((wares as Dictionary).get(str(npc.get("wares", "")), npc.get("wares", ""))) if wares is Dictionary else str(npc.get("wares", "")),
 		"picture": ("![%s](https://raw.githubusercontent.com/{fork}/{commit}/%s)" % [display_name(npc), still_path(npc)]) if picture else "_No picture: the game could not take one._",
 		"name": _or_none(npc.get("name", ""), "none (they go by their label)"), "label": str(npc.get("label", "")),
@@ -688,6 +884,8 @@ static func pr_body(npc: Dictionary, picture: bool = false) -> String:
 		"speech": _bullets(npc.get("speech", [])), "knows": _bullets(knows),
 		"greetings_stranger": _bullets(g.get("stranger", [])), "greetings_regular": _bullets(g.get("regular", [])),
 		"small_talk": _bullets(lines.get("small_talk", [])), "bye": _bullets(lines.get("bye", [])) }
+	# Issue #1182: where they are, in the spot's own words ("Keeps stall 7 ...", "A regular at ...").
+	ctx["where"] = fill(str(spot(spot_of(npc)).get("sheet", "Keeps {place} in {town}, selling {wares}.")), ctx)
 	var sheet := FileAccess.get_file_as_string(str(config().get("sheet", "res://content/core/flow/community_npc_sheet.md")))
 	return fill(sheet, ctx)
 
@@ -753,7 +951,7 @@ static func draft_path(town: String, stall: String) -> String:
 
 static func save_draft(npc: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(drafts_dir())
-	var f := FileAccess.open(draft_path(str(npc.get("town", "")), str(npc.get("stall", ""))), FileAccess.WRITE)
+	var f := FileAccess.open(draft_path(str(npc.get("town", "")), place_of(npc)), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(npc, "  ", false))
 
