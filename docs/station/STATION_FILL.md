@@ -166,7 +166,13 @@ How a layout is built, so the next one (#1227) is a copy:
 Measured on the Mac from the room's door, 1600 by 900, golden light (draw calls /
 primitives): the room alone 674 / 3.71 M (673 / 3.73 M before). The people cost
 more than the room: eleven kit bodies add about 170 draws and 1.0 M primitives,
-the three instruments (239 mesh nodes) about 390 draws.
+the three instruments about 140 draws. The instruments were 239 mesh nodes and
+about 390 draws; `ClubProps` now merges each one's still parts into one mesh a
+finish (`_still`, `_commit`), keeps only what spins, pulses, fades or cycles as
+its own node (76 nodes for the three), and takes the lit parts out of the shadow
+passes. With everyone in, the door shot is 969 draws / 4.65 M primitives (1,243 /
+5.00 M before the instruments were batched). The home club and the barge get the
+same saving: they build the same instruments.
 
 ## The crowd (`StationCrowd`, `src/systems/world/station_crowd.gd`)
 
