@@ -1,0 +1,7 @@
+{
+  "id": "tide_barkeep",
+  "base": "local_merchant",
+  "label": "Barkeep",
+  "archetype": "tide_local",
+  "note": "Issue #1240: the barkeep of the tide world's tiki bar on the far isle (an island's resort block, IslandResorts): behind the ring counter, selling food and drink there, as a mountain cantina's barkeep (highfold_barkeep.json). In the tide locals' look ('tide_local'). Everything else is local_merchant's ('base')."
+}

@@ -480,6 +480,27 @@ func _tick_steps() -> void:
 
 
 ## The profile's weapon block over the base weapon's data (content/core/weapons).
+## Issue #1245: a fist fight, not a gunfight (a cantina grudge). `w` is the
+## weapon block their fists are (a punch's reach, nothing to see or hear); the
+## holdout pistol is put away for good, and their profile gets combat.brawl (the
+## brain walks in and swings: GuardBrain._brawl). Call before a brain is made for
+## them (it reads the profile then).
+func use_fists(w: Dictionary) -> void:
+	weapon_cfg = _weapon_config(w)
+	if weapon_actor != null:
+		weapon_actor.set_weapon(weapon_cfg)
+	var p: Dictionary = profile.duplicate(true)     # (the profile is shared with everyone of its kind)
+	var cb: Dictionary = p.get("combat", {})
+	cb["brawl"] = true
+	cb["reach_m"] = float(w.get("reach_m", 1.3))
+	p["combat"] = cb
+	profile = p
+	if look_body != null and look_body.has_meta("weapon"):
+		var gun: Node3D = look_body.get_meta("weapon")
+		look_body.remove_meta("weapon")
+		gun.queue_free()
+
+
 static func _weapon_config(w: Dictionary) -> Dictionary:
 	var cfg: Dictionary = {}
 	var base := str(w.get("base", ""))

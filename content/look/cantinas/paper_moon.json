@@ -1,0 +1,511 @@
+{
+  "id": "paper_moon",
+  "note": "Issue #1231: how the Paper Moon (content/core/cantinas/paper_moon.json) is drawn; that file's note says what each block is. Its brick is the town's own wall in the 'lantern' palette (content/look/settlements.json); the two blocks either side are flat dark plaster. Every 'heights' piece is a part a Lantern Market block already wears (CantinaPlanLook._heights: HeightsFacade's balcony, fire escape, blade sign, awning and glyphs, in the 'market' district's own materials and neons). The flats' windows are glows on a solid block, nobody goes in. Inside: the club's checker floor, timber bar and mezzanine, red leather booths. The paper screen is one see-through pane with a lit wall behind it, so the three dancers between them read as dark shapes. Glows, not lights: the neon, the bottles, the lamps and the windows are emissive; the two real lights are the bar's and the booths', neither with a shadow, and neither reaches behind the screen.",
+  "heights_style": "market",
+  "heights_seed": 7,
+  "finish": {
+    "floor": "floor",
+    "wall": "stone",
+    "door": "portal"
+  },
+  "finishes": {
+    "floor": {
+      "kind": "checker"
+    },
+    "wood": {
+      "kind": "boards",
+      "colour": "#3c2619"
+    },
+    "wood_dark": {
+      "kind": "boards",
+      "colour": "#24160f"
+    },
+    "iron": {
+      "kind": "flat",
+      "colour": "#1c1a1c",
+      "rough": 0.55,
+      "metal": 0.6
+    },
+    "redleather": {
+      "kind": "leather",
+      "colour": "#8a1c22"
+    },
+    "tank": {
+      "kind": "boards",
+      "colour": "#4a3626"
+    },
+    "block_a": {
+      "kind": "flat",
+      "colour": "#2b272a",
+      "rough": 0.92
+    },
+    "block_b": {
+      "kind": "flat",
+      "colour": "#3a2f2c",
+      "rough": 0.92
+    },
+    "dark_glass": {
+      "kind": "flat",
+      "colour": "#12161a",
+      "rough": 0.2,
+      "metal": 0.5
+    },
+    "window": {
+      "kind": "haze",
+      "colour": "#ffb060",
+      "alpha": 0.3
+    },
+    "paper": {
+      "kind": "glass",
+      "colour": "#f2dcb4",
+      "alpha": 0.55
+    },
+    "paper_lit": {
+      "kind": "glow",
+      "colour": "#ffe0a8",
+      "energy": 1.8
+    },
+    "warm": {
+      "kind": "glow",
+      "colour": "#ffc878",
+      "energy": 1.6
+    },
+    "cool": {
+      "kind": "glow",
+      "colour": "#8fd0ff",
+      "energy": 1.2
+    },
+    "rose": {
+      "kind": "glow",
+      "colour": "#ff6a9a",
+      "energy": 1.4
+    },
+    "pink": {
+      "kind": "glow",
+      "colour": "#ff3a8a",
+      "energy": 3.0
+    },
+    "amber": {
+      "kind": "glow",
+      "colour": "#ffa040",
+      "energy": 1.5
+    },
+    "teal": {
+      "kind": "glow",
+      "colour": "#3ad0c8",
+      "energy": 1.3
+    },
+    "lamp": {
+      "kind": "glow",
+      "colour": "#ffd080",
+      "energy": 2.4
+    }
+  },
+  "boxes": {
+    "cantina_block_s": "block_a",
+    "cantina_block_n": "block_b",
+    "cantina_window_pane": "window",
+    "cantina_screen": "paper",
+    "cantina_mezz": "wood",
+    "cantina_mezz_rail": "iron",
+    "cantina_post": "iron",
+    "cantina_stage": "wood_dark",
+    "bar_counter": "wood",
+    "cantina_booth": "redleather",
+    "cantina_booth_table": "wood_dark"
+  },
+  "counter_top": "wood_dark",
+  "door_trim": "trim",
+  "pieces": [
+    {
+      "shape": "box",
+      "at": [18.0, 8.6, -3.6],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm",
+      "note": "the flats' windows on the street front, three to a floor: lit, or dark glass"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 12.0, -3.6],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 15.4, -3.6],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "dark_glass"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 8.6, 0],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "cool"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 12.0, 0],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "dark_glass"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 15.4, 0],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 8.6, 3.6],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 12.0, 3.6],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "rose"
+    },
+    {
+      "shape": "box",
+      "at": [18.0, 15.4, 3.6],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm"
+    },
+    {
+      "shape": "box",
+      "at": [0.0, 8.6, -2.5],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm",
+      "note": "and a few round the back"
+    },
+    {
+      "shape": "box",
+      "at": [0.0, 12.0, 2.5],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "cool"
+    },
+    {
+      "shape": "box",
+      "at": [0.0, 15.4, -2.5],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "dark_glass"
+    },
+    {
+      "shape": "box",
+      "at": [9, 16.95, 0],
+      "size": [18.4, 0.3, 12.4],
+      "finish": "trim",
+      "note": "the roof's cap, the ledge over the bar, the tank on its legs"
+    },
+    {
+      "shape": "box",
+      "at": [18.1, 6.6, 0],
+      "size": [0.3, 0.28, 12.3],
+      "finish": "trim"
+    },
+    {
+      "shape": "box",
+      "at": [5, 17.6, 1.5],
+      "size": [0.16, 1.0, 0.16],
+      "finish": "iron",
+      "around": {
+        "count": 4,
+        "arm": [1.0, 0, 0],
+        "start": 45
+      }
+    },
+    {
+      "shape": "cyl",
+      "at": [5, 19.3, 1.5],
+      "size": [1.45, 1.45, 2.4],
+      "seg": 14,
+      "finish": "tank"
+    },
+    {
+      "shape": "cyl",
+      "at": [5, 20.9, 1.5],
+      "size": [0.0, 1.6, 0.8],
+      "seg": 14,
+      "finish": "iron"
+    },
+    {
+      "shape": "cyl",
+      "at": [5, 18.5, 1.5],
+      "size": [1.49, 1.49, 0.1],
+      "seg": 14,
+      "finish": "iron"
+    },
+    {
+      "shape": "cyl",
+      "at": [5, 20.1, 1.5],
+      "size": [1.49, 1.49, 0.1],
+      "seg": 14,
+      "finish": "iron"
+    },
+    {
+      "shape": "box",
+      "at": [17.0, 5.2, -8.2],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm",
+      "repeat": {
+        "count": 5,
+        "step": [0, 3.4, 0]
+      },
+      "note": "the two blocks either side: their windows on the street"
+    },
+    {
+      "shape": "box",
+      "at": [17.0, 8.6, -11.8],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "cool",
+      "repeat": {
+        "count": 2,
+        "step": [0, 6.8, 0]
+      }
+    },
+    {
+      "shape": "box",
+      "at": [17.0, 5.2, -11.8],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "dark_glass",
+      "repeat": {
+        "count": 3,
+        "step": [0, 6.8, 0]
+      }
+    },
+    {
+      "shape": "box",
+      "at": [15.0, 4.6, 8.2],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "dark_glass",
+      "repeat": {
+        "count": 3,
+        "step": [0, 3.4, 0]
+      }
+    },
+    {
+      "shape": "box",
+      "at": [15.0, 4.6, 11.8],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "warm",
+      "repeat": {
+        "count": 2,
+        "step": [0, 6.8, 0]
+      }
+    },
+    {
+      "shape": "box",
+      "at": [15.0, 8.0, 11.8],
+      "size": [0.08, 1.3, 1.5],
+      "finish": "rose"
+    },
+    {
+      "shape": "heights",
+      "part": "balcony",
+      "at": [18, 8.6, -3.6],
+      "pot": true,
+      "note": "what a Lantern Market block wears: balconies, a fire escape, a blade sign down the corner, the red awning, the name in neon"
+    },
+    {
+      "shape": "heights",
+      "part": "balcony",
+      "at": [18, 12.0, -3.6]
+    },
+    {
+      "shape": "heights",
+      "part": "balcony",
+      "at": [18, 15.4, 0],
+      "pot": true
+    },
+    {
+      "shape": "heights",
+      "part": "balcony",
+      "at": [18, 8.6, 0]
+    },
+    {
+      "shape": "heights",
+      "part": "fire_escape",
+      "at": [18, 3.2, 3.6],
+      "size": [13.6, 3.4]
+    },
+    {
+      "shape": "heights",
+      "part": "tower_sign",
+      "at": [18, 7.2, -5.6],
+      "size": [9.2],
+      "neon": [0, 1]
+    },
+    {
+      "shape": "heights",
+      "part": "awning",
+      "at": [18, 0.55, -3.3],
+      "size": [2.6],
+      "pair": [0, 0]
+    },
+    {
+      "shape": "heights",
+      "part": "glyphs",
+      "at": [18.04, 5.35, 2.0],
+      "size": [0.7],
+      "count": 5,
+      "neon": [1, 0]
+    },
+    {
+      "shape": "arc",
+      "axis": "u",
+      "at": [18.12, 5.3, -3.3],
+      "size": [0.7, 0.82, 0.1],
+      "span": [-180, 180],
+      "seg": 28,
+      "finish": "pink",
+      "note": "the pink neon ring over the door: the paper moon"
+    },
+    {
+      "shape": "box",
+      "at": [17.75, 2.6, 1.13],
+      "size": [0.14, 3.2, 0.08],
+      "finish": "iron",
+      "repeat": {
+        "count": 2,
+        "step": [0, 0, 1.74]
+      },
+      "note": "the bar's window: two bars and a rail across the lit glass"
+    },
+    {
+      "shape": "box",
+      "at": [17.75, 3.3, 2.0],
+      "size": [0.14, 0.08, 5.2],
+      "finish": "iron"
+    },
+    {
+      "shape": "box",
+      "at": [8, 1.7, -5.34],
+      "size": [11.0, 0.06, 0.3],
+      "finish": "wood",
+      "repeat": {
+        "count": 2,
+        "step": [0, 0.7, 0]
+      },
+      "note": "the back bar: two shelves of lit bottles and a neon line over them"
+    },
+    {
+      "shape": "box",
+      "at": [8, 1.86, -5.36],
+      "size": [10.4, 0.24, 0.06],
+      "finish": "amber"
+    },
+    {
+      "shape": "box",
+      "at": [8, 2.56, -5.36],
+      "size": [10.4, 0.24, 0.06],
+      "finish": "teal"
+    },
+    {
+      "shape": "box",
+      "at": [8, 3.2, -5.46],
+      "size": [11.0, 0.06, 0.06],
+      "finish": "pink"
+    },
+    {
+      "shape": "cyl",
+      "at": [3.5, 0.76, -3.1],
+      "size": [0.2, 0.2, 0.06],
+      "seg": 10,
+      "finish": "redleather",
+      "repeat": {
+        "count": 7,
+        "step": [1.5, 0, 0]
+      },
+      "note": "stools along the bar"
+    },
+    {
+      "shape": "cyl",
+      "at": [3.5, 0.365, -3.1],
+      "size": [0.04, 0.07, 0.73],
+      "seg": 6,
+      "finish": "iron",
+      "repeat": {
+        "count": 7,
+        "step": [1.5, 0, 0]
+      }
+    },
+    {
+      "shape": "cyl",
+      "at": [7, 2.75, -3.8],
+      "size": [0.05, 0.24, 0.26],
+      "seg": 10,
+      "finish": "lamp",
+      "repeat": {
+        "count": 4,
+        "step": [2.2, 0, 0]
+      },
+      "note": "lamps hung over the bar"
+    },
+    {
+      "shape": "box",
+      "at": [7, 4.74, -3.8],
+      "size": [0.02, 3.72, 0.02],
+      "finish": "iron",
+      "repeat": {
+        "count": 4,
+        "step": [2.2, 0, 0]
+      }
+    },
+    {
+      "shape": "cyl",
+      "at": [8.75, 0.87, 5.05],
+      "size": [0.07, 0.12, 0.2],
+      "seg": 8,
+      "finish": "lamp",
+      "repeat": {
+        "count": 3,
+        "step": [3.0, 0, 0]
+      },
+      "note": "a lamp on each booth's table, a neon line over the booths"
+    },
+    {
+      "shape": "box",
+      "at": [11.75, 2.7, 5.46],
+      "size": [9.0, 0.06, 0.06],
+      "finish": "pink"
+    },
+    {
+      "shape": "box",
+      "at": [0.54, 1.5, 3.5],
+      "size": [0.06, 2.9, 3.9],
+      "finish": "paper_lit",
+      "note": "the shadow dancers' alcove: the lit paper wall behind them, the screen's frame in front"
+    },
+    {
+      "shape": "box",
+      "at": [2.25, 3.07, 3.5],
+      "size": [0.16, 0.14, 4.0],
+      "finish": "wood_dark"
+    },
+    {
+      "shape": "box",
+      "at": [2.25, 1.5, 1.54],
+      "size": [0.14, 3.0, 0.07],
+      "finish": "wood_dark",
+      "repeat": {
+        "count": 4,
+        "step": [0, 0, 1.307]
+      }
+    }
+  ],
+  "lights": [
+    {
+      "at": [9.0, 4.2, -2.4],
+      "colour": "#ffb070",
+      "energy": 2.4,
+      "range": 12.0
+    },
+    {
+      "at": [12.5, 3.6, 3.0],
+      "colour": "#ff6a80",
+      "energy": 1.8,
+      "range": 9.0
+    }
+  ]
+}

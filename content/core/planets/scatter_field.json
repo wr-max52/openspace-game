@@ -9,7 +9,32 @@
   "near": "red_reach_sun",
   "at": [0, 35000, 30000],
   "style": "salvage_hazard",
-  "cantina_build": { "plan": "wreck_room" },
+  "cantina_build": { "plan": "wreck_room",
+    "drinks": [
+      { "id": "scrap_lager", "name": "scrap lager", "price": 3, "heal": 5, "line": "Brewed in a fuel tank. Cleaned. Mostly." },
+      { "id": "hull_breach", "name": "hull breach", "price": 8, "heal": 9, "line": "Goes down fast and leaves a hole." },
+      { "id": "rivet", "name": "rivet", "price": 5, "heal": 6, "line": "Small, hard, holds you together." },
+      { "id": "salvage_stout", "name": "salvage stout", "price": 6, "heal": 7, "line": "The guards' favourite. Don't take the last one." }
+    ],
+    "interaction": {
+      "note": "Issue #1245: buy a guard a drink (cantina_kinds/guard_drink.gd). One off-duty trooper (field_off_duty, as round the tables) at the free side of table 2, in the town's frame; not on a Territory post, so not in the garrison: he stays at his table when the alarm goes up, where the posted guards round him come after you. Paid, every garrison holding the dock forgives you (the alarm stands down), the hot mark is off your speeder and the ones you keep, and a chase after you is called off. Nothing hot: he says you're clean and takes nothing.",
+      "kind": "guard_drink",
+      "name": "Off-duty trooper",
+      "soldier": "field_off_duty",
+      "at": { "pos": [-23.4, 0, 2.6], "face": [-23.4, 0, 3.8] },
+      "price": 60,
+      "cooldown_s": 300,
+      "choices": { "yes": "Buy him a round (%d cr)", "no": "Leave it" },
+      "lines": {
+        "offer": "Rough shift? I can make a report go missing. Costs you a round. A big one.",
+        "yes": "Nobody saw anything. Nobody remembers that speeder either.",
+        "no": "Suit yourself. They'll find you.",
+        "poor": "That doesn't buy a round. Come back with real money.",
+        "clean": "You're clean. Nothing on you to lose.",
+        "later": "I just lost one report for you. Give it a while.",
+        "busy": "Not now. Everybody's watching."
+      }
+    } },
   "guards_side": {
     "note": "Issue #1016: the guards' side of the Remnant work prison (TownGen._guards_side): the main dome's cantina is where the people who run it drink and wait out their shifts. Places are metres from the cantina's door wall ('at' [dx, z]: dx toward the bar is negative, z across). 'dim' turns the cantina's house lights down (1 = as built; CantinaDressing keeps the bar's lamps and the stage light the brightest spots). 'stage_dancer' dances on the stage; 'tables' are round tables (cantina_table_N, 'table' r and h; 'y' for one on a raised floor) with 'people' standing round them 'stand' metres off ('turn' degrees round); 'groups' stand together with no table. In 'people', 'guard' is an off-duty trooper on a Territory post ('off_duty': its soldier and the posts' id prefix, numbered in order; territory.json field lists them), 'patron' a squid-cyborg patron ('patrons': its soldier, and the looks dealt out in turn). 'room_dancers' walk a loop of 'stops' in turn, each starting at another stop, turned at each to the nearest person within 'reach' metres; each dancer's 'looks' entry, if any, is laid over her profile; 'disc' (issue #1225) makes each stop a float disc 'h' up, 'r' in radius, with a gangplank ('ramp': run and width) she walks up. Issue #1225: the cantina is built to the Wreck Room's plan ('cantina_build', content/core/cantinas/wreck_room.json), so the places here are in that hull: the mess deck's table is table 3. 'homes' gives the four homes beside the cantina another look (the guard bunks), numbered with 'number' and its index (the stencil draws digits: 21 to 24, apart from the inmates' bunkhouses).",
     "dim": 0.3,

@@ -162,7 +162,13 @@
     }
   },
   "club": "dust_lounge",
-  "cantina_build": { "plan": "courtyard", "party": "red_local_partygoer" },
+  "cantina_build": { "plan": "courtyard", "party": "red_local_partygoer",
+    "drinks": [
+      { "id": "red_cordial", "name": "red cordial", "price": 5, "heal": 6, "line": "Pressed from the courtyard vines. Sip it slow." },
+      { "id": "crown_sour", "name": "Crown sour", "price": 8, "heal": 8, "line": "The house sour. The fountain's had worse in it." },
+      { "id": "canyon_beer", "name": "canyon beer", "price": 4, "heal": 5, "line": "Cold from the cellar under the back wing." },
+      { "id": "gilded_brandy", "name": "gilded brandy", "price": 22, "heal": 15, "line": "From the top shelf. Don't tell the band." }
+    ] },
   "cantina_note": "Issue #1230: the Crown's cantina is the Courtyard Club, built to a plan (content/core/cantinas/courtyard.json, drawn from content/look/cantinas/courtyard.json) on the plot the casa box had: a U of two-storey wings round a courtyard open to the sky, the bar under the back wing, the bandstand in a fountain in the middle, flats above with balconies, a gate wall and a corner tower. The plan places the band (cantina_band's players in order: its at / face are only the box's), six dancers (cantina_crowd.stage_dancer's profile: two on plinths, four on the balconies) and five party-goers (cantina_build.party: red locals out dancing); the squid cyborgs' tables are cantina_crowd's, in the courtyard's corners.",
   "cantina_band": {
     "note": "The Crown's cantina has the home port's band on its stage, playing the cantina jams (`club` above is the playlist, content/core/audio/sound.json). `players`: who, with which instrument (ClubProps), metres from the stage's middle (`at` and `face`: [toward the room, across]); all three face the room, the stage being against the wall. `club` is the town's club block (ClubDressing): the home port's jazz instruments at its beat, in the casa cantina's own room (`room`: no jazz club dressing).",
@@ -1064,6 +1070,13 @@
         "width": 22,
         "height": 8,
         "stage": 6
+      },
+      "tower": {
+        "note": "Issue #1231: a city plot for a bar that is a tower between two blocks (the Paper Moon's plan).",
+        "length": 18,
+        "width": 28,
+        "height": 6.6,
+        "stage": 2.2
       }
     },
     "lift": {
@@ -1119,6 +1132,7 @@
     "places": [
       {
         "id": "pilgrims_rest",
+        "club_volume": 0.45, "club_note": "Issue #1242: every cantina plays the club mix. A place's \"club\" names its playlist (content/look/sound.json club.playlists); with none it is the planet's \"club\", then club.default. \"club_volume\" is its level at full, 0..1 (1 with none): the storyteller's room plays the planet's mix low, so it is still a place to listen.",
         "name": "the Pilgrims' Rest",
         "kind": "town",
         "pin": "borough",
@@ -1133,7 +1147,31 @@
         "lift": true,
         "paved_top": true,
         "storyteller": { "soldier": "pilgrim_storyteller", "card": "res://content/core/npcs/storyteller_card.json", "reach": 2.6 },
-        "cantina_build": { "plan": "lamp_house", "party": "pilgrim_raver" },
+        "cantina_build": { "plan": "lamp_house", "party": "pilgrim_raver",
+          "drinks": [
+            { "id": "pilgrim_tea", "name": "pilgrim's tea", "price": 2, "heal": 6, "line": "Hot, and it keeps the cold off the climb." },
+            { "id": "lamp_oil", "name": "lamp oil", "price": 5, "heal": 7, "line": "Not real lamp oil. Mostly." },
+            { "id": "honey_mead", "name": "honey mead", "price": 7, "heal": 9, "line": "Ossel swears by it. He swears by most things." }
+          ],
+          "interaction": {
+            "kind": "story",
+            "note": "Issue #1245: a story from Grandfather Ossel. No soldier: the regular is the storyteller already on the 'storyteller' marker, and 'talker': true puts the pay choice on his own talk (his AI card's TalkSpot) instead of a second one. Each story names a place on the map (stories: the file).",
+            "at": { "marker": "storyteller" },
+            "talker": true,
+            "name": "Grandfather Ossel",
+            "price": 15,
+            "stories": "res://content/core/rumors/port_red_stories.json",
+            "lines": {
+              "offer": "A cup for an old man, and I'll tell you a tale that is true. Fifteen, young one.",
+              "choice": "Pay for a story (%d cr)",
+              "marked": "I've marked it on your map: %s. Go and see, if you dare.",
+              "poor": "Ah, your pockets are as empty as the dunes. Come back with a cup's worth, young one.",
+              "busy": "Not now, traveller. Listen to that racket outside.",
+              "later": "Let an old man wet his throat first. Come back in a little while.",
+              "none": "I've no tales left tonight, young one."
+            },
+            "cooldown_s": 20
+          } },
         "dancer": "dancer_pilgrim",
         "kit": {
           "aspect": 1.5,
@@ -1178,7 +1216,16 @@
         "palette": "highfold",
         "folk": "highfold",
         "cantina": "small",
-        "cantina_build": { "plan": "hayloft", "party": "highfold_raver" },
+        "cantina_build": { "plan": "hayloft", "party": "highfold_raver",
+          "drinks": [
+            { "id": "barn_cider", "name": "barn cider", "price": 3, "heal": 5, "line": "Pressed in the loft above you." },
+            { "id": "hay_wine", "name": "hay wine", "price": 5, "heal": 7, "line": "Sweet going down, rough coming back." },
+            { "id": "highfold_stout", "name": "Highfold stout", "price": 6, "heal": 8, "line": "Thick enough to stand a spoon in." },
+            { "id": "farmhands_shot", "name": "farmhand's shot", "price": 9, "heal": 10, "line": "One of these and you'll want to bale something." }
+          ],
+          "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
+            "odds": 0.25, "roll_s": 30, "first_s": 60, "cooldown_s": 420,
+            "note": "Issue #1245: a grudge comes to you here (src/systems/world/cantina_kinds/grudge.gd): no regular, no spot. A roll every roll_s while you are in the room and nothing else is on; odds a roll; first_s before the first, cooldown_s after one. Someone on the plan's party or patron spots (crowd: post id prefixes) walks up with the street's grudge (street_events.json) and a push is a fist fight." } },
         "dancer": "dancer_highfold",
         "band": {
           "players": [
@@ -1200,6 +1247,7 @@
       },
       {
         "id": "sootwell",
+        "club": "salvage_rave", "club_note": "Issue #1242: the Crucible is a club: the rave mix, not the port's lounge. (Highfold names none and plays the planet's.)",
         "name": "Sootwell",
         "kind": "town",
         "pin": "borough",
@@ -1208,7 +1256,16 @@
         "palette": "soot",
         "folk": "soot",
         "cantina": "large",
-        "cantina_build": { "plan": "crucible", "dancers": ["dancer_sootwell", "dancer_sootwell_roll"], "party": "soot_raver" },
+        "cantina_build": { "plan": "crucible", "dancers": ["dancer_sootwell", "dancer_sootwell_roll"], "party": "soot_raver",
+          "drinks": [
+            { "id": "slag_ale", "name": "slag ale", "price": 4, "heal": 5, "line": "Brewed by the furnace. It tastes like it." },
+            { "id": "ember_shot", "name": "ember shot", "price": 6, "heal": 7, "line": "Lit on the bar. Blow it out first." },
+            { "id": "quench", "name": "quench", "price": 3, "heal": 6, "line": "What the smiths drink between shifts. Cold." },
+            { "id": "forge_black", "name": "forge black", "price": 10, "heal": 10, "line": "Strong as a hammer. Mind your teeth." }
+          ],
+          "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
+            "odds": 0.35, "roll_s": 30, "first_s": 45, "cooldown_s": 300,
+            "note": "Issue #1245: a grudge comes to you here (src/systems/world/cantina_kinds/grudge.gd): no regular, no spot. A roll every roll_s while you are in the room and nothing else is on; odds a roll; first_s before the first, cooldown_s after one. Someone on the plan's party or patron spots (crowd: post id prefixes) walks up with the street's grudge (street_events.json) and a push is a fist fight." } },
         "dancer": "dancer_sootwell",
         "stage_dancer": "dancer_sootwell",
         "band": {
@@ -1329,6 +1386,38 @@
         "well": true,
         "lift": true,
         "butte": { "version": "mid_table", "face": [69.637, -96.706] }
+      },
+      {
+        "id": "paper_moon",
+        "name": "the Paper Moon",
+        "kind": "bar",
+        "pin": "cantina",
+        "note": "Issue #1231: Lantern Market's cantina, a bar and nothing else (SettlementGen.bar): the cantina's plot and a paved forecourt, no wall, no houses, no guards. `on`: it stands on a rock the city already has instead of a peak of its own (Settlements.site): the Lantern Market centre's top, `at` [m along the rock's +x, m along its +z], its door turned `turn_deg` round toward the rim, by the upper glass lift's deck. The centre's shelves are full of blocks, ramps and lifts, so nothing in the Heights moved for it (content/core/heights/port_red.json is untouched). lat / lon: where that is on the globe, for the map's pin.",
+        "lat": 80.726,
+        "lon": 68.031,
+        "on": { "rock": "centre_lantern", "at": [-5.9, 113.35], "turn_deg": 92.98 },
+        "palette": "lantern",
+        "folk": "red_local",
+        "seed": 9,
+        "apron": 9,
+        "cantina": "tower",
+        "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer",
+          "drinks": [
+            { "id": "paper_moon_gin", "name": "paper moon", "price": 7, "heal": 8, "line": "Gin, and a slice of something pale. The house pours it by the window." },
+            { "id": "rain_check", "name": "rain check", "price": 4, "heal": 5, "line": "Cheap, cold, and nobody asks why you ordered it." },
+            { "id": "last_tram", "name": "last tram", "price": 6, "heal": 7, "line": "Black coffee with a shot in it. You'll make it home." },
+            { "id": "red_booth_rye", "name": "red booth rye", "price": 10, "heal": 10, "line": "The bottle the corner booth keeps. They won't miss one glass." },
+            { "id": "long_shadow", "name": "long shadow", "price": 18, "heal": 14, "line": "From behind the screen. Drink it slow and don't turn round." }
+          ] },
+        "club": "dust_lounge", "club_note": "Issue #1242: the bar plays the port's lounge mix (the planet's own; named here so it stays the lounge if the planet's changes).",
+        "cantina_note": "The Paper Moon is built to a plan (content/core/cantinas/paper_moon.json, drawn from content/look/cantinas/paper_moon.json): a narrow dark-brick tower between two blocks, the long bar room below, three solid floors of flats above. The plan places the barkeep, two patrons, four dancers (`dancer`'s profile: one on the small stage, three behind the paper screen), the band on the mezzanine (band.players in order) and five party-goers (cantina_build.party).",
+        "dancer": "dancer_lantern",
+        "band": {
+          "players": [
+            { "id": "band_drums", "soldier": "band_lantern_drummer", "prop": "drum_kit" },
+            { "id": "band_bass", "soldier": "band_lantern_bassist", "prop": "upright_bass" }
+          ]
+        }
       }
     ]
   },

@@ -187,7 +187,8 @@ func _start() -> void:
 	for m in DesertLandforms.mountain_spots(data, sp):
 		spots[str(m.id)] = m
 	for place in cfg.get("places", []):
-		var m: Dictionary = spots.get("butte_" + str(place.id), {})
+		# (Issue #1231: a place "on" a rock that is not its own stands on that one.)
+		var m: Dictionary = spots.get(str((place.get("on", {}) as Dictionary).get("rock", "butte_" + str(place.id))), {})
 		if m.is_empty():
 			continue
 		var s := site(place, cfg, sp, m)
@@ -223,6 +224,16 @@ static func site(place: Dictionary, st: Dictionary, sp: PlanetSphere, m: Diction
 	var s := { "id": str(place.id), "label": str(place.get("name", place.id)), "place": place, "lay": lay,
 		"rock": rock, "xf": rock * Transform3D(Basis.IDENTITY, Vector3(-c.x, h, -c.y)), "height": h,
 		"plan": p, "centre": c, "map": m.map }
+	if place.has("on"):
+		# Issue #1231: a place on someone else's rock (a bar on a city centre's top):
+		# "on": { rock, at: [m along the rock's +x, m along its +z] (where its
+		# floors' middle goes), turn_deg (its gate's side, +x, turned this far from
+		# the rock's +x toward its +z) }. It has no way up of its own.
+		var on: Dictionary = place.on
+		var at: Array = on.get("at", [0.0, 0.0])
+		s.xf = rock * Transform3D(Basis(Vector3.UP, -deg_to_rad(float(on.get("turn_deg", 0.0)))), Vector3(float(at[0]), h, float(at[1]))) \
+			* Transform3D(Basis.IDENTITY, Vector3(-c.x, 0.0, -c.y))
+		return s
 	var tiers: Array = p.tiers
 	var top_edge := RockMountain.wall(tiers[-1], 0.0, h)
 	var apron := float(lay.bounds.max[0]) - c.x          # the town's gate side, in the peak's frame
@@ -394,6 +405,7 @@ func _place(s: Dictionary) -> void:
 	rock.global_transform = s.rock
 	s["root"] = root
 	s["rock_node"] = rock
+	_club(s)
 	var parts: Array = [_colliders.bind(s)]
 	# The way up's colliders in bodies of WAY_SHAPES, a body a step (render rules).
 	for k in range(0, way_up(s).size(), WAY_SHAPES):
@@ -411,6 +423,20 @@ func _place(s: Dictionary) -> void:
 			if m.has("soldier"):
 				parts.append(_add_person.bind(s, m))
 	_queue = parts + _queue
+
+
+## Issue #1242: the place's cantina plays the club mix: one ClubMusic in the
+## place's own frame (its cantina zone is laid out there, not in the scene's),
+## its playlist the place's "club" (else the planet's, else the default), its
+## level the place's "club_volume". Nothing for a place with no cantina.
+func _club(s: Dictionary) -> void:
+	var who: Node3D = demo.get("_player") as Node3D if demo != null else null
+	var music := ClubMusic.for_place(s.place, planet.get("cfg", {}), str(s.id), s.lay.get("zones", []), s.xf, who)
+	if music == null:
+		return
+	music.host = demo
+	s["club"] = music
+	(s.root as Node3D).add_child(music)
 
 
 ## One body for the town (its boxes, a round wall's pieces); its way up's are
@@ -548,7 +574,8 @@ func _add_person(s: Dictionary, m: Dictionary) -> NpcBody:
 	var up := xf.basis.y.normalized()
 	var fw := face - here
 	fw -= up * fw.dot(up)
-	var g: NpcBody = demo.make_soldier(str(m.soldier), here, atan2(fw.x, fw.z), post, "npc:" + post)
+	# (a marker's "profile" is laid over the soldier, as a town marker's: issue #1240)
+	var g: NpcBody = demo.make_soldier(str(m.soldier), here, atan2(fw.x, fw.z), post, "npc:" + post, null, m.get("profile", {}))
 	if g == null:
 		return null
 	g.set_meta("ranch", str(s.id))
@@ -601,6 +628,9 @@ func _trade_for(s: Dictionary, m: Dictionary, post: String) -> void:
 		return
 	v = v.duplicate(true)
 	v["marker"] = post
+	var build = s.place.get("cantina_build", {})
+	if str(m.get("soldier", "")).ends_with("_barkeep") and build is Dictionary:
+		v["drinks"] = CantinaDrinks.list_for(build)    # issue #1245: the bar's drinks, top of the menu
 	vendors.append({ "cfg": v, "pos": (s.xf as Transform3D) * at })
 
 
@@ -927,7 +957,8 @@ func _fire(s: Dictionary, kit, mats: LookMaterials, pal: Dictionary) -> void:
 
 ## Issue #1221: a band in a mountain cantina: each player's instrument in front
 ## of them (a marker's "prop"; ClubProps, as ClubDressing stands them in a port's
-## club). They stand still up here: nothing ticks them (render rule 10).
+## club). Issue #1242: they move while the place's own band is alive, and tick
+## only while its music is heard (ClubMusic.wake; render rule 10).
 func _band_props(s: Dictionary) -> void:
 	var props: ClubProps = null
 	for m in s.lay.markers:
@@ -936,6 +967,10 @@ func _band_props(s: Dictionary) -> void:
 		if props == null:
 			props = ClubProps.new("jazz")
 			props.set_process(false)
+			var music: ClubMusic = s.get("club")
+			if music != null:
+				props.live_fn = music.is_live
+				music.wake.append(props)
 			(s.root as Node3D).add_child(props)
 		var here := WorldGround._v3(m.pos)
 		var yaw := atan2(float(m.face[0]) - here.x, float(m.face[2]) - here.z) if m.has("face") else 0.0

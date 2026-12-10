@@ -592,6 +592,14 @@
   },
   "cantina_note": "The cantina owner (a new Oda of the planet the station hangs over: PlanetOwner, content/core/npcs/planet_owner.json 'station') behind the bar of the top floor's first cantina (StationHull.cantina_bar; the bar is StationFill._cantina's): 'owner' and 'front' are metres into the room from the bar's wall, she between the back bar (0.3) and the counter (1.85 to 2.55), the bar front where you stand to talk, past the stools (3.0). 'look': hers. 'layout' (issue #1227): how the floor's cantina rooms are dressed and where their people stand; this station's is 'undertow', the Undertow (StationHull.undertow: a waiting room at the door behind a wall to the ceiling, the bouncer by its one opening and a second wall behind it so the way in turns a corner and the room is hidden until you are through; two low ring tiers of benches round a round stage with a chrome pole to the ceiling under three rings of red light, the stage's lit marks turning, two dancers on it; a zig-zag bar on the second wall's room side with a red-lit top, the owner between it and the back bar ('owner' and 'front' are then the layout's own); a row of private rooms down each wall, a bed in each, a dancer and someone sat on the bed in four of them; a ramp up to the balcony over the rooms, which runs on along the glass, a DJ and a bass player on a stand in its middle). The second cantina room is the first's mirror image with nobody in it. 'dancer': the dancers' soldier profile. 'band': the instruments' ClubProps { style, bpm } and 'players', each player's soldier profile by instrument (dj_desk, drum_kit, upright_bass). Its colours are the fill's 'dressing' undertow_trim (oxblood), undertow_red (the lights), undertow_inlay (the floor's diamonds) and undertow_chrome (the pole). 'crowd': the room's other people by role, each a soldier profile (StationHull.undertow 'crowd': 'bouncer' by the waiting room's way in, 'patron' sat on the bed in the taken private rooms, 'party' the few dancing round the pit and on the balcony); a role with no profile here stands nobody. She offers this station's smuggling run (content/core/board/bar_board.json j_orbital_smuggle_run). 'drop_rooms': the open rooms a drop can lie in, by floor and use (StationHull.drop_rooms: a marker room_<floor>_<k> in_m metres in from each one's door; content/core/pickups/<town>.json names them): the Remnant's levels, their deck in the second tower and the top floor's barracks and bridge.",
   "cantina": {
+    "label": "The Undertow",
+    "drinks": [
+      { "id": "ink", "name": "ink", "price": 6, "heal": 6, "line": "Black and cold. Like the windows." },
+      { "id": "red_light", "name": "red light", "price": 9, "heal": 8, "line": "The house special. Ask no questions." },
+      { "id": "deep_water", "name": "deep water", "price": 4, "heal": 5, "line": "Filtered three times. Tastes of the ring." },
+      { "id": "drop_shot", "name": "drop shot", "price": 14, "heal": 11, "line": "One of these and the floor moves." }
+    ],
+  "club": "salvage_rave", "club_note": "Issue #1242: the room's playlist (else the planet's \"club\", else sound.json's club.default); \"club_volume\" 0..1 would turn it down.",
     "floor": "top",
     "owner": 1.25,
     "front": 3.4,
@@ -610,6 +618,31 @@
       "bouncer": "bouncer_dark",
       "patron": "patron_dark_seated",
       "party": "partygoer_dark"
+    },
+    "interaction_note": "Issue #1245: a private dance (src/systems/world/cantina_kinds/private_dance.gd). The bouncer by the waiting room's way in (the 'bouncer' crowd role; no 'soldier', so the director makes no one and he is the regular: no new person) takes 'price' credits and names the room kept free for you, 'private_room' [row, room] of StationHull.undertow's rows (never one of its 'taken' four; its number is the one over its door). Walk in and sit on the bed ([E] within 'sit_m' of it, or walk into it): a 'dancer' (spawned only while the dance runs) dances for you, and the room's door frame goes red (StationHull.set_private_taken: its own small mesh, StationFill._switch_light). It ends after 'duration_s', when you stand (jump or move) or walk more than 'leave_m' from the room; the room frees and the light goes back. Unclaimed after 'walk_s' seconds, the room is let go. 'cooldown_s' before he offers again.",
+    "interaction": {
+      "kind": "private_dance",
+      "at": { "role": "bouncer" },
+      "price": 40,
+      "private_room": [0, 3],
+      "dancer": "dancer_dark",
+      "duration_s": 45.0,
+      "walk_s": 60.0,
+      "sit_m": 1.8,
+      "leave_m": 7.0,
+      "cooldown_s": 20.0,
+      "lines": {
+        "title": "Private dance",
+        "offer": "Want a room? %d credits, a dancer all to yourself.",
+        "yes": "Room %d, down the row. Go on, she'll find you.",
+        "no": "Suit yourself. Stand clear of the door.",
+        "poor": "You can't afford a room. Drink at the bar.",
+        "busy": "Your room's waiting. Room %d.",
+        "sat": "Sit back. Hands to yourself.",
+        "done": "Time's up. Room's free again.",
+        "choice_yes": "Pay for a dance",
+        "choice_no": "Not tonight"
+      }
     }
   },
   "drop_rooms": {

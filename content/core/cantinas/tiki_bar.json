@@ -1,0 +1,74 @@
+{
+  "id": "tiki_bar",
+  "label": "The tiki bar",
+  "note": "Issue #1240: a tiki bar on stilts, the bar of an island resort (IslandResort stamps it on a beach through CantinaPlan, CantinaPlanLook draws it from content/look/cantinas/tiki_bar.json). Frame: [u, y, v] metres; u from the land toward the sea, v along the shore, y up from the deck's top. Plot 36 by 22. A round plank deck 8 out about u 13, v 0, half on the sand and half over the water, a ramp up to it from the sand on its land side and bamboo rails round the rest (a ring, open at the ramp and at the boardwalk); the bar a ring counter in its middle with the barkeep inside it (bar_counter is its straight front piece toward the ramp, bar_front before it); eight posts carry the thatch roof (three round steps a ship lands on under the drawn cones); two drum plinths for dancers (cantina_stage and cantina_plinth) either side of the bar, two tables, two totems at the head of the ramp. From its sea side a boardwalk (3 cm under the deck, so no two tops share a plane) to a small round pavilion over the water under its own thatch, a rail round it. No walls. People: the barkeep in the bar, dancers on the two plinths then one in the pavilion, the band (drums, then bass) on the deck's sea side either side of the way to the boardwalk. party: where party-goers stand (cantina_party_1.., the resort's own people). markers: guest_spot_1 and 2, where resort guests stand on the boardwalk and in the pavilion.",
+  "plot": [36, 22],
+  "boxes": [
+    { "id": "cantina_deck", "kind": "floor", "min": [5, -0.25, -8], "max": [21, 0, 8], "shape": "round" },
+    { "id": "cantina_ramp", "kind": "ramp", "min": [0.4, -0.95, -1.6], "max": [5.6, -0.03, 1.6], "rise_toward": "+x" },
+    { "id": "cantina_walk", "kind": "floor", "min": [20.5, -0.28, -1.3], "max": [27.8, -0.03, 1.3] },
+    { "id": "cantina_pavilion", "kind": "floor", "min": [27.4, -0.25, -3.6], "max": [34.6, 0, 3.6], "shape": "round" },
+
+    { "id": "cantina_rail", "kind": "ring", "min": [5.1, 0, -7.9], "max": [20.9, 1.0, 7.9], "thickness": 0.12, "hollow": true, "piece": 1.0,
+      "gaps": [{ "id": "ramp", "deg": 180, "half": 1.9 }, { "id": "walk", "deg": 0, "half": 1.5 }] },
+    { "id": "cantina_rail_p", "kind": "ring", "min": [27.5, 0, -3.5], "max": [34.5, 1.0, 3.5], "thickness": 0.12, "hollow": true, "piece": 0.8,
+      "gaps": [{ "id": "walk", "deg": 180, "half": 1.5 }] },
+    { "id": "cantina_wrail_1", "kind": "wall", "min": [21.0, -0.03, 1.2], "max": [27.5, 0.95, 1.3] },
+    { "id": "cantina_wrail_2", "kind": "wall", "min": [21.0, -0.03, -1.3], "max": [27.5, 0.95, -1.2] },
+
+    { "id": "cantina_post_1", "kind": "solid", "min": [18.58, 0, 2.22], "max": [18.88, 3.6, 2.52] },
+    { "id": "cantina_post_2", "kind": "solid", "min": [15.22, 0, 5.58], "max": [15.52, 3.6, 5.88] },
+    { "id": "cantina_post_3", "kind": "solid", "min": [10.48, 0, 5.58], "max": [10.78, 3.6, 5.88] },
+    { "id": "cantina_post_4", "kind": "solid", "min": [7.12, 0, 2.22], "max": [7.42, 3.6, 2.52] },
+    { "id": "cantina_post_5", "kind": "solid", "min": [7.12, 0, -2.52], "max": [7.42, 3.6, -2.22] },
+    { "id": "cantina_post_6", "kind": "solid", "min": [10.48, 0, -5.88], "max": [10.78, 3.6, -5.58] },
+    { "id": "cantina_post_7", "kind": "solid", "min": [15.22, 0, -5.88], "max": [15.52, 3.6, -5.58] },
+    { "id": "cantina_post_8", "kind": "solid", "min": [18.58, 0, -2.52], "max": [18.88, 3.6, -2.22] },
+    { "id": "cantina_ppost_1", "kind": "solid", "min": [33.17, 0, 2.17], "max": [33.43, 2.8, 2.43] },
+    { "id": "cantina_ppost_2", "kind": "solid", "min": [28.57, 0, 2.17], "max": [28.83, 2.8, 2.43] },
+    { "id": "cantina_ppost_3", "kind": "solid", "min": [28.57, 0, -2.43], "max": [28.83, 2.8, -2.17] },
+    { "id": "cantina_ppost_4", "kind": "solid", "min": [33.17, 0, -2.43], "max": [33.43, 2.8, -2.17] },
+
+    { "id": "cantina_roof", "kind": "roof", "min": [4.5, 3.6, -8.5], "max": [21.5, 4.6, 8.5], "shape": "round" },
+    { "id": "cantina_roof_2", "kind": "roof", "min": [8, 4.6, -5], "max": [18, 6.6, 5], "shape": "round" },
+    { "id": "cantina_roof_3", "kind": "roof", "min": [11, 6.6, -2], "max": [15, 9.4, 2], "shape": "round" },
+    { "id": "cantina_roof_p", "kind": "roof", "min": [27.6, 2.8, -3.4], "max": [34.4, 3.4, 3.4], "shape": "round" },
+    { "id": "cantina_roof_p2", "kind": "roof", "min": [29.5, 3.4, -1.5], "max": [32.5, 4.4, 1.5], "shape": "round" },
+
+    { "id": "bar_ring", "kind": "ring", "min": [11.3, 0, -1.7], "max": [14.7, 1.08, 1.7], "thickness": 0.45, "hollow": true, "piece": 0.7,
+      "gaps": [{ "id": "front", "deg": 180, "half": 0.9 }] },
+    { "id": "bar_counter", "kind": "counter", "min": [11.3, 0, -0.9], "max": [11.8, 1.1, 0.9] },
+
+    { "id": "cantina_stage", "kind": "cover", "min": [12.1, 0, 3.4], "max": [13.9, 0.5, 5.2], "shape": "round", "standable": true },
+    { "id": "cantina_plinth", "kind": "cover", "min": [12.1, 0, -5.2], "max": [13.9, 0.5, -3.4], "shape": "round", "standable": true },
+    { "id": "cantina_table_1", "kind": "cover", "min": [8.2, 0, 4.0], "max": [9.4, 0.75, 5.2], "shape": "round" },
+    { "id": "cantina_table_2", "kind": "cover", "min": [8.2, 0, -5.2], "max": [9.4, 0.75, -4.0], "shape": "round" },
+    { "id": "cantina_totem_1", "kind": "solid", "min": [6.6, 0, 3.3], "max": [7.4, 2.8, 4.1] },
+    { "id": "cantina_totem_2", "kind": "solid", "min": [6.6, 0, -4.1], "max": [7.4, 2.8, -3.3] }
+  ],
+  "floors": [],
+  "doors": [],
+  "door": [-0.6, -0.9, 0],
+  "owner": [12.5, 0, 0],
+  "bar_front": [10.5, 0, 0],
+  "patrons": [],
+  "dancers": [
+    { "pos": [13.0, 0.5, 4.3], "face": [5.0, 0.5, 6.0] },
+    { "pos": [13.0, 0.5, -4.3], "face": [5.0, 0.5, -6.0] },
+    { "pos": [31.0, 0, 0], "face": [20.0, 0, 0] }
+  ],
+  "band": [
+    { "pos": [17.6, 0, 3.2], "face": [13.0, 0, 0.6] },
+    { "pos": [17.6, 0, -3.2], "face": [13.0, 0, -0.6] }
+  ],
+  "party": [
+    { "pos": [14.5, 0, 2.6], "face": [13.0, 0, 0] },
+    { "pos": [14.5, 0, -2.6], "face": [13.0, 0, 0] },
+    { "pos": [9.8, 0, 3.6], "face": [8.8, 0, 4.6] },
+    { "pos": [9.8, 0, -3.6], "face": [8.8, 0, -4.6] }
+  ],
+  "markers": [
+    { "id": "guest_spot_1", "role": "waypoint", "pos": [24.2, -0.03, 0.6], "face": [24.2, -0.03, 6.0] },
+    { "id": "guest_spot_2", "role": "waypoint", "pos": [32.8, 0, -1.4], "face": [38.0, 0, -3.0] }
+  ]
+}

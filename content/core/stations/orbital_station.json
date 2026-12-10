@@ -109,9 +109,41 @@
     "calm_back_s": 20.0
   },
   "cantina_note": "The cantina owner (a new Oda of the planet the station hangs over: PlanetOwner, content/core/npcs/planet_owner.json 'station') behind the bar of the top floor's first cantina (StationHull.cantina_bar; the bar is StationFill._cantina's): 'owner' and 'front' are metres into the room from the bar's wall, she between the back bar (0.3) and the counter (1.85 to 2.55), the bar front where you stand to talk, past the stools (3.0). 'look': hers. 'layout' (issue #1223): how the floor's cantina rooms are dressed and where their people stand; none is that long bar down one wall, 'long_pour' is the Long Pour (StationHull.long_pour: a stage against the glass under brass arches with a DJ, a drummer and a bassist, a marble checker dance floor, an island ring bar under a three-ring chandelier with the owner inside it, a mezzanine of velvet booths down one wall with a stair, eight dancers: one on the stage front, two on marble plinths, two in hung birdcages, three on the dance floor; 'owner' and 'front' are then the layout's own). The second cantina room is the first's mirror image with nobody in it. 'dancer': the dancers' soldier profile (dancer_ring; cantina_dancer with no key). 'band': the instruments' ClubProps { style, bpm } and, issue #1227, 'players': each player's soldier profile by instrument (dj_desk, drum_kit, upright_bass; club_dj, club_drummer, club_bassist with no key). 'crowd': the room's other people by role, each a soldier profile (StationHull.long_pour 'crowd': 'party', the few dancing round the island bar and on the mezzanine); a role with no profile here stands nobody. She offers this station's smuggling run (content/core/board/bar_board.json j_orbital_smuggle_run). 'drop_rooms': the open rooms a drop can lie in, by floor and use (StationHull.drop_rooms: a marker room_<floor>_<k> in_m metres in from each one's door; content/core/pickups/<town>.json names them): the Remnant's levels, their deck in the second tower and the top floor's barracks and bridge.",
-  "cantina": { "floor": "top", "owner": 1.25, "front": 3.4, "look": "cantina_owner_station", "layout": "long_pour", "dancer": "dancer_ring",
+  "cantina": { "label": "The Long Pour",
+    "drinks": [
+      { "id": "ring_ale", "name": "ring ale", "price": 4, "heal": 5, "line": "Brewed in orbit. The bubbles go sideways." },
+      { "id": "gas_giant", "name": "gas giant", "price": 8, "heal": 8, "line": "Bands of colour in the glass. Stir it and see." },
+      { "id": "long_pour", "name": "long pour", "price": 6, "heal": 7, "line": "The house pour. Poured long." },
+      { "id": "cloud_top", "name": "cloud top", "price": 12, "heal": 11, "line": "Light as the haze. Hits like the gravity." }
+    ],
+    "floor": "top", "club": "dust_lounge", "club_note": "Issue #1242: the room's playlist (else the planet's \"club\", else sound.json's club.default); \"club_volume\" 0..1 would turn it down.", "owner": 1.25, "front": 3.4, "look": "cantina_owner_station", "layout": "long_pour", "dancer": "dancer_ring",
     "band": { "players": { "dj_desk": "band_ring_dj", "drum_kit": "band_ring_drummer", "upright_bass": "band_ring_bassist" } },
-    "crowd": { "party": "partygoer_ring" } },
+    "crowd": { "party": "partygoer_ring" },
+    "interaction_note": "Issue #1245: request a song (src/systems/world/cantina_kinds/song.gd). The DJ is the regular (no 'soldier': the band_dj already on the stage; 'reach' metres so you tip from the dance floor). Tip 'price' credits and pick a request: the room's mix switches to a song of its 'mood' (sound.json club moods), on its 'playlist' first if it names one (sound.json club playlists; it stays on until another request names one). No more requests for 'cooldown_s' seconds.",
+    "interaction": {
+      "kind": "song",
+      "at": { "marker": "band_dj" },
+      "reach": 5.0,
+      "name": "The DJ",
+      "title": "Request a song",
+      "price": 10,
+      "cooldown_s": 90.0,
+      "lines": {
+        "offer": "Tip the band and name it. Ten credits buys the next song.",
+        "yes": "%s. Coming right up.",
+        "no": "Suit yourself. The set goes on.",
+        "poor": "Ten credits, friend. The band does not play for smiles.",
+        "later": "One request a set. Give it a minute.",
+        "busy": "Not while that is going on."
+      },
+      "requests": [
+        { "id": "slow", "label": "Something slow", "mood": "chill" },
+        { "id": "warm", "label": "Something warm", "mood": "warm" },
+        { "id": "dreamy", "label": "Something dreamy", "mood": "dreamy" },
+        { "id": "lift", "label": "Lift the room", "mood": "energetic", "playlist": "dust_lounge" },
+        { "id": "rave", "label": "Put the rave mix on", "mood": "hard", "playlist": "salvage_rave" }
+      ]
+    } },
   "drop_rooms": { "in_m": 3.0, "outpost": ["armoury", "bunks", "mess", "control", "command"], "top": ["barracks", "bridge"] },
   "remnant_note": "Issue #314: the Remnant's deck (src/systems/world/station_remnant.gd; its look is the fill's use 'remnant'). One whole floor ('tower', 'floor') whose rooms are by turn 'rooms': control (the cruiser's control room with the planet map over its holo table), bunks, armoury, command, mess; its walkway in their colours with a barricade and a checkpoint at its tunnel. Their troopers ('trooper', the commander 'commander') take their posts once the camera (or, on the LAN host, any guest there) is within wake_within metres and sleep past sleep_m from the nearest player. Kill every one and the locals hold the deck for good (Territory place 'station_<landmark id>', saved with the world): the red is painted over in the locals' colours and, locals_after_s seconds later, guard_share of the posts get the locals' guards ('guard').",
   "remnant": {

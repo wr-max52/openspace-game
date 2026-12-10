@@ -1,0 +1,7 @@
+{
+  "id": "red_local_barkeep",
+  "base": "local_merchant",
+  "label": "Barkeep",
+  "archetype": "red_local",
+  "note": "Issue #1231: the Paper Moon's barkeep (Lantern Market), behind the bar (the cantina owner's spot), selling food and drink there; ducks behind the bar when the street fights. soot_barkeep in the red locals' own look (content/look/characters.json 'red_local'): no new look."
+}

@@ -57,6 +57,7 @@ var rides := 0                         ## elevator stops reached with you aboard
 var fill: StationFill                  ## issue #315: what is in the floors (with the look layer only)
 var fill_floors: Array = []            ## { tower, i, c, y, r, node, built }: one per dressed floor
 var _performers_made := false         ## issue #1227: the cantina's people stood by the station itself (_stand_performers)
+var club_music: ClubMusic             ## issue #1242: the cantina room's music (null with no cantina)
 var band_props: ClubProps             ## issue #1223: the cantina band's instruments (null: no layout with a band, or no look)
 var _fill_ladders := 0                 ## fill.ladders already noted in the Ladders registry
 var fill_ms := 0.0                     ## the longest tick spent building the fill, ms (review)
@@ -111,6 +112,7 @@ func _ready() -> void:
 	for l in hull.ladders:               # the roof's and the gantry's ladders: climbable (PlayerClimber)
 		Ladders.add(_root, l)
 	_plan_fill()                         # issue #543: the floors' colliders with the look off too (solids only)
+	_build_club_music()
 	_build_band()
 	_build_shield()
 	_build_hatches()
@@ -496,6 +498,42 @@ func _plan_fill() -> void:
 			fill_floors.append({ "tower": t, "i": i, "c": t.c, "y": float(f.y), "r": float(f.r), "node": node, "built": false })
 
 
+## Issue #1242: the cantina room plays the club mix: one ClubMusic in the room's
+## own frame (StationHull.cantina_bar's `room` and `wedge`), a floor high, heard
+## through its walls and from the floors over and under it. Its playlist is the
+## "cantina" block's "club" (else the planet's, else the default), its level the
+## block's "club_volume".
+func _build_club_music() -> void:
+	if demo == null:
+		return
+	var pl = demo.get("planet")
+	club_music = club_music_for(hull, frame, id, (pl as Dictionary).get("cfg", {}) if pl is Dictionary else {}, demo.get("_player") as Node3D)
+	if club_music != null:
+		club_music.host = demo
+		add_child(club_music)
+
+
+## The ClubMusic of `h`'s cantina room for a station standing at `at` (null with
+## no cantina). Static, so a test makes the very node the station does.
+static func club_music_for(h: StationHull, at: Transform3D, station_id: String, planet_cfg: Dictionary, who: Node3D) -> ClubMusic:
+	var bar := h.cantina_bar()
+	if not bar.has("wedge"):
+		return null
+	var cc: Dictionary = h.cfg.get("cantina", {})
+	var r0 := float(bar.wedge[0])
+	var r1 := float(bar.wedge[1])
+	var half := float(bar.wedge[2])
+	var x0 := r0 * cos(half) if half < PI * 0.5 else -r1
+	var zs := r1 * (sin(half) if half < PI * 0.5 else 1.0)
+	var box := AABB(Vector3(x0, 0.0, -zs), Vector3(r1 - x0, h.floor_h - h.plate, zs * 2.0))
+	var music := ClubMusic.new().setup_room(ClubMusic.playlist_for(cc, planet_cfg), station_id, at * (bar.room as Transform3D), box,
+		who, ClubMusic.volume_for(cc))
+	music.shape_fn = func(q: Vector3) -> bool:
+		var r := Vector2(q.x, q.z).length()
+		return r >= r0 and r <= r1 and absf(atan2(q.z, q.x)) <= half
+	return music
+
+
 ## Issue #1223: the cantina band's instruments (ClubProps: the DJ's desk, the
 ## drum kit, the upright bass), each before its player on the stage
 ## (StationHull.cantina_people), under the cantina floor's fill so they are drawn
@@ -512,6 +550,8 @@ func _build_band() -> void:
 			break
 	var bc: Dictionary = cfg.get("cantina", {}).get("band", {})
 	band_props = ClubProps.new(str(bc.get("style", "jazz")), float(bc.get("bpm", 100.0)))
+	if club_music != null:
+		band_props.live_fn = club_music.is_live       # issue #1242: this room's own band, not the scene's
 	parent.add_child(band_props)
 	for b in band:
 		var here: Vector3 = b.at
@@ -543,6 +583,24 @@ func _stand_performers(cp: Dictionary) -> void:
 			"%s/%s" % [hull.id, str(p.id)], "npc:%s/%s" % [hull.id, str(p.id)])
 		if n != null:
 			n.align_to_ground()            # the deck's up, not the world's
+	_bar_stall()
+
+
+## Issue #1245: a station over another planet's town (the Undertow) has no owner
+## behind its bar, so its bar front is a stall that sells the cantina block's
+## drinks (GearController's "drink:" rows, CantinaDrinks.buy). No new person.
+func _bar_stall() -> void:
+	var gear = demo.get("gear")
+	var bar := hull.cantina_bar()
+	if gear == null or not bar.has("front"):
+		return
+	var t = demo.get("town")
+	if t != null and not (t.get_marker("cantina_owner") as Dictionary).is_empty() \
+			and (t.marker_pos("cantina_owner") as Vector3).distance_to(to_world(bar.owner)) < 2.0:
+		return                             # the station is the town: its owner pours
+	var cc: Dictionary = cfg.get("cantina", {})
+	gear.vendors.append({ "pos": to_world(bar.front), "cfg": { "id": "bar_" + id, "label": "bar", "reach": 2.2,
+		"marker": "", "buys": [], "stock": [], "drinks": CantinaDrinks.list_for(cc) } })
 
 
 ## Whether the town has a marker for cantina person `p` on its spot aboard (the
