@@ -233,6 +233,9 @@ func where(target: String) -> Vector3:
 					if is_instance_valid(c) and c.id == id and c.found:
 						var l = c.leader()
 						return l.global_position if l != null else c.xf.origin
+		"keeper":
+			# Issue #1171: a market keeper on a city quarter (a market run's), by their post.
+			return MarketRunStreet.keeper_pos(demo.get("heights"), id)
 		"street":
 			# Issue #1104: a street event's runner, wherever they are now.
 			var h = demo.get("heights")

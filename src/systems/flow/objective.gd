@@ -173,6 +173,8 @@ static func _bounty() -> Dictionary:
 
 
 static func _smuggle() -> Dictionary:
+	if MarketRun.on():
+		return MarketRun.objective()      # issue #1171: keeper to keeper
 	if WorldState.carrying_contraband() and not Heist.holding():     # a heist's flasks are the heist's
 		if for_general():
 			return { "text": line("general_bring"), "target": "npc:general" }
@@ -323,7 +325,9 @@ static func log_entries() -> Array:
 	if not heist.is_empty():
 		out.append(heist)
 	var drop := WorldState.smuggle_drop()
-	if WorldState.carrying_contraband() and not Heist.holding():
+	if MarketRun.on():
+		out.append(MarketRun.log_entry())     # issue #1171
+	elif WorldState.carrying_contraband() and not Heist.holding():
 		out.append({ "title": run_line("log_smuggle"), "text": line("general_log_carry") if for_general() else away_line("log_carry"), "key": "smuggle" })
 	elif not drop.is_empty():
 		out.append({ "title": run_line("log_smuggle"), "key": "smuggle",
@@ -394,7 +398,10 @@ static func site(key: String) -> Dictionary:
 				planet = planet_of_outpost(str(b.outpost))
 				place = "outpost:" + str(b.outpost)
 		"smuggle":
-			if WorldState.carrying_contraband() and not Heist.holding():
+			if MarketRun.on():
+				planet = planet_of_town(str(WorldState.smuggle.get("location", "")))
+				place = MarketRun.target()
+			elif WorldState.carrying_contraband() and not Heist.holding():
 				if WorldState.smuggle_to() == "general":
 					planet = PlanetGen.home_id()
 					place = "npc:general"
