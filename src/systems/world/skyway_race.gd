@@ -17,6 +17,11 @@ extends Node
 ##               gone. Off the deck (a ramp, the edge), stopped, or off your
 ##               speeder, and you forfeit. Your best ring lap is kept, as the
 ##               crews keep best laps (WorldState counter race_best_<course>)
+##   booked      issue #1245: a racer in the Crown's cantina takes your stake on
+##               foot (`book`); the next time you ride onto a raced deck the
+##               rival pulls alongside at once (no roll, no gap) and the stake
+##               is not taken again on [Z]. Not on a deck by `expire_s`, or the
+##               offer waved off, and you get `refund` of it back
 
 const CREW := "res://content/core/racing/road_crews/skyway.json"
 const COURSES := "res://content/core/racing/road_courses/"
@@ -51,6 +56,11 @@ var losses := 0
 var forfeits := 0
 var said := ""                   ## the rival's last line (tests)
 var result := ""                 ## "win", "lose", "forfeit" for the last race
+var booked := false              ## issue #1245: a race paid for in the cantina, waiting for you on the deck
+var booked_stake := 0            ## what was paid for it
+var booked_left := 0.0           ## seconds till the booking lapses
+var booked_refund := 0.5         ## the share of the stake you get back if it lapses
+var no_shows := 0
 
 var _t := 0.0
 var _check_t := 0.0
@@ -118,7 +128,7 @@ func _physics_process(dt: float) -> void:
 	# Issue #1173: idle, the offer may go to anyone riding (a LAN host's guests
 	# too, taking turns); then it is theirs till it is over.
 	if state == State.IDLE:
-		var all: Array = Players.all(demo).filter(func(t): return bool(t.riding))
+		var all: Array = Players.all(demo).filter(func(t): return bool(t.riding) and (not booked or int(t.peer) == Players.LOCAL))
 		if all.is_empty():
 			step(dt, Vector3.INF, Vector3.ZERO, false)
 			return
@@ -139,6 +149,11 @@ func _physics_process(dt: float) -> void:
 func step(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
 	_t += dt
 	_state_t += dt
+	if booked and state == State.IDLE:
+		booked_left -= dt
+		if booked_left <= 0.0:
+			_lapse()
+			return
 	match state:
 		State.IDLE:
 			_look_for_offer(dt, at, vel, riding)
@@ -162,16 +177,20 @@ func step(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
 # ------------------------------------------------------------------ the offer
 
 func _look_for_offer(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
-	if not riding or vel.length() < _c("min_ms", 16.0) or _t - _last_t < _c("gap_s", 240.0):
+	if not riding:
 		return
-	if Escort.on():
-		return                       # issue #1170: no race offer with an escort on
-	_check_t += dt
-	if _check_t < _c("check_s", 2.0):
-		return
-	_check_t = 0.0
-	if not force and randf() >= _c("chance", 0.12):
-		return
+	# Booked in the cantina: the rival is waiting for you, no roll, no gap.
+	if not booked:
+		if vel.length() < _c("min_ms", 16.0) or _t - _last_t < _c("gap_s", 240.0):
+			return
+		if Escort.on():
+			return                       # issue #1170: no race offer with an escort on
+		_check_t += dt
+		if _check_t < _c("check_s", 2.0):
+			return
+		_check_t = 0.0
+		if not force and randf() >= _c("chance", 0.12):
+			return
 	# A course going your way, and you on its deck: of them all (the ring's
 	# south side is the Grand Tour's too), the one with the nearest racer.
 	var best_ti := -1
@@ -270,13 +289,15 @@ func _pace(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
 		_along_t = 0.0
 	if state == State.PACING:
 		if _along_t >= _c("alongside_s", 1.5):
-			_say(_pick("challenge"))
-			_prompt(_line("prompt"))
+			_say(_pick("booked" if booked and crew.get("lines", {}).has("booked") else "challenge"))
+			_prompt(_line("booked_prompt" if booked and crew.get("lines", {}).has("booked_prompt") else "prompt"))
 			_go_to(State.OFFER)
 		elif _state_t > 60.0 or not riding:
 			_pull_away()                           # it never caught you
 	elif state == State.OFFER and (_state_t >= _c("offer_s", 8.0) or not riding or not _on_deck(l)):
 		_say(_pick("wave_off"))
+		if booked:
+			_lapse()                               # paid for, then waved off
 		_pull_away()
 
 
@@ -284,18 +305,53 @@ func _pace(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void:
 func accept() -> bool:
 	if state != State.OFFER:
 		return false
-	var buy := int(crew.get("rules", {}).get("buy_in", 250))
-	if Players.credits(peer) < buy:
-		_say(_line("poor"))
-		_pull_away()
-		return false
-	Players.apply(demo, peer, { "credits": -buy })
-	stake = buy
+	if booked:
+		stake = booked_stake                       # paid in the cantina: not taken twice
+		booked = false
+		booked_stake = 0
+	else:
+		var buy := int(crew.get("rules", {}).get("buy_in", 250))
+		if Players.credits(peer) < buy:
+			_say(_line("poor"))
+			_pull_away()
+			return false
+		Players.apply(demo, peer, { "credits": -buy })
+		stake = buy
 	races += 1
 	_count = 0
 	_say(_pick("accept"))
 	_go_to(State.COUNT)
 	return true
+
+
+# ------------------------------------------------------------------ booked
+
+## Issue #1245: a race paid for on foot (the Crown's racer takes `paid` now).
+## The next ride onto a raced deck brings the rival straight alongside; not
+## there within `expire_s` and `refund` of it comes back. False if a race is on
+## or one is booked already.
+func book(paid: int, expire_s := 600.0, refund := 0.5) -> bool:
+	if booked or state != State.IDLE:
+		return false
+	booked = true
+	booked_stake = paid
+	booked_left = expire_s
+	booked_refund = clampf(refund, 0.0, 1.0)
+	return true
+
+
+## The booking lapses: `booked_refund` of the stake back, the rest kept.
+func _lapse() -> void:
+	if not booked:
+		return
+	booked = false
+	no_shows += 1
+	var back := int(round(float(booked_stake) * booked_refund))
+	booked_stake = 0
+	if back > 0:
+		WorldState.credits += back
+	if demo != null:
+		Players.toast(demo, Players.LOCAL, str(crew.get("lines", {}).get("no_show", "No show. {back} cr back.")).format({ "back": back }), 4.0)
 
 
 # ------------------------------------------------------------------ the race
@@ -471,7 +527,8 @@ func _on_deck(l: Array) -> bool:
 
 func _line(key: String) -> String:
 	var v = crew.get("lines", {}).get(key, "")
-	return str(v[0] if v is Array and not v.is_empty() else v).format({ "stake": stake if stake > 0 else _buy(), "pot": (stake if stake > 0 else _buy()) * int(crew.get("rules", {}).get("multiple", 3)), "lap": _lap() })
+	var st := booked_stake if booked else (stake if stake > 0 else _buy())
+	return str(v[0] if v is Array and not v.is_empty() else v).format({ "stake": st, "pot": st * int(crew.get("rules", {}).get("multiple", 3)), "lap": _lap() })
 
 
 func _pick(key: String) -> String:
@@ -479,7 +536,7 @@ func _pick(key: String) -> String:
 	var list: Array = v if v is Array else [v]
 	if list.is_empty():
 		return ""
-	var b := _buy()
+	var b := booked_stake if booked else _buy()
 	return str(list[randi() % list.size()]).format({ "stake": b, "pot": b * int(crew.get("rules", {}).get("multiple", 3)), "lap": _lap() })
 
 
