@@ -19,6 +19,8 @@ class FakeDirector:
 		return true
 	func regular():
 		return null
+	func regular_name() -> String:
+		return "Informant"
 	func busy() -> bool:
 		return false
 
@@ -44,9 +46,9 @@ func _kind() -> Array:
 	var data := _tide_interaction()
 	var k = Kind.new()
 	var d := FakeDirector.new()
-	k.director = d
+	k.director = d                 # setup() reads director.demo; the fake has none
 	k.data = data
-	k.cantina = { "id": "port_tide", "block": { "interaction": data } }
+	k.cantina = { "id": "port_tide", "label": "The Lamp Tower", "block": { "interaction": data } }
 	return [k, d]
 
 

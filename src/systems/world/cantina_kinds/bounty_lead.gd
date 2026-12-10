@@ -9,10 +9,14 @@ extends CantinaKind
 ## story's bounty chapter the informant says "busy" and takes nothing.
 ##
 ## interaction keys: price, outpost, lines { offer, yes, no, poor, busy, sold }
-## ("sold" may hold %s for the outpost's name), choices { buy, leave } (labels).
+## ("sold" may hold %s twice: the target's name, then the outpost's), choices
+## { buy, no } (the buttons' labels).
 
 
-static func check(interaction: Dictionary, cantina: Dictionary) -> String:
+static func check(interaction: Dictionary, _cantina: Dictionary) -> String:
+	var why := CantinaKind.check_common(interaction)
+	if why != "":
+		return why
 	if int(interaction.get("price", 0)) <= 0:
 		return "bounty_lead needs a price"
 	var lines = interaction.get("lines", {})
@@ -32,8 +36,7 @@ func _line(k: String, fallback := "") -> String:
 
 
 func _who() -> String:
-	var r = director.regular() if director != null else null
-	return str(r.get_meta("label", "")) if r != null and r.has_meta("label") else str(data.get("label", "Informant"))
+	return str(director.regular_name()) if director != null and director.has_method("regular_name") else ""
 
 
 func offer() -> Dictionary:
@@ -42,7 +45,7 @@ func offer() -> Dictionary:
 	var ch: Dictionary = data.get("choices", {})
 	return { "title": _who(), "line": _line("offer"), "price": int(data.get("price", 0)),
 		"choices": [ { "id": "buy", "label": str(ch.get("buy", "Buy the lead")) },
-			{ "id": "leave", "label": str(ch.get("leave", "Not now")) } ] }
+			{ "id": "no", "label": str(ch.get("no", "Not now")) } ] }
 
 
 ## Buying: refused (no charge) with a contract out; paid, the runner's contract is
