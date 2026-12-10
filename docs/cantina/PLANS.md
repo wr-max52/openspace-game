@@ -33,6 +33,9 @@ In a place (a planet's own port town takes `cantina_build` at its top level):
 - `cantina_build.dancers`: optional, two or more profiles; a plan's dancer spot
   picks one with `"cast": 1` (no `cast` is the first). Sootwell mixes its two
   ember dancers this way.
+- `cantina_build.party`: optional, the soldier profile of the party-goers on
+  the plan's `party` spots (`local_raver` without it). Give a town its own:
+  `soot_raver` is `local_raver` in Sootwell's look.
 - `band`: players in order; each takes the plan's next `band` spot. `prop` is
   one of `dj_desk`, `drum_kit`, `upright_bass`. `at` and `face` are only used
   by the box.
@@ -69,7 +72,7 @@ than the place's cantina plot, logs an error and the box is built instead.
   lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
-  `markers`: lists of `{ pos, face }`.
+  `party`, `markers`: lists of `{ pos, face }`.
 
 Ids the rest of the game looks for, which a plan must keep: boxes
 `bar_counter` and `cantina_stage`; markers `cantina_door`, `bar_front` and

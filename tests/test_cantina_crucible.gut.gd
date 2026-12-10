@@ -162,7 +162,7 @@ func test_the_building_stays_on_the_plot_the_box_had() -> void:
 			if str(b.zone) != "cantina":
 				out.append(b)
 		for m in l.markers:
-			if not (str(m.id) in KEPT or str(m.id).begins_with("patron_") or str(m.id).begins_with("cantina_dancer") or m.has("prop")):
+			if not (str(m.id) in KEPT or str(m.id).begins_with("patron_") or str(m.id).begins_with("cantina_dancer") or str(m.id).begins_with("cantina_party") or m.has("prop")):
 				out.append(m)
 		return out + (l.routes as Array)
 	assert_eq(JSON.stringify(rest.call(lay)), JSON.stringify(rest.call(was)))
@@ -191,3 +191,20 @@ func test_what_the_look_draws_shares_no_plane() -> void:
 	assert_gt(boxes.size(), 150)
 	var hits: Array = SameLevel.seen(SameLevel.find(boxes))
 	assert_eq(hits.size(), 0, str(hits.map(func(h): return "%s on %s at %s" % [h.a, h.b, h.at]).slice(0, 8)))
+
+
+func test_five_party_goers_fill_the_empty_parts() -> void:
+	var party: Array = lay.markers.filter(func(m): return str(m.id).begins_with("cantina_party_"))
+	assert_eq(party.size(), 5)
+	var on := {}
+	for m in party:
+		assert_eq(str(m.soldier), "soot_raver", "%s is Sootwell folk on the raver's dance" % m.id)
+		var top := _stands_on(lay, m)
+		assert_false(top in ["cantina_stage", "cantina_cage_1", "cantina_cage_2", "cantina_cage_3", ""], "%s is off the stage and the cages (on %s)" % [m.id, top])
+		on[top] = int(on.get(top, 0)) + 1
+	assert_eq(int(on.get("cantina_catwalk", 0)), 2, "two on the catwalk")
+	assert_eq(int(on.get("ground", 0)), 3, "two on the drum floor and one in the bar hall")
+	var cc = CoreScript.new()
+	cc.load_from()
+	assert_true(cc.soldiers.has("soot_raver") and str(cc.soldiers.soot_raver.get("base", "")) == "local_raver" and float(cc.soldiers.local_raver.get("groove", 0.0)) > 0.0, "the raver's dance, which the game already has")
+	assert_eq(str(cc.soldiers.soot_raver.archetype), "soot_folk", "in a look the town already has")

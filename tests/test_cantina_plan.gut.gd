@@ -107,7 +107,7 @@ func test_the_building_stays_on_the_plot_the_box_had() -> void:
 			if str(b.zone) != "cantina":
 				out.append(b)
 		for m in l.markers:
-			if not (str(m.id) in KEPT or str(m.id).begins_with("patron_") or str(m.id).begins_with("cantina_dancer") or m.has("prop")):
+			if not (str(m.id) in KEPT or str(m.id).begins_with("patron_") or str(m.id).begins_with("cantina_dancer") or str(m.id).begins_with("cantina_party") or m.has("prop")):
 				out.append(m)
 		return out + (l.routes as Array)
 	assert_eq(JSON.stringify(rest.call(lay)), JSON.stringify(rest.call(was)))
@@ -165,3 +165,14 @@ func test_what_the_look_draws_shares_no_plane() -> void:
 	assert_gt(boxes.size(), 60)
 	var hits: Array = SameLevel.seen(SameLevel.find(boxes))
 	assert_eq(hits.size(), 0, str(hits.map(func(h): return "%s on %s at %s" % [h.a, h.b, h.at]).slice(0, 8)))
+
+
+## Issue #1226: four party-goers round the Hayloft, off the stage and the dancers' row.
+func test_four_party_goers_fill_the_edges() -> void:
+	var party: Array = lay.markers.filter(func(m): return str(m.id).begins_with("cantina_party_"))
+	assert_eq(party.size(), 4)
+	for m in party:
+		assert_eq(str(m.soldier), "highfold_raver")
+		assert_eq(_stands_on(lay, m), "ground", "%s on the barn floor, the porch or the yard" % m.id)
+	var fire := _marker(lay, "fire")
+	assert_true(party.any(func(m): return Vector2(float(m.pos[0]) - float(fire.pos[0]), float(m.pos[2]) - float(fire.pos[2])).length() < 3.5), "one by the fire")

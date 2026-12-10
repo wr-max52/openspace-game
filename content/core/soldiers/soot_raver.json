@@ -1,0 +1,7 @@
+{
+  "id": "soot_raver",
+  "base": "local_raver",
+  "archetype": "soot_folk",
+  "bpm": 100.0,
+  "note": "Issue #1226: a party-goer in Sootwell's Crucible, in Sootwell's look ('soot_folk'): a local_raver (a patron who dances where they stand, bottle in hand) at the cantina's tempo. Stands on the plan's 'party' spots (content/core/cantinas/crucible.json; the place's cantina_build.party names this profile)."
+}

@@ -57,5 +57,11 @@
   "band": [
     { "pos": [2.2, 2.5, 3.2], "face": [8.0, 2.5, 3.2] },
     { "pos": [2.6, 2.5, 0.4], "face": [8.0, 2.5, 0.4] }
+  ],
+  "party": [
+    { "pos": [8.6, 0, 3.4], "face": [6.9, 0, 0.3], "note": "issue #1226: one at the barn floor's edge, two on the porch, one in the yard by the fire" },
+    { "pos": [12.4, 0, -0.9], "face": [12.4, 0, 2.0] },
+    { "pos": [12.5, 0, 4.6], "face": [12.4, 0, 2.0] },
+    { "pos": [30.6, 0, -1.8], "face": [32.4, 0, 0] }
   ]
 }
