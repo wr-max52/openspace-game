@@ -20,6 +20,14 @@ func after_each() -> void:
 	PlanetGen.clear_cache()
 
 
+## A frontier system nobody has built in (the example planet, #1187, is in frontier_1).
+func _empty_system() -> String:
+	for sys in PlanetGen.frontier_ids():
+		if PlanetGen.free_orbits(str(sys), cc).size() == PlanetGen.orbits(str(sys)).size():
+			return str(sys)
+	return ""
+
+
 func test_every_frontier_system_has_a_sun_orbits_and_a_name() -> void:
 	var ids := PlanetGen.frontier_ids()
 	assert_eq(ids.size(), 6, "six to start (data)")
@@ -27,7 +35,8 @@ func test_every_frontier_system_has_a_sun_orbits_and_a_name() -> void:
 	for sys in ids:
 		assert_true(PlanetGen.system_sun(null, str(sys)).is_finite(), str(sys) + " has its sun")
 		assert_eq(PlanetGen.orbits(str(sys)).size(), count, str(sys))
-		assert_eq(PlanetGen.free_orbits(str(sys), cc).size(), count, str(sys) + " is empty")
+		var built := PlanetGen.orbits(str(sys)).filter(func(o): return PlanetGen.orbit_planet(str(sys), int(o.index), cc) != "").size()
+		assert_eq(PlanetGen.free_orbits(str(sys), cc).size(), count - built, str(sys) + ": empty but for players' planets (#1187)")
 		assert_eq(PlanetGen.main_planet(str(sys)), "", "no main planet")
 		var label := PlanetGen.system_label(str(sys))
 		assert_ne(label, str(sys), "named by the name engine")
@@ -97,8 +106,8 @@ func test_trips_between_orbits_fit_the_band() -> void:
 
 
 func test_a_warp_lands_in_open_space_by_the_sun_facing_orbit_one() -> void:
-	assert_true(WarpDrive.destinations().has(str(PlanetGen.frontier_ids()[0])), "the picker offers it")
-	var sys := str(PlanetGen.frontier_ids()[0])
+	var sys := _empty_system()
+	assert_true(WarpDrive.destinations().has(sys), "the picker offers it")
 	var hand := WarpDrive.arrival(sys)
 	var pos: Vector3 = hand.position
 	assert_almost_eq(pos.length(), float(PlanetGen.frontier_cfg().arrive_m), 1.0, "arrive_m from the sun")
@@ -116,7 +125,7 @@ func test_a_warp_lands_in_open_space_by_the_sun_facing_orbit_one() -> void:
 
 
 func test_a_planet_in_an_orbit_takes_it() -> void:
-	var sys := str(PlanetGen.frontier_ids()[0])
+	var sys := _empty_system()
 	cc.planets["test_orbit_world"] = { "id": "test_orbit_world", "type": "sand", "system": sys, "orbit": 2 }
 	assert_eq(PlanetGen.system_centre("test_orbit_world", cc), PlanetGen.orbits(sys)[1].centre)
 	assert_eq(PlanetGen.orbit_planet(sys, 2, cc), "test_orbit_world")

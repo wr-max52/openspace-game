@@ -1045,6 +1045,12 @@ func _spawn_player() -> void:
 			yaw = atan2(t89.x - _player.position.x, t89.z - _player.position.z)
 	elif _arrival.is_empty():
 		var at := GameFlow.take_resume_pos()        # issue #113: where the save left you
+		if GameFlow.gone_planet != "":
+			# Issue #1187: the save was on a player's planet whose file is gone.
+			GameFlow.gone_planet = ""
+			get_tree().create_timer(2.0).timeout.connect(func():
+				if gear != null and gear.hud != null:
+					gear.hud.toast(GameFlow.label("planet_gone"), 6.0))
 		# Issue #918: a save opened on the home planet with the ranch yours: beside your bed.
 		if GameFlow.take_wake_home() and HomeRanch.wakes_here() and terrain is PlanetTerrain:
 			var home := HomeRanch.wake_world((terrain as PlanetTerrain).sphere)

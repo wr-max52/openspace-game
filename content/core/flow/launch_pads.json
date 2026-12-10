@@ -78,6 +78,7 @@
     "warp_pick_none": "No other star in reach.",
     "warp_going": "Warping to the %s...",
     "warp_arrived": "%s. %s ahead.",
+    "planet_gone": "The planet you were on is no longer in this game. You wake at the home port.",
     "warp_arrived_frontier": "%s: a frontier system. %d free orbits.",
     "free_orbit": "Free orbit %d",
     "dive_to_land": "Dive toward the planet to go back down.",

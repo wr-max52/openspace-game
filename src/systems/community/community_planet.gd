@@ -1,0 +1,303 @@
+class_name CommunityPlanet
+extends RefCounted
+## Issue #1187: player-made planets, one small file each in a folder the game
+## reads (content/community/planets/), the way #147's stall keepers are. The file
+## holds only what a player may pick; the template
+## (content/core/planets/community_planet_template.json) adds everything else, so
+## a file can not switch on a block the builder does not offer.
+##
+##   blank     a new file for a frontier system's orbit
+##   validate  every field against its limits (content/core/flow/community.json
+##             "planets"), in plain words, as the builder shows them
+##   assign    which orbit each file gets: two asking for one go by id, the later
+##             to the next free orbit; a full system leaves it waiting
+##   planet    the full planet config PlanetGen builds from (a file + the template)
+##   add_to    every valid file in the folder, as planet configs, beside the
+##             manifest's (CoreContent): from there on it is an ordinary planet
+##
+## A player's planet is a full free-play world (its own Oda, merchants, contracts)
+## and never part of the story.
+
+const CONFIG_PATH := "res://content/core/flow/community.json"
+const KEYS := ["schema", "id", "author", "name", "system", "orbit", "type", "look", "town", "cantina", "mountains", "places"]
+
+static var _cfg: Dictionary = {}
+static var _tpl: Dictionary = {}
+
+
+static func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return d if d is Dictionary else {}
+
+
+## community.json "planets".
+static func config() -> Dictionary:
+	if _cfg.is_empty():
+		_cfg = _read(CONFIG_PATH).get("planets", {})
+	return _cfg
+
+
+static func template() -> Dictionary:
+	if _tpl.is_empty():
+		_tpl = _read(str(config().get("template", "res://content/core/planets/community_planet_template.json")))
+	return _tpl
+
+
+static func folder() -> String:
+	return str(config().get("folder", "res://content/community/planets"))
+
+
+## A new planet for orbit `orbit` of frontier system `system`: the first type and
+## town kind that fit, a seed from the place, the rest left for the player.
+static func blank(system: String, orbit: int, author: String = "") -> Dictionary:
+	var type := str((config().get("types", ["sand"]) as Array)[0])
+	return {
+		"schema": int(config().get("schema", 1)),
+		"id": "", "author": author, "name": "",
+		"system": system, "orbit": orbit,
+		"type": type,
+		"look": {},
+		"town": { "kind": "generated", "size": 20, "style": "desert", "seed": NameEngine.fnv("%s:%d" % [system, orbit]) % 100000 },
+		"cantina": { "club": false, "act": "", "mix": "", "owner_look": "" },
+		"mountains": "some",
+		"places": {},
+	}
+
+
+## The planet files in `dir` (the folder by default): [{ file, data }], by file name.
+static func load_files(dir: String = "") -> Array:
+	var d := dir if dir != "" else folder()
+	var out: Array = []
+	if not DirAccess.dir_exists_absolute(d):
+		return out
+	var names := Array(DirAccess.get_files_at(d)).filter(func(f): return str(f).ends_with(".json"))
+	names.sort()
+	for f in names:
+		var data = JSON.parse_string(FileAccess.get_file_as_string(d.path_join(str(f))))
+		if data is Dictionary:
+			out.append({ "file": str(f), "data": data })
+		else:
+			push_warning("CommunityPlanet: %s is not a JSON object" % f)
+	return out
+
+
+## Why town kind `kind` does not fit `type`, or "" when it does.
+static func kind_problem(type: String, kind: String) -> String:
+	var tk: Dictionary = template().get("town_kinds", {}).get(kind, {})
+	if tk.is_empty():
+		return "Pick a main town."
+	if not (tk.get("types", []) as Array).has(type):
+		return str(tk.get("why", "%s does not fit this kind of world." % str(tk.get("label", kind))))
+	return ""
+
+
+## The words a town style may use: the presets and every word town_styles.json knows.
+static func style_words() -> Array:
+	var s := _read("res://content/look/town_styles.json")
+	var out: Array = []
+	for k in ["presets", "colors", "shades", "finishes", "materials", "roofs", "accent_words"]:
+		var v = s.get(k, {})
+		if v is Dictionary:
+			out.append_array((v as Dictionary).keys().filter(func(w): return str(w) != "note"))
+		elif v is Array:
+			out.append_array(v)
+	return out.map(func(w): return str(w).to_lower())
+
+
+## What is wrong with `p`, in plain words: [{ field, text }]; [] when it is good.
+## `others`: other planet files (ids must differ); `authored`: the manifest's ids.
+static func validate(p: Dictionary, others: Array = [], authored: Array = []) -> Array:
+	var errs: Array = []
+	var add := func(field: String, text: String) -> void:
+		errs.append({ "field": field, "text": text })
+	var c := config()
+	if int(p.get("schema", 0)) != int(c.get("schema", 1)):
+		add.call("schema", "Made by a different version of the builder.")
+	var id := str(p.get("id", ""))
+	var lid: Dictionary = c.get("id", {})
+	if id.length() < int(lid.get("min", 3)) or id.length() > int(lid.get("max", 40)) or CommunityNpc.slug(id) != id:
+		add.call("id", "Needs an id of %d to %d letters, digits and _." % [int(lid.get("min", 3)), int(lid.get("max", 40))])
+	if authored.has(id):
+		add.call("id", "A planet of the game already has the id '%s'." % id)
+	for o in others:
+		if str(o.get("id", "")) == id and o != p:
+			add.call("id", "Another planet already has the id '%s'." % id)
+	var author := str(p.get("author", ""))
+	if author == "" or not RegEx.create_from_string("^[A-Za-z0-9-]+$").search(author):
+		add.call("author", "Your handle: letters, digits and - only (your GitHub name).")
+	var nm := str(p.get("name", "")).strip_edges()
+	if nm.length() > int(c.get("name", {}).get("max", 24)):
+		add.call("name", "The name: at most %d characters." % int(c.get("name", {}).get("max", 24)))
+	elif nm != "" and not CommunityNpc.name_ok(nm):
+		add.call("name", "That name can not be used. Try another, or leave it empty for one from the name engine.")
+	var sys := str(p.get("system", ""))
+	if not PlanetGen.is_frontier(sys):
+		add.call("system", "Planets can only be built in a frontier system.")
+	elif int(p.get("orbit", 0)) < 1 or int(p.get("orbit", 0)) > PlanetGen.orbits(sys).size():
+		add.call("orbit", "That system has orbits 1 to %d." % PlanetGen.orbits(sys).size())
+	var type := str(p.get("type", ""))
+	if not (c.get("types", []) as Array).has(type):
+		add.call("type", "Pick a kind of world.")
+	var town = p.get("town", {})
+	if not (town is Dictionary):
+		add.call("town", "Pick a main town.")
+		town = {}
+	var kind := str(town.get("kind", ""))
+	var why := kind_problem(type, kind)
+	if why != "":
+		add.call("town", why)
+	elif bool(template().town_kinds[kind].get("sized", false)):
+		var lim: Dictionary = c.get("town_size", {})
+		var n := int(town.get("size", 0))
+		if n < int(lim.get("min", 1)) or n > int(lim.get("max", 50)):
+			add.call("town_size", "Town size: %d to %d." % [int(lim.get("min", 1)), int(lim.get("max", 50))])
+	var seed_lim: Dictionary = c.get("seed", {})
+	var sd = town.get("seed", -1)
+	if not (sd is float or sd is int) or int(sd) < int(seed_lim.get("min", 0)) or int(sd) > int(seed_lim.get("max", 99999)):
+		add.call("seed", "The layout seed: a whole number from %d to %d." % [int(seed_lim.get("min", 0)), int(seed_lim.get("max", 99999))])
+	var words := style_words()
+	for w in str(town.get("style", "")).to_lower().replace(",", " ").split(" ", false):
+		if not words.has(w):
+			add.call("style", "The town style: '%s' is not a style word. Pick a preset or words from the list." % w)
+			break
+	if str(town.get("style", "")).strip_edges() == "":
+		add.call("style", "Pick a town style.")
+	var look = p.get("look", {})
+	if look is Dictionary:
+		for k in ["color", "dark"]:
+			if look.has(k) and not Color.html_is_valid(str(look[k])):
+				add.call("look", "The %s colour is not a colour." % k)
+		if float(look.get("bands", 0.0)) < 0.0 or float(look.get("bands", 0.0)) > float(c.get("bands_max", 12.0)):
+			add.call("look", "Bands: 0 to %d." % int(c.get("bands_max", 12.0)))
+	else:
+		add.call("look", "How it looks from space is not readable.")
+	var can = p.get("cantina", {})
+	if can is Dictionary and bool(can.get("club", false)):
+		var act: Dictionary = template().get("acts", {}).get(str(can.get("act", "")), {})
+		if act.is_empty():
+			add.call("cantina", "Pick a band or a DJ for the club night.")
+		elif not (act.get("kinds", []) as Array).has(kind):
+			add.call("cantina", "%s does not fit this main town." % str(act.get("label", "That act")))
+		if not (c.get("mixes", []) as Array).has(str(can.get("mix", ""))):
+			add.call("cantina", "Pick the club's mix.")
+	if can is Dictionary and str(can.get("owner_look", "")) != "" and not (c.get("owner_looks", []) as Array).has(str(can.owner_look)):
+		add.call("cantina", "Pick one of the owner's looks.")
+	if not (c.get("mountains", []) as Array).has(str(p.get("mountains", "none"))):
+		add.call("mountains", "Pick how mountainous it is.")
+	var places = p.get("places", {})
+	if not (places is Dictionary):
+		add.call("places", "Camps and posts are not readable.")
+	var hits := CommunityNpc.ip_hits(JSON.stringify(p))
+	if not hits.is_empty():
+		add.call("name", "Uses a name from another story: %s." % ", ".join(hits))
+	return errs
+
+
+## Which orbit each file gets: { id: orbit }, files sorted by id. A file takes the
+## orbit it asks for if it is free (not an authored planet's, not an earlier
+## file's), else the next free one round that system; a full system leaves it out
+## (waiting). `taken`: { system: [orbits] } already used by the manifest's planets.
+static func assign(files: Array, taken: Dictionary = {}) -> Dictionary:
+	var list := files.duplicate()
+	list.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
+	var used := taken.duplicate(true)
+	var out := {}
+	for p in list:
+		var sys := str(p.get("system", ""))
+		var count := PlanetGen.orbits(sys).size()
+		if count == 0:
+			continue
+		var mine: Array = used.get(sys, [])
+		var want := clampi(int(p.get("orbit", 1)), 1, count)
+		for k in count:
+			var o := (want - 1 + k) % count + 1
+			if not mine.has(o):
+				mine.append(o)
+				out[str(p.id)] = o
+				break
+		used[sys] = mine
+	return out
+
+
+## The full planet config PlanetGen builds: the template's base, then only the
+## fields the file may set, read through the template (its town kind, its act).
+## Anything else in the file is ignored.
+static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
+	var t := template()
+	var cfg: Dictionary = (t.get("base", {}) as Dictionary).duplicate(true)
+	var id := str(p.get("id", ""))
+	cfg["id"] = id
+	cfg["name"] = str(p.get("name", "")).strip_edges()
+	cfg["author"] = str(p.get("author", ""))
+	cfg["type"] = str(p.get("type", "sand"))
+	var sr := float(t.get("sphere_radius", {}).get(cfg.type, 0.0))
+	if sr > 0.0:
+		cfg["sphere_radius"] = sr              # a whole ball, not a flat dune world
+	cfg["system"] = str(p.get("system", ""))
+	cfg["orbit"] = orbit if orbit > 0 else int(p.get("orbit", 1))
+	var town: Dictionary = p.get("town", {})
+	cfg["seed"] = int(town.get("seed", NameEngine.fnv(id) % 100000))
+	cfg["style"] = str(town.get("style", "desert"))
+	var tk: Dictionary = t.get("town_kinds", {}).get(str(town.get("kind", "generated")), {})
+	if tk.has("layout"):
+		cfg["town"] = id + "_town"
+		cfg["town_layout"] = str(tk.layout)
+		cfg["own_cantina_owner"] = true          # her own Oda, not the home port's
+	else:
+		var lim: Dictionary = config().get("town_size", {})
+		cfg["town_size"] = int(tk.get("size", clampi(int(town.get("size", 20)), int(lim.get("min", 1)), int(lim.get("max", 50)))))
+	var look: Dictionary = p.get("look", {}) if p.get("look") is Dictionary else {}
+	var body: Dictionary = (PlanetGen.types().get("types", {}).get(cfg.type, {}).get("body", {}) as Dictionary).duplicate(true)
+	for k in ["color", "dark"]:
+		if look.has(k):
+			body[k] = str(look[k])
+	if float(look.get("bands", 0.0)) > 0.0:
+		body["bands"] = float(look.bands)
+	if bool(look.get("ring", false)):
+		body["ring"] = { "inner": 1.4, "outer": 2.1 }
+	cfg["body"] = body
+	var can: Dictionary = p.get("cantina", {}) if p.get("cantina") is Dictionary else {}
+	if str(can.get("owner_look", "")) != "":
+		cfg["cantina_owner"] = { "look": str(can.owner_look) }
+	if bool(can.get("club", false)):
+		cfg["club"] = str(can.get("mix", ""))
+		var act: Dictionary = t.get("acts", {}).get(str(can.get("act", "")), {})
+		for k in act:
+			if not ["label", "kinds"].has(k):
+				cfg[k] = (act[k] as Variant) if not (act[k] is Dictionary or act[k] is Array) else act[k].duplicate(true)
+	cfg["mountains"] = str(p.get("mountains", "none"))
+	cfg["places"] = (p.get("places", {}) as Dictionary).duplicate(true) if p.get("places") is Dictionary else {}
+	return cfg
+
+
+## Every valid planet file, as planet configs added to `planets` (the manifest's,
+## by id). A broken file is skipped with a warning; a file whose orbit is full
+## waits. Returns the ids added.
+static func add_to(planets: Dictionary, dir: String = "") -> Array:
+	var authored := planets.keys()
+	var taken := {}
+	for pid in planets:
+		var c: Dictionary = planets[pid]
+		if c.has("system") and c.has("orbit"):
+			var l: Array = taken.get(str(c.system), [])
+			l.append(int(c.orbit))
+			taken[str(c.system)] = l
+	var good: Array = []
+	for e in load_files(dir):
+		var errs := validate(e.data, good, authored)
+		if not errs.is_empty():
+			push_warning("CommunityPlanet: %s skipped: %s" % [e.file, errs[0].text])
+			continue
+		good.append(e.data)
+	var orbits := assign(good, taken)
+	var added: Array = []
+	for p in good:
+		var id := str(p.id)
+		if not orbits.has(id):
+			push_warning("CommunityPlanet: %s waits: no free orbit in %s" % [id, str(p.system)])
+			continue
+		planets[id] = planet(p, int(orbits[id]))
+		added.append(id)
+	return added

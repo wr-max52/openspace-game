@@ -135,6 +135,11 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 	if town_id != "" and layout != "":
 		# Issue #237: an authored town built to a saved layout (content/core/towns/).
 		town = cc.town_from_layout(layout, town_id)
+		if bool(cfg.get("own_cantina_owner", false)):
+			# Issue #1187: a player's planet on a saved layout has her own Oda.
+			for m in town.get("markers", []):
+				if str(m.get("id", "")) == "cantina_owner":
+					m["planet"] = id
 		var lsize := int(town.get("size", size))
 		if lsize != size and not layout_override.has(id):
 			push_warning("PlanetGen: %s wants town_size %d but layout %s is size %d" % [id, size, layout, lsize])
@@ -687,7 +692,9 @@ static func orbits(system: String) -> Array:
 	if _cache.has(key):
 		return _cache[key]
 	var o: Dictionary = frontier_cfg().get("orbits", {})
-	var sun := system_sun(null, system)
+	# A frontier system is never home: its sun is its sun_at (no content read, so
+	# CoreContent can place player-made planets while it loads).
+	var sun := GameFlow.vec(systems()[system].get("sun_at", [0.0, 0.0, 0.0]))
 	var base := float(systems()[system].get("orbit_deg", 0.0))
 	var out: Array = []
 	for i in int(o.get("count", 5)):

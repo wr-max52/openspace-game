@@ -116,6 +116,9 @@ func load_from(root: String = ROOT) -> bool:
 	_load_category(root, "names", names)
 	# Issue #45: planets (the generator turns each into a town and a world).
 	_load_category(root, "planets", planets)
+	# Issue #1187: player-made planets, one file each (content/community/planets),
+	# beside the manifest's: from here on each is an ordinary planet.
+	load("res://src/systems/community/community_planet.gd").add_to(planets)
 	# Issue #237: saved town layouts. A planet names its town (the place: port_town)
 	# and the layout it is built to; that town is also a location, so get_location
 	# ("port_town") is the planet's chosen layout.
