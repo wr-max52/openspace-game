@@ -44,6 +44,10 @@ var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
 var _size := Vector3.ONE
 var model := false                  ## issue #983: built from the tier's look.scene, not the placeholder
+## The model's bones (BeastRig): the knuckle-walk, the charge, the swing, and the
+## ragdoll when it dies. Null for the placeholder (it rolls over instead).
+var rig: BeastRig
+var _hit_from := Vector3.INF        ## where the last blow came from (the ragdoll falls away from it)
 ## Far from the player and calm, it moves once every `lod_stride` ticks with the
 ## time of the ticks in between, like the sand pig.
 var lod_stride := 3
@@ -185,6 +189,11 @@ func _build_model(root: Node3D, lk: Dictionary) -> bool:
 		var eyes: Dictionary = cfg.get("eyes", {})
 		em.material_override = _glow(Color(str(eyes.get("glow", "#ffb030"))), float(eyes.get("energy", 5.0)))
 		pose.add_child(em)
+	rig = BeastRig.find(pose)
+	if rig != null:
+		var em2 := pose.get_node_or_null("Eyes") as Node3D
+		if em2 != null:
+			rig.attach_to_head(em2)       # the eyes turn with the head
 	return true
 
 
@@ -245,6 +254,8 @@ static func _glow(c: Color, energy: float) -> Material:
 func _physics_process(dt: float) -> void:
 	_t += dt
 	if dead:
+		if rig == null or not rig.ragdoll_step(dt):
+			set_physics_process(false)    # down and still: nothing more to do
 		return
 	tick(dt)
 
@@ -403,6 +414,12 @@ func _swing() -> void:
 func _pose(dt: float) -> void:
 	if _look == null:
 		return
+	if rig != null:
+		var ppos := _player_pos()
+		if ppos == Vector3.INF or ppos.distance_to(global_position) <= float(cfg.get("anim_m", 90.0)):
+			var speed := float(cfg.get("run_speed", 5.5) if chasing else cfg.get("walk_speed", 1.5))
+			rig.animate(dt, speed if _moving else 0.0, chasing, _lunge)
+		return
 	var speed := float(cfg.get("run_speed", 5.5)) if chasing else float(cfg.get("walk_speed", 1.5))
 	if _moving:
 		_walk += dt * speed * 2.2 / maxf(0.5, _size.y)
@@ -424,6 +441,8 @@ func _pose(dt: float) -> void:
 
 func apply_damage_from(amount: float, shooter: Node) -> void:
 	_by_player = shooter == null or shooter == target or not (shooter is NpcBody)
+	if shooter is Node3D:
+		_hit_from = (shooter as Node3D).global_position
 	apply_damage(amount)
 	if not dead and target != null:
 		chasing = true                 # hurt, it comes at you
@@ -437,11 +456,20 @@ func apply_damage(amount: float) -> void:
 		_die()
 
 
-## The slump: it rolls onto its side and stays down.
+## The fall: the ragdoll, rolled away from the last blow; the placeholder rolls
+## onto its side and stays down.
 func _die() -> void:
+	var vel := _heading * float(cfg.get("run_speed", 5.5) if chasing else cfg.get("walk_speed", 1.5)) if _moving else Vector3.ZERO
 	dead = true
 	hp = 0
 	chasing = false
+	if rig != null:
+		var push := Vector3.ZERO
+		if _hit_from != Vector3.INF:
+			push = (global_position - _hit_from).normalized() * 4.0
+		rig.ragdoll_start(push, vel, ground)
+		killed.emit(self, _by_player)
+		return
 	set_physics_process(false)
 	if _look != null:
 		_look.rotation.z = PI * 0.5

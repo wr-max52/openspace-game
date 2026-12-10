@@ -11,5 +11,5 @@
   "shelf": [0.0, 0.35],
   "cave_mouth": true,
   "credits": 25,
-  "look": {"scene": "res://assets/characters/sand_dog/sand_dog.glb", "yaw_deg": 180.0, "tint": "#6e5a4c", "eyes_at": [0.064, 0.695, 0.38], "eye_r": 0.017, "fur": "#3b2a22", "skin": "#2a1d17"}
+  "look": {"scene": "res://assets/characters/sand_dog/sand_dog_rig.scn", "yaw_deg": 180.0, "tint": "#6e5a4c", "eyes_at": [0.064, 0.695, 0.38], "eye_r": 0.017, "fur": "#3b2a22", "skin": "#2a1d17"}
 }

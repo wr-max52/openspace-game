@@ -1,6 +1,6 @@
 {
   "id": "mobs",
-  "note": "Issue #982: what every planet's mobs share (src/systems/natives/mountain_mobs.gd, mob.gd). A planet's `mobs` block names its mountain, label, lines and tiers; the tier files (mob_easy, mob_medium, mob_hard) hold each tier's fight, size, colours and pay; the block's `tiers` can override any of a tier's keys. Distances are metres from the mountain's foot (its widest reach). spawn_m: nothing is built until you are this close, and it is freed past spawn_m + free_extra_m. respawn_clear_m: a killed mob stays dead until you have been this far off. near_m: how far off the foot a mob still notices you (on or near the mountain). leash_m: a chase gives up this far from the mob's own spot. climb_m: the most a mob steps up in one go (a ramp, a jump stair's column); a shelf's wall stops it. lod_m: farther off and calm it moves once every lod_stride ticks. reach_m and swing_s: a swing lands within reach_m, one every swing_s. eyes: the glow of the eye (the beast's eye material). toast: the kill line, label and credits.",
+  "note": "Issue #982: what every planet's mobs share (src/systems/natives/mountain_mobs.gd, mob.gd). A planet's `mobs` block names its mountain, label, lines and tiers; the tier files (mob_easy, mob_medium, mob_hard) hold each tier's fight, size, colours and pay; the block's `tiers` can override any of a tier's keys. Distances are metres from the mountain's foot (its widest reach). spawn_m: nothing is built until you are this close, and it is freed past spawn_m + free_extra_m. respawn_clear_m: a killed mob stays dead until you have been this far off. near_m: how far off the foot a mob still notices you (on or near the mountain). leash_m: a chase gives up this far from the mob's own spot. climb_m: the most a mob steps up in one go (a ramp, a jump stair's column); a shelf's wall stops it. lod_m: farther off and calm it moves once every lod_stride ticks. reach_m and swing_s: a swing lands within reach_m, one every swing_s. eyes: the glow of the eye (the beast's eye material). toast: the kill line, label and credits. anim_m: past this far from the player its bones hold still (BeastRig: the gait, swing and ragdoll death of the rigged model, content/look/beast_rigs.json).",
   "spawn_m": 350.0,
   "free_extra_m": 60.0,
   "respawn_clear_m": 500.0,
@@ -9,6 +9,7 @@
   "climb_m": 1.1,
   "lod_m": 120.0,
   "lod_stride": 3,
+  "anim_m": 90.0,
   "reach_m": 2.4,
   "swing_s": 1.3,
   "wander_m": 7.0,
