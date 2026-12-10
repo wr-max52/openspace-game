@@ -3069,4 +3069,12 @@ off the skyway, and every local fought back.
 - **Pure requests, one thin sender.** `GitHubAuth` builds every request and reads
   every answer; `GitHubClient` only sends them (an `HTTPRequest`, as the AI
   brain's health check does). A fake transport runs the whole flow in tests.
+- **Sending is a set of files of one kind (issue #1176).** `CommunitySubmission`
+  takes `{ kind, id, files }` and `community.json` `kinds` says where each kind
+  may write. It forks (GitHub hands back the fork a player already has), commits
+  every file as one commit through the Git data API (blobs, a tree, a commit, a
+  ref) and opens or updates the pull request. Alternative: the contents API, one
+  commit per file. Rejected: a planet with ten files would be ten commits. A
+  player who can push to the repo (its owner) works in it directly, since GitHub
+  will not fork your own repo.
 

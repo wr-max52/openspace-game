@@ -28,8 +28,13 @@ sell nothing and pour no drinks.
 4. **Connect GitHub** (on Check & send, or Settings > Community) once: the game
    shows a short code, opens `github.com/login/device`, and connects when you
    approve (issue #1175). Connected, the handle is your account's.
-   **Open pull request on GitHub** opens GitHub's new-file page with the path and
-   the file filled in. Sign in, click **Propose new file**, then **Create pull
+   **Send** (issue #1176) then does the rest: the game makes your copy of the
+   repo on your account (once), adds the file as one commit on the latest `main`
+   and opens the pull request from your account, with edits from maintainers
+   allowed. Sending again while it is open updates the same pull request; after
+   it is merged or closed, sending again opens a new one.
+   **Send without connecting** is the old route: it opens GitHub's new-file page
+   with the path and the file filled in. Sign in, click **Propose new file**, then **Create pull
    request**. Without write access GitHub forks the repo for you first; the pull
    request is from your account.
    **Export file** saves it to the Desktop and copies it; **Copy file** only copies.
