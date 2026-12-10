@@ -375,7 +375,14 @@ func cocktail_table(pos: Vector3, r := 0.42, h := 0.78, candle := true) -> Node3
 
 ## A candle in a red glass on `parent` at `at`, with a small flickering light.
 func candle(parent: Node3D, at: Vector3) -> void:
-	var cup := _kept_mat("candle_cup", func() -> StandardMaterial3D:
+	_cone(parent, 0.04, 0.04, 0.08, at + Vector3(0, 0.04, 0), _candle_cup())
+	var flame := ClubTextures.glow(Dressing.c("club", "candle_flame", "#ffb060"), 6.0)
+	_sphere(parent, 0.012, at + Vector3(0, 0.085, 0), flame).scale = Vector3(1, 1.8, 1)
+	candle_light(parent, at)
+
+
+static func _candle_cup() -> StandardMaterial3D:
+	return _kept_mat("candle_cup", func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.7, 0.12, 0.1, 0.55)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -384,9 +391,10 @@ func candle(parent: Node3D, at: Vector3) -> void:
 		m.emission_energy_multiplier = 1.4
 		m.roughness = 0.1
 		return m)
-	_cone(parent, 0.04, 0.04, 0.08, at + Vector3(0, 0.04, 0), cup)
-	var flame := ClubTextures.glow(Dressing.c("club", "candle_flame", "#ffb060"), 6.0)
-	_sphere(parent, 0.012, at + Vector3(0, 0.085, 0), flame).scale = Vector3(1, 1.8, 1)
+
+
+## A candle's small flickering light on `parent`, the candle standing at `at`.
+func candle_light(parent: Node3D, at: Vector3) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Dressing.c("club", "candle_light", "#ff9a4a")
 	l.light_energy = 0.5
@@ -401,14 +409,201 @@ func candle(parent: Node3D, at: Vector3) -> void:
 ## `length` metres long, its back on the wall. `at` faces into the room (+Z).
 func booth(at: Transform3D, length: float, tint := Color("#5a1e1a")) -> Node3D:
 	var root := _group("Booth", at)
-	var leather := ClubTextures.leather(tint)
-	_put(root, LookMeshKit.box(Vector3(length, 0.28, 0.62)), Vector3(0, 0.14, 0.31), ClubTextures.wood(Dressing.c("club", "booth_wood", "#2e1a10"), 0.12))
-	_put(root, LookMeshKit.box(Vector3(length, 0.16, 0.58)), Vector3(0, 0.36, 0.33), leather)
-	_put(root, LookMeshKit.box(Vector3(length, 0.72, 0.16)), Vector3(0, 0.8, 0.08), leather)
-	_put(root, LookMeshKit.box(Vector3(length + 0.04, 0.05, 0.2)), Vector3(0, 1.18, 0.08), ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9))
-	for side in [-1.0, 1.0]:
-		_put(root, LookMeshKit.box(Vector3(0.08, 0.7, 0.62)), Vector3(side * (length * 0.5 + 0.04), 0.35, 0.31), ClubTextures.wood(Dressing.c("club", "booth_wood", "#2e1a10"), 0.12))
+	var bag := {}
+	booth_into(bag, Transform3D.IDENTITY, length, tint)
+	_commit(bag, root)
 	return root
+
+
+## Issue #1228: the same booth as parts in `bag` (material -> PrimBatch; _commit
+## makes it one mesh a material), so a wall of booths is three meshes, not six a booth.
+func booth_into(bag: Dictionary, at: Transform3D, length: float, tint := Color("#5a1e1a")) -> void:
+	var leather := ClubTextures.leather(tint)
+	var wood := ClubTextures.wood(Dressing.c("club", "booth_wood", "#2e1a10"), 0.12)
+	_still(bag, LookMeshKit.box(Vector3(length, 0.28, 0.62)), at * Vector3(0, 0.14, 0.31), wood, at.basis)
+	_still(bag, LookMeshKit.box(Vector3(length, 0.16, 0.58)), at * Vector3(0, 0.36, 0.33), leather, at.basis)
+	_still(bag, LookMeshKit.box(Vector3(length, 0.72, 0.16)), at * Vector3(0, 0.8, 0.08), leather, at.basis)
+	_still(bag, LookMeshKit.box(Vector3(length + 0.04, 0.05, 0.2)), at * Vector3(0, 1.18, 0.08), ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9), at.basis)
+	for side in [-1.0, 1.0]:
+		_still(bag, LookMeshKit.box(Vector3(0.08, 0.7, 0.62)), at * Vector3(side * (length * 0.5 + 0.04), 0.35, 0.31), wood, at.basis)
+
+
+## Issue #1228: a round table as parts in `bag` (cocktail_table, merged): top,
+## brass band and pedestal, a foot, a candle that only glows and two glasses.
+## No light: the caller gives the few tables that get one a candle_light.
+func table_into(bag: Dictionary, pos: Vector3, r := 0.42, h := 0.78) -> void:
+	var brass := ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9)
+	_lean(bag, r, r, 0.04, pos + Vector3(0, h - 0.02, 0), ClubTextures.wood(Dressing.c("club", "table_top", "#2e1a10"), 0.1, 0.35), 16)
+	_lean(bag, r + 0.01, r + 0.01, 0.015, pos + Vector3(0, h - 0.045, 0), brass, 16)
+	_lean(bag, 0.035, 0.035, h - 0.06, pos + Vector3(0, (h - 0.06) * 0.5, 0), brass, 8)
+	_lean(bag, r * 0.55, r * 0.55, 0.03, pos + Vector3(0, 0.015, 0), ClubTextures.brushed(Dressing.c("club", "table_foot", "#2a2420"), 0.8), 12)
+	_lean(bag, 0.04, 0.04, 0.08, pos + Vector3(0, h + 0.04, 0), _candle_cup(), 8)
+	_still(bag, LookMeshKit.ball(0.012, 8, 4), pos + Vector3(0, h + 0.085, 0), _kept_glow("candle_flame", Dressing.c("club", "candle_flame", "#ffb060"), 6.0), Basis.from_scale(Vector3(1, 1.8, 1)))
+	for k in 2:
+		var a := 1.2 + k * 2.4
+		var at := pos + Vector3(cos(a) * r * 0.55, h, sin(a) * r * 0.55)
+		_lean(bag, 0.035, 0.028, 0.1, at + Vector3(0, 0.05, 0), _glass_mat(), 8)
+		_lean(bag, 0.03, 0.026, 0.055, at + Vector3(0, 0.03, 0), _drink_mat(Dressing.list("club", "drinks", "#c98a3a", 2)[k]), 8)
+
+
+## Issue #1228: a dancer's podium on the floor at `at`: a dark drum `r` across
+## and `h` tall with a plank top, a brass band under the top and one at the foot,
+## and a rim of light round the top (`rim`: one material for every podium, so
+## they pulse together). Parts in `bag`. What blocks is the town's box.
+## `light` > 0: one soft light over her with no shadow, that strong, so the
+## dancer is not a shape in the dark (the room's lamps do not reach her).
+func podium_into(bag: Dictionary, at: Vector3, r: float, h: float, rim: Material, light := 0.0) -> void:
+	if light > 0.0:
+		var l := OmniLight3D.new()
+		l.name = "PodiumLight"
+		l.light_color = Dressing.c("club", "stage_spot", "#ffb468")
+		l.light_energy = light
+		l.omni_range = 3.6
+		l.omni_attenuation = 1.4
+		l.shadow_enabled = false
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 30.0
+		l.distance_fade_length = 8.0
+		l.position = at + Vector3(0, h + 2.5, 0)
+		add_child(l)
+	var brass := ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9)
+	_lean(bag, r, r, h - 0.04, at + Vector3(0, (h - 0.04) * 0.5, 0), ClubTextures.wood(Dressing.c("club", "podium_wood", "#2e1a10"), 0.12), 24)
+	_lean(bag, r - 0.05, r - 0.05, 0.04, at + Vector3(0, h - 0.02, 0), ClubTextures.wood(Dressing.c("club", "stage_wood", "#6a4024"), 0.12, 0.4), 24)
+	_lean(bag, r + 0.02, r + 0.02, 0.07, at + Vector3(0, h - 0.16, 0), brass, 24)
+	_lean(bag, r + 0.03, r + 0.03, 0.1, at + Vector3(0, 0.05, 0), brass, 24)
+	var t := TorusMesh.new()
+	t.inner_radius = r - 0.05
+	t.outer_radius = r
+	t.rings = 32
+	t.ring_segments = 6
+	_still(bag, t, at + Vector3(0, h - 0.04, 0), rim)
+
+
+## Issue #1228: a bottle chandelier hung from `ceiling` round the point `c` (its
+## x and z): each of `rings` ([radius, height, bottles]) is a brass hoop on three
+## rods with glowing bottles hanging from it by the neck, the colours in turn.
+## Glows, not lights. Parts in `bag`; the colours' materials are returned so the
+## caller can pulse them.
+func bottle_chandelier(bag: Dictionary, c: Vector3, ceiling: float, rings: Array, colours: Array) -> Array:
+	var brass := ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9)
+	var glows: Array = []
+	for col in colours:
+		glows.append(ClubTextures.glow(col, 2.4))
+	var seen := 0
+	for ring in rings:
+		var r := float(ring[0])
+		var y := float(ring[1])
+		var n := int(ring[2])
+		var hoop := TorusMesh.new()
+		hoop.inner_radius = r - 0.035
+		hoop.outer_radius = r + 0.035
+		hoop.rings = 48
+		hoop.ring_segments = 6
+		_still(bag, hoop, Vector3(c.x, y, c.z), brass)
+		for k in 3:
+			var a := TAU * (k + 0.5) / 3.0
+			var p := Vector3(c.x + cos(a) * r, y, c.z + sin(a) * r)
+			_lean(bag, 0.012, 0.012, ceiling - y, Vector3(p.x, (y + ceiling) * 0.5, p.z), brass, 6)
+		for i in n:
+			var a := TAU * i / n
+			var p := Vector3(c.x + cos(a) * r, y, c.z + sin(a) * r)
+			var g: Material = glows[seen % glows.size()]
+			seen += 1
+			var drop := 0.1 + 0.08 * ((i * 7) % 3)          # the cords are three lengths, so the bottles do not hang in a line
+			_lean(bag, 0.004, 0.004, drop, p + Vector3(0, -0.035 - drop * 0.5, 0), brass, 4)
+			_lean(bag, 0.017, 0.02, 0.1, p + Vector3(0, -0.035 - drop - 0.05, 0), g, 8)
+			_lean(bag, 0.05, 0.05, 0.26, p + Vector3(0, -0.035 - drop - 0.1 - 0.13, 0), g, 8)
+	return glows
+
+
+## Issue #1228: a velvet rope between two brass posts standing at `a` and `b`
+## (floor points): each post a foot, a pole and a ball; the rope sags between
+## their tops in short straight pieces. Parts in `bag`.
+func rope_into(bag: Dictionary, a: Vector3, b: Vector3) -> void:
+	var brass := ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9)
+	var velvet := ClubTextures.velvet(Dressing.c("club", "velvet", "#5a1420"))
+	for p in [a, b]:
+		_lean(bag, 0.16, 0.17, 0.03, p + Vector3(0, 0.015, 0), brass, 16)
+		_lean(bag, 0.028, 0.028, 0.95, p + Vector3(0, 0.03 + 0.475, 0), brass, 8)
+		_still(bag, LookMeshKit.ball(0.055, 10, 6), p + Vector3(0, 1.02, 0), brass)
+	var pts := LookMeshKit.catenary(a + Vector3(0, 0.93, 0), b + Vector3(0, 0.93, 0), 0.22, 8)
+	for i in pts.size() - 1:
+		_lean_rod(bag, pts[i], pts[i + 1], 0.022, velvet, 6)
+
+
+## Issue #1228: instruments hung on a wall, nobody's to play. `at` is the wall's
+## frame (origin on the wall's face at the floor, +X along it, +Z out into the
+## room); they hang in a row `width` wide, each from its own peg at its own
+## height (HUNG_PEGS: the long ones high) and tipped a little: a guitar, a
+## horn, a frame drum, a banjo, a fiddle, a trumpet. Simple shapes in `bag`,
+## a quarter over life size so they read from across the room.
+const HUNG_PEGS := [3.5, 2.7, 3.05, 3.4, 2.85, 3.25]
+const HUNG_SCALE := 1.25
+
+
+## `first`: which one the row starts with; `lift`: a second row, that far up.
+func hung_instruments(bag: Dictionary, at: Transform3D, width: float, count := 6, first := 0, lift := 0.0) -> void:
+	var gap := width / count
+	for n in count:
+		var i := n + first
+		var tip := 0.12 * (1.0 if i % 2 == 0 else -1.0) + 0.05 * ((i * 5) % 3 - 1)
+		var hang := at * Transform3D(Basis(Vector3.BACK, tip).scaled(Vector3.ONE * HUNG_SCALE), Vector3(-width * 0.5 + gap * (n + 0.5), float(HUNG_PEGS[i % HUNG_PEGS.size()]) + lift, 0.05))
+		_lean(bag, 0.012, 0.012, 0.1, hang * Vector3(0, 0.0, 0.03), ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9), 6, hang.basis * Basis(Vector3.RIGHT, PI * 0.5))
+		match i % 6:
+			0: _hung_strings(bag, hang, 0.2, 0.15, 0.55, false)
+			1: _hung_horn(bag, hang, true)
+			2: _hung_drum(bag, hang, 0.27, false)
+			3: _hung_drum(bag, hang, 0.17, true)
+			4: _hung_strings(bag, hang, 0.13, 0.1, 0.34, true)
+			5: _hung_horn(bag, hang, false)
+
+
+## A guitar (or, `bowed`, a fiddle) hanging head up from the peg at `hang`'s
+## origin: two round bouts, a neck, a head, a dark sound hole and a bridge.
+func _hung_strings(bag: Dictionary, hang: Transform3D, lower: float, upper: float, neck: float, bowed: bool) -> void:
+	var wood := ClubTextures.wood(Dressing.c("club", "hung_wood", "#7a4a26"), 0.12)
+	var dark := _kept_flat(Dressing.c("club", "hung_dark", "#141210"), 0.4)
+	var flat := hang.basis * Basis(Vector3.RIGHT, PI * 0.5)         # a disc lying on the wall
+	var top := -0.06                                                # the head hangs just under the peg
+	var body_y := top - 0.12 - neck - upper * 0.6
+	_still(bag, LookMeshKit.box(Vector3(0.07, 0.12, 0.03)), hang * Vector3(0, top - 0.06, 0.05), dark, hang.basis)
+	_still(bag, LookMeshKit.box(Vector3(0.045, neck + upper * 0.6, 0.03)), hang * Vector3(0, top - 0.12 - (neck + upper * 0.6) * 0.5, 0.085), dark, hang.basis)
+	_lean(bag, upper, upper, 0.08, hang * Vector3(0, body_y, 0.04), wood, 16, flat)
+	_lean(bag, lower, lower, 0.08, hang * Vector3(0, body_y - upper - lower * 0.45, 0.04), wood, 16, flat)
+	_lean(bag, lower * 0.28, lower * 0.28, 0.02, hang * Vector3(0, body_y - upper * 0.55, 0.09), dark, 12, flat)
+	_still(bag, LookMeshKit.box(Vector3(lower * 0.7, 0.025, 0.03)), hang * Vector3(0, body_y - upper - lower * 0.7, 0.095), dark, hang.basis)
+	if bowed:       # its bow beside it
+		_lean_rod(bag, hang * Vector3(lower + 0.08, top - 0.02, 0.03), hang * Vector3(lower + 0.1, body_y - upper - lower, 0.03), 0.008, dark, 6)
+
+
+## A horn hanging bell down: a brass tube out to a flared bell, with a crook
+## (`crook`: a curled horn) or three valves (a trumpet).
+func _hung_horn(bag: Dictionary, hang: Transform3D, crook: bool) -> void:
+	var brass := ClubTextures.brushed(Dressing.c("club", "sax_brass", "#c9a048"), 0.95)
+	if crook:
+		var path := [Vector3(0.0, -0.04, 0.05), Vector3(0.0, -0.5, 0.05), Vector3(0.05, -0.62, 0.05), Vector3(0.15, -0.64, 0.05), Vector3(0.22, -0.55, 0.05), Vector3(0.23, -0.38, 0.05)]
+		for k in path.size() - 1:
+			_lean_rod(bag, hang * path[k], hang * path[k + 1], lerpf(0.02, 0.045, float(k) / (path.size() - 1)), brass, 8)
+		_lean(bag, 0.11, 0.05, 0.14, hang * Vector3(0.235, -0.3, 0.05), brass, 12, hang.basis)
+		return
+	_lean_rod(bag, hang * Vector3(0, -0.04, 0.05), hang * Vector3(0, -0.6, 0.05), 0.014, brass, 8)
+	_lean(bag, 0.02, 0.1, 0.18, hang * Vector3(0, -0.69, 0.05), brass, 12, hang.basis)
+	_lean_rod(bag, hang * Vector3(0.05, -0.14, 0.05), hang * Vector3(0.05, -0.5, 0.05), 0.012, brass, 8)
+	for k in 3:
+		_lean(bag, 0.014, 0.014, 0.1, hang * Vector3(0.025, -0.24 - k * 0.05, 0.07), brass, 8, hang.basis * Basis(Vector3.RIGHT, PI * 0.5))
+
+
+## A frame drum on the wall: a brass hoop and a skin; `necked`: a banjo, the
+## same with a long neck up to the peg.
+func _hung_drum(bag: Dictionary, hang: Transform3D, r: float, necked: bool) -> void:
+	var flat := hang.basis * Basis(Vector3.RIGHT, PI * 0.5)
+	var drop := (0.62 if necked else 0.06) + r
+	_lean(bag, r, r, 0.08, hang * Vector3(0, -drop, 0.04), ClubTextures.brushed(Dressing.c("club", "brass", "#b08e50"), 0.9), 20, flat)
+	_lean(bag, r - 0.025, r - 0.025, 0.02, hang * Vector3(0, -drop, 0.09), _kept_flat(Dressing.c("club", "hung_skin", "#e8dcc0"), 0.7), 20, flat)
+	if necked:
+		var dark := _kept_flat(Dressing.c("club", "hung_dark", "#141210"), 0.4)
+		_still(bag, LookMeshKit.box(Vector3(0.04, 0.56, 0.03)), hang * Vector3(0, -0.34, 0.06), dark, hang.basis)
+		_still(bag, LookMeshKit.box(Vector3(0.06, 0.1, 0.03)), hang * Vector3(0, -0.07, 0.06), dark, hang.basis)
 
 
 ## A speaker cabinet `size` (w, h, d), its grille facing +Z of `at`, two cones that
@@ -646,14 +841,21 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> Me
 
 
 func _glass(parent: Node3D, at: Vector3, drink: Color) -> void:
-	var g := _kept_mat("glass", func() -> StandardMaterial3D:
+	_cone(parent, 0.035, 0.028, 0.1, at + Vector3(0, 0.05, 0), _glass_mat())
+	_cone(parent, 0.03, 0.026, 0.055, at + Vector3(0, 0.03, 0), _drink_mat(drink))
+
+
+static func _glass_mat() -> StandardMaterial3D:
+	return _kept_mat("glass", func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.9, 0.95, 1.0, 0.25)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.roughness = 0.05
 		return m)
-	_cone(parent, 0.035, 0.028, 0.1, at + Vector3(0, 0.05, 0), g)
-	var d := _kept_mat("drink_" + drink.to_html(), func() -> StandardMaterial3D:
+
+
+static func _drink_mat(drink: Color) -> StandardMaterial3D:
+	return _kept_mat("drink_" + drink.to_html(), func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(drink.r, drink.g, drink.b, 0.8)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -661,7 +863,27 @@ func _glass(parent: Node3D, at: Vector3, drink: Color) -> void:
 		m.emission = drink
 		m.emission_energy_multiplier = 0.4
 		return m)
-	_cone(parent, 0.03, 0.026, 0.055, at + Vector3(0, 0.03, 0), d)
+
+
+## A glow that is never changed after it is made, one for the session a name.
+static func _kept_glow(key: String, color: Color, energy: float) -> StandardMaterial3D:
+	return _kept_mat("glow|" + key, func() -> StandardMaterial3D: return ClubTextures.glow(color, energy))
+
+
+## Issue #1228: a cylinder in `bag` with few sides and no rings up its length
+## (a batched prop seen across a room: `seg` sides, 2 triangles a side and caps).
+func _lean(bag: Dictionary, top: float, bottom: float, h: float, pos: Vector3, mat: Material, seg := 12, basis := Basis.IDENTITY) -> void:
+	_still(bag, LookMeshKit.cyl(top, bottom, h, seg, 1), pos, mat, basis)
+
+
+## A lean rod from `a` to `b` in `bag`.
+func _lean_rod(bag: Dictionary, a: Vector3, b: Vector3, r: float, mat: Material, seg := 6) -> void:
+	var d := (b - a).normalized()
+	var basis := Basis.IDENTITY
+	if absf(d.dot(Vector3.UP)) < 0.999:
+		var x := Vector3.UP.cross(d).normalized()
+		basis = Basis(x, d, x.cross(d))
+	_lean(bag, r, r, a.distance_to(b), (a + b) * 0.5, mat, seg, basis)
 
 
 ## Issue #716: one of each of these for the session, shared. A material made

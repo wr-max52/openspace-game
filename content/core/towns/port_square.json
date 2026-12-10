@@ -891,6 +891,82 @@
    ]
   },
   {
+   "id": "club_podium_1",
+   "zone": "cantina",
+   "kind": "cover",
+   "min": [
+    -62.45,
+    0,
+    5.75
+   ],
+   "max": [
+    -60.75,
+    0.9,
+    7.45
+   ],
+   "shape": "round",
+   "podium": true,
+   "standable": true,
+   "note": "Issue #1228: a dancer's podium between the stage and the booths (ClubDressing draws it: a dark drum with brass bands and a lit rim). A club dancer stands on it (marker club_dancer_1)."
+  },
+  {
+   "id": "club_podium_2",
+   "zone": "cantina",
+   "kind": "cover",
+   "min": [
+    -75.45,
+    0,
+    6.35
+   ],
+   "max": [
+    -73.75,
+    0.9,
+    8.05
+   ],
+   "shape": "round",
+   "podium": true,
+   "standable": true,
+   "note": "Issue #1228: a dancer's podium between the stage and the booths (ClubDressing draws it: a dark drum with brass bands and a lit rim). A club dancer stands on it (marker club_dancer_2)."
+  },
+  {
+   "id": "club_podium_3",
+   "zone": "cantina",
+   "kind": "cover",
+   "min": [
+    -75.35,
+    0,
+    -10.85
+   ],
+   "max": [
+    -73.65,
+    0.9,
+    -9.15
+   ],
+   "shape": "round",
+   "podium": true,
+   "standable": true,
+   "note": "Issue #1228: a dancer's podium between the stage and the booths (ClubDressing draws it: a dark drum with brass bands and a lit rim). A club dancer stands on it (marker club_dancer_3)."
+  },
+  {
+   "id": "club_podium_4",
+   "zone": "cantina",
+   "kind": "cover",
+   "min": [
+    -65.65,
+    0,
+    -10.55
+   ],
+   "max": [
+    -63.95,
+    0.9,
+    -8.85
+   ],
+   "shape": "round",
+   "podium": true,
+   "standable": true,
+   "note": "Issue #1228: a dancer's podium between the stage and the booths (ClubDressing draws it: a dark drum with brass bands and a lit rim). A club dancer stands on it (marker club_dancer_4)."
+  },
+  {
    "id": "cantina_sq_crates",
    "zone": "cantina_square",
    "kind": "cover",
@@ -3524,6 +3600,70 @@
    "soldier": "local_patron",
    "patrol": "club_stroll_north",
    "note": "Issue #261: a patron wandering the north side with a drink."
+  },
+  {
+   "id": "club_dancer_1",
+   "pos": [
+    -61.6,
+    0.9,
+    6.6
+   ],
+   "role": "ambient",
+   "soldier": "dancer_home",
+   "face": [
+    -56.0,
+    0.9,
+    0.0
+   ],
+   "note": "Issue #1228: a club dancer in the band's black and brass on her podium (club_podium_1), facing the door."
+  },
+  {
+   "id": "club_dancer_2",
+   "pos": [
+    -74.6,
+    0.9,
+    7.2
+   ],
+   "role": "ambient",
+   "soldier": "dancer_home",
+   "face": [
+    -76.5,
+    0.9,
+    0.0
+   ],
+   "note": "Issue #1228: a club dancer in the band's black and brass on her podium (club_podium_2), facing the bar."
+  },
+  {
+   "id": "club_dancer_3",
+   "pos": [
+    -74.5,
+    0.9,
+    -10.0
+   ],
+   "role": "ambient",
+   "soldier": "dancer_home",
+   "face": [
+    -76.5,
+    0.9,
+    0.0
+   ],
+   "note": "Issue #1228: a club dancer in the band's black and brass on her podium (club_podium_3), facing the bar."
+  },
+  {
+   "id": "club_dancer_4",
+   "pos": [
+    -64.8,
+    0.9,
+    -9.7
+   ],
+   "role": "ambient",
+   "soldier": "dancer_home",
+   "face": [
+    -56.0,
+    0.9,
+    0.0
+   ],
+   "note": "Issue #1228: a club dancer in the band's black and brass on her podium (club_podium_4), facing the door."
   },
   {
    "id": "trooper_gate_n",
