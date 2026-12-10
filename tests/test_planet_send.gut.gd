@@ -108,7 +108,7 @@ func test_the_sheet_names_the_system_orbit_kind_and_town() -> void:
 	assert_string_contains(body, "A band on the stage", "the club night")
 	assert_string_contains(body, "Desert cantina owner")
 	assert_string_contains(body, "| Mountains | some |")
-	assert_string_contains(body, "## Camps and posts\nnone", "the example has no camps or posts")
+	assert_string_contains(body, "## Camps and posts\n1 droid post, 1 racers camp", "the example's camp and post (#1191)")
 	assert_string_contains(body, "{fork}/{commit}/docs/community/planets/ember_hollow_orbit.png", "the orbit picture, linked once the commit is made")
 	assert_string_contains(body, "{fork}/{commit}/docs/community/planets/ember_hollow_town.png")
 	assert_false(body.contains("No picture"))
