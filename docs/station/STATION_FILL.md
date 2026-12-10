@@ -144,7 +144,7 @@ long bar down one wall (`_cantina`, `_cantina_floor`), as the dark station's is.
 | (none) | a station with no key | the long bar, booths, tables and the stage with the unplayed kit; the owner behind the bar (`BAR_*`) |
 | `long_pour` | `orbital_station` | a stage against the glass under seven arches of brass and neon, a marble checker dance floor and two marble plinths; an island ring bar round a back bar of lit bottles under a three-ring brass chandelier, the owner inside the ring; a mezzanine of velvet booths at 4.6 m down one wall on brass posts, a stair up to it from the door end (drawn as steps, walked as one ramp collider); two birdcage platforms hung from the ceiling; a few round tables |
 
-| `undertow` | `dark_station` | the pit: two low ring tiers of benches (the outer one higher, a way in from the door and from the glass) round a round stage with a chrome pole to the ceiling under three rings of red light, the stage's lit marks turning; a zig-zag bar down one wall with a red-lit top before a straight back bar, the owner between them; four glass-walled booths on low decks at the window and between each pair a backlit alcove with a plinth; a loft of cargo crates two high down the other wall, a ramp up to its deck and a round glass cage on it for a DJ and a bass player; gunmetal up the walls under an oxblood rail, a diamond inlay in the tile |
+| `undertow` | `dark_station` | a waiting room at the door: a wall across the room to the ceiling with one opening by a side wall, benches along it and the bouncer beside the opening; a second wall behind it from that side wall to past the middle line, so you walk in, turn and come out round its end (no line from the waiting room reaches the pit: the test walks every one); the pit: two low ring tiers of benches round a round stage with a chrome pole to the ceiling under three rings of red light, the stage's lit marks turning; a zig-zag bar on the second wall's room side with a red-lit top before a straight back bar, the owner between them; a row of private rooms down each side wall (eight and seven), each between two partitions behind a front wall with a doorway, a bed of boxes under a red lamp, a red light over the door of the four that are taken; the balcony: the decks over both rows at 3.2 m with a rail, a ramp up to one from the door end, and a walk along the glass joining the two with the band's stand in its middle; gunmetal up the walls under an oxblood rail, a diamond inlay in the tile |
 
 How a layout is built, so the next one is a copy:
 
@@ -163,6 +163,12 @@ How a layout is built, so the next one is a copy:
 - **Whose profiles.** `"dancer"` names the dancers' profile and `"band"`'s
   `"players"` each player's by instrument (`dj_desk`, `drum_kit`,
   `upright_bass`); `"band"` also holds the instruments' `style` and `bpm`.
+  `"crowd"` names a profile for each role of the layout's other people (its
+  `crowd` list: `party`, the three to five dancing in the room's gaps, in both
+  rooms; the Undertow's `bouncer` and the `patron` sat in each taken room). A
+  role with no profile stands nobody. They are all ambient profiles on the Rave
+  Dancer's numbers (they stand where put and need no town brain), in looks that
+  exist; the one sat down has `"perform": "sit"` (`BodyAnimator.sit_rest_pose`).
 - **A station that is not the town** (the dark station hangs over the red port,
   whose town is the city) has no town markers, so `SpaceStation._stand_performers`
   makes its dancers and band itself when the cantina floor's fill is solid. Its
@@ -187,19 +193,29 @@ passes. With everyone in, the door shot is 969 draws / 4.65 M primitives (1,243 
 same saving: they build the same instruments.
 
 The Undertow (#1227), the same way in the dark station's first cantina (the
-station's crowd and the room's people hidden for the room's own number):
+station's crowd and the room's people hidden for the room's own number). The
+door shot is the old one's camera, which now looks at the waiting room's wall
+with the room behind it still in the view's cone; "walking in" is from the end
+of the way in, the whole room in front of you:
 
-| From the door | draws | primitives |
+| | draws | primitives |
 |---|---|---|
-| the old long bar, room alone | 324 | 2.06 M |
-| the Undertow, room alone | 330 | 2.04 M |
-| + four dancers and the band of two (and the floor's crowd) | 420 | 2.48 M |
-| + the DJ's desk and the bass | 553 | 2.51 M |
+| the old long bar, room alone, from the door | 324 | 2.06 M |
+| the Undertow, room alone, from the door | 326 | 2.03 M |
+| the Undertow, room alone, walking in | 362 | 2.36 M |
+| the Undertow, room alone, by the pit | 329 | 2.18 M |
+| walking in, + its eighteen people (and the floor's crowd) | 612 | 3.95 M |
+| walking in, + the DJ's desk and the bass | 726 | 3.95 M |
 
-The room is three more meshes (54 against 50 on the floor, with the turning
-marks): oxblood plate, the red glow at two strengths, glass, the crates' three
-lockers and the inlay come in; the stage's planks go out. Its colliders are
-fewer (1,065 on the floor against 1,073).
+The people are the cost, as in the Long Pour: six dancers, the band of two, the
+bouncer, four sat in the rooms and five party-goers are eighteen kit bodies,
+about 250 draws and 1.6 M primitives in view at once.
+
+The floor is the same number of meshes as before (50, with the turning marks):
+oxblood plate, the red glow at two strengths and the inlay come in; the stage's
+planks, the booths' glass and the old room's finishes go out. It is fewer parts
+(6,928 on the floor against 7,840) and more colliders (1,143 against 1,073, 35
+a room: the rooms' partitions and front walls, the beds, the balcony's rails).
 
 ## The crowd (`StationCrowd`, `src/systems/world/station_crowd.gd`)
 

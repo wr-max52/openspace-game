@@ -535,7 +535,7 @@ func _stand_performers(cp: Dictionary) -> void:
 	if _performers_made or not demo.has_method("make_soldier") or not bool(demo.get("with_npcs")) or bool(demo.get("lan_shared")):
 		return
 	_performers_made = true
-	for p in (cp.dancers as Array) + (cp.band as Array):
+	for p in (cp.dancers as Array) + (cp.band as Array) + (cp.crowd as Array):
 		if _town_stands(p):
 			continue
 		var to: Vector3 = frame.basis * ((p.face as Vector3) - (p.at as Vector3))
@@ -562,7 +562,7 @@ func _seat_performers(ff: Dictionary) -> void:
 	var cp := hull.cantina_people()
 	_stand_performers(cp)
 	var spots := {}
-	for p in (cp.dancers as Array) + (cp.band as Array):
+	for p in (cp.dancers as Array) + (cp.band as Array) + (cp.crowd as Array):
 		if _town_stands(p):                # the town's own: one the station stood (_stand_performers) is on its spot already
 			spots[str(p.id)] = to_world(p.at)
 	for n in demo.stage_performers:

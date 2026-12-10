@@ -22,7 +22,7 @@ func test_it_is_the_home_ring_station_built_again() -> void:
 	var home := _json("res://content/core/stations/orbital_station.json")
 	var dark := _json("res://content/core/stations/dark_station.json")
 	assert_eq(str(dark.id), "dark_station")
-	for k in ["layout", "dancer", "band"]:            # issues #1223, #1227: each station's own cantina room and the people in it
+	for k in ["layout", "dancer", "band", "crowd"]:         # issues #1223, #1227: each station's own cantina room and the people in it
 		(home.cantina as Dictionary).erase(k)
 		(dark.cantina as Dictionary).erase(k)
 	for k in SAME:
