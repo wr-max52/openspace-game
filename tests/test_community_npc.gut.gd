@@ -237,3 +237,69 @@ func test_the_chat_card_shows_the_credit_only_when_set() -> void:
 	panel.open("Oda Vell", "What'll it be?")
 	assert_false(panel.credit_shown(), "a new talk starts with none: the host sets it")
 	assert_eq(panel.credit(), "")
+
+
+# ------------------------------------------------------------------ issue #1181: every planet
+
+class LayoutTown:
+	var t
+	func _init(d: Dictionary) -> void:
+		t = load("res://src/systems/world/town_layout.gd").new()
+		t.load_from_dict(d)
+	func markers() -> Array:
+		return t.markers()
+
+
+func test_every_planet_town_takes_part_and_open_space_does_not() -> void:
+	var towns := CommunityNpc.towns()
+	for t in ["port_town", "port_red_town", "port_tide_town", "grit_station_town", "cinder_station_town"]:
+		assert_has(towns, t)
+	assert_does_not_have(towns, "open_space_town")
+
+
+func test_other_planets_have_free_market_stalls() -> void:
+	var cc = CoreContent.shared()
+	for pid in ["port_red", "port_tide", "scatter_field"]:
+		var p := PlanetGen.build(pid, cc)
+		var free := CommunityNpc.free_stalls(LayoutTown.new(p.town), str(p.town_id), cc)
+		assert_false(free.is_empty(), "%s has free stalls" % pid)
+		for v in cc.vendors_in(str(p.town_id)):
+			assert_does_not_have(free, str(v.marker), "%s: a vendor's stall is not free" % pid)
+		for m in free:
+			assert_true(str(m).begins_with("vendor_"), "%s: only the market's own stalls" % pid)
+	# The stations' one market stall is the fence's; their other merchants work the
+	# club's rave stalls. A bare station gives none away.
+	for pid in ["grit_station", "cinder_station"]:
+		var p := PlanetGen.build(pid, cc)
+		assert_eq(CommunityNpc.free_stalls(LayoutTown.new(p.town), str(p.town_id), cc), [], pid)
+
+
+func test_a_keeper_off_the_home_planet_knows_their_own_town() -> void:
+	var n := _good()
+	n["town"] = "port_red_town"
+	n["stall"] = "vendor_2"
+	var owner := CommunityNpc.owner_name("port_red")
+	assert_eq(CommunityNpc.knowable("port_red_town"), { "cantina_owner": owner })
+	n["knows"] = { "fence": "Cheats everyone." }
+	assert_has(_fields(CommunityNpc.validate(n)), "knows", "the port's fence is not on the red planet")
+	n["knows"] = { "cantina_owner": "Runs a tight bar." }
+	assert_eq(CommunityNpc.validate(n), [])
+	var c := CommunityNpc.card(n)
+	assert_string_contains(str(c.get("people", "")), owner)
+	assert_false(str(c.identity).contains("desert spaceport"), "not the home port")
+	assert_true(c.has("world_text"), "their own town's briefing")
+	assert_false(str(c.world_text.get("town", "")).contains("Skrugs"), "none of the home port's people")
+
+
+func test_the_port_is_unchanged() -> void:
+	var m: Dictionary = CommunityNpc.load_files().filter(func(f): return str(f.data.id) == "marla_teague")[0].data
+	var c := CommunityNpc.card(m)
+	assert_false(c.has("world_text"), "the port's keepers keep the port's briefing")
+	assert_string_contains(str(c.identity), "frontier desert spaceport")
+	assert_eq(CommunityNpc.knowable("port_town").size(), CommunityNpc.knowable().size())
+
+
+func test_a_town_that_does_not_exist_is_refused() -> void:
+	var n := _good()
+	n["town"] = "nowhere_town"
+	assert_has(_fields(CommunityNpc.validate(n)), "town")

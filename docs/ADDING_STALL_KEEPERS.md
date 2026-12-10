@@ -143,3 +143,12 @@ the pull request. That is GitHub's safe default; leave it.
 Then merge. They are in everyone's game from the next share build.
 
 To take one out, delete their file.
+
+## Other planets (issue #1181)
+
+Every planet with a town takes part (`community.json` `towns` is `["*"]`;
+`towns_except` takes one out). A free stall is a market `vendor_N` marker whose
+merchant (that planet's own, such as `red_local_merchant`) sells nothing. A
+keeper off the home planet knows only that planet's cantina owner, by her own
+name, and has her town's briefing, never the port's. Stations whose one market
+stall is the fence's (Grit Station, Cinder Station) have none.

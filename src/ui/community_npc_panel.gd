@@ -404,8 +404,13 @@ func _fill() -> void:
 	for k in lists:
 		(_f[k] as TextEdit).text = "\n".join(PackedStringArray((lists[k] as Array).map(func(x): return str(x))))
 	var knows: Dictionary = npc.get("knows", {})
+	var here := CommunityNpc.knowable(str(npc.get("town", "")))     # issue #1181: that planet's own people
 	for id in _knows:
-		(_knows[id][0] as CheckBox).button_pressed = knows.has(id)
+		var row: Control = (_knows[id][0] as CheckBox).get_parent()
+		row.visible = here.has(id)
+		(_knows[id][0] as CheckBox).text = str(here.get(id, (_knows[id][0] as CheckBox).text))
+		(_knows[id][1] as LineEdit).placeholder_text = "What they think of %s" % str(here.get(id, ""))
+		(_knows[id][0] as CheckBox).button_pressed = knows.has(id) and here.has(id)
 		(_knows[id][1] as LineEdit).text = str(knows.get(id, ""))
 	_loading = false
 	_counts_update()
@@ -430,7 +435,7 @@ func _pull() -> void:
 	npc["lines"] = { "small_talk": _lines_of("small_talk"), "bye": _lines_of("bye") }
 	var knows := {}
 	for id in _knows:
-		if (_knows[id][0] as CheckBox).button_pressed:
+		if (_knows[id][0] as CheckBox).button_pressed and ((_knows[id][0] as CheckBox).get_parent() as Control).visible:
 			knows[id] = (_knows[id][1] as LineEdit).text.strip_edges()
 	npc["knows"] = knows
 	npc["id"] = CommunityNpc.slug(str(npc.name) if str(npc.name) != "" else str(npc.label))
