@@ -1,9 +1,13 @@
 extends Node
 ## Hijacking: on foot (or on your own speeder), within reach of a ship or speeder
-## someone else is flying or riding, E hops you up onto it (`hop_s`, an arc over
-## the line from you to its top, following it as it moves), then the one at the
-## controls is thrown out (on their feet on the ground beside it, a little hurt)
-## and you have it. Numbers and words: content/core/flow/hijack.json.
+## someone else is flying or riding, E takes it. A ship you hop up onto (`hop_s`,
+## an arc over the line from you to its top, following it as it moves). A speeder
+## you walk up to: round its nose or tail if you are in front of it or behind, to
+## the driver's seat on your side (`walk_ms`, at most `walk_max_s`), then you climb
+## in (`climb_s`); the walk is in the speeder's own frame, so it works on a moving
+## one too. Then the one at the controls is thrown out (on their feet on the
+## ground beside it, a little hurt) and you have it. Numbers and words:
+## content/core/flow/hijack.json.
 ##
 ## Who can be taken:
 ##   - LAN (above all): another player in their ship (seated, on the ground or in
@@ -27,6 +31,10 @@ extends Node
 ##     their profile they fight you or cower, and they shout a line. The speeder
 ##     is stolen: yours (counted, saved) as SpeederPost.adopt keeps the gate
 ##     speeder, or a loose one when you own all you can.
+##   - Any planet: a speeder an NPC drives (a racer, a chaser, a bounty's runner, a
+##     patrol's), on foot or from your own speeder. It pulls up while you walk up
+##     (SpeederNode.hijack_brake), its driver is thrown out on your side (anyone
+##     else aboard gets off), their own brain carries on, and you ride it.
 ## The town builds one (TownDemo.hijack); ShipPilot and SpeederNode leave E to it
 ## while it has something to take (claims_e).
 
@@ -34,6 +42,7 @@ const CFG_PATH := "res://content/core/flow/hijack.json"
 const SHIP := "ship"
 const SPEEDER := "speeder"
 const SCENERY := "scenery"     ## issue #1101: a traffic or parked speeder nobody plays (it uses the speeder numbers)
+const NPC := "npc"             ## a rideable speeder an NPC drives, on any planet (the speeder numbers)
 
 static var _cfg: Dictionary = {}
 
@@ -44,7 +53,7 @@ var takes := 0                 ## vehicles taken (traces, tests)
 var thrown := 0                ## times you were thrown out of yours (traces, tests)
 var drivers: Array = []        ## issue #1101: the locals thrown out of (or come out for) scenery speeders
 var last_taken: SpeederNode    ## issue #1101: the speeder a scenery hijack last put you on
-var _hop: Dictionary = {}      ## the hop under way: { kind, peer, node, from, t, waiting, left }
+var _hop: Dictionary = {}      ## the hop under way: { kind, peer, node, from, t, waiting, left }; a speeder's walk adds { side, legs, at, seat, phase, walk_t, climb_t, climb_from }
 var _cool := 0.0
 var _prompt: Label
 var _taken_speeders: Dictionary = {}   ## peer id -> your SpeederNode they ride (hidden here)
@@ -173,7 +182,26 @@ func find() -> Dictionary:
 			if b != best:
 				b.kind = SCENERY
 				best = b
+	for s in npc_speeders():
+		var b := _closer(best, me, SPEEDER, 0, s, s.model.position, _scenery_label(s))
+		if b != best:
+			b.kind = NPC
+			best = b
 	return best
+
+
+## The rideable speeders an NPC drives now, on the ground (any planet).
+func npc_speeders() -> Array:
+	var out: Array = []
+	if not is_inside_tree():
+		return out
+	for n in get_tree().get_nodes_in_group(SpeederNode.GROUP):
+		var s := n as SpeederNode
+		if s != null and is_instance_valid(s) and s.rideable and not s.riding and s.npc_driven() \
+				and s.model.alive() and not s.model.airborne and not s.has_meta("hijacked_by") \
+				and s.is_visible_in_tree():
+			out.append(s)
+	return out
 
 
 ## Issue #1101: the scenery speeders built now (traffic near you, parked ones).
@@ -240,10 +268,17 @@ func start(t: Dictionary) -> bool:
 		(p.vehicle as SpeederNode).dismount()
 	_hop = { "kind": str(t.kind), "peer": int(t.peer), "node": t.node, "from": p.global_position,
 		"t": 0.0, "waiting": false, "left": n("wait_s", 2.0) }
+	if _walks(str(t.kind)):
+		_plan_walk(p, t.node)
+		if t.node is SpeederNode and str(t.kind) == NPC:
+			(t.node as SpeederNode).hijack_brake = n("npc_brake", 30.0)
 	p.locked = true
 	p.velocity = Vector3.ZERO
 	p.process_mode = Node.PROCESS_MODE_DISABLED
 	_collide(p, false)
+	var av := _avatar()
+	if av != null:
+		av.reset_render_smoothing()      # its smoothing sleeps with your body: sit on your middle
 	hops += 1
 	var link = _link()
 	if int(t.peer) != 0 and link != null:
@@ -258,16 +293,23 @@ func _hop_step(dt: float) -> void:
 		_slip()
 		return
 	var kind := str(_hop.kind)
-	var top := _top(kind, node)
-	_hop.t = float(_hop.t) + dt
-	var f := clampf(float(_hop.t) / maxf(0.05, n("hop_s", 1.0)), 0.0, 1.0)
-	var from: Vector3 = _hop.from
-	var at := from.lerp(top, smoothstep(0.0, 1.0, f)) + _up(top) * sin(PI * f) * n("hop_arc_m", 1.8)
-	p.global_position = at
-	if f < 1.0:
-		return
+	if _walks(kind):
+		if not _walk_up(dt, p, node):
+			return
+	else:
+		var top := _top(kind, node)
+		_hop.t = float(_hop.t) + dt
+		var f := clampf(float(_hop.t) / maxf(0.05, n("hop_s", 1.0)), 0.0, 1.0)
+		var from: Vector3 = _hop.from
+		var at := from.lerp(top, smoothstep(0.0, 1.0, f)) + _up(top) * sin(PI * f) * n("hop_arc_m", 1.8)
+		p.global_position = at
+		if f < 1.0:
+			return
 	if kind == SCENERY:
-		_take_scenery(node)
+		_take_scenery(node, float(_hop.side))
+		return
+	if kind == NPC:
+		_take_npc(node, float(_hop.side))
 		return
 	if int(_hop.peer) == 0:
 		_take_ai(node)
@@ -289,6 +331,9 @@ func _still_there() -> bool:
 	var peer := int(_hop.peer)
 	if str(_hop.kind) == SCENERY:
 		return true                     # nobody aboard to drive off: it is there while it exists
+	if str(_hop.kind) == NPC:
+		var s := _hop.node as SpeederNode
+		return s != null and s.model.alive() and not s.riding and not s.model.airborne
 	if peer == 0:
 		return bool(_hop.node.can_hijack()) or bool(_hop.waiting)
 	var link = _link()
@@ -304,6 +349,9 @@ func _still_there() -> bool:
 ## Back on your feet (falling from where you are), the hop over.
 func _release() -> void:
 	var p := _player()
+	var held = _hop.get("node")
+	if is_instance_valid(held) and held is SpeederNode:
+		(held as SpeederNode).hijack_brake = 0.0
 	_hop = {}
 	_cool = n("cooldown_s", 1.0)
 	if p == null:
@@ -335,12 +383,145 @@ func _take_ai(foe) -> void:
 		_pilot().hud.toast(fmt("ai_thrown", [str(foe.cfg.get("label", ""))]), 4.0)
 
 
+# ------------------------------------------------------------------ a speeder: walk up, climb in
+
+## Speeders are walked up to; ships are hopped onto.
+func _walks(kind: String) -> bool:
+	return kind == SPEEDER or kind == SCENERY or kind == NPC
+
+
+## The speeder's own frame: origin its middle, x its right, y up, -z its nose.
+## (A LAN player's RemoteSpeeder carries its picture; a SpeederNode is its own.)
+func _frame(node: Node) -> Transform3D:
+	var at: Vector3 = (node as Node3D).global_position
+	var up := _up(at)
+	var fwd := -(node as Node3D).global_basis.z
+	fwd -= up * fwd.dot(up)
+	if fwd.length() < 0.01:
+		fwd = up.cross(Vector3.RIGHT)
+	fwd = fwd.normalized()
+	var right := fwd.cross(up).normalized()
+	return Transform3D(Basis(right, up, -fwd), at)
+
+
+func _speeder_of(node: Node) -> SpeederNode:
+	if node is SpeederNode:
+		return node
+	var s = node.get("speeder")
+	return s if s is SpeederNode and is_instance_valid(s) else null
+
+
+## The way to the driver's seat, in the speeder's frame: to the side you are on,
+## round its nose or tail first if you stand in front of it or behind; your feet
+## stay as high under its middle as they were.
+func _plan_walk(p: CharacterBody3D, node: Node) -> void:
+	var fr := _frame(node)
+	var loc := fr.affine_inverse() * p.global_position
+	var s := _speeder_of(node)
+	var half := s.body_size() * 0.5 if s != null else Vector3(1.2, 0.6, 2.5)
+	var seat_z := s.seat_offset("driver").z if s != null else 0.35
+	var gap := n("side_gap_m", 0.5)
+	var side := -1.0 if loc.x < 0.0 else 1.0
+	var x := side * (half.x + gap)
+	var feet := clampf(loc.y, -2.5, 0.0)
+	var legs: Array = []
+	if absf(loc.x) < half.x + gap * 0.5 and absf(loc.z) > half.z:
+		legs.append(Vector3(x, feet, signf(loc.z) * (half.z + gap)))
+	legs.append(Vector3(x, feet, seat_z))
+	_hop.merge({ "side": side, "legs": legs, "at": Vector3(loc.x, feet, loc.z),
+		"seat": Vector3(0.0, 0.0, seat_z), "phase": "walk", "walk_t": 0.0, "climb_t": 0.0 })
+
+
+## One frame of the walk, then the climb in. True once you are in the seat (and
+## while you wait there for a LAN answer).
+func _walk_up(dt: float, p: CharacterBody3D, node: Node) -> bool:
+	var fr := _frame(node)
+	if str(_hop.phase) == "walk":
+		var at: Vector3 = _hop.at
+		var legs: Array = _hop.legs
+		var step := n("walk_ms", 4.0) * dt
+		var was := at
+		while step > 0.0 and not legs.is_empty():
+			var to: Vector3 = legs[0]
+			var d := at.distance_to(to)
+			if d <= step:
+				at = to
+				step -= d
+				legs.pop_front()
+			else:
+				at += (to - at) / d * step
+				step = 0.0
+		_hop.at = at
+		_hop.walk_t = float(_hop.walk_t) + dt
+		p.global_position = fr * at
+		var vel := fr.basis * (at - was) / maxf(dt, 0.001)
+		_pose(dt, vel, vel if vel.length() > 0.1 else -fr.basis.z)
+		if legs.is_empty() or float(_hop.walk_t) >= n("walk_max_s", 2.0):
+			_hop.phase = "climb"
+			_hop.climb_from = at
+		return false
+	_hop.climb_t = float(_hop.climb_t) + dt
+	var f := clampf(float(_hop.climb_t) / maxf(0.05, n("climb_s", 0.4)), 0.0, 1.0)
+	var from: Vector3 = _hop.climb_from
+	var seat: Vector3 = _hop.seat
+	p.global_position = fr * (from.lerp(seat, smoothstep(0.0, 1.0, f)) + Vector3.UP * sin(PI * f) * n("climb_arc_m", 0.35))
+	_pose(dt, Vector3.ZERO, -fr.basis.z)
+	return f >= 1.0
+
+
+## Your body walks (its legs at `vel`, world m/s) and turns toward `face`: your
+## player is asleep through the hop, so its kit does not pose it.
+func _pose(dt: float, vel: Vector3, face: Vector3) -> void:
+	var av := _avatar()
+	var p := _player()
+	if av == null or p == null:
+		return
+	var tilt: Basis = p.tilt if "tilt" in p else Basis.IDENTITY
+	var lf := tilt.inverse() * face
+	var want := atan2(lf.x, lf.z) if Vector2(lf.x, lf.z).length() > 0.01 else av.facing_yaw
+	var yaw := lerp_angle(av.facing_yaw, want, clampf(n("turn_rate", 12.0) * dt, 0.0, 1.0))
+	var kit = demo.get("player_kit")
+	var rig = demo.get("_rig")
+	av.animate(dt, {
+		"velocity": vel, "grounded": true, "face_yaw": yaw,
+		"cam_yaw": rig.rig.yaw if rig != null and rig.get("rig") != null else yaw,
+		"aim_pitch": rig.rig.pitch if rig != null and rig.get("rig") != null else 0.0,
+		"upper": kit.weapons.upper_mode() if kit != null and kit.weapons != null else BodyAnimator.UPPER_FREE,
+	})
+
+
+func _avatar() -> PlayerAvatar:
+	var kit = demo.get("player_kit") if demo != null else null
+	var av = kit.avatar if kit != null else null
+	return av if av != null and is_instance_valid(av) else null
+
+
+## In the seat of NPC-driven speeder `s` (you came up on `side`): its driver is
+## thrown out on your side, anyone else aboard gets off, and you ride it.
+func _take_npc(s: SpeederNode, side: float) -> void:
+	_release()
+	var p := _player()
+	if p == null or not is_instance_valid(s) or not s.model.alive() or s.riding:
+		return
+	var driver := s.npc_in("driver")
+	s.step_off(null, side > 0.0)
+	if driver != null and not driver.dead:
+		_shove(driver, s.model.position)
+	p.global_position = s.model.position
+	if not s.mount():
+		return
+	takes += 1
+	last_taken = s
+	_toast(fmt("took", [_scenery_label(s)]))
+
+
 # ------------------------------------------------------------------ scenery (issue #1101)
 
 ## On top of scenery speeder `s`: it leaves the traffic (or its street), a
 ## rideable one of the same model and paint is under you doing its speed, its
-## driver or owner is out, and it is stolen.
-func _take_scenery(s: SpeederNode) -> void:
+## driver or owner is out (a driver on `side`, the side you came up on), and it
+## is stolen.
+func _take_scenery(s: SpeederNode, side := -1.0) -> void:
 	_release()
 	var pilot = _pilot()
 	var p := _player()
@@ -355,7 +536,7 @@ func _take_scenery(s: SpeederNode) -> void:
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	var right := fwd.cross(up).normalized()
 	# Off the road, or out of its slot; who comes for it, from where.
-	var from := xf.origin - right * 2.4
+	var from := xf.origin + right * (2.4 if side > 0.0 else -2.4)
 	var driven := s.has_meta("traffic")
 	var h = demo.get("heights")
 	if driven:

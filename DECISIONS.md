@@ -3044,3 +3044,27 @@ off the skyway, and every local fought back.
 - **Street events try the next one.** An event that cannot start (no thief
   runner, no traffic) now gives way to the next by weight instead of blocking
   every event behind it, and a called-off one retries in 30 s, not a full gap.
+
+## Hijacking a speeder: walk up, and every NPC driver (2026-12-09)
+
+- **A speeder is walked up to; a ship is still hopped onto.** E by a speeder
+  now walks you round its nose or tail (if you stand in front or behind) to
+  the driver's seat on the side you are on, then you climb in and its driver is
+  thrown out on that side. The walk runs in the speeder's own frame, so a
+  traffic car that keeps moving still ends with you riding it at its speed (the
+  Red Heights trace's "still moving"). Your body is asleep through it, so the
+  hijack poses your avatar itself (`PlayerAvatar.animate`, walking legs, facing
+  where you go). Alternative: stop every traffic car while you walk up.
+  Rejected: the traffic is TrafficSim's and already stops for people on foot in
+  its lane; the frame walk needs nothing of it.
+- **Any speeder an NPC drives is a hijack, on every planet.** The scenery
+  traffic only exists on the Red Heights; the racers, chasers and bounty
+  runners that ride everywhere else are SpeederNodes with an NPC in the driver's
+  seat, so Hijack finds them through the `speeders` group. While you walk up the
+  speeder pulls up (`SpeederNode.hijack_brake`, its brain kept but its throttle
+  off) so a racer does not drag you along at full speed. Its driver steps off on
+  your side, is shoved clear, and their own brain carries on; the speeder stays
+  whoever's it was (no theft, no adopting). Alternative: give each owner (race,
+  chase, bounty) its own hijack hook. Rejected: one rule for every NPC-driven
+  speeder is the "everywhere" the user asked for, and owners already cope with a
+  driver stepping off (a driver shot dead does the same).

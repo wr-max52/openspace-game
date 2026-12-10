@@ -2,6 +2,16 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## Hijacking speeders: walk up, on every planet (2026-12-09)
+
+- Hijacking a speeder no longer jumps you onto its roof. You walk round to
+  the driver's side (round the nose or tail if you were in front or behind),
+  climb in, and the driver is thrown out on your side. Ships are still hopped
+  onto.
+- Any speeder an NPC is driving can be hijacked now, on every planet, not
+  only the Red Heights' traffic: racers, chasers, bounty runners. It pulls up
+  while you walk over, and the driver gets back on their feet beside it.
+
 ## Asteroid field outposts: the refinery is a room (2026-12-08)
 
 - The four Remnant outposts on the asteroid field's rocks no longer hang their
