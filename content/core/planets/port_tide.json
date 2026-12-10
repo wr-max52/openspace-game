@@ -117,23 +117,7 @@
       { "id": "keeper_grog", "name": "keeper's grog", "price": 4, "heal": 6, "line": "What the old lamp keepers drank to stay awake." },
       { "id": "fog_gin", "name": "fog gin", "price": 7, "heal": 8, "line": "Clear as the bay on a calm night." },
       { "id": "lighthouse_flip", "name": "lighthouse flip", "price": 12, "heal": 11, "line": "Egg, rum and something orange. It works." }
-    ],
-    "interaction": {
-      "note": "Issue #1245: a bounty lead (src/systems/world/cantina_kinds/bounty_lead.gd). A tide local at the bar sells you where a runner is hiding: paying 'price' puts a bounty contract out on a runner (they flee on a speeder when you close in) at 'outpost' (the far isle's, else the sea's first) and marks it on the map; the town's fence pays it as any bounty. With a contract out or unpaid they take nothing ('busy'). 'sold' takes the target's name and the outpost's.",
-      "kind": "bounty_lead",
-      "soldier": "tide_local_patron",
-      "at": { "marker": "bar_seat_2" },
-      "price": 150,
-      "outpost": "remnant_outpost_tide_far",
-      "lines": {
-        "offer": "Hunting, are you? I know where a Remnant runner's holed up. Speeder fuelled, nerves shot. 150 and it's yours.",
-        "sold": "%s. Out at %s. Go quiet: they bolt the moment they see you.",
-        "no": "Suit yourself. Runners don't wait.",
-        "poor": "Come back with the coin, friend.",
-        "busy": "You've a contract on already. Finish that one, then we talk."
-      },
-      "choices": { "buy": "Buy the lead (150 cr)", "no": "Not now" }
-    }
+    ]
   },
   "stage_dancer": "dancer_tide",
   "cantina_band": {

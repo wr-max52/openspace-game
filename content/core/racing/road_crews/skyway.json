@@ -4,7 +4,7 @@
   "name": "Skyway racer",
   "course": "skyway_ring",
   "courses": ["skyway_ring", "east_loop", "west_loop", "north_loop", "grand_tour"],
-  "note": "Issue #1108: the racers already driving the Red Heights skyway's traffic (models), one of whom now and then pulls alongside and calls you on the comms: one lap for a stake (src/systems/world/skyway_race.gd). courses: the road_courses/ it races, the first its home one (the ring); whichever you are riding when it calls is the one raced, and {lap} in a line is that course's lap name. Not a hangout crew: road crews live here, apart from crews/ (the desert ladder reads every file there). rules: buy_in is taken when you accept ([Z]); win and you are paid multiple times it, as the crews pay. voice_role: the comms voice, the race crews' (voice_profiles.json role_profiles). lines: what it says, in the crews' style: challenge when it calls you ({stake}, {pot}), prompt the [Z] caption, accept / poor / wave_off, count (one a count_s), chatter_ahead / chatter_behind in the lap (it ahead of you / behind), win (you won: {pot}), lose (it won), forfeit (you left the deck or stopped), best (a new best ring lap: {time}). Issue #1245: booked (it calls you for a race paid for in the Crown's cantina: no buy-in on [Z], the stake is in) and booked_prompt its [Z] caption, no_show (the booking lapsed: {back}, what came back).",
+  "note": "Issue #1108: the racers already driving the Red Heights skyway's traffic (models), one of whom now and then pulls alongside and calls you on the comms: one lap for a stake (src/systems/world/skyway_race.gd). courses: the road_courses/ it races, the first its home one (the ring); whichever you are riding when it calls is the one raced, and {lap} in a line is that course's lap name. Not a hangout crew: road crews live here, apart from crews/ (the desert ladder reads every file there). rules: buy_in is taken when you accept ([Z]); win and you are paid multiple times it, as the crews pay. voice_role: the comms voice, the race crews' (voice_profiles.json role_profiles). lines: what it says, in the crews' style: challenge when it calls you ({stake}, {pot}), prompt the [Z] caption, accept / poor / wave_off, count (one a count_s), chatter_ahead / chatter_behind in the lap (it ahead of you / behind), win (you won: {pot}), lose (it won), forfeit (you left the deck or stopped), best (a new best ring lap: {time}).",
   "models": ["racer"],
   "voice_role": "racer",
   "voice_mood": "menacing",
@@ -21,9 +21,6 @@
     "win": "Huh. You earned it. {pot} sent.",
     "lose": "And that's {lap}. Thanks for the creds.",
     "forfeit": "Off the deck? That's a forfeit. I'll keep your stake.",
-    "best": "Best lap of {lap}: {time}",
-    "booked": ["There you are. The lap you paid for in the Crown: {lap}, {pot} to the winner.", "Took your time. One lap of {lap}, your {stake} is already in."],
-    "booked_prompt": "[Z] Race the lap you paid for (win {pot} cr)",
-    "no_show": "The racer from the Crown waited, then gave up on you. {back} cr of your stake came back."
+    "best": "Best lap of {lap}: {time}"
   }
 }
