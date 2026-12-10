@@ -9,8 +9,10 @@ extends CanvasLayer
 ##                   they say, their side in the war, who they are, their past,
 ##                   how they speak, who they know, a secret
 ##   Lines           what they say with no AI model: greetings, small talk, goodbyes
-##   Check & send    every check (CommunityNpc.validate), the file as it will go
-##                   in, and Open pull request / Export file / Copy file
+##   Check & send    every check (CommunityNpc.validate), Connect GitHub, the file
+##                   as it will go in, and Send (issue #1176: the game opens the
+##                   pull request from your account) / Send without connecting (the
+##                   browser route) / Export file / Copy file
 ##
 ## Every change is kept as a draft for this stall (CommunityNpc.save_draft), so
 ## coming back carries on. "Try them out" closes the panel and puts them behind
@@ -18,6 +20,7 @@ extends CanvasLayer
 ## is paused while it is open.
 
 signal tried(npc: Dictionary)
+signal sent(npc: Dictionary, url: String)    ## issue #1176: a pull request was opened or updated
 signal closed
 
 const SIZE := Vector2(820, 660)
@@ -34,6 +37,11 @@ var tabs: TabContainer
 var look: CharacterBuilder
 var status: Label
 var pr_button: Button
+var send_button: Button              ## issue #1176: the game opens the pull request for you
+var sent_row: HBoxContainer          ## "Sent" and Open on GitHub, after a send
+var _sent_label: Label
+var _sent_url := ""
+var _sending := false
 var connect_box: GitHubConnectBox    ## issue #1175: connect GitHub, on the Check & send page
 var _panel: PanelContainer
 var _title: Label
@@ -266,9 +274,14 @@ func _send_page() -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	page.add_child(h)
+	send_button = Button.new()
+	send_button.text = "Send"
+	send_button.tooltip_text = "Opens a pull request from your GitHub account with this file in it."
+	send_button.pressed.connect(_send)
+	h.add_child(send_button)
 	pr_button = Button.new()
-	pr_button.text = "Open pull request on GitHub"
-	pr_button.tooltip_text = "Opens GitHub with the file filled in. Sign in, then Propose new file and Create pull request."
+	pr_button.text = "Send without connecting"
+	pr_button.tooltip_text = "Opens GitHub's new-file page with the file filled in. Sign in there, then Propose new file and Create pull request."
 	pr_button.pressed.connect(_open_pr)
 	h.add_child(pr_button)
 	var export_b := Button.new()
@@ -281,6 +294,19 @@ func _send_page() -> Control:
 		DisplayServer.clipboard_set(CommunityNpc.to_json(npc))
 		status.text = "The file is on your clipboard.")
 	h.add_child(copy)
+	sent_row = HBoxContainer.new()
+	sent_row.add_theme_constant_override("separation", 10)
+	sent_row.visible = false
+	page.add_child(sent_row)
+	_sent_label = _label("")
+	_sent_label.add_theme_color_override("font_color", GREEN)
+	_sent_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sent_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sent_row.add_child(_sent_label)
+	var open_b := Button.new()
+	open_b.text = "Open on GitHub"
+	open_b.pressed.connect(func(): OS.shell_open(_sent_url))
+	sent_row.add_child(open_b)
 	page.add_child(_heading("The file"))
 	_file = TextEdit.new()
 	_file.editable = false
@@ -478,6 +504,16 @@ func _refresh_checks() -> void:
 		CommunityNpc.display_name(npc), _stall_name(), CommunityNpc.repo_path(npc)]
 	_file.text = CommunityNpc.to_json(npc)
 	pr_button.disabled = not errors.is_empty()
+	_sync_send()
+
+
+## Issue #1176: Send needs a connected account and a file with no errors.
+func _sync_send() -> void:
+	if send_button == null:
+		return
+	var on := GitHubAuth.connected()
+	send_button.text = "Sending..." if _sending else ("Send" if on else "Connect GitHub to send")
+	send_button.disabled = _sending or not on or not errors.is_empty()
 
 
 # ------------------------------------------------------------------ send
@@ -497,6 +533,34 @@ func _open_pr() -> void:
 	if err != OK:
 		DisplayServer.clipboard_set(str(link.url))
 		status.text = "Could not open the browser. The link is on your clipboard: paste it into one."
+
+
+## Issue #1176: fork, commit and open the pull request (CommunitySubmission). The
+## draft is kept whatever happens; pressing again carries on.
+func _send() -> void:
+	_pull()
+	errors = CommunityNpc.validate(npc, others)
+	if not errors.is_empty() or _sending:
+		_refresh_checks()
+		return
+	_sending = true
+	sent_row.visible = false
+	_sync_send()
+	var res: Dictionary = await CommunitySubmission.send(connect_box.client, CommunityNpc.submission(npc), func(t: String): status.text = t)
+	_sending = false
+	if bool(res.get("ok", false)):
+		_sent_url = str(res.url)
+		_sent_label.text = ("Sent: your pull request is updated. " if bool(res.get("updated", false)) else "Sent: ") + _sent_url
+		sent_row.visible = true
+		status.text = "Sent. Check its status on GitHub."
+		sent.emit(npc, _sent_url)
+	else:
+		status.text = str(res.get("text", "Could not send."))
+		if bool(res.get("connect_again", false)):
+			GitHubAuth.forget()
+			connect_box.refresh()
+			_use_account()
+	_sync_send()
 
 
 func _export() -> void:

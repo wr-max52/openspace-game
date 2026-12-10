@@ -546,6 +546,21 @@ static func repo_path(npc: Dictionary) -> String:
 	return "%s/%s.json" % [str(config().get("repo_folder", "content/community/npcs")), str(npc.get("id", ""))]
 
 
+## Issue #1176: the file as a submission the game sends for the player
+## (CommunitySubmission): kind "npc", one file at repo_path.
+static func submission(npc: Dictionary) -> Dictionary:
+	var who := display_name(npc)
+	var label := str(npc.get("label", ""))
+	var title := who if label == "" or who.ends_with(label) else "%s, %s" % [who, label]
+	return CommunitySubmission.make("npc", str(npc.get("id", "")), title, [{ "path": repo_path(npc), "text": to_json(npc) }], pr_body(npc))
+
+
+## The pull request's body: who made them and where they stand.
+static func pr_body(npc: Dictionary) -> String:
+	return "%s, a stall keeper made in the game's NPC builder by @%s.\n\nThe file: `%s`.\n\n🤖 Sent from the game's NPC builder" % [
+		display_name(npc), str(npc.get("author", "")), repo_path(npc)]
+
+
 ## GitHub's new-file page with the path and the file filled in: { url, full }.
 ## Too long for a link: the page with the path only (full false), and the
 ## caller puts the file on the clipboard to paste.
