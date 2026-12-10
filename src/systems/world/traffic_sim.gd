@@ -76,18 +76,21 @@ class Car:
 	var keen := false            ## thinks wherever the eye is (a race's rival)
 	var lim_x := 1.0             ## the track's limits, scaled (a racer takes bends faster)
 	var chase_v := -1.0          ## not -1: no faster than this (pacing someone)
+	var hit_s := 0.0             ## issue #1183: hit someone or something: stands on its brakes this long
 
 
 var tracks: Array = []
 var cars: Array = []
 var cfg: Dictionary = {}
 var awake_all := false           ## tests: every car thinks, wherever the eye is
+var eyes: Array = []             ## issue #1172: a LAN host's guests here, where they look from: cars near any of them are awake too
 var passes := 0                  ## times a car pulled out to pass
 var forced := 0                  ## times a car stood so long it was let through
 var stops := 0                   ## times a car stopped for a person
 var rounds := 0                  ## times a car edged round a person
 var steps := 0
 var holds := 0                   ## cars held at a stop and waved on
+var late := 0                    ## issue #1183: times a car found a person too close to stop with its usual brake
 var stop_s: Dictionary = {}      ## track index -> m along it where its stop is
 var _stop_hold := [3.0, 5.0]
 var _stop_rng := RandomNumberGenerator.new()
@@ -180,6 +183,14 @@ static func _at(tr: Dictionary, s: float) -> int:
 	return int(s / float(tr.step)) % int(tr.n)
 
 
+## Issue #1172: is `at` within sqrt(`r2`) of one of `eyes`?
+func _near_eyes(at: Vector3, r2: float) -> bool:
+	for e in eyes:
+		if at.distance_squared_to(e) < r2:
+			return true
+	return false
+
+
 ## One step: `eye` is where the player looks from (INF: nobody); `others` is
 ## what else is on the road, [where, velocity, kind] each (you, speeders): kind
 ## PERSON for someone on foot, anything else (or none) a vehicle.
@@ -199,7 +210,8 @@ func step(dt: float, eye: Vector3, others: Array = []) -> void:
 			c.awake = false
 			continue
 		var was := c.awake
-		c.awake = awake_all or c.keen or (seen and c.pos.distance_squared_to(eye) < _awake2 * (1.2 if was else 1.0))
+		c.awake = awake_all or c.keen or (seen and c.pos.distance_squared_to(eye) < _awake2 * (1.2 if was else 1.0)) \
+				or (not eyes.is_empty() and _near_eyes(c.pos, _awake2 * (1.2 if was else 1.0)))
 		if c.awake:
 			if not was:
 				_settle(c, awake)
@@ -207,6 +219,10 @@ func step(dt: float, eye: Vector3, others: Array = []) -> void:
 	for c: Car in cars:
 		if c.out_s > 0.0:
 			continue
+		if c.hit_s > 0.0:
+			c.hit_s = maxf(0.0, c.hit_s - dt)
+			c.goal = 0.0
+			c.hard = true
 		if not c.awake:
 			var tr: Dictionary = tracks[c.track]
 			c.goal = minf(c.cruise, float((tr.lim as PackedFloat32Array)[_at(tr, c.s)]))
@@ -217,6 +233,9 @@ func step(dt: float, eye: Vector3, others: Array = []) -> void:
 			c.held_s = 0.0
 			c.you_s = 0.0
 			c.rounding = false
+			if c.hit_s > 0.0:
+				c.goal = 0.0
+				c.hard = true
 		elif (steps + c.id) % EVERY == 0:
 			_think(c, awake, others, dt * float(EVERY))
 		_move(c, dt)
@@ -568,8 +587,39 @@ func _think(c: Car, awake: Array, others: Array, dt: float) -> void:
 			forced += 1
 	else:
 		c.held_s = 0.0
+	# Issue #1183: someone on its line nearer than its usual brake can stop in: it
+	# stands on them (hard_brake), and stops in time far more often.
+	if person and c.v > 0.5 and c.v * c.v / (2.0 * _brake) > maxf(0.0, gap - _gap_m * 0.5):
+		hard = true
+		late += 1
+	if c.hit_s > 0.0:
+		goal = 0.0                         # it hit someone: to a stand, then the usual
+		hard = true
 	c.goal = goal
 	c.hard = hard
+
+
+## Issue #1183: car `id` hit someone: on its brakes as hard as it can, to a stand,
+## for `seconds` (then it stops for them or edges round, as for anyone in the road).
+func slam(id: int, seconds: float) -> void:
+	if id < 0 or id >= cars.size():
+		return
+	var c: Car = cars[id]
+	c.hit_s = maxf(c.hit_s, seconds)
+	c.goal = 0.0
+	c.hard = true
+
+
+## Issue #1183: car `id` was bumped: shoved `push` m across its line (it pulls
+## back in, as from passing), keeps `keep` of its speed and brakes for `seconds`.
+func knock(id: int, push: float, keep: float, seconds: float) -> void:
+	if id < 0 or id >= cars.size():
+		return
+	var c: Car = cars[id]
+	c.lat = clampf(c.lat + push, -_pass_m - 1.0, 2.0)     # (its own half of the road)
+	c.v *= clampf(keep, 0.0, 1.0)
+	slam(id, seconds)
+	_place(c)
 
 
 static func _is_person(e: Array) -> bool:
