@@ -47,6 +47,7 @@ class ResortKit extends "res://src/systems/world/town_buildings.gd":
 		return _local[m]
 
 
+var _own_step := false          ## a direct boot: this node steps its own late build
 var _palm_wait: Array = []         ## places dressed before the island's look was built
 
 
@@ -83,6 +84,14 @@ static func place_name(resort: Dictionary, id: String) -> String:
 	return WorldState.names.name_for(str(resort.get("name_kind", "town")), "resort:" + id)
 
 
+## A direct boot builds what is in sight and near, no more: the rest waits for
+## the late step, as on a staged handoff (the town's own build takes every place).
+func build() -> void:
+	_own_step = true
+	while not build_step():
+		pass
+
+
 ## Built by sight, and only once someone is within its `build_m`.
 func _take_in_sight() -> void:
 	for s in _pending.duplicate():
@@ -114,6 +123,9 @@ func _trade_for(s: Dictionary, m: Dictionary, post: String) -> void:
 
 func _physics_process(dt: float) -> void:
 	super(dt)
+	# A direct boot has no trickle running: one piece a frame from here instead.
+	if _own_step and not (_pending.is_empty() and _queue.is_empty()):
+		late_step()
 	if not _palm_wait.is_empty() and demo != null and demo.get("islands") != null:
 		var wait := _palm_wait.duplicate()
 		_palm_wait.clear()
@@ -161,7 +173,7 @@ static func draw(kit, mats: LookMaterials, s: Dictionary) -> Array:
 static func _beach(s: Dictionary, kit, mats: LookMaterials) -> void:
 	var d: Dictionary = s.lay.get("dress", {})
 	var lk: Dictionary = s.place.get("look", {})
-	var stone := mats.flat(Color(str(lk.get("paver", "#cdb99a"))), 0.92)
+	var stone := mats.mottled(Color(str(lk.get("paver", "#d6c29c"))), 1.0)
 	var wood := mats.wood(Color(str(lk.get("lounger", "#8a5f3a"))), 0.85)
 	var thatch := mats.woven(Color(str(lk.get("thatch", "#c9a860"))))
 	var towels: Array = [mats.rug(Color(str(lk.get("towel_a", "#2f8a7a")))), mats.rug(Color(str(lk.get("towel_b", "#b85a3a"))))]
