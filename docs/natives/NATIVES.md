@@ -127,6 +127,9 @@ scene when the planet has natives.
   with the Remnant.
 - **Animals:** each roams alone and bolts when shot or when you run at it. Kill
   one, then press **E** at the carcass to cut food from it.
+  What is left is its bones: skull and tusks, spine, ribs, legs and a few
+  scraps of hide and mane, lying where it fell (`BeastBones`, drawn in code:
+  one mesh, one material; colours in the fauna file's `bones` block).
 
 ## Adding a people or an animal
 

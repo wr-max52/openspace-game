@@ -2,6 +2,19 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## A butchered sand pig leaves its bones (2026-12-09)
+
+- Cut the food from a sand pig and the body is gone: what is left is a pile of
+  bones in the shape of the pig, lying where it fell. The skull with its jaw
+  open and the two big tusks, the spine, the rib cage standing up off the sand,
+  the hips, the four legs fallen apart at the joints with the hooves still on,
+  the long tail and its tassel, and scraps of dried hide: the spiked mane along
+  the back and a piece hanging over the ribs. No meat. Before, the body was
+  only squashed flat.
+- Three different piles (broken ribs, how the skull and legs lie); each pig
+  leaves one of them.
+- Drawn in code, no new model: one mesh and one material a pile, made on a
+  worker when the first pig of a place appears.
 ## Wildlife: walk cycles and ragdoll deaths (2026-12-09)
 
 - The sand pig walks one leg at a time, gallops when it bolts, and noses the
