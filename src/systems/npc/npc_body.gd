@@ -54,6 +54,7 @@ var target_crouched: Callable  ## -> bool
 ## seen, warned and shot on the same standing as the player. The directors turn
 ## it on (Garrison, Townsfolk); target_armed / target_crouched stay the player's.
 var watches_guests := false
+var held_on: Node3D = null            ## issue #1173: a LAN guest this guard halted (MarketRunStreet): watched, whoever is nearer
 var home_target: Node3D        ## this game's player (set on the first pick)
 var _pick_left := 0.0
 ## Issue #55: a garrison trooper also watches the target's speeder or ship while
@@ -86,6 +87,8 @@ var last_hit_you := false
 ## Issue #65: set by brief() from the brain: true while this NPC is fighting. With
 ## "has taken damage" it decides whether the health bar shows.
 var hostile := false
+## Issue #1170: the health bar shows whenever you are near (the escort's courtier), hurt or not.
+var show_bar := false
 ## The port's locals (profile "sidearm"): a pistol kept out of sight until they
 ## fight. Their director sets `drawn` while their alarm is up; once it is false
 ## and the pistol is back down at rest, it is put away again.
@@ -967,6 +970,11 @@ func _pick_target(dt: float) -> void:
 		return
 	if home_target == null:
 		home_target = target
+	if held_on != null and is_instance_valid(held_on) and _guest_up(held_on):
+		if target != held_on:
+			target = held_on
+			perception.force_ray()
+		return
 	_pick_left -= dt
 	if _pick_left > 0.0 and (target == home_target or guest_target() != null):
 		return
@@ -1905,7 +1913,7 @@ func _update_health_bar() -> void:
 	var hurt: bool = health.hp < health.max_hp
 	var near: bool = you() != null \
 		and global_position.distance_to(you().global_position) <= HEALTH_BAR_RANGE
-	var show: bool = not dead and (hostile or hurt) and near
+	var show: bool = not dead and (hostile or hurt or show_bar) and near
 	_bar_bg.visible = show
 	_bar_fill.visible = show
 	if not show:

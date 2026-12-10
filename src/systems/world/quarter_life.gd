@@ -10,6 +10,9 @@ extends Node3D
 ##     person every time (its name key). They are NpcBodies run by one Townsfolk
 ##     of their own, walking straight between their points (no navmesh up
 ##     here: NpcBody.free_walk), so hurt one and the street fights back.
+##     Issue #1172, a LAN game: the host's game builds them by the nearest
+##     player there (its eye or a guest's feet) and they ride NetWorld with the
+##     town's locals; a guest in the host's town builds none of its own.
 ##   - Parked speeders: the three models in their paints, stock, left along the
 ##     wall street and up the avenues (with traffic: only at the avenues' far
 ##     ends, the streets kept clear for it). Scenery (SpeederNode, not rideable,
@@ -110,6 +113,14 @@ func _reach(eye: Vector3, at: Vector3, slot: Dictionary, hidden_x: float) -> flo
 	return d if p.distance_to(a + ab * t) < float(slot.w) * 0.5 + 2.0 else d * hidden_x
 
 
+## Issue #1172: _reach from the nearest of your eye and a LAN host's guests here.
+func _reach_any(eye: Vector3, spots: Array, at: Vector3, slot: Dictionary, hidden_x: float) -> float:
+	var d := _reach(eye, at, slot, hidden_x)
+	for s in spots:
+		d = minf(d, (s as Vector3).distance_to(at))     # a guest: plain distance (their roofs are not ours to judge)
+	return d
+
+
 ## Whether the camera is looking at `at` (so a thing built there would be seen to appear).
 func _in_view(at: Vector3) -> bool:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -149,8 +160,9 @@ func _physics_process(dt: float) -> void:
 
 func _walkers_step(eye: Vector3) -> void:
 	var wc: Dictionary = cfg.get("walkers", {})
-	if wc.is_empty() or NetSession.active():
-		return                        # a LAN game: the host runs everyone, and guests would not see these
+	if wc.is_empty() or (NetSession.is_guest() and (bool(demo.get("lan_shared")) or not bool(demo.get("_lan_decided")))):
+		return                        # a LAN guest in the host's town: the host's game runs them (NetWorld)
+	var spots := Traffic.guest_spots()
 	var out_m := float(wc.get("out_m", 130.0))
 	var hidden_x := float(wc.get("hidden_x", 2.0))
 	var let_go := 0
@@ -162,7 +174,7 @@ func _walkers_step(eye: Vector3) -> void:
 			gone[id] = true           # it lies where it fell; nobody new takes the slot
 			walkers.erase(id)
 			_forget(g)
-		elif let_go < 2 and not g.has_meta("street_event") and _reach(eye, g.global_position, g.get_meta("slot"), hidden_x) > out_m:   # (issue #1105: one in a street event waits)
+		elif let_go < 2 and not g.has_meta("street_event") and _reach_any(eye, spots, g.global_position, g.get_meta("slot"), hidden_x) > out_m:   # (issue #1105: one in a street event waits)
 			walkers.erase(id)
 			_forget(g)
 			g.queue_free()
@@ -179,8 +191,8 @@ func _walkers_step(eye: Vector3) -> void:
 		if walkers.has(slot.id) or gone.has(slot.id):
 			continue
 		var at := world(slot.pts[0])
-		var d := _reach(eye, at, slot, hidden_x)
-		if d >= best_d or d < pop_m:
+		var d := _reach_any(eye, spots, at, slot, hidden_x)
+		if d >= best_d or d < pop_m or Traffic.nearest(at, eye, spots) < pop_m:
 			continue
 		# In front of the camera, only far off: nobody appears before your eyes.
 		if eye.distance_to(at) < pop_seen_m and _in_view(at + Vector3.UP):
@@ -202,6 +214,7 @@ func _walker(slot: Dictionary) -> void:
 		return
 	walkers[slot.id] = g
 	g.set_meta("slot", slot)
+	g.set_meta("name_key", "npc:" + post)       # issue #1172: a LAN guest's copy is made with the same name and look
 	_join(g, pts)
 
 
@@ -362,28 +375,13 @@ func _squares_step(eye: Vector3) -> void:
 ## middle, the way through it left open from the street to the lane behind.
 func _market(sq: Dictionary, root: Node3D) -> void:
 	var mk: Dictionary = cfg.get("market", {})
-	var size: Array = mk.get("stall_size", [1.0, 1.1, 3.6])
-	var sz := Vector3(float(size[0]), float(size[1]), float(size[2]))
-	var out := _dir(sq.out)
-	var along := _dir(sq.along)
-	var o := world(sq.at, 0.0)
-	var depth := float(sq.depth)
-	var half := float(sq.width) * 0.5
-	# The rock's own up: a borough's top is tilted on the ball (only the Crown's
-	# is level with the world), so the world's up would shear the stalls.
-	var up := _rock().basis.y.normalized()
+	var sz := _stall_size()
 	var list: Array = sq.cfg.get("stalls", [])
-	var stalls: Array = []
+	var stalls := market_stalls(sq)
 	var trades := {}
 	for i in list.size():
-		var sgn := -1.0 if i % 2 == 0 else 1.0
-		var u := depth * (0.3 if i < 2 else 0.72)
-		var cust := along * -sgn                     # the counter's customer side: the square's middle
-		var xf := Transform3D(Basis(cust, up, cust.cross(up)).orthonormalized(), o + out * u + along * sgn * (half - 3.2))
-		var id := "%s_%d" % [sq.id, i + 1]
-		stalls.append({ "id": id, "xf": xf, "size": sz })
 		if (list[i] as Dictionary).has("wares"):
-			trades[id] = { "wares": str(list[i].wares) }
+			trades[stalls[i].id] = { "wares": str(list[i].wares) }
 	# What you bump into, with the look off too: the counters.
 	var body := Kit._props_body()
 	for st in stalls:
@@ -397,6 +395,61 @@ func _market(sq: Dictionary, root: Node3D) -> void:
 		var st: Dictionary = stalls[i % stalls.size()]
 		var at: Vector3 = (st.xf as Transform3D) * Vector3(sz.x * 0.5 + 1.3, 0.05, (-0.8 if i % 2 == 0 else 0.9))
 		_queue.append(_person.bind(str(mk.get("patron", "red_local_patron")), at, (st.xf as Transform3D).origin, "%s/%s_patron_%d" % [place, sq.id, i + 1]))
+
+
+func _stall_size() -> Vector3:
+	var size: Array = (cfg.get("market", {}) as Dictionary).get("stall_size", [1.0, 1.1, 3.6])
+	return Vector3(float(size[0]), float(size[1]), float(size[2]))
+
+
+## Market square `sq`'s stalls down its two sides, counters to the middle:
+## [{ id ("<square>_<n>"), xf, size }].
+func market_stalls(sq: Dictionary) -> Array:
+	var sz := _stall_size()
+	var out := _dir(sq.out)
+	var along := _dir(sq.along)
+	var o := world(sq.at, 0.0)
+	var depth := float(sq.depth)
+	var half := float(sq.width) * 0.5
+	# The rock's own up: a borough's top is tilted on the ball (only the Crown's
+	# is level with the world), so the world's up would shear the stalls.
+	var up := _rock().basis.y.normalized()
+	var list: Array = sq.cfg.get("stalls", [])
+	var stalls: Array = []
+	for i in list.size():
+		var sgn := -1.0 if i % 2 == 0 else 1.0
+		var u := depth * (0.3 if i < 2 else 0.72)
+		var cust := along * -sgn                     # the counter's customer side: the square's middle
+		var xf := Transform3D(Basis(cust, up, cust.cross(up)).orthonormalized(), o + out * u + along * sgn * (half - 3.2))
+		stalls.append({ "id": "%s_%d" % [sq.id, i + 1], "xf": xf, "size": sz })
+	return stalls
+
+
+## Issue #1171: the keeper at post `post` ("<centre>_quarter/<square>_<n>"): their
+## body once built (null before, or gone).
+func keeper_body(post: String) -> NpcBody:
+	for g in people:
+		if is_instance_valid(g) and not g.dead and g.post_id == post:
+			return g
+	return null
+
+
+## Where that keeper stands: their body, else the spot behind their stall they
+## will be put on (INF: no such stall here).
+func keeper_pos(post: String) -> Vector3:
+	var g := keeper_body(post)
+	if g != null:
+		return g.global_position
+	if not post.begins_with(place + "/"):
+		return Vector3.INF
+	var stall := post.substr(place.length() + 1)
+	for sq in plan.get("squares", []):
+		if str(sq.kind) != "market" or not stall.begins_with(str(sq.id) + "_"):
+			continue
+		for st in market_stalls(sq):
+			if str(st.id) == stall:
+				return (st.xf as Transform3D) * Vector3(-_stall_size().x * 0.5 - 0.7, 0.05, 0.0)
+	return Vector3.INF
 
 
 func _market_look(root: Node3D, stalls: Array, trades: Dictionary) -> void:

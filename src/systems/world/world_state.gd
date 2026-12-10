@@ -551,6 +551,8 @@ static func job(id: String) -> Dictionary:
 					return _supply_job(j)
 				"heist":
 					return Heist.job_view(j)       # issue #310: the outpost, the crew, the pay
+				"escort":
+					return Escort.job_view(j)      # issue #1170: where to, the pay
 			return j
 	return {}
 
@@ -591,6 +593,8 @@ static func open_jobs(tier: String) -> Array:
 			continue
 		if kind == "heist" and not Heist.can_offer(j):
 			continue                       # issue #310: one at a time, somewhere to hit
+		if kind == "escort" and not Escort.can_offer(j):
+			continue                       # issue #1170: one escort at a time, on its own planet
 		if kind == "field" and GameFlow.current_planet_id() != str(j.get("planet", "")):
 			continue                       # issue #880: the field's own jobs, on its own board
 		if kind == "field" and str(j.get("field_job", "")) == "clear" \
@@ -661,6 +665,8 @@ static func accept_job(id: String) -> bool:
 			ok = Territory.start_supply()
 		"heist":
 			ok = Heist.start(j)            # issue #310
+		"escort":
+			ok = Escort.start(j)           # issue #1170
 		_:
 			ok = not j.is_empty() and not jobs_taken.has(id)
 			if ok:
@@ -738,8 +744,8 @@ static func _supply_job(j: Dictionary) -> Dictionary:
 
 ## The drop lying in the world, as a pickup entry, or {} when there is none.
 static func smuggle_drop() -> Dictionary:
-	if not bool(smuggle.get("out", false)):
-		return {}
+	if not bool(smuggle.get("out", false)) or MarketRun.is_run(smuggle):
+		return {}                # issue #1171: a market run's goods come from a keeper, not the sand
 	var id := "smuggle_%d" % int(smuggle.run)
 	if inventory.is_taken(id) or bool(smuggle.get("taken", false)):
 		return {}                # "taken": in a LAN game, another player picked it up (NetJobs)
@@ -755,7 +761,7 @@ static func smuggle_drop() -> Dictionary:
 ## Can a new drop be lined up? Not while one is lying out there, and not while
 ## the player still has contraband to get rid of.
 static func smuggle_ready() -> bool:
-	return smuggle_drop().is_empty() and not carrying_contraband()
+	return smuggle_drop().is_empty() and not carrying_contraband() and not MarketRun.on()
 
 
 ## Who takes the goods of the last drop put out: "fence" or "general" (issue #251).
@@ -784,6 +790,8 @@ static func _smuggle_job(j: Dictionary) -> Dictionary:
 	var s := _smuggle_for(j)
 	if s.is_empty():
 		return {}
+	if MarketRun.is_run(j):
+		return MarketRun.job_view(j, s)    # issue #1171: keeper to keeper, a flat pay
 	var out := j.duplicate()
 	out["text"] = str(j.get("text", "%s %s")) % [smuggle_goods_text(j, s), str(s.hint)]
 	out["pays"] = roundi(float(j.get("pay_mult", 1.0)) * int(s.count) * maxi(0, Inventory.sell_price(_item(str(s.item)), _fence(sold_at(s)))))
@@ -855,6 +863,8 @@ static func smuggle_goods_text(j: Dictionary = {}, s: Dictionary = {}) -> String
 ## is still a search).
 ## {} when it has nothing to offer.
 static func _roll_smuggle(j: Dictionary) -> Dictionary:
+	if MarketRun.is_run(j):
+		return MarketRun.roll(j)           # issue #1171: two keepers, not a hiding place
 	var goods: Array = j.get("goods", [])
 	var d = CoreContent.parse_json(PICKUP_DIR + "/" + str(j.get("location", "")) + ".json")
 	var areas: Array = d.get("drops", {}).get("areas", []) if d is Dictionary else []
