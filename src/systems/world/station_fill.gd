@@ -1895,6 +1895,15 @@ func _remnant(t: Dictionary, f: Dictionary) -> void:
 	_q.append(_set_cut.bind([]))
 	_q.append(_remnant_walkway.bind(t, f))
 	_q.append(_ring_floor.bind(t, float(f.y), hull.gap_r + 0.2, hull.gap_r + hull.walk - 0.25, _t("plate", _dc("plate_floor", "#4a4e55")), _room_n * 12))
+	if hull.solid_core:
+		_q.append(_core_floor.bind(t, float(f.y), _t("plate", _dc("plate_floor", "#4a4e55"))))
+
+
+## A solid core's middle (StationHull.solid_core: no gap, no shaft): one disc of the
+## walkway's floor under the ring of it, its top a centimetre lower (rule 7b).
+func _core_floor(t: Dictionary, y: float, mat: Material) -> void:
+	kit._xf = radial(t, y, 0.0)
+	_p(kit.cyl(hull.gap_r + 0.3, hull.gap_r + 0.3, 0.01, 48), mat, Vector3(0, 0.005, 0))
 
 
 func _remnant_room(r: Dictionary) -> void:
@@ -1907,7 +1916,8 @@ func _remnant_room(r: Dictionary) -> void:
 	# Every room: its floor (by use), a skirting and a steel rail round it, a
 	# stripe down the middle, red lamps along the walls, lamps hung down the middle.
 	var floors := { "control": ["plate", "#4a4e55"], "bunks": ["rubber", "#5a5e55"], "armoury": ["plate", "#4a4e55"],
-		"command": ["carpet", "#4a5470"], "mess": ["tile", "#c9c6bd"], "skimmer": ["plate", "#5a6068"] }
+		"command": ["carpet", "#4a5470"], "mess": ["tile", "#c9c6bd"], "skimmer": ["plate", "#5a6068"],
+		"refinery": ["plate", "#5a6068"] }
 	var fl: Array = floors.get(use, ["plate", "#4a4e55"])
 	var floor_mat := _t(str(fl[0]), _dc("room_floor_" + use, str(fl[1])))
 	var hole := _floor_hole(r)
@@ -1927,7 +1937,7 @@ func _remnant_room(r: Dictionary) -> void:
 	_skirt(r0, r1, half, _m("trim"))
 	_liner(r0, r1, half, 1.2, 0.1, 0.1, _m("trim"))
 	_liner(r0, r1, half, hull.floor_h - 0.64, 0.08, 0.08, _fm("lamp"), 0.1)
-	if use != "control":
+	if use != "control" and use != "refinery":
 		for j in 3:
 			_pendant(Vector3(r0 + 6.0 + j * (r1 - r0 - 10.0) / 2.0, 4.6, 0.0), hull.floor_h, _m("trim"), 0.45)
 	match use:
@@ -1951,6 +1961,39 @@ func _remnant_room(r: Dictionary) -> void:
 			for s: float in [-1.0, 1.0]:
 				_p(kit.box(4.2, 0.02, 0.35), hz, Vector3(r0 + 5.6, 0.03, s * 2.1))
 				_p(kit.box(0.35, 0.02, 4.55), hz, Vector3(r0 + 5.6 + s * 2.1, 0.03, 0))
+		"refinery":
+			_refinery_room(r, r0, r1, half)
+
+
+## The rock outposts' refinery room: the skimmer's tanks stand in it (SpaceStation
+## builds them at StationHull.skimmer_units, in_room), a hazard box round each on
+## the floor, drums along both walls by the door, a gauge board on the window wall.
+## No pendants: the tanks reach most of the way to the ceiling.
+func _refinery_room(r: Dictionary, r0: float, r1: float, half: float) -> void:
+	var hz := _t("hazard", _dc("hazard", "#e0b030"))
+	var inv := (r.frame as Transform3D).affine_inverse()
+	var near := r1
+	for u in hull.skimmer_units():
+		var l: Vector3 = inv * (u.xf as Transform3D).origin
+		if l.x < r0 or l.x > r1 or absf(l.z) > _half_w(l.x, half) or absf(l.y) > 1.0:
+			continue
+		var e := QuantoniumRefinery.footprint() * float(u.scale) + 0.6
+		near = minf(near, l.x - e)
+		for s: float in [-1.0, 1.0]:
+			_p(kit.box(e * 2.0 + 0.4, 0.02, 0.4), hz, Vector3(l.x, 0.03, l.z + s * e))
+			_p(kit.box(0.4, 0.02, e * 2.0 - 0.4), hz, Vector3(l.x + s * e, 0.03, l.z))
+	var teal := _t("barrel", _dc("drum_teal", "#3f6f6a"))
+	for s: float in [-1.0, 1.0]:
+		var x := r0 + 2.0
+		while x < near - 1.5:
+			var z := _wz(s, x, half, 1.2)
+			_p(kit.cyl(0.6, 0.6, 1.3, 12), teal, Vector3(x, 0.65, z), true)
+			_p(kit.cyl(0.62, 0.62, 0.08, 12), _m("trim"), Vector3(x, 1.0, z))
+			x += 1.6
+	var gx := r1 - 0.7
+	_p(kit.box(0.12, 2.0, 4.0), _m("hull"), Vector3(gx, 3.0, 0))
+	for j in 4:
+		_p(kit.box(0.05, 0.3, 0.3), _glow(_dc("status_green", "#7dff9a")), Vector3(gx - 0.08, 3.4, -1.35 + j * 0.9))
 
 
 ## Issue #838: the gantry hatch in room `r` (StationHull.gantry_hatch on its floor,

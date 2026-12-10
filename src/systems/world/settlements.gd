@@ -993,53 +993,17 @@ static func lamp_parts(kit, lamps: Array, post: Material, head: Material, lh: fl
 		kit.part(kit.box(0.5, 0.25, 0.5), head, at + Vector3(0, lh + 0.1, 0))
 
 
-## The glass tube: a glass cylinder, posts at its panels' seams, a ring every few
-## metres and a glowing band at each door; the car's disc follows the car.
+## The glass tube (Lift.tube_parts: panes, posts, rings and the glowing bands,
+## open at its doorways) and its moving parts (Lift.dress: the car's disc and
+## the doors' leaves).
 func _tube(s: Dictionary, kit, mats: LookMaterials, lk: Dictionary, frame: Material) -> void:
-	var l: Dictionary = s.lift
 	var lift: Lift = s.get("lift_node")
-	var r := (lift.radius if lift != null else 2.6) + 0.35
-	var b := float(l.bottom)
-	var t := float(l.top) + float(lk.get("tube_height_extra_m", 3.0))
-	var c := Vector3(float(l.x), 0, 0)
+	if lift == null:
+		return
 	var glass := _glass(mats)
-	kit.part(kit.cyl(r, r, t - b, 24), glass, c + Vector3(0, (t + b) * 0.5, 0))
-	var n := int(lk.get("panels", 10))
-	for k in n:
-		var a := TAU * float(k) / float(n)
-		kit.part(kit.box(0.14, t - b, 0.14), frame, c + Vector3(cos(a) * r, (t + b) * 0.5, sin(a) * r))
-	var y := b
-	while y <= t:
-		kit.part(kit.ring(r - 0.05, r + 0.12, -0.06, 0.12), frame, c + Vector3(0, y, 0))
-		y += 6.0
-	kit.part(kit.cyl(r + 0.3, r + 0.3, 0.4, 24), frame, c + Vector3(0, t + 0.2, 0))
 	var glow := _glow(mats, Color(str(lk.get("glow", "#9fe3ff"))), 2.5)
-	kit.part(kit.box(0.2, 0.2, 3.2), glow, c + Vector3(r + 0.1, b + 3.3, 0))
-	kit.part(kit.box(0.2, 0.2, 3.2), glow, c + Vector3(-r - 0.1, float(l.top) + 3.3, 0))
-	if lift != null:
-		var car := MeshInstance3D.new()
-		car.name = "CarLook"
-		var cm := CylinderMesh.new()
-		cm.top_radius = lift.radius
-		cm.bottom_radius = lift.radius
-		cm.height = Lift.CAR_H
-		car.mesh = cm
-		car.material_override = mats.flat(Color(str(lk.get("car", "#c9c2b4"))), 0.6, 0.3)
-		var rim := MeshInstance3D.new()
-		var rm := TorusMesh.new()
-		rm.inner_radius = lift.radius - 0.1
-		rm.outer_radius = lift.radius + 0.05
-		rim.mesh = rm
-		rim.material_override = glow
-		rim.position = Vector3(0, Lift.CAR_H * 0.5, 0)
-		car.add_child(rim)
-		car.position = Vector3(float(l.x), b, 0)
-		lift.car_look = car
-		lift.add_child(car)
-		for mi in [car, rim]:
-			mi.visibility_range_end = _draw
-			mi.visibility_range_end_margin = DRAW_FADE
-			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	lift.tube_parts(kit, Transform3D.IDENTITY, glass, frame, glow)
+	lift.dress(mats.flat(Color(str(lk.get("car", "#c9c2b4"))), 0.6, 0.3), glow, glass, frame, _draw, DRAW_FADE)
 
 
 func _sand_y(s: Dictionary, p: Vector3) -> float:

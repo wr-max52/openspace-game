@@ -165,10 +165,20 @@ func _player():
 	return demo._player if demo != null else null
 
 
+## True while you sit in a ship or a speeder (either view): its own HUD takes over
+## and the footer drops your body's bars.
+func in_seat() -> bool:
+	var p = _player()
+	return p != null and p.piloting
+
+
 ## The footer's readings, left to right: [{ key ("hp" | "sta" | "fuel"), frac, text }].
+## None while you are in a seat.
 func readings() -> Array:
 	var out: Array = []
 	var p = _player()
+	if in_seat():
+		return out
 	if p != null and p.health != null:
 		var hp := float(p.health.hp)
 		out.append({ "key": "hp", "frac": hp / maxf(1.0, float(p.health.max_hp)), "text": "%03d" % int(hp) })
@@ -185,7 +195,7 @@ func _show_vitals() -> void:
 	if vitals == null:
 		return
 	var v := readings()
-	if _last_vitals.size() > v.size() and demo != null and demo.get("staging") == true \
+	if not in_seat() and _last_vitals.size() > v.size() and demo != null and demo.get("staging") == true \
 			and demo.get("staged") != null and not demo.staged.done:
 		v = _last_vitals              # a handoff's scene builds the body and gear a moment later: keep the old readings till then
 	vitals.show_rows(v)

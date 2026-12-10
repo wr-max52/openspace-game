@@ -98,7 +98,7 @@ func test_opens_fire_then_runs_for_cover() -> void:
 	b.engage()
 	var fired_first := false
 	var asked := false
-	for i in 60 * 3:
+	for i in 60 * 6:
 		_run(b, DT)
 		if b.fire and not asked:
 			fired_first = true
@@ -110,6 +110,121 @@ func test_opens_fire_then_runs_for_cover() -> void:
 	assert_true(asked, "then asks for cover")
 	assert_lt(b.pos.distance_to(Vector3(88.5, 0, 4.8)), 1.0, "and gets there")
 	assert_true(b.fight == GuardBrain.Fight.HIDE or b.fight == GuardBrain.Fight.WINDUP or b.fight == GuardBrain.Fight.BURST)
+
+
+## The alarm reaches a squad on one frame: each guard's first shot waits its own
+## random share of first_shot_min_s..first_shot_max_s, so they do not fire as one.
+func test_a_squad_opens_fire_one_by_one() -> void:
+	var lo := float(prof["combat"]["windup_s"]) + float(prof["combat"]["first_shot_min_s"])
+	var hi := float(prof["combat"]["windup_s"]) + float(prof["combat"]["first_shot_max_s"])
+	var firsts: Array = []
+	for g in 6:
+		var b := GuardBrain.new(prof, 101 + g * 37)      # the garrison's seeds
+		b.patrol_points = [Vector3(95, 0, 9)]
+		b.pos = Vector3(95, 0, 9)
+		b.visible = true
+		b.target_pos = Vector3(110, 0, 1)
+		b.engage()
+		var t := 0.0
+		while not b.fire and t < 6.0:
+			b.update(DT)
+			t += DT
+		assert_between(t, lo - 0.05, hi + 0.05, "the first shot comes after the windup plus 1-3 s")
+		firsts.append(snappedf(t, 0.1))
+	var spread: float = firsts.max() - firsts.min()
+	assert_gt(spread, 0.5, "and not on the same frame for every guard: %s" % [firsts])
+
+
+## A squad's turns to shoot: at most `cap` at once, a turn handed back lets the
+## next one in, and one nobody asks for lapses.
+func test_fire_turns_cap_and_lapse() -> void:
+	var t := FireTurns.new()
+	assert_true(t.ask(1, 3) and t.ask(2, 3) and t.ask(3, 3), "three get a turn")
+	assert_false(t.ask(4, 3), "the fourth waits")
+	assert_true(t.ask(2, 3), "a holder keeps its turn")
+	t.release(2)
+	assert_true(t.ask(4, 3), "a turn handed back goes to the next")
+	t.now = 1.0
+	assert_true(t.ask(5, 3), "turns nobody asked for in hold_s lapse")
+	assert_true(t.ask(9, 0), "cap 0: no cap")
+
+
+## Eight guards on one garrison's turns: never more than squad_fire_cap firing
+## on a frame, and the turns go round so every one of them gets to shoot.
+func test_a_big_squad_fires_in_turns() -> void:
+	var cap := int(prof["combat"]["squad_fire_cap"])
+	var turns := FireTurns.new()
+	var squad: Array = []
+	for g in 8:
+		var b := GuardBrain.new(prof, 101 + g * 37)
+		b.patrol_points = [Vector3(95 + g, 0, 9)]
+		b.pos = Vector3(95 + g, 0, 9)
+		b.turns = turns
+		b.visible = true
+		b.target_pos = Vector3(110, 0, 1)
+		b.engage()
+		squad.append(b)
+	var most := 0
+	var shot := {}
+	var cd := {}                           # each rifle's time to its next bolt
+	var clock := 0.0
+	for i in 60 * 20:
+		clock += DT
+		turns.now = clock
+		var firing := 0
+		for b in squad:
+			b.update(DT)
+			if b.want_cover:
+				b.want_cover = false
+				b.cover = b.pos            # cover where it stands
+			if b.fire:
+				firing += 1
+				shot[b] = true
+		most = maxi(most, firing)
+		for b in squad:                    # the bolts leave after every brain has thought, at rifle pace
+			cd[b] = maxf(0.0, float(cd.get(b, 0.0)) - DT)
+			if b.fire and cd[b] <= 0.0:
+				cd[b] = 0.15
+				b.on_shot()
+	assert_lte(most, cap, "never more than %d shooting at once" % cap)
+	assert_eq(shot.size(), squad.size(), "but every guard gets its turns")
+
+
+## Up from cover for a later burst: windup plus a random share of
+## burst_wait_max_s, not the same windup every time.
+func test_later_bursts_wait_a_random_bit() -> void:
+	var windup := float(prof["combat"]["windup_s"])
+	var most := windup + float(prof["combat"]["burst_wait_max_s"])
+	var waits: Array = []
+	var b := _brain()
+	b.visible = true
+	b.target_pos = Vector3(110, 0, 1)
+	b.engage()
+	b.fight = GuardBrain.Fight.HIDE
+	for k in 8:
+		b.fight = GuardBrain.Fight.HIDE
+		b._timer = 0.0
+		b.update(DT)                       # stands up: WINDUP with its wait
+		assert_eq(b.fight, GuardBrain.Fight.WINDUP)
+		waits.append(b._timer)
+	for w in waits:
+		assert_between(w, windup - 0.001, most + 0.001)
+	assert_gt(waits.max() - waits.min(), 0.2, "not the same every time: %s" % [waits])
+
+
+## Shot while taking aim: it shoots back now, not after its roll.
+func test_shot_while_taking_aim_shoots_back() -> void:
+	var b := _brain()
+	b.visible = true
+	b.target_pos = Vector3(110, 0, 1)
+	b.engage()
+	b.update(DT)
+	b.notify_hit()
+	var t := 0.0
+	while not b.fire and t < 6.0:
+		b.update(DT)
+		t += DT
+	assert_lt(t, float(prof["combat"]["windup_s"]) + 0.1)
 
 
 func test_hides_low_and_only_fires_with_sight() -> void:
@@ -144,6 +259,7 @@ func test_aim_misses_more_at_range_and_on_the_move() -> void:
 		b.target_vel = vel
 		var total := 0.0
 		for i in 200:
+			b._roll_miss()       # a fresh miss each bolt
 			var a: Vector3 = b._aim_at(at)
 			total += a.distance_to(at + Vector3(0, b.target_chest, 0))
 		return total / 200.0
@@ -152,6 +268,19 @@ func test_aim_misses_more_at_range_and_on_the_move() -> void:
 	var moving: float = spread.call(Vector3(0, 0, 30), Vector3(5, 0, 0))
 	assert_gt(far, near, "worse at range")
 	assert_gt(moving, far, "worse at a moving target")
+
+
+func test_aim_holds_still_between_shots() -> void:
+	# The held gun follows the aim: it must not jump to a new miss every tick
+	# (the red port's locals looked like they were shaking with fear).
+	var b := _brain()
+	b.pos = Vector3.ZERO
+	var at := Vector3(0, 0, 20)
+	var first: Vector3 = b._aim_at(at)
+	for i in 30:
+		assert_eq(b._aim_at(at), first, "same aim point until a bolt leaves")
+	b.on_shot()
+	assert_ne(b._aim_at(at), first, "the next bolt misses somewhere else")
 
 
 func test_no_cover_fights_in_the_open() -> void:
@@ -396,7 +525,7 @@ func test_a_hunter_who_finds_you_shoots_then_chases() -> void:
 	b.visible = true
 	b.target_pos = b.pos + Vector3(10, 0, 4)
 	var fired := false
-	for i in 60 * 2:
+	for i in 60 * 4:                # its first shot waits windup + 1-3 s
 		_run(b, DT)
 		fired = fired or b.fire
 	assert_true(fired, "pops out shooting")
@@ -426,7 +555,7 @@ func test_from_cover_it_still_goes_to_cover() -> void:
 	b.target_pos = b.pos + Vector3(12, 0, 0)
 	b.engage()
 	var asked := false
-	for i in 60 * 2:
+	for i in 60 * 5:
 		_run(b, DT)
 		asked = asked or b.want_cover
 	assert_false(b.chasing())

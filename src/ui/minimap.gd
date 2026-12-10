@@ -15,6 +15,12 @@ extends Control
 ## the F11 Map's places (GlobeMap.pins: the port, outposts, camps, villages,
 ## wrecks, traders) show as their Map icons, upright; plain people drop off once
 ## it sees farther than people_far_m (fighters still show).
+## On foot those places show too (the port's own stops among them: the cantina,
+## the barracks, a free stall), and anyone who keeps a stall or a counter (a
+## vendor's keeper, the cantina owner, the ship dealer, the droid merchant) is
+## their stall's Map icon instead of a dot: everything is an icon but plain people.
+## The ships parked as scenery (a borough's landing field: SCENERY_SHIPS)
+## are ship icons in the Map's neutral colour, turned the way they point.
 ## While an alarm is up near you a red ring pulses out from the rim, until the
 ## alarm stops or you are far enough away.
 ## A race course near you shows as its suggested line (RaceCourse.suggested_line),
@@ -34,6 +40,7 @@ extends Control
 const MapIcons := preload("res://src/ui/map_icons.gd")
 
 const NPC_GROUP := "npc_bodies"
+const SCENERY_SHIPS := "scenery_ships"    ## a parked ship model with no ShipHull (QuarterLife's landing fields)
 const ALARM_GROUP := "alarm_keepers"
 const FOOTER := 40.0                  ## RetroHud's footer
 const LETTERS := ["N", "E", "S", "W"]
@@ -54,7 +61,10 @@ var _drawn_at := Vector2.INF
 var places: Array = []                ## [{ at (px, north up), shape, col }] in range, as last read
 var _marks: Control                   ## the place icons, upright (not turned with the card)
 var _you: Control                     ## your mark, over everything (a ship parked beside you included)
-var _place_list: Array = []           ## [{ pos: Vector3, shape, col }] this planet's places (GlobeMap.pins)
+var _place_list: Array = []           ## [{ pos: Vector3, shape, col }] this planet's places (GlobeMap.pins; on foot the town's stops too)
+var folk: Array = []                  ## [{ at (px, north up), shape, col }] stall keepers near, as their stall's icon
+var _keepers := {}                    ## post marker -> Map kind, for the NPCs who keep a stall or a counter
+var _keepers_n := -1                  ## how many vendors _keepers was read from
 var _place_key := ""                  ## which planet _place_list is for
 var _riding := false
 var _marks_heading := INF
@@ -199,7 +209,7 @@ func _process(dt: float) -> void:
 		queue_redraw()
 	if c_moved():
 		queue_redraw()
-	if not (places.is_empty() and rides.is_empty()) and absf(angle_difference(heading, _marks_heading)) > 0.004:
+	if not (places.is_empty() and rides.is_empty() and folk.is_empty()) and absf(angle_difference(heading, _marks_heading)) > 0.004:
 		_marks.queue_redraw()                         # upright icons move round as the view turns
 	_place()
 
@@ -242,6 +252,9 @@ func _read(p, here: Vector3) -> void:
 	var red := Color(str(cfg().get("hostile", "#ff3b30")))
 	var plain := Color(RetroUI.accent, 0.85)
 	var people: Array = []
+	folk.clear()
+	_read_keepers()
+	var icon_reach := radius - n("place_icon_px", 6.0) * float(GlobeMap.look().get("icon_scale", 1.3))
 	for b in get_tree().get_nodes_in_group(NPC_GROUP):
 		var body := b as NpcBody
 		if body == null or body.dead or not body.is_visible_in_tree():
@@ -251,6 +264,11 @@ func _read(p, here: Vector3) -> void:
 		var rel := inv * (body.global_position - here)
 		var chasing := body.hostile and Vector2(rel.x, rel.z).length() <= range_m * n("rim_ranges", 3.0)
 		var at := to_map(rel, range_m, radius, chasing)       # a fight just past the edge shows on the rim
+		if at != Vector2.INF and not body.hostile and _keepers.has(body.post_id):
+			var lk := GlobeView.pin_look({ "kind": _keepers[body.post_id] })
+			if at.length() <= icon_reach and MapIcons.has(str(lk.get("shape", ""))):
+				folk.append({ "at": at, "shape": str(lk.shape), "col": Color(str(lk.get("color", "#e8c050"))) })
+				continue
 		if at != Vector2.INF:
 			people.append({ "at": at, "kind": "hostile" if body.hostile else "dot", "col": red if body.hostile else plain })
 	if people.size() > int(n("max_dots", 40.0)):
@@ -277,6 +295,30 @@ func _read(p, here: Vector3) -> void:
 	if was != alarm_on:
 		_pulse = 0.0
 		queue_redraw()
+
+
+## Who keeps a stall or a counter, by the marker they stand at (NpcBody.post_id):
+## every vendor the GearController trades through (its stall's Map kind, as the
+## F11 Map pins it), and the Map's own town stops that are a person (map.json
+## "town": the cantina owner, the ship dealer, the droid merchant). Read again
+## when the vendors change (a quarter's market built as you come near).
+func _read_keepers() -> void:
+	var d = _demo()
+	var gear = d.get("gear") if d != null else null
+	var vs: Array = gear.vendors if gear != null and gear.get("vendors") is Array else []
+	if vs.size() == _keepers_n:
+		return
+	_keepers_n = vs.size()
+	_keepers = {}
+	for s in GlobeMap.cfg().get("town", []):
+		if s.has("marker") and str(s.get("kind", "")) in ["cantina_owner", "ship_dealer", "droids"]:
+			_keepers[str(s.marker)] = str(s.kind)
+	for v in vs:
+		var c: Dictionary = v.get("cfg", {})
+		var m := str(c.get("marker", ""))
+		if m == "" or _keepers.has(m):
+			continue
+		_keepers[m] = "droids" if bool(c.get("droid", false)) else GlobeMap.vendor_kind(str(c.get("id", "")))
 
 
 ## The race courses near you as their suggested lines, the one you are racing
@@ -408,6 +450,15 @@ func _read_rides(p, inv: Basis, here: Vector3, racing: Dictionary) -> void:
 			rides.append({ "at": at, "shape": "ship" if ship else "speeder", "kind": kind,
 				"col": Color(str(GlobeView.pin_look({ "kind": kind }).get("color", "#b8ad98"))) if kind != "" else neutral,
 				"hdg": heading_of(-node.global_basis.z, tilt) if ship else INF })
+	# Ships parked as scenery (a borough's landing field): no hull, nobody's.
+	for v in get_tree().get_nodes_in_group(SCENERY_SHIPS):
+		var node := v as Node3D
+		if node == null or not node.is_visible_in_tree():
+			continue
+		var at := _ride_at(inv * (node.global_position - here), false)
+		if at != Vector2.INF and at.length() >= near:
+			rides.append({ "at": at, "shape": "ship", "kind": "", "col": neutral,
+				"hdg": heading_of(-node.global_basis.z, tilt) })
 	var barge = d.get("barge") if d != null else null
 	if barge is Node3D and is_instance_valid(barge) and (barge as Node3D).is_visible_in_tree() and not bool(barge.get("wrecked")):
 		var kind := "ship_yours" if bool(barge.get("owned")) else ""
@@ -432,18 +483,21 @@ func _keeps_on_rim(kind: String, rel: Vector3) -> bool:
 	return kind.ends_with("_enemy") and Vector2(rel.x, rel.z).length() <= range_m * n("rim_ranges", 3.0)
 
 
-## The places in range, while riding a speeder.
+## The places in range: on a speeder the Map's places; on foot those and the
+## town's stops, less any a keeper's icon already sits on (the stall's keeper
+## stands for it: _read puts them in `folk` first).
 func _read_places(inv: Basis, here: Vector3) -> void:
 	places.clear()
-	if not _riding:
-		return
 	_ensure_place_list()
 	var px := n("place_icon_px", 6.0)
 	var reach := radius - px * float(GlobeMap.look().get("icon_scale", 1.3))
 	for pl in _place_list:
 		var at := to_map(inv * ((pl.pos as Vector3) - here), range_m, radius)
-		if at != Vector2.INF and at.length() <= reach and at.length() > px * 1.5:   # inside the rim, not under your mark
-			places.append({ "at": at, "shape": pl.shape, "col": pl.col })
+		if at == Vector2.INF or at.length() > reach or at.length() <= px * 1.5:
+			continue                  # inside the rim, not under your mark
+		if folk.any(func(f): return (f.at as Vector2).distance_to(at) < px * 1.6):
+			continue
+		places.append({ "at": at, "shape": pl.shape, "col": pl.col })
 	var most := int(n("max_places", 24.0))
 	if places.size() > most:
 		places.sort_custom(func(a, b): return a.at.length_squared() < b.at.length_squared())
@@ -451,7 +505,8 @@ func _read_places(inv: Basis, here: Vector3) -> void:
 
 
 ## This planet's places (the F11 Map's pins), as world positions, read once per
-## planet (and again each time you climb aboard: who holds an outpost changes).
+## planet and again each time you climb on or off (who holds an outpost
+## changes): on foot with the town's stops (GlobeMap.town_pins).
 func _ensure_place_list() -> void:
 	var d = _demo()
 	var sp := PlanetSphere.current
@@ -460,14 +515,17 @@ func _ensure_place_list() -> void:
 		return
 	var planet: Dictionary = d.get("planet") if d.get("planet") is Dictionary else {}
 	var world: Dictionary = d.get("world") if d.get("world") is Dictionary else {}
-	var key := "%s/%s" % [str(planet.get("id", "")), str(world.get("id", ""))]
+	var key := "%s/%s/%s" % [str(planet.get("id", "")), str(world.get("id", "")), "ride" if _riding else "foot"]
 	if key == _place_key:
 		return
 	_place_key = key
 	_place_list = []
 	if planet.is_empty() or world.is_empty():
 		return
-	for pin in GlobeMap.pins(world, planet):
+	var town: Array = []
+	if not _riding and d.get("town") != null:
+		town = GlobeMap.town_pins(d.town, WorldState.current_town_id(), sp.world_to_map, GameFlow.current_planet_id())
+	for pin in GlobeMap.pins(world, planet) + town:
 		if not (pin.get("map") is Vector2) or str(pin.get("kind", "")) in ["spot", "barge"]:
 			continue                  # the barge is drawn where it really is (_read_rides)
 		var look := GlobeView.pin_look(pin)
@@ -594,11 +652,11 @@ static func _line(pts: PackedVector2Array, cols: PackedColorArray, a: Vector2, b
 ## turned by the view; a ship's icon turned the way she points.
 func _draw_marks() -> void:
 	_marks_heading = heading
-	if places.is_empty() and rides.is_empty():
+	if places.is_empty() and rides.is_empty() and folk.is_empty():
 		return
 	var b := MapIcons.Batch.new()
 	var r := n("place_icon_px", 6.0) * float(GlobeMap.look().get("icon_scale", 1.3))
-	for pl in places:
+	for pl in places + folk:
 		MapIcons.add(b, str(pl.shape), (pl.at as Vector2).rotated(-heading), r, pl.col)
 	var rr := ride_px()
 	for rd in rides:

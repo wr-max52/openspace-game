@@ -3,10 +3,12 @@ extends Node3D
 ## Issue #880: an asteroid field at play (the field type; its rocks: FieldRocks).
 ## Added by the town scene on a field, it runs what the rocks themselves do not:
 ##
-##   - low gravity everywhere on foot (the field's "gravity", m/s/s, as the cruiser's
-##     outside), and a jetpack that refuels in the air ("jet_recharge"); issue
-##     #947: one down for the whole field (FieldRocks.add_gravity), toward
-##     Mathinilyra below, so a run and a jump floats you over to the next rock
+##   - low gravity on foot out among the rocks (the field's "gravity", m/s/s, as the
+##     cruiser's outside), and a jetpack that refuels in the air ("jet_recharge");
+##     issue #947: one down for the whole field (FieldRocks.add_gravity), toward
+##     Mathinilyra below, so a run and a jump floats you over to the next rock.
+##     On the main asteroid (the dock rock and the station on it: on_home) gravity
+##     is normal, as on any planet
 ##   - the drift: out of every zone (the field's, the deck, a wreck, an outpost)
 ##     for drift_s seconds, or drift_m metres below the deck, and your
 ##     ship reels you in: you are put beside it (or by the landing bay if it is not
@@ -104,7 +106,7 @@ func _physics_process(dt: float) -> void:
 	if p == null or L.is_empty():
 		return
 	var flying := bool(p.get("piloting"))
-	_float(p, not flying)
+	_float(p, not flying and not on_home(p.global_position))
 	_leap(p, flying)
 	if not flying and not bool(p.get("is_downed")):
 		_drift(p, dt)
@@ -129,8 +131,22 @@ func _leap(p, flying: bool) -> void:
 		sp.body_bias = { "index": stood_on, "add": leap_m, "at": at, "within": 6.0 }
 
 
+## Over the main asteroid: inside the station's deck (its floors, the dock rock
+## under them) grown by HOME_MARGIN_M, from under the rock's face up past the
+## domes' glass. Gravity is normal there; out among the rocks it is the field's.
+const HOME_MARGIN_M := 6.0
+const HOME_BELOW_M := 30.0
+const HOME_ABOVE_M := 70.0
+
+func on_home(at: Vector3) -> bool:
+	if L.is_empty():
+		return false
+	var deck: Rect2 = (L.deck as Rect2).grow(HOME_MARGIN_M)
+	return deck.has_point(Vector2(at.x, at.z)) and at.y > -HOME_BELOW_M and at.y < HOME_ABOVE_M
+
+
 ## Low gravity on foot (and the jetpack refuelling in the air); back to normal
-## in the seat, so nothing else out here is changed.
+## in the seat and on the main asteroid, so nothing else out here is changed.
 func _float(p, on: bool) -> void:
 	if on == _floated and (not on or is_equal_approx(p.space_gravity, gravity)):
 		return

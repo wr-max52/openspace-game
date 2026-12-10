@@ -637,6 +637,13 @@ func _walk_out(dt: float) -> void:
 func _gait(n: Node3D, speed: float) -> void:
 	if n is MerchantNPC:
 		(n as MerchantNPC).move_speed = speed
+	elif n == droid:
+		# His droid is a bare DroidKit look: its walk clip has to be played, or it slides.
+		if speed <= 0.0:
+			DroidKit.play_anim(n, "idle")
+		else:
+			var clip_v := float(DroidRoster.kind_cfg("assassin").get("look", {}).get("walk_speed", 1.6))
+			DroidKit.play_anim(n, "walk", clampf(speed / maxf(clip_v, 0.1), 0.6, 1.8))
 
 
 # ------------------------------------------------------------------ his jobs (issues #204, #251)

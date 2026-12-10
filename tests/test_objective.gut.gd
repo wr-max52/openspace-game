@@ -67,10 +67,10 @@ func test_a_new_game_points_at_oda() -> void:
 
 
 func test_the_pointer_follows_the_story() -> void:
-	Story.beat("cantina_owner")                # meets Oda, she tells the sparring droid
-	assert_eq(Story.chapter(), "remote", "no target practice first")
-	assert_eq(_target(), "remote", "off to the sparring droid")
-	WorldState.on_range_visited()
+	Story.beat("cantina_owner")                # meets Oda, she tells the range bet
+	assert_eq(Story.chapter(), "range", "her range bet first")
+	assert_eq(_target(), "range", "off to the range")
+	WorldState.on_range_record(12.0)
 	assert_eq(Story.chapter(), "smuggle_1")
 	assert_eq(_target(), "npc:cantina_owner", "a chapter Oda has not told yet: go and see her")
 	Story.skip_to("fleet")
@@ -170,6 +170,19 @@ func test_reading_never_rolls_a_job_or_moves_the_story() -> void:
 	assert_eq([WorldState.smuggle, WorldState.bounty, WorldState.story], before)
 
 
+## The log's story entry is the chapter's objective in a few words, not Oda's
+## whole reminder (with its side quests); once its job is taken the job's entry is it.
+func test_the_story_entry_is_short_and_gives_way_to_its_job() -> void:
+	Story.skip_to("smuggle_1")
+	Story.beat("cantina_owner")
+	var story: Array = Objective.log_entries().filter(func(e): return str(e.key) == "story")
+	assert_eq(story.size(), 1)
+	assert_eq(str(story[0].text), str(Objective.chapter_objective().text), "the objective, not her speech")
+	assert_false(_log_text().contains(str(Story.chapter_cfg().remind)))
+	assert_true(WorldState.accept_job("j_smuggle_run"))
+	assert_false(Objective.log_entries().any(func(e): return str(e.key) == "story"), "the drop's own entry says it")
+
+
 func test_taken_board_jobs_are_in_the_log() -> void:
 	assert_true(WorldState.accept_job("j_range_bet"))
 	assert_string_contains(_log_text(), str(WorldState.job("j_range_bet").title).to_upper())
@@ -231,15 +244,15 @@ func test_the_ledger_picks_which_job_is_the_waypoint() -> void:
 
 func test_the_ledger_lights_the_card_the_pointer_is_on() -> void:
 	Story.skip_to("bounty")
-	Story.beat("cantina_owner")
-	assert_true(WorldState.accept_job("j_bounty"))
+	Story.beat("cantina_owner")               # told, the contract not taken: the story's entry
+	assert_true(WorldState.accept_job("j_smuggle_run"), "a drop for the fence on the side")
 	var panel := InventoryPanel.new()
 	panel.content = content
 	add_child_autofree(panel)
 	panel.refresh()
-	assert_true(panel.point_buttons.has("story") and panel.point_buttons.has("bounty"))
-	assert_true(panel.point_buttons.bounty.button_pressed, "the most urgent is lit")
+	assert_true(panel.point_buttons.has("story") and panel.point_buttons.has("smuggle"))
+	assert_true(panel.point_buttons.smuggle.button_pressed, "the most urgent is lit")
 	panel.point_buttons.story.pressed.emit()
 	assert_eq(WorldState.objective_pin, "story")
 	assert_true(panel.point_buttons.story.button_pressed)
-	assert_false(panel.point_buttons.bounty.button_pressed)
+	assert_false(panel.point_buttons.smuggle.button_pressed)

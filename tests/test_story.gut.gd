@@ -1,7 +1,8 @@
 extends GutTest
-## Issue #64: the main story line. T-89 sends you to Oda, Oda sends you to the
-## sparring droid, two smuggling runs (her jetpack with the first if she is amused or
-## warm), Skrugs and a bounty at one of the three Remnant outposts, the fleet in
+## Issue #64: the main story line. T-89 sends you to Oda, and Oda gives one thing at
+## a time: the range bet (new clothes on the side), a drop for the fence (Skrugs on
+## the side), the jetpack on the cantina tower, a cargo droid, the heist (the blade),
+## the sparring droid, a bounty at one of the three Remnant outposts, the fleet in
 ## orbit (the ships unlock; winning pays 5000), then smuggling runs and bounty
 ## contracts on repeat. Also: the three outposts, the town's Remnant coming back
 ## behind the barracks, the garrison leaving town after the fleet, and "Reset
@@ -72,13 +73,17 @@ func test_the_whole_story_in_order() -> void:
 	assert_eq(Story.beat("t89").say, Story.chapter_cfg().remind, "and reminds you after")
 
 	var oda := Story.beat("cantina_owner")
-	assert_eq(Story.chapter(), "remote", "talking to her is meeting her: no target practice first")
-	assert_true(str(oda.say).contains("five"), "she tells you about the sparring droid: block five")
-	assert_eq(str(oda.job), "")
-	WorldState.on_range_cleared()
-	assert_eq(Story.chapter(), "remote", "clearing the targets is not required")
+	assert_eq(Story.chapter(), "range", "talking to her is meeting her: the range bet first")
+	assert_eq(str(oda.job), "j_range_bet", "her first line comes with the range bet's card")
+	assert_true(str(oda.say).contains("thirty seconds"), "and says what the card says")
+	assert_eq(Quests.state("get_clothes"), "open", "the clothes are the side quest")
+	assert_eq(Quests.state("talk_skrugs"), "", "Skrugs waits for the fence's drop")
 	WorldState.on_range_visited()
-	assert_eq(Story.chapter(), "smuggle_1", "back from the pit: on your honour")
+	WorldState.on_range_cleared()
+	assert_eq(Story.chapter(), "range", "the bet is won under thirty seconds, not by turning up")
+	assert_true(WorldState.accept_job("j_range_bet"))
+	WorldState.on_range_record(15.0)
+	assert_eq(Story.chapter(), "smuggle_1", "the bet won: the fence's drop next")
 
 	# Contraband sold before she gave you the run does not count as the run.
 	WorldState.on_contraband_sold()
@@ -86,8 +91,15 @@ func test_the_whole_story_in_order() -> void:
 
 	oda = Story.beat("cantina_owner")
 	assert_eq(str(oda.job), "j_smuggle_run", "the first run comes with its job card")
+	assert_true(str(oda.say).contains("Skrugs"), "and Skrugs, on the side")
+	assert_eq(Quests.state("talk_skrugs"), "open")
 	_smuggle_run()
-	assert_eq(Story.chapter(), "droid_merchant", "selling the drop ends the first run")
+	assert_eq(Story.chapter(), "jetpack", "selling the drop ends the first run: then the jetpack")
+	oda = Story.beat("cantina_owner")
+	assert_true(str(oda.say).contains("jetpack"), "she tells you about the jetpack now")
+	assert_eq(str(oda.job), "")
+	Story.event("jetpack_taken")
+	assert_eq(Story.chapter(), "droid_merchant")
 	# Issue #212: a cargo droid for Oda's friend instead of a second run.
 	for i in 3:
 		Story.on_droid_delivered()
@@ -95,7 +107,12 @@ func test_the_whole_story_in_order() -> void:
 	oda = Story.beat("cantina_owner")
 	assert_eq(str(oda.job), "j_heist", "the heist comes with its job card")
 	Story.event("heist_paid")                  # the fence paid for the flasks (test_heists plays it through)
-	assert_eq(Story.chapter(), "bounty")
+	assert_eq(Story.chapter(), "sparring", "the blade told: then the sparring droid")
+	oda = Story.beat("cantina_owner")
+	assert_true(str(oda.say).contains("sparring droid"))
+	assert_eq(str(oda.job), "")
+	WorldState.on_range_visited()
+	assert_eq(Story.chapter(), "bounty", "back from the pit: on your honour")
 
 	oda = Story.beat("cantina_owner")
 	assert_true(str(oda.say).contains("Skrugs"), "she tells you about the speeder merchant")
@@ -157,6 +174,8 @@ func test_a_later_flight_pays_as_before() -> void:
 
 func test_oda_tells_you_about_the_jetpack_on_the_tower() -> void:
 	Story.skip_to("smuggle_1")
+	assert_false(Story.brief("cantina_owner").contains("jetpack"), "not with the fence's drop")
+	Story.skip_to("jetpack")
 	assert_true(Story.brief("cantina_owner").contains("tower"), "her briefing points at the cantina tower")
 	assert_eq(Story.on_owner_mood("amused"), "", "she no longer lends hers")
 	assert_false(WorldState.inventory.has("jetpack"))
@@ -181,7 +200,7 @@ func test_story_survives_a_save() -> void:
 
 func test_beats_only_for_their_teller() -> void:
 	assert_true(Story.beat("skrugs").is_empty())
-	Story.skip_to("remote")
+	Story.skip_to("range")
 	assert_true(Story.beat("t89").is_empty(), "T-89 is done once you have met her")
 
 
@@ -232,22 +251,50 @@ func test_skipping_past_the_fleet_is_the_cruiser_taken() -> void:
 
 func test_a_skip_does_not_pay_twice_for_what_was_played() -> void:
 	WorldState.new_game(WorldState.STORY)
-	Story.skip_to("remote")
+	Story.skip_to("range")
 	Story.beat("cantina_owner")
 	var c0 := WorldState.credits
 	Story.skip_to("smuggle_1")
-	assert_eq(WorldState.credits, c0, "nothing paid twice for the sparring droid")
+	assert_eq(WorldState.credits, c0, "nothing paid twice for the range")
+	assert_eq(str(WorldState.jobs_taken.get("j_range_bet", "")), "done", "the bet's card is not left open")
 
 
-func test_a_save_at_the_cut_range_chapter_goes_on_to_the_sparring_droid() -> void:
+func test_a_save_at_the_old_sparring_droid_chapter_goes_on_to_the_range_bet() -> void:
 	WorldState.new_game(WorldState.STORY)
-	Story.skip_to("remote")
+	Story.skip_to("range")
 	var d: Dictionary = JSON.parse_string(JSON.stringify(WorldState.to_save()))
-	d.story.chapter = "range"
+	d.story.chapter = "remote"
 	WorldState.from_save(d)
-	assert_eq(Story.chapter(), "remote")
-	WorldState.on_range_visited()
+	assert_eq(Story.chapter(), "range")
+	WorldState.on_range_record(12.0)
 	assert_eq(Story.chapter(), "smuggle_1")
+
+
+## The player's ask: her line and her Work button always name the same job, and
+## nothing later is named early. Each of Oda's chapters, told for the first time:
+## the card that comes with the line is the chapter's own job, and what Work lists
+## holds it; before the jetpack (and the blade, and the sparring droid) are on,
+## neither her line, her briefing nor a rumor she can pass on names them.
+func test_odas_line_and_work_card_match_and_nothing_comes_early() -> void:
+	var late := { "jetpack": "jetpack", "blade": "heist", "sparring": "sparring" }
+	for id in ["range", "smuggle_1", "jetpack", "droid_merchant", "heist", "sparring", "bounty"]:
+		WorldState.reset()
+		WorldState.new_game(WorldState.STORY)
+		Story.skip_to(id)
+		var brief := Story.brief("cantina_owner")
+		var oda := Story.beat("cantina_owner")
+		var job := str(Story.chapter_cfg().get("job", ""))
+		assert_eq(str(oda.get("job", "")), job, "%s: the card with her line is the chapter's job" % id)
+		if job != "":
+			assert_true(_offers(job), "%s: and Work lists it" % id)
+		var said := (str(oda.get("say", "")) + " " + brief).to_lower()
+		for r in WorldState.rumors("confidant", [], 99):
+			said += " " + str(r.text).to_lower()
+		for word in late:
+			if Story.index(id) < Story.index(str(late[word])):
+				assert_false(said.contains(word), "%s: nothing about the %s yet" % [id, word])
+		if Story.index(id) < Story.index("smuggle_1"):
+			assert_false(said.contains("skrugs") or said.contains("fence"), "%s: no fence or Skrugs yet" % id)
 
 
 # ---- data ----------------------------------------------------------------------

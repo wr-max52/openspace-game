@@ -19,9 +19,13 @@ const HOLD_S := 2.5            ## stay up this long after the last reason to aim
 ## The rifle's is a low ready across the belly, muzzle down and to the left, where
 ## both hands reach it (the kit's arm is 0.63 m: the old sling held the handguard
 ## 0.8 m from the left shoulder, so the left hand never got there).
+## The pistol hangs by the right thigh with the elbow a touch bent: its grip 0.58 m
+## from the right shoulder (-0.22, 0.18, 0), inside the arm's reach, so the hand
+## closes on it (at -0.5 it was 0.69 m off, past the arm, and the gun hung beside
+## an open hand).
 const REST := {
 	"rifle": [Vector3(-0.14, -0.18, 0.25), Vector3(28, 64, 0)],
-	"pistol": [Vector3(-0.27, -0.5, 0.08), Vector3(78, 8, 0)],
+	"pistol": [Vector3(-0.26, -0.38, 0.12), Vector3(78, 8, 0)],
 	# The seeker launcher stays on the right shoulder, the muzzle tipped up a little.
 	"launcher": [Vector3(-0.17, 0.0, 0.19), Vector3(-12, 0, 0)],
 }

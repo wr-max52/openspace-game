@@ -128,7 +128,7 @@
     "frame": "#3b3f44",
     "car": "#c9c2b4",
     "glow": "#9fe3ff",
-    "tube_height_extra_m": 3.0,
+    "tube_height_extra_m": 3.8,
     "panels": 10
   },
   "lamp": {

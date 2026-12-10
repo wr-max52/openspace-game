@@ -158,13 +158,21 @@
         "scorched": 0.3,
         "lamps": [[-28, -16, 5], [-28, 14, 5], [-14, 20, 5], [-30, -16, 11.2], [-30, 16, 11.2], [-28, -14, 17.2], [-28, 10, 17.2], [-26, -8, 23.2], [-26, 8, 23.2], [-24, 0, 28]]
       },
-      "yard": [[10, -18, "plates"], [10, -22, "plates"], [13, -18, "plates"], [12, 22, "plates"], [12, 26, "plates"],
+      "wrecks_note": "Two more pieces of wreck either side of the big hull, smaller sections cut off at both ends ('open_end' 'both': no bulkhead), torn far up their open side and holed, half burnt, no decks or scaffold: broken up where they lie. Same numbers as 'hull' (BreakerYard.build_more draws them into the yard's own meshes).",
+      "wrecks": [
+        { "at": [-37, -13, 33, 46], "height": 19, "plate": 0.6, "rows": 12, "segment_m": 4, "torn_deg": 70, "torn_jitter_deg": 30, "holes": 0.2,
+          "rib_m": 4, "rib": [0.45, 0.8], "open_end": "both", "seed": 1016, "scorched": 0.55, "streaks": 40 },
+        { "at": [-37, -13, -46, -33], "height": 17, "plate": 0.6, "rows": 11, "segment_m": 4, "torn_deg": 82, "torn_jitter_deg": 25, "holes": 0.25,
+          "rib_m": 4, "rib": [0.45, 0.8], "open_end": "both", "seed": 1017, "scorched": 0.6, "streaks": 40 }
+      ],
+      "yard": [[10, -18, "plates"], [10, -22, "plates"], [13, -18, "plates"], [12, 22, "plates"], [12, 26, "plates"], [-8, 40, "plates"], [-8, -41, "bin"],
         [24, -30, "bin"], [28, -26, "bin"], [24, 30, "bin"], [20, 34, "bin"], [4, -12, "cart"], [6, 14, "cart"], [26, 2, "cart"]],
       "walks": [[[32, -16], [16.5, -26], [16.5, 30], [32, 18], [32, -16]], [[-9, -24], [-30, -18], [-30, 20], [-9, 26], [-9, -24]]],
       "standing": [[-37.85, -18, -40, -18, 6, "cut"], [-22, 12, -22, 30, 6], [-36.55, -10, -40, -10, 12, "cut"], [-20, 18, -20, 30, 12],
         [-34.2, 8, -40, 8, 18, "cut"], [-22, -18, -22, -30, 18], [-30.1, -6, -40, -6, 24, "cut"], [-22, 8, -22, 30, 24],
         [-2, -2, -12, -2, 30], [-4.6, 3, -4.6, 12, 30], [-1.5, -1, -12, -1, 12],
-        [8, -20, 10, -18, 0], [22, -28, 24, -30, 0], [-38.0, 4, -40, 4, 0, "cut"]],
+        [8, -20, 10, -18, 0], [22, -28, 24, -30, 0], [-38.0, 4, -40, 4, 0, "cut"],
+        [-12, 38, -16, 38, 0, "cut"], [-12, 42.5, -16, 42.5, 0, "cut"], [-12, -37, -16, -37, 0, "cut"], [-11, -43, -9, -41, 0]],
       "posts": [{ "id": "field_trooper_salvage_a", "at": [32, -6, 0] }, { "id": "field_trooper_salvage_b", "at": [-1.5, 2.6, 12] },
         { "id": "field_trooper_salvage_c", "at": [-3, 0, 24] }]
     },
@@ -182,7 +190,8 @@
         "drip": 0.025,
         "tank": { "radius": 1.3, "height": 2.8 }
       },
-      "floors": [[6, 30, -72, 72, 1.5], [-18, 6, -76, 76, 3.0], [-42, -18, -66, 66, 4.5], [-66, -42, -44, 44, 6.0]],
+      "floors_note": "Each terrace is solid down into the bulb's floor (bottom 0, on the floor's top), so the step up from the terrace below is a wall, not a slab with a gap under it you can see through.",
+      "floors": [[6, 30, -72, 72, 1.5, 0], [-18, 6, -76, 76, 3.0, 0], [-42, -18, -66, 66, 4.5, 0], [-66, -42, -44, 44, 6.0, 0]],
       "ramps": [[30, 36, -3, 3, 0, 1.5, "in"], [6, 12, 24, 30, 1.5, 3.0, "in"], [-18, -12, -30, -24, 3.0, 4.5, "in"], [-42, -36, -3, 3, 4.5, 6.0, "in"]],
       "solids": [
         { "id": "bed_1", "at": [14, 26, -40, -28], "y": [1.5, 2.4], "draw": "bed", "crop": "low" }, { "id": "bed_2", "at": [14, 26, -20, -8], "y": [1.5, 2.4], "draw": "bed", "crop": "trellis" },
@@ -210,19 +219,39 @@
     },
     "dug_barracks": {
       "posts_note": "Issue #1016: a post may 'face' a spot [a, b] (off-duty guards standing round each other), be someone ambient ('role', a squid-cyborg patron) and carry a 'profile' laid over its soldier. The field_offduty posts are the guards' side's off-duty troopers in the yard and outside the hall (soldiers/field_off_duty.json; territory.json field).",
-      "note": "The field barracks dug into the rock: from the gate a walkway runs out over a sunken yard 6 m down to the shelf at the back, where the garrison's hall stands, its doors toward the gate; ramps down into the yard either side at its back. The hall is the port barracks' look (repainted for whoever holds it); the yard has crates for cover and trooper posts, the walkway two at its gate end. Its trooper posts are Territory's (content/core/story/territory.json 'field'), zone its barracks place.",
+      "note": "The field barracks dug into the rock: from the gate a walkway runs out over a sunken yard 6 m down to the shelf at the back, where the garrison's hall stands, its doors toward the gate; ramps down into the yard either side at its back. The hall is the port barracks' look (repainted for whoever holds it); the yard has crates for cover and trooper posts, the walkway two at its gate end. Its trooper posts are Territory's (content/core/story/territory.json 'field'), zone its barracks place. The sunken yard is the prison's droid works (rows of belts fed by furnaces, inmates welding droids: 'lines') and cells line the dome's wall ('cells').",
       "radius": 0.9, "dome_height": 0.62, "own_floor": true, "zone": "field_barracks",
       "floors": [[40, 66, -66, 66, 0, -6.5], [-66, -10, -66, 66, 0, -6.5], [-10, 40, 34, 66, 0, -6.5], [-10, 40, -66, -34, 0, -6.5],
         [-10, 40, -34, 34, -6.0, -6.5], [-10, 40, -3, 3, 0]],
       "ramps": [[-10, -4, 14, 34, -6.0, 0, "left"], [-10, -4, -34, -14, -6.0, 0, "right"]],
       "solids": [ { "id": "hall", "at": [-36, -20, -15, 15], "y": [0, 6], "look": "hall", "style": "garrison" } ],
-      "crates": [[24, 18, -6], [24, -18, -6], [10, 26, -6], [10, -24, -6], [32, 8, -6], [2, 12, -6]],
+      "people": ["field_inmate", "field_inmate_tall", "field_inmate_stocky"],
+      "lines_note": "The droid works in the sunken yard (src/systems/planets/weld_line.gd): rows of conveyor belts either side of the walkway, each [a0, a1, b] (dome-local, its furnace past a1 against the yard's gate wall), on the yard floor at y. belt [width, height]; furnace [length along a, width, height]; leg_m between the belt's legs; droid_m between things on the belt; from the furnace end, the first 'hot' share of the run carries glowing billets, up to 'frames' bare droid frames, up to 'half' half shells with their seams still glowing, the rest finished droids; press_at: the press over the belt, that share down from the furnace. The belts are cover, the furnaces solid. The welders and furnace tenders are this bulb's 'standing' (inmates from 'people'; 'cut' hands them a plasma welder).",
+      "lines": {
+        "y": -6.0, "belts": [[6, 36.4, 11], [6, 36.4, 23], [6, 36.4, -11], [6, 36.4, -23]],
+        "belt": [1.3, 0.95], "furnace": [3.0, 2.6, 3.4], "leg_m": 2.0, "droid_m": 2.4,
+        "hot": 0.22, "frames": 0.5, "half": 0.75, "press_at": 0.12
+      },
+      "cells_note": "The cells round the dome's wall (src/systems/planets/cell_block.gd): 'tiers' of cells 'tier_h' tall, from 'from_deg' either side of the gate all the way round the back, each 'width' wide along the ring at its bars and 'depth' deep, the back wall 'back_in' in from the dome's wall, a roof over the top tier. Each cell is a cot ('cot' [length, width, height]) behind a front of metal bars ('bar' thick, 'bar_gap' apart) with a barred door 'door_w' wide; 'open' is the share of doors swung open (the 'seed' picks which). A catwalk 'catwalk' wide with a rail runs in front of each tier above the floor, a ladder up to each at 'ladders_deg'. 'prisoners' [degrees from the gate toward +b, tier]: an inmate standing in the cell nearest there (from 'people'). Solid: you can walk into the open cells on the floor and the catwalks, not through the bars.",
+      "cells": {
+        "tiers": 3, "tier_h": 3.0, "from_deg": 18, "width": 3.2, "depth": 4.4, "back_in": 2.0, "slab": 0.3, "catwalk": 1.5,
+        "bar": 0.05, "bar_gap": 0.24, "door_w": 1.0, "open": 0.6, "cot": [2.0, 0.8, 0.45], "seed": 1200,
+        "ladders_deg": [50, 130, 230, 310],
+        "prisoners": [[35, 0], [62, 0], [95, 1], [120, 0], [150, 2], [172, 1], [200, 0], [228, 1], [255, 2], [282, 0], [305, 1], [330, 0]]
+      },
+      "standing": [
+        [25.9, 9.5, 25.9, 11, -6, "cut"], [16.3, 9.5, 16.3, 11, -6, "cut"], [21.1, 12.5, 21.1, 11, -6, "cut"], [13.9, 12.5, 13.9, 11, -6, "cut"], [34.6, 9.5, 37, 11, -6],
+        [25.9, 21.5, 25.9, 23, -6, "cut"], [16.3, 21.5, 16.3, 23, -6, "cut"], [21.1, 24.5, 21.1, 23, -6, "cut"], [13.9, 24.5, 13.9, 23, -6, "cut"], [34.6, 21.5, 37, 23, -6],
+        [25.9, -9.5, 25.9, -11, -6, "cut"], [16.3, -9.5, 16.3, -11, -6, "cut"], [21.1, -12.5, 21.1, -11, -6, "cut"], [13.9, -12.5, 13.9, -11, -6, "cut"], [34.6, -9.5, 37, -11, -6],
+        [25.9, -21.5, 25.9, -23, -6, "cut"], [16.3, -21.5, 16.3, -23, -6, "cut"], [21.1, -24.5, 21.1, -23, -6, "cut"], [13.9, -24.5, 13.9, -23, -6, "cut"], [34.6, -21.5, 37, -23, -6]
+      ],
+      "crates": [[3.5, 11, -6], [3.5, -11, -6], [3.5, 23, -6], [3.5, -23, -6]],
       "posts": [
         { "id": "field_trooper_walk_a", "at": [44, 5, 0] }, { "id": "field_trooper_walk_b", "at": [44, -5, 0] },
-        { "id": "field_trooper_yard_a", "at": [18, 22, -6] }, { "id": "field_trooper_yard_b", "at": [18, -22, -6] },
+        { "id": "field_trooper_yard_a", "at": [18, 17, -6] }, { "id": "field_trooper_yard_b", "at": [18, -17, -6] },
         { "id": "field_trooper_door", "at": [-17, 0, 0] },
-        { "id": "field_offduty_yard_1", "at": [14, 6, -6], "soldier": "field_off_duty", "face": [14, 8.5] },
-        { "id": "field_offduty_yard_2", "at": [14, 11, -6], "soldier": "field_off_duty", "face": [14, 8.5] },
+        { "id": "field_offduty_yard_1", "at": [1.5, 15, -6], "soldier": "field_off_duty", "face": [1.5, 16.5] },
+        { "id": "field_offduty_yard_2", "at": [1.5, 18, -6], "soldier": "field_off_duty", "face": [1.5, 16.5] },
         { "id": "field_offduty_hall_1", "at": [-14, 7, 0], "soldier": "field_off_duty", "face": [-14, 8.5] },
         { "id": "field_offduty_hall_2", "at": [-14, 10, 0], "soldier": "field_off_duty", "face": [-14, 8.5] },
         { "id": "field_offduty_hall_3", "at": [-14, -10, 0], "soldier": "field_off_duty", "face": [-14, -8.5] },

@@ -1,25 +1,31 @@
 {
   "id": "training_range",
   "note": "The practice range in the landing pit (M11). Targets to shoot or cut, and a sparring remote that fires stun bolts while you have the blade out, so you can practice deflecting. Firing in the pit is sanctioned; firing in the street is not (WorldState). Positions are town coordinates.",
-  "zone": { "min": [-18, -7, -22], "max": [18, -1, 22] },
-  "record_seconds": 20.0,
+  "zone": { "min": [-18, -7, -22], "max": [18, -1, 28] },
+  "record_seconds": 30.0,
+  "clock_note": "The range bet's clock (TrainingRange.clock_changed, shown by GearHud.set_timer at the top of the screen): it starts when the first target falls, and while it runs a fallen target stays down; all five down inside record_seconds wins (WorldState.on_range_record), the clock running out stands them all back up. 'clock' while it runs (elapsed, limit), 'clock_won' and 'clock_lost' for clock_end_s after.",
+  "clock": "RANGE  %s / %s",
+  "clock_won": "RANGE  %s  -  under %s!",
+  "clock_lost": "RANGE  too slow: all five inside %s",
+  "clock_end_s": 3.0,
+  "targets_note": "The targets stand in a line along the pit wall behind T-89 (his marker is at 2, 22), 4 m apart and 2 m off the wall, facing the pit: shot from across it. The square pit's wall is at radius 28 (the zone reaches it), the round's at 38.",
   "targets": [
-    { "id": "t1", "pos": [-15.5, -6, 9.0], "hp": 30 },
-    { "id": "t2", "pos": [-15.5, -6, 12.5], "hp": 30 },
-    { "id": "t3", "pos": [-15.5, -6, 16.0], "hp": 30 },
-    { "id": "t4", "pos": [-11.0, -6, 19.5], "hp": 30 },
-    { "id": "t5", "pos": [-7.0, -6, 19.5], "hp": 30 }
+    { "id": "t1", "pos": [-8.0, -6, 26.0], "hp": 30 },
+    { "id": "t2", "pos": [-4.0, -6, 26.0], "hp": 30 },
+    { "id": "t3", "pos": [0.0, -6, 26.0], "hp": 30 },
+    { "id": "t4", "pos": [4.0, -6, 26.0], "hp": 30 },
+    { "id": "t5", "pos": [8.0, -6, 26.0], "hp": 30 }
   ],
   "layouts": {
     "port_round": {
-      "note": "Issue #545: the round pit parks ship_2 at x -18..-10, z 7..15, where t1-t3 stood: they move 8.5 m west, clear of it. t4 and t5 are clear already. Its pit is 76 m across, so firing is sanctioned over all of it.",
+      "note": "Issue #545: the round pit is 76 m across, so firing is sanctioned over all of it. Its targets line the wall behind T-89 as the square's do, at its own wall (radius 38).",
       "zone": { "min": [-38, -7, -38], "max": [38, -1, 38] },
       "targets": [
-        { "id": "t1", "pos": [-24.0, -6, 9.0], "hp": 30 },
-        { "id": "t2", "pos": [-24.0, -6, 12.5], "hp": 30 },
-        { "id": "t3", "pos": [-24.0, -6, 16.0], "hp": 30 },
-        { "id": "t4", "pos": [-11.0, -6, 19.5], "hp": 30 },
-        { "id": "t5", "pos": [-7.0, -6, 19.5], "hp": 30 }
+        { "id": "t1", "pos": [-8.0, -6, 36.0], "hp": 30 },
+        { "id": "t2", "pos": [-4.0, -6, 36.0], "hp": 30 },
+        { "id": "t3", "pos": [0.0, -6, 36.0], "hp": 30 },
+        { "id": "t4", "pos": [4.0, -6, 36.0], "hp": 30 },
+        { "id": "t5", "pos": [8.0, -6, 36.0], "hp": 30 }
       ]
     }
   },

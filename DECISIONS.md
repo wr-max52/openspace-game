@@ -2,6 +2,33 @@
 
 Every significant technical choice, the alternative, and why. Newest on top.
 
+## 2026-12-08 — First and later shots rolled per guard, and three of a squad shooting at most
+
+- **The opening volley was the gap.** `hunt_stagger_s` (2026-11-28) already
+  sends a squad out of cover one by one, and the random hide time spreads
+  later bursts. But the alarm calls `engage()` on every guard on one frame,
+  and each one that could see you fired after the same `windup_s`: one block
+  of bolts, too many at once for the frame and not how people shoot.
+- **Same fix as the hunt: one roll per brain.** The first shot at someone a
+  guard has just seen (on `engage()`, or a hunter spotting you) waits
+  `windup_s` plus a random `first_shot_min_s`..`first_shot_max_s` (1 to 3 s in
+  the base profiles, and as the code's fallback so every profile gets it). No
+  garrison hands out turns, so towns, outposts, the cruiser and the station all
+  get it with nothing shared. A guard shot while taking aim shoots back at once.
+- **And at most three shooting at once, per garrison.** Here the squad does
+  share something: each `Garrison` and the town's `Townsfolk` own one
+  `FireTurns`, and a brain needs a turn to start a burst (`squad_fire_cap`, 3
+  in the base profiles). With the turns taken it keeps aiming and asks again
+  0.3 to 0.9 s later. The rest still lives in the brain: the garrison only
+  hands over the object and sets its clock, and a turn nobody asks for in
+  0.6 s lapses, so a guard killed mid-burst or gone hunting never keeps one.
+  The cap is per garrison, so the locals and the Remnant in one town are three
+  each, and a big fight across two garrisons is still at most six.
+- **Later bursts get a roll too.** Up from cover, a guard waits `windup_s`
+  plus a random 0 to `burst_wait_max_s` (0.8 s) before its next burst. The
+  random hide time already spreads them; this keeps two guards whose hide
+  times come out close from falling back into step.
+
 ## 2026-12-03 — The locals forget fast and hide from the guards' fights; an outpost mends standing
 
 - **A face is remembered for 40 s, not 240, and only up close.** After you get
@@ -2940,3 +2967,80 @@ or more named stats (`max_health`, `bribe`, `job_pay`, ...).
   and their numbers never ask.
 - **Points are never refunded.** No respec; prestige (#1127) resets a lane and
   keeps a star instead.
+
+## Speeders are kept per planet (2026-12-08)
+
+A speeder you buy, win on pink slips or keep after a chase waits on the planet
+you got it on. Every planet has its own limits: one of each model its seller
+sells, plus pink slips up to its row (`SpeederPost.owned_cap`).
+
+- **The live list is the planet you are on's.** `WorldState.speeder_fits` and
+  the `speeders_owned` counter keep meaning "your speeders", so the seller, the
+  mechanic, the races, the HUD and the map need no change. `speeders_on(planet)`
+  swaps them on arrival (TownDemo, as the planet is built) and keeps every other
+  planet's list in `speeder_garages`. Alternative: one list with a planet on
+  each fit. Rejected: every reader of the list would have to filter it, and slot
+  numbers (parking, names, Call) would mean different things per planet.
+- **Older saves: every speeder is on the home planet.** That is where they were
+  bought; other planets were only showing copies of them.
+- **The red port has a row.** Five spots beside the Crown's main gate, the home
+  row's numbers, from the planet file's `speeder_line`
+  (`PlanetGen.add_speeder_line`); the sea town keeps its pad.
+- **A speeder's name is per planet too.** The home planet's keep their old name
+  keys, so no names change.
+
+## The field's outposts are their own station file (2026-12-08)
+
+The asteroid field's four outposts used the gas giant's `skimmer_outpost.json`,
+whose refinery hangs on a gantry 21 m under the deck and whose middle is a gap
+you drop through: on a rock both led into stone.
+
+- **A copy, not an override.** `rock_outpost.json` is the skimmer outpost with
+  three changes, as `dark_station.json` is the orbital station's. Alternative:
+  per-landmark overrides in the planet file. Rejected: a station's look and fill
+  are read by station id, and a second id is what the kit already does.
+- **`solid_core` closes the middle.** One flag on the hull: the plate and
+  ceiling run to the middle, with no gap shields, shaft, elevator doors or keel.
+  Any one-floor station on solid ground can use it.
+- **The tanks go in a room, shrunk.** `skimmer.in_room` stands the units on the
+  floor; each unit's `scale` (0.6) brings the 16 to 19 m tanks under the 14 m
+  ceiling. The tank node itself is scaled, so its body, look and smoke all
+  follow without QuantoniumRefinery knowing.
+
+## City streets: crowds, civilians and street traffic (2026-12-08)
+
+The red world's city felt empty: a dozen walkers at most, no moving speeders
+off the skyway, and every local fought back.
+
+- **Street traffic drives on the paving, and the streets are cleared for it.**
+  Cars keep right, `lane_m` 1.25 m either side of the middle of the 7 m wall
+  street and avenues, on TrafficSim tracks built by `StreetRoutes`. Walkers on
+  those streets keep to a kerb (`walkers.kerb_m`), 0.7 m from the edge, and a car
+  stops for anyone on foot in its lane (`see_person_m`), so a walker crossing to
+  turn up an avenue holds it up. Kerb parking is gone from the streets with
+  traffic (`parked.wall` false): what is left stands down the middle of each
+  avenue's last `avenue_end_m`, past where its traffic turns round. On the
+  Crown that is 18 parked speeders where there were 57. Alternative: cars riding
+  3 m and 6 m over the walkers' heads (the first cut). Rejected: the user wants
+  them on the ground, and fewer. An avenue's traffic starts `avenue_start_m`
+  out from its gate, so its turn round stays off the wall street's lanes. The
+  3–4 m lanes between home rows are footpaths and get no cars.
+- **No street scenes on the kerbs of a street with traffic.** The street-scene
+  stalls (#1157) could take up to 5.4 m of a 7 m street's edge, and moved
+  walkers toward the middle to get round them. With cars in the middle, a
+  stall on the wall street or an avenue takes an empty lot beside it only;
+  the alleys keep kerb stalls. A kerb walker whose stroll runs into a stall
+  stops short of it rather than stepping into a lane. The walker-against-stall
+  check is now exact (segment against box), so the scene plan stays well
+  inside its load budget with twice the walkers.
+- **A dead end is a U-turn.** The Crown's wall street is broken where the road
+  down leaves, so it is one open chain: out on the right, round, back. A wall
+  street that closes is two rings, one each way.
+- **Half the city is unarmed.** Civilian profiles (`*_civilian`: no sidearm,
+  `noncombat`) are half of each walker list and half the port town's walkers
+  and patrons (`locals.civilians`). In a fight they run to the far end of the
+  stretch of street they are on (Townsfolk.run_from), then crouch, so they never
+  cut through a wall.
+- **Street events try the next one.** An event that cannot start (no thief
+  runner, no traffic) now gives way to the next by weight instead of blocking
+  every event behind it, and a called-off one retries in 30 s, not a full gap.

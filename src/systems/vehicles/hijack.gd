@@ -193,6 +193,11 @@ func scenery() -> Array:
 			for id in life.parked:
 				if is_instance_valid(life.parked[id]):
 					out.append(life.parked[id])
+			var st = life.traffic
+			if st != null and is_instance_valid(st):
+				for id in st.nodes:
+					if is_instance_valid(st.nodes[id]):
+						out.append(st.nodes[id])
 	return out
 
 
@@ -354,7 +359,10 @@ func _take_scenery(s: SpeederNode) -> void:
 	var driven := s.has_meta("traffic")
 	var h = demo.get("heights")
 	if driven:
-		if h != null and h.traffic != null:
+		var tr = s.get_parent()            # the skyway's traffic, or a quarter's street traffic
+		if tr != null and tr.has_method("take"):
+			tr.take(int(s.get_meta("traffic")))
+		elif h != null and h.traffic != null:
 			h.traffic.take(int(s.get_meta("traffic")))
 		else:
 			s.queue_free()
