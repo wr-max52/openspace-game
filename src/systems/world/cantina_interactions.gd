@@ -131,6 +131,8 @@ func _scan() -> void:
 		var d := p.global_position.distance_to(c)
 		if d < PLACE_M and not bool(s.placed):
 			_stand(s)
+		if bool(s.placed) and not bool(s.get("talked", false)):
+			_attach_talk(s)
 		if d < float(s.near_m) and d < best_d:
 			best = s
 			best_d = d
@@ -172,8 +174,9 @@ func regular() -> Node3D:
 
 func regular_name() -> String:
 	var r := regular()
-	if r != null and str(r.get("display_name")) != "":
-		return str(r.display_name)
+	var shown = r.get("display_name") if r != null else null
+	if shown != null and str(shown) != "":
+		return str(shown)
 	return str(_cur.get("data", {}).get("name", "Regular"))
 
 
@@ -303,10 +306,21 @@ func _stand(s: Dictionary) -> void:
 			n.align_to_ground()
 	s.placed = true
 	s.regular = n
-	if bool(s.data.get("talker", false)):
-		s.placed = _join_talk(s, n)              # their own talk is not on the host yet: try again
+	_attach_talk(s)
+
+
+## The regular stands with the town's people (look or not); their talk joins the
+## bar's talk host once it is built (a later, look-only stage), so `_scan` keeps
+## trying until it takes.
+func _attach_talk(s: Dictionary) -> void:
+	var n = s.get("regular")
+	if bool(s.get("talked", false)) or n == null or not is_instance_valid(n) or demo.get("bar") == null:
 		return
-	_talk_spot(s, n)
+	if bool(s.data.get("talker", false)):
+		s.talked = _join_talk(s, n)              # their own talk is not on the host yet: try again
+	else:
+		_talk_spot(s, n)
+		s.talked = true
 
 
 func _standing_at(s: Dictionary, pos: Vector3) -> Node3D:
@@ -324,7 +338,8 @@ func _talk_spot(s: Dictionary, n: Node3D) -> void:
 	var host = demo.get("bar")
 	if host == null:
 		return
-	var who := str(n.get("display_name")) if str(n.get("display_name")) != "" else str(s.data.get("name", "Regular"))
+	var shown = n.get("display_name")
+	var who := str(shown) if shown != null and str(shown) != "" else str(s.data.get("name", "Regular"))
 	var card := { "id": "cantina_regular_" + str(s.cantina.id), "name": who, "actions": [],
 		"canned": { "default": [str(s.data.get("lines", {}).get("offer", "..."))] } }
 	var spot := TalkSpot.new(NpcBrain.new(null, card), n, n.global_position)

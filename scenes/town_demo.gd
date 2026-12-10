@@ -416,6 +416,7 @@ func build_plan(staged_build: bool) -> Array:
 		add.call("warm_fx", SHELL, func(): FxWarmup.start(self); return true)
 	add.call("player", SHELL, func(): _spawn_player(); return true)
 	add.call("club", SHELL, func(): _add_club_music(); return true)    # issue #104: the cantina's club mix
+	add.call("cantina_regulars", SHELL, func(): _build_cantina_interactions(); return true)
 	add.call("pads", SHELL, func(): _build_launch_pads(); return true)
 	add.call("world_flags", SHELL, func(): _world_from_scene(); return true)
 	if staged_build:
@@ -2097,6 +2098,17 @@ func in_street(p: Vector3) -> bool:
 
 ## `scripted` = CI providers (no network); `save_path` "" = do not persist, null =
 ## the save being played (SaveSlots: story or free roam).
+## Issue #1245: each cantina's regular and their interaction (CantinaIndex data).
+## People come before the look (they stand in greybox too); their talk joins the
+## bar once `_build_bar` has made it.
+func _build_cantina_interactions() -> void:
+	if cantina_interactions != null:
+		return
+	cantina_interactions = CantinaInteractions.new()
+	cantina_interactions.setup(self)
+	add_child(cantina_interactions)
+
+
 func _build_bar(scripted = null, save_path = null) -> void:
 	bar = ConversationHost.new()
 	bar.name = "Bar"
@@ -2110,10 +2122,6 @@ func _build_bar(scripted = null, save_path = null) -> void:
 		if is_instance_valid(w[1]):
 			_talker(w[0], w[1])
 	_talk_wait.clear()
-	# Issue #1245: each cantina's regular and their interaction (CantinaIndex data).
-	cantina_interactions = CantinaInteractions.new()
-	cantina_interactions.setup(self)
-	add_child(cantina_interactions)
 
 
 ## M13: gear in the town. Pickups and vendors come from content/core; the gear

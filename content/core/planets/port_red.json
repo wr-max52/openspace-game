@@ -1408,7 +1408,10 @@
             { "id": "last_tram", "name": "last tram", "price": 6, "heal": 7, "line": "Black coffee with a shot in it. You'll make it home." },
             { "id": "red_booth_rye", "name": "red booth rye", "price": 10, "heal": 10, "line": "The bottle the corner booth keeps. They won't miss one glass." },
             { "id": "long_shadow", "name": "long shadow", "price": 18, "heal": 14, "line": "From behind the screen. Drink it slow and don't turn round." }
-          ] },
+          ],
+          "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
+            "odds": 0.3, "roll_s": 30, "first_s": 60, "cooldown_s": 360,
+            "note": "Issue #1245: a grudge comes to you here, as in the Hayloft and the Crucible (src/systems/world/cantina_kinds/grudge.gd): no regular, no spot; someone on the plan's party or patron spots walks up with the street's grudge and a push is a fist fight." } },
         "club": "dust_lounge", "club_note": "Issue #1242: the bar plays the port's lounge mix (the planet's own; named here so it stays the lounge if the planet's changes).",
         "cantina_note": "The Paper Moon is built to a plan (content/core/cantinas/paper_moon.json, drawn from content/look/cantinas/paper_moon.json): a narrow dark-brick tower between two blocks, the long bar room below, three solid floors of flats above. The plan places the barkeep, two patrons, four dancers (`dancer`'s profile: one on the small stage, three behind the paper screen), the band on the mezzanine (band.players in order) and five party-goers (cantina_build.party).",
         "dancer": "dancer_lantern",
