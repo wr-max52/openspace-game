@@ -530,10 +530,16 @@ func _orbit(c: Vector2, r: float, col: Color) -> void:
 
 ## A planet: its disc in its colour, lit from the top left, its rim in its dark
 ## colour (the lava moon's glows), the ringed giant's bands and ring.
-func _draw_body(at: Vector2, r: float, b: Dictionary, ink: Color) -> void:
+func _draw_body(at: Vector2, r: float, b: Dictionary, _ink: Color) -> void:
 	if not (b.get("field", {}) as Dictionary).is_empty():
 		_draw_field(at, r, b)
 		return
+	paint_body(self, at, r, b)
+
+
+## The ball as the chart draws it, on any canvas item (the planet builder's
+## preview, issue #1188). `b`: color and dark as Colors, bands, ring.
+static func paint_body(ci: CanvasItem, at: Vector2, r: float, b: Dictionary) -> void:
 	var col: Color = b.color
 	var dark: Color = b.dark
 	var ring: Dictionary = b.get("ring", {})
@@ -553,23 +559,25 @@ func _draw_body(at: Vector2, r: float, b: Dictionary, ink: Color) -> void:
 			ring_ks.append(lerpf(inner, outer, i / 3.0))
 		for k in ring_ks:                      # the back half, behind the ball
 			var pts: PackedVector2Array = ring_pts.call(k)
-			draw_polyline(pts.slice(24, 49), Color(ring_col, 0.55), 1.5, true)
-	draw_circle(at, r + 1.5, Color(0, 0, 0, 0.8))
-	draw_circle(at, r, col)
+			ci.draw_polyline(pts.slice(24, 49), Color(ring_col, 0.55), 1.5, true)
+	ci.draw_circle(at, r + 1.5, Color(0, 0, 0, 0.8))
+	ci.draw_circle(at, r, col)
 	if float(b.get("bands", 0.0)) > 0.0 and r > 6.0:
 		var n := mini(int(b.bands * 0.5), int(r / 3.0))
+		var th := 2.0 * r / n * 0.6
 		for i in n:
 			var y := -r + (i + 0.5) * 2.0 * r / n
-			var w := sqrt(maxf(r * r - y * y, 0.0))
-			if i % 2 == 0:
-				draw_line(at + Vector2(-w, y), at + Vector2(w, y), Color(dark, 0.22), 2.0 * r / n * 0.6)
-	draw_circle(at + Vector2(-0.28, -0.28) * r, r * 0.55, Color(col.lightened(0.35), float(look().get("highlight", 0.28))))
-	draw_arc(at, r - 0.75, PI * 0.05, PI * 1.05, 48, Color(0, 0, 0, 0.35), maxf(r * 0.35, 1.5), true)   # the night side, lower right
-	draw_arc(at, r, 0.0, TAU, 64, Color(dark, 0.9), 1.5, true)
+			var edge := absf(y) + th * 0.5        # the band's edge further from the middle: it stays inside the ball
+			var w := sqrt(maxf(r * r - edge * edge, 0.0))
+			if i % 2 == 0 and w > 0.0:
+				ci.draw_line(at + Vector2(-w, y), at + Vector2(w, y), Color(dark, 0.22), th)
+	ci.draw_circle(at + Vector2(-0.28, -0.28) * r, r * 0.55, Color(col.lightened(0.35), float(look().get("highlight", 0.28))))
+	ci.draw_arc(at, r - 0.75, PI * 0.05, PI * 1.05, 48, Color(0, 0, 0, 0.35), maxf(r * 0.35, 1.5), true)   # the night side, lower right
+	ci.draw_arc(at, r, 0.0, TAU, 64, Color(dark, 0.9), 1.5, true)
 	if not ring.is_empty():
 		for k in ring_ks:                      # the front half, over it
 			var pts: PackedVector2Array = ring_pts.call(k)
-			draw_polyline(pts.slice(0, 25), Color(ring_col, 0.75), 1.5, true)
+			ci.draw_polyline(pts.slice(0, 25), Color(ring_col, 0.75), 1.5, true)
 
 
 ## An asteroid field: a faint haze, its spiral arms of rocks round its dock (the

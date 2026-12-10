@@ -118,7 +118,12 @@ func load_from(root: String = ROOT) -> bool:
 	_load_category(root, "planets", planets)
 	# Issue #1187: player-made planets, one file each (content/community/planets),
 	# beside the manifest's: from here on each is an ordinary planet.
-	load("res://src/systems/community/community_planet.gd").add_to(planets)
+	var community_planet = load("res://src/systems/community/community_planet.gd")
+	community_planet.add_to(planets)
+	# Issue #1189: then this player's own (Try it, the "mine" folder): a shipped
+	# file with the same id wins, an orbit a shipped one has moves theirs on, and
+	# none are read in a LAN world.
+	community_planet.add_to(planets, load("res://src/systems/community/community_mine.gd").dir("planets"), true)
 	# Issue #237: saved town layouts. A planet names its town (the place: port_town)
 	# and the layout it is built to; that town is also a location, so get_location
 	# ("port_town") is the planet's chosen layout.

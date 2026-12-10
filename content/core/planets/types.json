@@ -17,14 +17,15 @@
       "frontier_6": { "frontier": true, "sun_at": [0, 0, 0], "star": { "color": "#e8d8ff" }, "orbit_deg": 50, "galaxy_at": { "arm": 0, "t": 0.88, "off": -0.010 } }
     },
     "frontier": {
-      "note": "Issue #1186: the frontier systems (space.systems entries with frontier true): a sun and free orbits, empty until players build planets in them (#1185). No label: the name engine names each (kind star_kind). Orbit n (1 based) sits orbits.first_m + (n-1) * orbits.step_m from the sun, in the sun's plane, turned (n-1) * orbits.turn_deg round from the system's own orbit_deg. They are spaced so the biggest ball a player may build (types: the kinds offered; their largest bubble) in any orbit keeps space.bubble_margin from every other orbit, and sun_clear_m from the sun; every trip between two orbits of one system takes trip_s seconds (the trips ship, flown straight; tests/test_frontier.gut.gd). A warp drops you arrive_m from the sun, nose on orbit 1. beacon: what marks a free orbit in space (a glowing core and a flat ring, metres) and on the HUD.",
+      "note": "Issue #1186: the frontier systems (space.systems entries with frontier true): a sun and free orbits, empty until players build planets in them (#1185). No label: the name engine names each (kind star_kind). Orbit n (1 based) sits orbits.first_m + (n-1) * orbits.step_m from the sun, in the sun's plane, turned (n-1) * orbits.turn_deg round from the system's own orbit_deg. They are spaced so the biggest ball a player may build (types: the kinds offered; their largest bubble) in any orbit keeps space.bubble_margin from every other orbit, and sun_clear_m from the sun; every trip between two orbits of one system takes trip_s seconds (the trips ship, flown straight; tests/test_frontier.gut.gd). A warp drops you arrive_m from the sun, nose on orbit 1. beacon: what marks a free orbit in space (a glowing core and a flat ring, metres) and on the HUD. chart_reach_m: flying this close to a free orbit's beacon offers [Z] Chart a planet here (issue #1188).",
       "star_kind": "star",
       "types": ["sand", "red_desert", "water_ball", "gas_ball", "asteroid", "lava_moon"],
       "orbits": { "count": 5, "first_m": 34000.0, "step_m": 6000.0, "turn_deg": 144.0 },
       "sun_clear_m": 16000.0,
       "arrive_m": 9000.0,
       "trip_s": [15.0, 95.0],
-      "beacon": { "core_m": 60.0, "ring_m": 420.0, "ring_w_m": 18.0, "color": "#7fe0ff", "energy": 3.0 }
+      "beacon": { "core_m": 60.0, "ring_m": 420.0, "ring_w_m": 18.0, "color": "#7fe0ff", "energy": 3.0 },
+      "chart_reach_m": 2500.0
     },
     "galaxy": {
       "note": "Issue #942: the galaxy map (src/ui/galaxy_view.gd), the Map page's level above a system's chart and the warp drive's picker. A spiral seen from above: 'arms' arms from the core out to the rim, each turning 'turns' times round, 'core_r' of the way out where the arms start. 'stars' faint dots spread round the arms ('spread', a fraction of the radius, wider toward the rim) and 'core_stars' round the bright core. 'seed' fixes the pattern. 'tilt' squashes it into an ellipse (1 = straight down). Colours: core, arm (the near-core stars blend from core to arm), dust (the faint haze along each arm). Each system sits where its own 'galaxy_at' says (space.systems).",

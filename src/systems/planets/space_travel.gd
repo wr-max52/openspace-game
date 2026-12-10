@@ -60,6 +60,8 @@ var _with_looks := false
 var beacons: Array = []              ## issue #1186: a frontier system's free orbits here: { index, at }
 var _beacon_root: Node3D = null
 var recentres := 0                   ## times open space's origin moved under the ship (tests, traces)
+var builder: PlanetBuilderPanel = null    ## issue #1188: the planet builder, made the first time Z opens it
+var _drafts_seen: Dictionary = {}    ## orbit index -> it has a draft (the prompt's words), until the builder closes
 
 ## Open space's floating origin (types.json space.recentre): how far this scene's
 ## origin has moved from the sun, in whole steps. Zero on every planet and at the
@@ -170,6 +172,128 @@ func free_orbit_near(pos: Vector3, reach: float) -> Dictionary:
 			best_d = d
 			best = o
 	return best
+
+
+## Issue #1188: the free orbit whose beacon is in reach for [Z] Chart a planet
+## here, or {}. Only in a frontier system's open space (the only place with
+## beacons), flying, not on the bay or dock autopilot, the builder shut.
+func chart_orbit() -> Dictionary:
+	if not open or beacons.is_empty() or pilot == null or traveling != "" or not is_inside_tree():
+		return {}
+	if builder != null and builder.visible:
+		return {}
+	if not pilot.piloting or pilot.atmo.state != AtmoFlight.State.FLYING or pilot.bay_landing or pilot.docking:
+		return {}
+	return free_orbit_near(pilot.atmo.position(), chart_reach())
+
+
+## How close to a free orbit's beacon Z charts a planet (types.json frontier).
+static func chart_reach() -> float:
+	return float(PlanetGen.frontier_cfg().get("chart_reach_m", 2500.0))
+
+
+## The [Z] prompt for the free orbit in reach, or "".
+## Issue #1189: else Back to the builder by your own planet.
+func chart_prompt() -> String:
+	var o := chart_orbit()
+	if o.is_empty():
+		return GameFlow.label("back_to_builder") if mine_in_reach() != "" else ""
+	var i := int(o.index)
+	if not _drafts_seen.has(i):
+		_drafts_seen[i] = CommunityPlanet.has_draft(PlanetGen.current_system(), i)
+	return GameFlow.label("chart_planet_draft" if bool(_drafts_seen[i]) else "chart_planet")
+
+
+## Z: open the planet builder on free orbit `o` (its draft, or a blank).
+func chart(o: Dictionary) -> void:
+	if o.is_empty():
+		return
+	_builder().open(PlanetGen.current_system(), int(o.index))
+
+
+func _builder() -> PlanetBuilderPanel:
+	if builder == null:
+		builder = PlanetBuilderPanel.new()
+		add_child(builder)
+		builder.closed.connect(func(): _drafts_seen.clear())
+		builder.tried.connect(_tried)            # issue #1189
+		builder.removed.connect(_removed)
+	return builder
+
+
+# ------------------------------------------------------------------ your own planet (issue #1189)
+
+## Your own planet (Try it) whose [Z] Back to the builder is in reach, or "":
+## in open space within chart_reach of its bubble; in its own scene, above the
+## edge of space. Flying, not on the bay or dock autopilot, the builder shut.
+func mine_in_reach() -> String:
+	if pilot == null or traveling != "" or not is_inside_tree() or (builder != null and builder.visible):
+		return ""
+	if not pilot.piloting or pilot.atmo.state != AtmoFlight.State.FLYING or pilot.bay_landing or pilot.docking:
+		return ""
+	if not open:
+		return here_id if PlanetTry.is_mine(here_id) and pilot.atmo.altitude() >= pilot.atmo.space_altitude else ""
+	var pos: Vector3 = pilot.atmo.position()
+	var best := ""
+	var best_d := chart_reach()
+	for b in bodies:
+		if float(b.handoff) <= 0.0 or not PlanetTry.is_mine(str(b.id)):
+			continue
+		var d: float = pos.distance_to(b.at) - float(b.radius) - float(b.handoff)
+		if d <= best_d:
+			best_d = d
+			best = str(b.id)
+	return best
+
+
+## Open the builder on your own planet `id`: the draft of the orbit it was built
+## in, else its file. The Map page's button calls this too (landed on it is fine).
+func open_mine(id: String) -> bool:
+	var c: Dictionary = PlanetTry._cc().planets.get(id, {})
+	if not bool(c.get("mine", false)):
+		return false
+	var sys := str(c.get("system", ""))
+	var orbit := int(c.get("asked_orbit", c.get("orbit", 0)))
+	var d := CommunityPlanet.load_draft(sys, orbit)
+	if d.is_empty() or str(d.get("system", "")) != sys or int(d.get("orbit", 0)) != orbit:
+		d = PlanetTry.file_at(sys, orbit)
+	if d.is_empty():
+		return false
+	if pilot != null:
+		pilot._throttle = 0.0
+	_builder().open_on(d)
+	return true
+
+
+## Try it: the planet is in your game and you are in your ship in orbit over it.
+func _tried(p: Dictionary) -> void:
+	var pl := PlanetTry.go(p, pilot, get_tree() if is_inside_tree() else null)
+	if pl.is_empty() and pilot != null and pilot.hud != null:
+		pilot.hud.toast(CommunityPlanet.label("try_failed"), 3.0)
+
+
+## Remove from my game, pressed while the planet is here (its scene, or in this
+## open space's sky): the builder closes and open space takes over where you are,
+## so the orbit is free again round you. Called before the file goes.
+func _removed(p: Dictionary) -> void:
+	var id := str(p.get("id", ""))
+	var plan := {}
+	if here_id == id:
+		plan = PlanetTry.leave_plan(id, pilot)
+	elif open and bodies.any(func(b): return str(b.id) == id) and pilot != null and pilot.piloting:
+		var xf: Transform3D = pilot.atmo.transform()
+		plan = { "to": PlanetGen.open_space_id(), "extra": { "handoff": { "position": pilot.atmo.position() + shift,
+			"basis": pilot.atmo.flight.basis, "speed": pilot.atmo.speed(), "throttle": pilot._throttle,
+			"camera": xf.affine_inverse() * pilot.chase.xform, "camera_mode": pilot.chase.mode } } }
+	if plan.is_empty():
+		return
+	builder.close()
+	traveling = PlanetGen.open_space_id()
+	if not change:
+		last_handoff = plan.extra
+		return
+	GameFlow.flown_key = pilot.berth_key() if pilot != null else ""
+	GameFlow.travel(get_tree(), PlanetGen.open_space_id(), pilot.ship_id if pilot != null else "", "", plan.extra)   # the scene swaps next frame, after the file is gone
 
 
 ## Issue #1186: every free orbit's beacon, one node: a glowing core and a flat

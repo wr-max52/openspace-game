@@ -1,5 +1,5 @@
 class_name CommunityNpcPanel
-extends CanvasLayer
+extends CommunityBuilderPanel
 ## Issue #147: the NPC builder. Opened at a free market stall ([E] Make this
 ## stall keeper yours, CommunityStalls). Four pages:
 ##
@@ -21,91 +21,43 @@ extends CanvasLayer
 ## Every change is kept as a draft for this place (CommunityNpc.save_draft), so
 ## coming back carries on. "Try them out" closes the panel and puts them behind
 ## the counter to talk to (tried); nothing of them goes in the save. The game
-## is paused while it is open.
+## is paused while it is open. The frame, the checks list and the send page's
+## layout are CommunityBuilderPanel's (issue #1188), shared with the planet builder.
 
 signal tried(npc: Dictionary)
 signal sent(npc: Dictionary, url: String)    ## issue #1176: a pull request was opened or updated
-signal closed
 
-const SIZE := Vector2(820, 660)
-const INK_DIM := Color(1, 1, 1, 0.55)
-const RED := Color("#e07060")
-const GREEN := Color("#6ee07a")
-const GOLD := Color("#d8b878")
 const LINE_FIELDS := ["speech", "greetings_stranger", "greetings_regular", "small_talk", "bye"]
 
 var npc: Dictionary = {}
 var others: Array = []               ## the stall keepers already in (their names and ids are taken)
-var errors: Array = []               ## CommunityNpc.validate, as of the last change
-var tabs: TabContainer
 var look: CharacterBuilder
-var status: Label
 var pr_button: Button
 var send_button: Button              ## issue #1176: the game opens the pull request for you
 var sent_row: HBoxContainer          ## "Sent" and Open on GitHub, after a send
+var connect_box: GitHubConnectBox    ## issue #1175: connect GitHub, on the Check & send page
 var _sent_label: Label
 var _sent_url := ""
 var _sending := false
-var connect_box: GitHubConnectBox    ## issue #1175: connect GitHub, on the Check & send page
-var _panel: PanelContainer
-var _title: Label
 var _wares_heading: Label            ## issue #1182: hidden for a regular (no counter)
-var _f: Dictionary = {}              ## field -> its control
 var _counts: Dictionary = {}         ## field -> Label "12 / 300"
 var _knows: Dictionary = {}          ## knowable id -> [CheckBox, LineEdit]
-var _checks: VBoxContainer
-var _file: TextEdit
-var _where: Label
-var _loading := false
-var _was_mouse := Input.MOUSE_MODE_VISIBLE
 
 
-func _ready() -> void:
-	name = "CommunityNpcPanel"
-	layer = 9
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.06, 0.06, 0.97)
-	sb.border_color = Color("#b08e50")
-	sb.set_border_width_all(1)
-	for side in ["left", "right", "top", "bottom"]:
-		sb.set("content_margin_" + side, 14)
-	_panel.add_theme_stylebox_override("panel", sb)
-	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_panel.add_child(v)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 18)
-	v.add_child(_title)
-	tabs = TabContainer.new()
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tabs.tab_changed.connect(func(_i): _refresh_checks())
-	v.add_child(tabs)
-	tabs.add_child(_look_page())
-	tabs.add_child(_who_page())
-	tabs.add_child(_lines_page())
-	tabs.add_child(_send_page())
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	v.add_child(h)
+func _builder_name() -> String:
+	return "CommunityNpcPanel"
+
+
+func _pages() -> Array:
+	return [_look_page(), _who_page(), _lines_page(), _send_page()]
+
+
+func _bar(h: HBoxContainer) -> void:
 	var try_b := Button.new()
 	try_b.text = "Try them out"
 	try_b.tooltip_text = "Close the builder and talk to them where they stand. Nothing of them goes in your save."
 	try_b.pressed.connect(_try)
 	h.add_child(try_b)
-	var close_b := Button.new()
-	close_b.text = "Close"
-	close_b.pressed.connect(close)
-	h.add_child(close_b)
-	status = Label.new()
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.add_theme_color_override("font_color", INK_DIM)
-	h.add_child(status)
-	visible = false
 
 
 ## Open on `data` (a draft, or CommunityNpc.blank). `taken`: the stall keepers
@@ -115,38 +67,10 @@ func open(data: Dictionary, taken: Array = []) -> void:
 	others = taken
 	_fit()
 	_fill()
-	_title.text = "Your %s  ·  %s" % [CommunityNpc.title(CommunityNpc.spot_of(npc)), _stall_name()]
 	_wares_heading.visible = _has("wares")
 	(_f.wares as Control).visible = _has("wares")
 	connect_box.refresh()
-	tabs.current_tab = 0
-	status.text = ""
-	visible = true
-	_was_mouse = Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().paused = true
-	_refresh_checks()
-
-
-func close() -> void:
-	if not visible:
-		return
-	_pull()
-	visible = false
-	get_tree().paused = false
-	Input.mouse_mode = _was_mouse
-	closed.emit()
-
-
-func _process(_dt: float) -> void:
-	if visible and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		close()
+	_show("Your %s  ·  %s" % [CommunityNpc.title(CommunityNpc.spot_of(npc)), _stall_name()])
 
 
 func _try() -> void:
@@ -164,14 +88,6 @@ func _stall_name() -> String:
 ## Issue #1182: the builder fits the spot: what is on the counter only for a stall keeper.
 func _has(field: String) -> bool:
 	return CommunityNpc.has_field(CommunityNpc.spot_of(npc), field)
-
-
-func _fit() -> void:
-	var vp := get_viewport().get_visible_rect().size if is_inside_tree() else SIZE
-	var s := Vector2(minf(SIZE.x, vp.x - 40.0), minf(SIZE.y, vp.y - 40.0))
-	_panel.custom_minimum_size = s
-	_panel.size = s
-	_panel.position = (vp - s) * 0.5
 
 
 # ------------------------------------------------------------------ pages
@@ -201,18 +117,6 @@ func _look_page() -> Control:
 	col.add_child(_wares_heading)
 	var wares: Dictionary = CommunityNpc.template().get("wares", {})
 	col.add_child(_options("wares", wares.keys().map(func(id): return [id, str(wares[id]).capitalize()])))
-	return scroll
-
-
-## A page that scrolls: the ScrollContainer, its VBox the page's first child.
-func _scroll(title: String) -> ScrollContainer:
-	var scroll := ScrollContainer.new()
-	scroll.name = title
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 6)
-	scroll.add_child(v)
 	return scroll
 
 
@@ -276,17 +180,12 @@ func _lines_page() -> Control:
 func _send_page() -> Control:
 	var scroll := _scroll("Check & send")
 	var page: VBoxContainer = scroll.get_child(0)
-	_where = _label("")
-	_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(_where)
-	_checks = VBoxContainer.new()
-	page.add_child(_checks)
+	var h := _send_frame(page)
+	# Issue #1175: Connect GitHub sits between the checks and the buttons.
 	connect_box = GitHubConnectBox.new()
 	connect_box.changed.connect(func(_login): _use_account(); _changed())
 	page.add_child(connect_box)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	page.add_child(h)
+	page.move_child(connect_box, h.get_index())
 	send_button = Button.new()
 	send_button.text = "Send"
 	send_button.tooltip_text = "Opens a pull request from your GitHub account with this file in it."
@@ -307,10 +206,12 @@ func _send_page() -> Control:
 		DisplayServer.clipboard_set(CommunityNpc.to_json(npc))
 		status.text = "The file is on your clipboard.")
 	h.add_child(copy)
+	# Issue #1176: after a send, "Sent" and Open on GitHub, under the buttons.
 	sent_row = HBoxContainer.new()
 	sent_row.add_theme_constant_override("separation", 10)
 	sent_row.visible = false
 	page.add_child(sent_row)
+	page.move_child(sent_row, h.get_index() + 1)
 	_sent_label = _label("")
 	_sent_label.add_theme_color_override("font_color", GREEN)
 	_sent_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -320,27 +221,10 @@ func _send_page() -> Control:
 	open_b.text = "Open on GitHub"
 	open_b.pressed.connect(func(): OS.shell_open(_sent_url))
 	sent_row.add_child(open_b)
-	page.add_child(_heading("The file"))
-	_file = TextEdit.new()
-	_file.editable = false
-	_file.custom_minimum_size = Vector2(0, 260)
-	page.add_child(_file)
 	return scroll
 
 
 # ------------------------------------------------------------------ controls
-
-func _label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	return l
-
-
-func _heading(text: String) -> Label:
-	var l := _label(text)
-	l.add_theme_color_override("font_color", GOLD)
-	return l
-
 
 func _line(parent: Control, field: String, title: String, hint: String) -> void:
 	parent.add_child(_heading(title))
@@ -373,24 +257,6 @@ func _text(parent: Control, field: String, title: String, hint: String, height: 
 	te.text_changed.connect(_changed)
 	parent.add_child(te)
 	_f[field] = te
-
-
-func _options(field: String, items: Array) -> OptionButton:
-	var ob := OptionButton.new()
-	ob.custom_minimum_size = Vector2(260, 0)
-	for it in items:
-		ob.add_item(str(it[1]))
-		ob.set_item_metadata(ob.item_count - 1, it[0])
-	ob.item_selected.connect(func(_i): _changed())
-	_f[field] = ob
-	return ob
-
-
-func _select(ob: OptionButton, value) -> void:
-	for i in ob.item_count:
-		if str(ob.get_item_metadata(i)) == str(value) or (value is float and str(ob.get_item_metadata(i)) == str(int(value))):
-			ob.select(i)
-			return
 
 
 # ------------------------------------------------------------------ data <-> controls
@@ -482,13 +348,9 @@ func _lines_of(field: String) -> Array:
 	return out
 
 
-func _changed() -> void:
-	if _loading:
-		return
+func _after_pull() -> void:
 	_apply_scale()
-	_pull()
 	_counts_update()
-	_refresh_checks()
 
 
 func _apply_scale() -> void:
@@ -506,24 +368,24 @@ func _counts_update() -> void:
 			lbl.text = "%d / %d" % [(_f[k] as TextEdit).text.strip_edges().length(), int(lim.get("max", 300))]
 
 
-func _refresh_checks() -> void:
-	if _checks == null or npc.is_empty():
-		return
-	errors = CommunityNpc.validate(npc, others)
-	for c in _checks.get_children():
-		c.queue_free()
-	if errors.is_empty():
-		var ok := _label("✓  Ready to send.")
-		ok.add_theme_color_override("font_color", GREEN)
-		_checks.add_child(ok)
-	for e in errors:
-		var l := _label("✗  " + str(e.text))
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_color_override("font_color", RED)
-		_checks.add_child(l)
-	_where.text = "%s %s. Once the pull request is merged, everyone meets them there in the next build. The file: %s" % [
+func _has_file() -> bool:
+	return not npc.is_empty()
+
+
+func _validate() -> Array:
+	return CommunityNpc.validate(npc, others)
+
+
+func _where_text() -> String:
+	return "%s %s. Once the pull request is merged, everyone meets them there in the next build. The file: %s" % [
 		CommunityNpc.display_name(npc), ("keeps " if _has("wares") else "is a regular at ") + _stall_name(), CommunityNpc.repo_path(npc)]
-	_file.text = CommunityNpc.to_json(npc)
+
+
+func _file_text() -> String:
+	return CommunityNpc.to_json(npc)
+
+
+func _checked() -> void:
 	pr_button.disabled = not errors.is_empty()
 	_sync_send()
 

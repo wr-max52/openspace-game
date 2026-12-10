@@ -1,6 +1,6 @@
 {
   "id": "community_planet_template",
-  "note": "Issue #1187: what a player-made planet gets beyond the fields its file holds (CommunityPlanet.planet). 'base' goes into every planet; 'town_kinds' are the four main towns the builder offers, each with the types it fits and what it adds (a saved layout, or a generated town; a sealed station is the generated town on a type that is enclosed); 'acts' are the club nights (a band on a cantina's stage, or a DJ in a sealed station's dome), each with the town kinds it fits. Never part of the story: no encounter, no story flags.",
+  "note": "Issue #1187: what a player-made planet gets beyond the fields its file holds (CommunityPlanet.planet). 'base' goes into every planet; 'town_kinds' are the four main towns the builder offers, each with the types it fits and what it adds (a saved layout, or a generated town; a sealed station is the generated town on a type that is enclosed); 'acts' are the club nights (a band on a cantina's stage, or a DJ in a sealed station's dome), each with the town kinds it fits and 'why' it does not fit the others (the builder greys it out with that). Never part of the story: no encounter, no story flags.",
   "base": {
     "encounter": "",
     "features": [],
@@ -48,6 +48,7 @@
       "kinds": [
         "generated"
       ],
+      "why": "A band plays a cantina's stage: only in a generated town.",
       "cantina_band": {
         "players": [
           {
@@ -101,6 +102,7 @@
       "kinds": [
         "station"
       ],
+      "why": "A DJ plays a sealed station's dome: only in a sealed station.",
       "club_dome": {
         "style": "rave",
         "bpm": 126,

@@ -684,3 +684,47 @@ A planet file's `places` block asks for places by count:
   places with the reason.
 - The camps are dressed by `Ranches`, the posts by `DroidMerchantOutposts` (which
   builds each by sight), and both stand on level pads (`PlanetTerrain`).
+
+
+### The planet builder (issue #1188)
+
+In a frontier system's open space, flying within `space.frontier.chart_reach_m`
+of a free orbit's beacon shows **[Z] Chart a planet here**, and Z opens the
+builder (`src/ui/planet_builder_panel.gd`) with the game paused. Its pages are
+World, Town, Cantina, Name and Check & send. Every choice comes from the
+template and `community.json` `planets` (the labels and preview sizes are in its
+`builder` block), so a pick the pages offer always makes a file that passes
+`CommunityPlanet.validate`. A kind of town or a club act that does not fit is
+greyed out with the reason. Each orbit keeps its own draft in
+`user://community_planets/drafts/<system>_<orbit>.json`. The ball and the town
+map are drawn once per change: the ball as the system chart draws it
+(`SystemView.paint_body`), the town as the map draws a town
+(`GlobeMap.town_details`). The frame, the checks list and the send page's layout
+are `CommunityBuilderPanel`'s, which the stall keeper's builder sits on too.
+
+### Try it (issue #1189)
+
+**Try it** on the builder's Check & send page (there once the file has no
+errors) writes the draft to this player's own folder,
+`user://community/mine/planets/<id>.json` (`CommunityMine.dir("planets")`, #1179's
+"mine" folder), closes the builder and puts them in their ship in the planet's
+own scene: inside its bubble, high over the town, nose on it (`PlanetTry.arrival`,
+a handoff like a warp arrival's; `community.json` `planets.builder.try`). Their
+ship, cargo, credits and health are left as they are. Landed on it, the same.
+
+- `CoreContent` reads the mine folder after the shipped one
+  (`CommunityPlanet.add_to(..., mine = true)`): a shipped file with the same id
+  wins and the local copy steps aside; an orbit a shipped planet has moves theirs
+  to the next free one, and the builder and the system chart say so. None are
+  read in a LAN world, and Try it is greyed out there.
+- It stays until removed: every start reads the folder again.
+- **[Z] Back to the builder** shows near it in space (within `chart_reach_m` of
+  its bubble in open space, or above the edge of space in its own scene); the Map
+  page has a **Back to the builder** button when the planet shown is theirs,
+  landed on it too. Try it again rebuilds it (`PlanetTry.forget` clears the
+  cached content, `PlanetGen`, the map's chart, the sky's balls, the landforms
+  and the terrain sites) and puts them back in orbit. A new name is a new id:
+  the orbit's older file goes.
+- **Remove from my game** takes the file out; the orbit is free again and the
+  draft is kept. Pressed while in its scene or its sky, open space takes over
+  where they are.
