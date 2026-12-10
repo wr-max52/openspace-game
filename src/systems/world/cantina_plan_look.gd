@@ -37,6 +37,8 @@ const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const TownLayout := preload("res://src/systems/world/town_layout.gd")
 const TownVilla := preload("res://src/systems/world/town_villa.gd")
 const TownPalaceLook := preload("res://src/systems/world/town_palace_look.gd")
+const HeightsCity := preload("res://src/systems/world/heights_city.gd")
+const HeightsFacade := preload("res://src/systems/world/heights_facade.gd")
 const DIR := "res://content/look/cantinas/%s.json"
 const PROUD := 0.04            ## the cantina's own floor slab over the collider's floor: 2 cm over the paving (RENDER_RULES 7b)
 const ALIAS := { "tile": "checker", "woodfloor": "boards", "pavers": "paving", "marble": "glaze" }
@@ -435,6 +437,9 @@ func _shape(p: Dictionary, m: Material, at: Vector3, basis: Basis, solid: bool) 
 		"casa":                                # issue #1230: a part the casa already has (_casa)
 			_casa(p, m, at, basis)
 			return
+		"heights":                             # issue #1231: a piece a Red Heights block already has (_heights)
+			_heights(p, at, basis)
+			return
 		"cyl":
 			mesh = kit.cyl(float(s[0]), float(s[1]), float(s[2]), int(p.get("seg", 16)))
 		"gable":
@@ -635,3 +640,48 @@ func _casa(p: Dictionary, m: Material, at: Vector3, basis: Basis) -> void:
 				if i > 0 and i < n:
 					kit.part(kit.box(0.16, 0.2, 0.16), m, q - Vector3(0, 0.12, 0))
 				was = q
+
+
+# ------------------------------------------------------------------ the Heights' parts
+
+## Issue #1231 (the Paper Moon, Lantern Market): a "heights" piece is a part a
+## Red Heights block already wears (HeightsFacade), in the palette of the look
+## file's "heights_style" (a look of content/look/heights_city.json: "market",
+## "noir", "works"), so a cantina in the city is dressed in the city's own
+## materials. `at` is the piece's frame on the wall's face, +x out of it ("rot"
+## turns it for another face). By its "part":
+##   balcony      a slab and a rail under a window whose middle is `at`; "pot"
+##   fire_escape  landings and stairs up a wall: `at` one storey under the first
+##                landing's floor, `size` [height above `at`, a storey's height]
+##   tower_sign   a tall blade sign of glyphs from `at` up `size`[0]
+##   awning       a cloth awning over a door `size`[0] wide, `at` on the paving
+##                under its middle; "pair": the two cloths of its stripes (the
+##                style's `cloth` list)
+##   glyphs       a row of `count` neon glyphs `size`[0] tall on the face at `at`
+## "seed": the scheme (which trim, board and neons); "neon": [i, j] names the
+## two neons instead (the style's `neons` list).
+func _heights(p: Dictionary, at: Vector3, basis: Basis) -> void:
+	var pal: Dictionary = HeightsCity.facade_pal(kit, mats, str(look.get("heights_style", "noir")))
+	var seed := int(p.get("seed", look.get("heights_seed", 1)))
+	var s: Dictionary = HeightsFacade.scheme(pal, seed)
+	var neons: Array = pal.neons
+	if p.has("neon") and not neons.is_empty():
+		s["neon"] = neons[int(p.neon[0]) % neons.size()]
+		s["neon2"] = neons[int(p.neon[1]) % neons.size()]
+	if p.has("pair"):
+		s["awning_pair"] = p.pair
+	s["pot"] = bool(p.get("pot", false))
+	var sz: Array = p.get("size", [1, 1, 1])
+	kit._xf = Transform3D(basis, at)
+	match str(p.get("part", "")):
+		"balcony":
+			HeightsFacade.balcony(kit, pal, s, 0.0, 0.0, 0.0)
+		"fire_escape":
+			HeightsFacade.fire_escape(kit, pal, 0.0, float(sz[0]), float(sz[1]), 0.0)
+		"tower_sign":
+			HeightsFacade.tower_sign(kit, pal, s, 0.0, 0.0, float(sz[0]), 0.0)
+		"awning":
+			HeightsFacade.awning(kit, pal, s, 0.0, float(sz[0]) + 1.4, 0.0)
+		"glyphs":
+			HeightsFacade.glyphs(kit, s.neon, 0.0, 0.0, 0.0, int(p.get("count", 3)), float(sz[0]), seed)
+	kit._xf = Transform3D.IDENTITY

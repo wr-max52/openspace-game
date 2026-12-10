@@ -107,6 +107,20 @@
       ],
       "trim": "#6b3a22",
       "fire": "#ff7a33"
+    },
+    "lantern": {
+      "note": "Issue #1231, Lantern Market's own bar (the Paper Moon): dark brick, black bands, red cloth.",
+      "walls": "#4a3030",
+      "band": "#221a1c",
+      "tint": 0.3,
+      "roof": "#241f22",
+      "paving": "#3a3438",
+      "cloth": [
+        "#b8322a",
+        "#2a2428"
+      ],
+      "trim": "#2a2022",
+      "fire": "#ff5a8a"
     }
   },
   "glass": {

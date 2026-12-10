@@ -1064,6 +1064,13 @@
         "width": 22,
         "height": 8,
         "stage": 6
+      },
+      "tower": {
+        "note": "Issue #1231: a city plot for a bar that is a tower between two blocks (the Paper Moon's plan).",
+        "length": 18,
+        "width": 28,
+        "height": 6.6,
+        "stage": 2.2
       }
     },
     "lift": {
@@ -1329,6 +1336,30 @@
         "well": true,
         "lift": true,
         "butte": { "version": "mid_table", "face": [69.637, -96.706] }
+      },
+      {
+        "id": "paper_moon",
+        "name": "the Paper Moon",
+        "kind": "bar",
+        "pin": "cantina",
+        "note": "Issue #1231: Lantern Market's cantina, a bar and nothing else (SettlementGen.bar): the cantina's plot and a paved forecourt, no wall, no houses, no guards. `on`: it stands on a rock the city already has instead of a peak of its own (Settlements.site): the Lantern Market centre's top, `at` [m along the rock's +x, m along its +z], its door turned `turn_deg` round toward the rim, by the upper glass lift's deck. The centre's shelves are full of blocks, ramps and lifts, so nothing in the Heights moved for it (content/core/heights/port_red.json is untouched). lat / lon: where that is on the globe, for the map's pin.",
+        "lat": 80.726,
+        "lon": 68.031,
+        "on": { "rock": "centre_lantern", "at": [-5.9, 113.35], "turn_deg": 92.98 },
+        "palette": "lantern",
+        "folk": "red_local",
+        "seed": 9,
+        "apron": 9,
+        "cantina": "tower",
+        "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer" },
+        "cantina_note": "The Paper Moon is built to a plan (content/core/cantinas/paper_moon.json, drawn from content/look/cantinas/paper_moon.json): a narrow dark-brick tower between two blocks, the long bar room below, three solid floors of flats above. The plan places the barkeep, two patrons, four dancers (`dancer`'s profile: one on the small stage, three behind the paper screen), the band on the mezzanine (band.players in order) and five party-goers (cantina_build.party).",
+        "dancer": "dancer_lantern",
+        "band": {
+          "players": [
+            { "id": "band_drums", "soldier": "band_lantern_drummer", "prop": "drum_kit" },
+            { "id": "band_bass", "soldier": "band_lantern_bassist", "prop": "upright_bass" }
+          ]
+        }
       }
     ]
   },

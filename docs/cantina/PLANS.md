@@ -50,6 +50,13 @@ In a place (a planet's own port town takes `cantina_build` at its top level):
   one of `dj_desk`, `drum_kit`, `upright_bass`. `at` and `face` are only used
   by the box.
 
+A bar with no town round it (the Paper Moon, Lantern Market) is a place of
+kind `bar`: the cantina's plot and `apron` m of paving in front of its door,
+nothing else. `"on": { "rock", "at", "turn_deg" }` stands a place on a rock the
+city already has (a Heights centre's top) instead of a peak of its own: `at` is
+metres along the rock's +x and +z, `turn_deg` turns its door. Pick a spot
+nothing stands on: the Heights do not move for it.
+
 A planet's own port town (the Lamp Tower, `content/core/planets/port_tide.json`)
 asks at its top level, with the keys a planet already had: `cantina_build`,
 `"stage_dancer": true` or a soldier profile's name, and `cantina_band` for the
@@ -139,6 +146,12 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   one see-through pane. `at` is in the plan's frame, or about a
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
+- A `heights` piece is a part a Red Heights block already wears
+  (`HeightsFacade`), in the materials and neons of the look file's
+  `heights_style` (a district of `content/look/heights_city.json`): `part`
+  `balcony`, `fire_escape` (`size` height and storey), `tower_sign` (`size`
+  height), `awning` (`size` width, `pair` its two cloths) or `glyphs` (`count`,
+  `size`). `at` is on the wall's face, +u out of it. The Paper Moon wears them.
 - `lights`: real lights, without shadows. One a room is the budget (the
   Crucible has two rooms).
 - `beam`: a lighthouse lamp's beam (`at`, `length`, `radius` at the lamp and at
