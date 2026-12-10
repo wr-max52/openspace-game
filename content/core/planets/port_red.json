@@ -1401,7 +1401,14 @@
         "seed": 9,
         "apron": 9,
         "cantina": "tower",
-        "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer" },
+        "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer",
+          "drinks": [
+            { "id": "paper_moon_gin", "name": "paper moon", "price": 7, "heal": 8, "line": "Gin, and a slice of something pale. The house pours it by the window." },
+            { "id": "rain_check", "name": "rain check", "price": 4, "heal": 5, "line": "Cheap, cold, and nobody asks why you ordered it." },
+            { "id": "last_tram", "name": "last tram", "price": 6, "heal": 7, "line": "Black coffee with a shot in it. You'll make it home." },
+            { "id": "red_booth_rye", "name": "red booth rye", "price": 10, "heal": 10, "line": "The bottle the corner booth keeps. They won't miss one glass." },
+            { "id": "long_shadow", "name": "long shadow", "price": 18, "heal": 14, "line": "From behind the screen. Drink it slow and don't turn round." }
+          ] },
         "club": "dust_lounge", "club_note": "Issue #1242: the bar plays the port's lounge mix (the planet's own; named here so it stays the lounge if the planet's changes).",
         "cantina_note": "The Paper Moon is built to a plan (content/core/cantinas/paper_moon.json, drawn from content/look/cantinas/paper_moon.json): a narrow dark-brick tower between two blocks, the long bar room below, three solid floors of flats above. The plan places the barkeep, two patrons, four dancers (`dancer`'s profile: one on the small stage, three behind the paper screen), the band on the mezzanine (band.players in order) and five party-goers (cantina_build.party).",
         "dancer": "dancer_lantern",
