@@ -168,3 +168,44 @@ and up; a band player keeps the id its place gave it. Wall boxes start
 - Measure draw calls and primitives from inside and from 60 m out, before and
   after. People and instruments are most of the cost: a kit body is about 15
   draws, a drum kit about 150.
+
+## A plan off the town: an island's resort
+
+Issue #1240. A plan cantina does not need a town. An island in a planet's
+`islands` block (`content/core/planets/port_tide.json`, the far isle) can name
+a `resort`: a plan cantina on its beach with a few houses behind it.
+
+```json
+"resort": {
+  "id": "far_isle_resort",
+  "bearing_deg": 240.0, "shore_m": 274.0, "deck_m": 1.7,
+  "cantina_build": { "plan": "tiki_bar" }, "cantina_at": [-13.0, 0.0],
+  "dancer": "dancer_tide",
+  "band": { "players": [ { "id": "band_drums", "soldier": "band_tide_drummer", "prop": "drum_kit" } ] },
+  "barkeep": "tide_barkeep", "trade": { "bar": "food_stall" },
+  "party": { "soldier": "tide_local_patron", "groove": [0.9, 0.6] },
+  "guests": { "soldier": "tide_local_resident", "spots": ["guest_spot_1"], "beach": [[-3.5, 14.2, 8.0, 15.0]] },
+  "houses": [ { "id": "casa_1", "at": [-25.0, 10.5], "size": [6.5, 4.2, 6.0], "look": "hut_block", "face": "-z", "villa": "casa" } ],
+  "path": [[-14.5, 0.0], [-52.0, 0.0]], "loungers": [[-3.0, 12.0, 80.0]], "umbrellas": [[-3.6, 13.8]],
+  "palms": [[-9.0, 9.0, 0.9, 10, 40]]
+}
+```
+
+- **Where.** Its frame's origin is `shore_m` from the island's middle at
+  `bearing_deg` (the island's own frame), `deck_m` over the still sea; `u` runs
+  out to sea, `v` along the shore, `y` 0 is the deck. The plan's plot starts at
+  `cantina_at`. Everything else in the block is `[u, v]` in that frame and
+  stands on the ground the island already has: the block changes no ground.
+- **The plan** is an ordinary one (`tiki_bar`), with two things a beach wants:
+  a `party` list (`cantina_party_1`.., who stand there is the block's `party`)
+  and plain `markers` the block's `guests.spots` put guests on.
+- **Who builds it.** `IslandResort` (`src/systems/planets/island_resort.gd`)
+  lays it out as town boxes and markers; `IslandResorts`
+  (`src/systems/world/island_resorts.gd`) is the mountain towns' node on a
+  beach: the ship's ground from the start, colliders, look and people once you
+  are within `build_m`, drawn to `draw_m`, people asleep past `wake_m`.
+- **Houses** are the kit's (`look`, `face`, `villa`), each on its own level over
+  a plinth, solid, with nobody in them.
+- **Keep it out of a fight.** Put it farther from any outpost's posts than a
+  trooper sees a vehicle plus what he will chase (`outpost_trooper.json`):
+  `tests/test_island_resort.gut.gd` checks the far isle's.
