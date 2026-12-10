@@ -1,11 +1,13 @@
 {
   "id": "lamp_house",
-  "note": "Issue #1229: how the Lamp House (content/core/cantinas/lamp_house.json) is drawn; hayloft.json's note says what each block is. The walls, the roof, the dais, the stair and the cells wear the town's own stone (the pilgrim palette's pale ochre); the floor is stone flags. Its own materials: the flags, the story room's rug, dark wood (the bar, the tables, the posts, the pole), the ochre band (the parapet, the ring bench, the dome's foot), four faded woven cloths (awnings, cell doors, prayer cloths), warm lamplight and the fire's ember. No neon: every glow is a lamp or the fire. Two real lights, one a room (the hall's lamps, the fire; neither casts a shadow). The story room's flat ceiling is what you see from inside (the dome over it is drawn from outside); the cap box under it is the collider and wears 'none'. The stair's ramp wears 'none' too: the steps are drawn as blocks, and the ramp is what you walk on.",
+  "note": "Issue #1229: how the Lamp House (content/core/cantinas/lamp_house.json) is drawn; hayloft.json's note says what each block is. The walls, the roof, the dais, the stair and the cells wear the town's own stone (the pilgrim palette's pale ochre); the floor is stone flags. Its own materials: the flags, the story room's rug, dark wood (the bar, the tables, the posts, the pole), the ochre band (the parapet, the ring bench, the dome's foot), four faded woven cloths (awnings, cell doors, prayer cloths), warm lamplight and the fire's ember. No neon: every glow is a lamp or the fire. Three real lights, one a room and one for the terrace (the hall's lamps, the fire, the lamps under the awnings; none casts a shadow). The terrace is a plank deck over the roof's stone, with crates and lamps on it. The story room's flat ceiling is what you see from inside (the dome over it is drawn from outside); the cap box under it is the collider and wears 'none'. The stair's ramp wears 'none' too: the steps are drawn as blocks, and the ramp is what you walk on.",
   "finish": { "floor": "flags", "wall": "stone", "door": "portal" },
   "finishes": {
     "flags": { "kind": "paving", "tile": 0.9 },
     "rug": { "kind": "rug", "colour": "#9a4a32" },
     "wood": { "kind": "planks", "colour": "#6a4a2e" },
+    "deck": { "kind": "planks", "colour": "#8a6a48" },
+    "crate": { "kind": "planks", "colour": "#9a7a50" },
     "band": { "kind": "painted", "colour": "#b9925a", "rough": 0.9, "metal": 0.0 },
     "cloth_red": { "kind": "weave", "colour": "#b85a3a" },
     "cloth_gold": { "kind": "weave", "colour": "#d8a040" },
@@ -65,6 +67,18 @@
     {"shape": "cyl", "at": [18.7, 5.8, -4.75], "size": [0.05, 0.05, 1.8], "seg": 6, "finish": "wood", "repeat": {"count": 3, "step": [0, 0, 3.3]}},
     {"shape": "cyl", "at": [13.7, 6.02, -7.25], "size": [0.05, 0.05, 2.24], "seg": 6, "finish": "wood", "repeat": {"count": 3, "step": [0, 0, 3.3]}},
     {"shape": "cyl", "at": [13.7, 6.02, -4.75], "size": [0.05, 0.05, 2.24], "seg": 6, "finish": "wood", "repeat": {"count": 3, "step": [0, 0, 3.3]}},
+    {"shape": "box", "at": [15.15, 4.915, -2.55], "size": [10.9, 0.05, 9.5], "finish": "deck", "note": "the terrace's plank deck, 4 cm over the roof's stone, from the cells to the parapet"},
+    {"shape": "box", "at": [19.9, 5.38, -6.7], "size": [0.9, 0.9, 0.9], "finish": "wood", "solid": true, "note": "crates on the deck: a stack by the parapet's corner, a pair by the story room's wall, one between the cells"},
+    {"shape": "box", "at": [19.95, 5.28, -5.65], "size": [0.7, 0.7, 0.8], "rot": [0, 12, 0], "finish": "crate", "solid": true},
+    {"shape": "box", "at": [19.9, 6.1, -6.7], "size": [0.6, 0.56, 0.6], "rot": [0, 25, 0], "finish": "crate", "solid": true},
+    {"shape": "box", "at": [11.2, 5.43, 1.55], "size": [1.1, 1.0, 0.9], "finish": "crate", "solid": true},
+    {"shape": "box", "at": [12.35, 5.23, 1.65], "size": [0.7, 0.6, 0.7], "rot": [0, -18, 0], "finish": "wood", "solid": true},
+    {"shape": "box", "at": [10.3, 5.28, -4.35], "size": [0.7, 0.7, 0.6], "rot": [0, 8, 0], "finish": "wood", "solid": true},
+    {"shape": "box", "at": [10.35, 5.23, -1.05], "size": [0.8, 0.6, 0.6], "rot": [0, -10, 0], "finish": "crate", "solid": true},
+    {"shape": "box", "at": [16.2, 6.42, -6.0], "size": [0.26, 0.26, 0.26], "finish": "lamplight", "repeat": {"count": 3, "step": [0, 0, 3.3]}, "note": "the terrace's lamps: one hung under each awning, a row along the parapet, one on a crate"},
+    {"shape": "box", "at": [16.2, 6.72, -6.0], "size": [0.03, 0.36, 0.03], "finish": "wood", "repeat": {"count": 3, "step": [0, 0, 3.3]}},
+    {"shape": "cyl", "at": [20.88, 5.39, -6.7], "size": [0.07, 0.1, 0.22], "seg": 8, "finish": "lamplight", "repeat": {"count": 6, "step": [0, 0, 1.6]}},
+    {"shape": "cyl", "at": [11.2, 6.03, 1.55], "size": [0.08, 0.12, 0.24], "seg": 8, "finish": "lamplight"},
     {"shape": "cyl", "at": [21.5, 3.75, 8.4], "size": [0.08, 0.11, 7.5], "seg": 8, "finish": "wood", "solid": true, "note": "the prayer pole"},
     {"shape": "box", "at": [21.2, 6.31, 0.45], "size": [16.03, 0.025, 0.025], "rot": [0, -87.84, 7.09], "finish": "wood", "note": "prayer cloths from the parapet's far corner to the pole: the cord, then every fourth cloth in each colour"},
     {"shape": "box", "at": [20.915, 5.1, -7.103], "size": [0.42, 0.5, 0.03], "rot": [0, -87.84, 0], "finish": "cloth_red", "repeat": {"count": 5, "step": [0.12, 0.396, 3.18]}},
@@ -79,6 +93,7 @@
   ],
   "lights": [
     { "at": [13.5, 3.6, -2.7], "colour": "#ffd090", "energy": 2.2, "range": 12.0 },
-    { "at": [17.2, 1.6, 5.45], "colour": "#ff9a4a", "energy": 2.6, "range": 7.5 }
+    { "at": [17.2, 1.6, 5.45], "colour": "#ff9a4a", "energy": 2.6, "range": 7.5 },
+    { "at": [15.5, 6.3, -2.7], "colour": "#ffd090", "energy": 1.6, "range": 9.0 }
   ]
 }
