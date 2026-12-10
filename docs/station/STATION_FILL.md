@@ -141,10 +141,12 @@ long bar down one wall (`_cantina`, `_cantina_floor`), as the dark station's is.
 
 | layout | Station | The room |
 |---|---|---|
-| (none) | `dark_station` | the long bar, booths, tables and the stage with the unplayed kit; the owner behind the bar (`BAR_*`) |
+| (none) | a station with no key | the long bar, booths, tables and the stage with the unplayed kit; the owner behind the bar (`BAR_*`) |
 | `long_pour` | `orbital_station` | a stage against the glass under seven arches of brass and neon, a marble checker dance floor and two marble plinths; an island ring bar round a back bar of lit bottles under a three-ring brass chandelier, the owner inside the ring; a mezzanine of velvet booths at 4.6 m down one wall on brass posts, a stair up to it from the door end (drawn as steps, walked as one ramp collider); two birdcage platforms hung from the ceiling; a few round tables |
 
-How a layout is built, so the next one (#1227) is a copy:
+| `undertow` | `dark_station` | the pit: two low ring tiers of benches (the outer one higher, a way in from the door and from the glass) round a round stage with a chrome pole to the ceiling under three rings of red light, the stage's lit marks turning; a zig-zag bar down one wall with a red-lit top before a straight back bar, the owner between them; four glass-walled booths on low decks at the window and between each pair a backlit alcove with a plinth; a loft of cargo crates two high down the other wall, a ramp up to its deck and a round glass cage on it for a DJ and a bass player; gunmetal up the walls under an oxblood rail, a diamond inlay in the tile |
+
+How a layout is built, so the next one is a copy:
 
 - **One function holds the numbers.** `StationHull.long_pour(r0, r1, s)` gives the
   stage, dance floor, bar, plinths, cages and every person's spot in the room's
@@ -158,6 +160,16 @@ How a layout is built, so the next one (#1227) is a copy:
   `SpaceStation._build_band` stands the instruments (`ClubProps`) under the floor's
   fill node, and `_seat_performers` puts anyone built before the floor was solid
   back on their spot.
+- **Whose profiles.** `"dancer"` names the dancers' profile and `"band"`'s
+  `"players"` each player's by instrument (`dj_desk`, `drum_kit`,
+  `upright_bass`); `"band"` also holds the instruments' `style` and `bpm`.
+- **A station that is not the town** (the dark station hangs over the red port,
+  whose town is the city) has no town markers, so `SpaceStation._stand_performers`
+  makes its dancers and band itself when the cantina floor's fill is solid. Its
+  owner is not made: the cantina owner is the town's (one a town).
+- **One thing may turn.** `StationFill._turning` makes one mesh of its own that
+  a looping tween turns (the Undertow's stage marks, one draw a room); nothing
+  solid turns with it. Everything else in a fill is still.
 - **Nothing new to draw with.** Every finish is one the old room used (veneer,
   velvet, brass, both marbles, the stage's planks, the candle and neon glows), so
   the floor is no more meshes than before (46 against 49). Rings and arches are
@@ -173,6 +185,21 @@ its own node (76 nodes for the three), and takes the lit parts out of the shadow
 passes. With everyone in, the door shot is 969 draws / 4.65 M primitives (1,243 /
 5.00 M before the instruments were batched). The home club and the barge get the
 same saving: they build the same instruments.
+
+The Undertow (#1227), the same way in the dark station's first cantina (the
+station's crowd and the room's people hidden for the room's own number):
+
+| From the door | draws | primitives |
+|---|---|---|
+| the old long bar, room alone | 324 | 2.06 M |
+| the Undertow, room alone | 330 | 2.04 M |
+| + four dancers and the band of two (and the floor's crowd) | 420 | 2.48 M |
+| + the DJ's desk and the bass | 553 | 2.51 M |
+
+The room is three more meshes (54 against 50 on the floor, with the turning
+marks): oxblood plate, the red glow at two strengths, glass, the crates' three
+lockers and the inlay come in; the stage's planks go out. Its colliders are
+fewer (1,065 on the floor against 1,073).
 
 ## The crowd (`StationCrowd`, `src/systems/world/station_crowd.gd`)
 
