@@ -122,6 +122,8 @@ static func cantina_opts(place: Dictionary) -> Dictionary:
 ## the soldier the place names (Settlements makes them talk): in the corner
 ## across the room from the bar and away from the stage, `corner_m` in from the
 ## walls, facing the bar, so the barkeep's [E] and theirs never overlap.
+## A cantina plan with a room of their own (the Lamp House's story room) puts
+## them on its "storyteller_seat" marker instead.
 static func _storyteller(out: Dictionary, place: Dictionary) -> void:
 	var st: Dictionary = place.get("storyteller", {})
 	if st.is_empty():
@@ -146,8 +148,18 @@ static func _storyteller(out: Dictionary, place: Dictionary) -> void:
 	var inset := float(st.get("corner_m", 3.5))
 	var x := hi.x - inset if bar.x < mid.x else lo.x + inset
 	var z := lo.y + inset if stage.y >= mid.y else hi.y - inset
-	(out.markers as Array).append({ "id": "storyteller", "pos": [snappedf(x, 0.01), 0, snappedf(z, 0.01)], "role": "ambient",
-		"soldier": str(st.get("soldier", "local_patron")), "face": [bar.x, 0, bar.y] })
+	var pos: Array = [snappedf(x, 0.01), 0, snappedf(z, 0.01)]
+	var face: Array = [bar.x, 0, bar.y]
+	# Issue #1229: a cantina plan with a room for them says where: its
+	# "storyteller_seat" marker (pos and face), which the storyteller takes.
+	for m: Dictionary in out.markers:
+		if str(m.get("id", "")) == "storyteller_seat":
+			pos = m.pos
+			face = m.get("face", face)
+			(out.markers as Array).erase(m)
+			break
+	(out.markers as Array).append({ "id": "storyteller", "pos": pos, "role": "ambient",
+		"soldier": str(st.get("soldier", "local_patron")), "face": face })
 
 
 ## A peak has no room to spare: after TownGen's own lots, every gap big enough for

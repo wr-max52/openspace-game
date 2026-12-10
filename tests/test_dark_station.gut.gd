@@ -22,8 +22,9 @@ func test_it_is_the_home_ring_station_built_again() -> void:
 	var home := _json("res://content/core/stations/orbital_station.json")
 	var dark := _json("res://content/core/stations/dark_station.json")
 	assert_eq(str(dark.id), "dark_station")
-	(home.cantina as Dictionary).erase("layout")      # issue #1223: the home station's own room (the Long Pour); #1227 gives this one its own
-	(dark.cantina as Dictionary).erase("layout")
+	for k in ["layout", "dancer", "band", "crowd"]:         # issues #1223, #1227: each station's own cantina room and the people in it
+		(home.cantina as Dictionary).erase(k)
+		(dark.cantina as Dictionary).erase(k)
 	for k in SAME:
 		assert_eq(JSON.stringify(dark.get(k)), JSON.stringify(home.get(k)), "%s is the home station's" % k)
 	assert_false(dark.has("belt"), "no wreck belt: under it is the desert")

@@ -65,7 +65,8 @@ const LAYOUT_LONG_POUR := "long_pour"
 ##   bar: the island's middle; `bar_core` the back bar's radius, `bar_r` the
 ##     counter's middle radius; owner inside the ring, front outside it (door side)
 ##   plinths, cages: where a dancer stands on each (its top)
-##   dancers: [{ id, at, face }], band: [{ id, soldier, prop, at, face }]
+##   dancers: [{ id, at, face }], band: [{ id, soldier, prop, at, face }],
+##   crowd: [{ id, role, at, face }] (the party-goers: the config's "crowd")
 static func long_pour(r0: float, r1: float, s := 1.0) -> Dictionary:
 	var stage := Vector3(r1 - 4.6, 0.0, 0.0)
 	var size := Vector3(5.6, 0.7, 14.0)
@@ -90,9 +91,135 @@ static func long_pour(r0: float, r1: float, s := 1.0) -> Dictionary:
 		{ "id": "band_drums", "soldier": "club_drummer", "prop": "drum_kit", "at": Vector3(stage.x + 1.0, top, -s * 3.6), "face": Vector3(r0, 0.0, -s * 3.6) },
 		{ "id": "band_bass", "soldier": "club_bassist", "prop": "upright_bass", "at": Vector3(stage.x + 1.0, top, s * 3.6), "face": Vector3(r0, 0.0, s * 3.6) },
 	]
+	# The party (the "crowd" role "party"): round the island bar and up on the mezzanine.
+	var deck := Vector3(0.0, 4.6, 0.0)
+	var party := [
+		[Vector3(bar.x - 1.5, 0.0, s * 6.6), bar],
+		[Vector3(bar.x + 6.2, 0.0, -s * 1.8), stage],
+		[Vector3(bar.x - 6.5, 0.0, -s * 5.6), bar],
+		[Vector3(bar.x - 2.0, 0.0, s * 12.8) + deck, stage + deck],
+		[Vector3(bar.x + 5.0, 0.0, s * 15.7) + deck, stage + deck],
+	]
+	var crowd: Array = []
+	for k in party.size():
+		crowd.append({ "id": "party_%d" % (k + 1), "role": "party", "at": party[k][0], "face": party[k][1] })
 	return { "stage": stage, "stage_size": size, "floor": dance, "floor_size": Vector2(tile * 4.0, tile * 10.0), "tile": tile,
 		"bar": bar, "bar_core": 1.3, "bar_r": 3.8, "owner": Vector3(bar.x - 2.6, 0.0, 0.0), "front": Vector3(bar.x - 5.0, 0.0, 0.0),
-		"plinths": plinths, "cages": cages, "dancers": dancers, "band": band }
+		"plinths": plinths, "cages": cages, "dancers": dancers, "band": band, "crowd": crowd }
+
+## Issue #1227: "undertow": a waiting room behind a wall to the ceiling, a way in
+## round a corner, two ring tiers of seats round a round stage with a pole, a
+## zig-zag bar, rows of private rooms down both walls and a balcony over them
+## that runs on across the window, up a ramp.
+const LAYOUT_UNDERTOW := "undertow"
+
+
+## How far along a room's side wall the spot where it is `x` out lies (the wall's
+## own length from the tower's middle line: wall_point's `u` is measured from it).
+static func wall_along(x: float, half: float) -> float:
+	return x * cos(half) + (x * tan(half) - (INNER_WALL * 0.5) / cos(half)) * sin(half)
+
+
+## A point by a room's side wall, in the room's own frame: `u` metres along the
+## wall (towards the glass) from where it is `x` out, `v` metres off it into the
+## room. `w` is the wall's side (-1 or 1), `half` half the room's angle.
+## StationFill._wall_xf is this frame.
+static func wall_point(x: float, half: float, w: float, u: float, v: float) -> Vector3:
+	var wz := x * tan(half) - (INNER_WALL * 0.5) / cos(half)
+	return Vector3(x + u * cos(half) + v * sin(half), 0.0, w * (wz + u * sin(half) - v * cos(half)))
+
+
+## The "undertow" room's numbers in the room's own frame (as long_pour's), `half`
+## half the room's angle, mirrored by `s` (1: the way in and the first row of
+## rooms on side -1, the ramp on side +1; -1 the other way round).
+##   waiting room: a wall `wall_t` thick at `wait_x`, floor to ceiling, with one
+##     opening `gap` (from, to: metres off the middle line on side -s) `gap_h`
+##     high; a second wall at `baffle_x` from side -s's wall to `baffle_to` past
+##     the middle line, so the way in turns a corner and nothing of the room
+##     shows through the opening
+##   pit: the stage's middle on the floor. `stage_r`, `stage_h` the stage,
+##     `turn_s` the seconds its lit marks take to go round;
+##     `tiers`: [inner radius, outer radius, top] of each ring of seats, the
+##     lower one inside; `aisle`: the ring pieces (of `tier_n`) left out
+##   bar: on the second wall's room side. `bar_xf` its frame (x along the bar, z
+##     times -`bar_side` into the room); the counter zig-zags `bar_n` pieces of
+##     `bar_step` between `bar_near` and `bar_far` off the wall; owner between
+##     the back bar and the counter, front past the stools
+##   rooms: `rows`: [{ side, u0, n }] a row of `n` private rooms down side
+##     `side`'s wall from `u0` along it (wall_point from `row_x`), each `room_w`
+##     wide, `room_deep` deep and `room_h` high, a bed against the wall
+##     (`bed`: long, deep, top); `taken`: [[row, room]] the ones with a dancer
+##     and someone sat on the bed
+##   balcony: the decks over the rows, `deck_top` up and `deck_deep` out from
+##     the wall, joined by a walk `walk_w` wide along the glass with the band's
+##     `stand` (deep, wide) in its middle; the ramp `ramp_run` long and `ramp_w`
+##     wide up side `ramp_side`'s wall to its row's door end
+##   dancers, band: as long_pour's. crowd: [{ id, role ("bouncer", "patron",
+##     "party"), at, face }]: the station's "cantina" "crowd" names each role's profile
+static func undertow(r0: float, r1: float, half: float, s := 1.0) -> Dictionary:
+	var pit := Vector3(r0 + 29.0, 0.0, 0.0)
+	var stage_h := 0.9
+	var door := Vector3(r0, 0.0, 0.0)
+	var wait_x := r0 + 8.0
+	var gap := Vector2(6.0, 8.6)
+	var baffle_x := wait_x + 3.3
+	var baffle_to := 1.5
+	# The bar on the second wall's room side, from by the middle line out to side -s.
+	var bar_n := 3
+	var step := 3.2
+	var near := 1.9
+	var far := 2.9
+	var bar_xf := Transform3D(Basis(Vector3(0, 0, -s), UP, Vector3(s, 0, 0)), Vector3(baffle_x + 0.15, 0.0, s * (baffle_to - 0.1)))
+	var mid_u := 1.5 * step
+	var owner := bar_xf * Vector3(mid_u, 0.0, s * 1.3)
+	var front := bar_xf * Vector3(mid_u, 0.0, s * ((near + far) * 0.5 + 1.35))
+	# The rooms: a row down each wall to the glass, the ramp before side +s's.
+	var room_w := 3.85
+	var room_deep := 4.2
+	var deck_top := 3.2
+	var row_x := baffle_x
+	var end := r1 - 1.0 - wall_along(row_x, half)
+	var rows := [{ "side": -s, "u0": end - 8 * room_w, "n": 8 }, { "side": s, "u0": end - 7 * room_w, "n": 7 }]
+	var taken := [[0, 1], [0, 5], [1, 1], [1, 4]]
+	var bed := Vector3(2.0, 1.3, 0.48)
+	var dancers := [
+		{ "id": "dancer_stage_1", "at": pit + Vector3(-1.2, stage_h, 0.5), "face": door },
+		{ "id": "dancer_stage_2", "at": pit + Vector3(0.9, stage_h, -1.0), "face": pit + Vector3(2.0, 0.0, -12.0) },
+	]
+	var crowd := [{ "id": "bouncer", "role": "bouncer", "at": Vector3(wait_x - 1.4, 0.0, -s * (gap.x - 1.0)), "face": door }]
+	for k in taken.size():
+		var row: Dictionary = rows[int(taken[k][0])]
+		var u := float(row.u0) + (int(taken[k][1]) + 0.5) * room_w
+		var sat := wall_point(row_x, half, float(row.side), u, 0.15 + bed.y + 0.22)
+		var dance := wall_point(row_x, half, float(row.side), u + 0.3, 3.05)
+		dancers.append({ "id": "dancer_room_%d" % (k + 1), "at": dance, "face": sat })
+		crowd.append({ "id": "patron_room_%d" % (k + 1), "role": "patron", "at": sat, "face": wall_point(row_x, half, float(row.side), u + 0.3, 5.0) })
+	# The band on its stand in the middle of the walk along the glass.
+	var stand := Vector2(5.0, 7.0)
+	var up := Vector3(0.0, deck_top, 0.0)
+	var band := [
+		{ "id": "band_dj", "soldier": "club_dj", "prop": "dj_desk", "at": Vector3(r1 - 3.4, deck_top, -s * 0.6), "face": pit + up },
+		{ "id": "band_bass", "soldier": "club_bassist", "prop": "upright_bass", "at": Vector3(r1 - 2.6, deck_top, s * 2.3), "face": pit + up },
+	]
+	# The party: round the pit, on a deck and on the walk along the glass.
+	var walk_r := r1 - 1.5
+	var party := [
+		[Vector3(pit.x - 11.6, 0.0, s * 3.4), pit],
+		[Vector3(pit.x + 1.5, 0.0, -s * 12.2), pit],
+		[Vector3(pit.x + 11.4, 0.0, s * 2.2), pit],
+		[wall_point(row_x, half, s, float(rows[1].u0) + 3.4 * room_w, 3.9) + up, pit + up],
+		[Vector3(cos(0.17) * walk_r, deck_top, -s * sin(0.17) * walk_r), pit + up],
+	]
+	for k in party.size():
+		crowd.append({ "id": "party_%d" % (k + 1), "role": "party", "at": party[k][0], "face": party[k][1] })
+	return { "pit": pit, "stage_r": 2.8, "stage_h": stage_h, "turn_s": 40.0, "tiers": [[5.2, 7.4, 0.3], [7.4, 9.6, 0.6]], "tier_n": 16, "aisle": [0, 8],
+		"wait_x": wait_x, "wall_t": 0.3, "gap": gap, "gap_h": 2.6, "baffle_x": baffle_x, "baffle_to": baffle_to,
+		"bar_xf": bar_xf, "bar_side": -s, "bar_n": bar_n, "bar_step": step, "bar_near": near, "bar_far": far, "bar_from": 0.0,
+		"owner": owner, "front": front,
+		"row_x": row_x, "rows": rows, "room_w": room_w, "room_deep": room_deep, "room_h": 3.0, "bed": bed, "taken": taken,
+		"deck_top": deck_top, "deck_deep": 5.1, "walk_w": 2.4, "stand": stand,
+		"ramp_side": s, "ramp_run": 6.5, "ramp_w": 1.8,
+		"dancers": dancers, "band": band, "crowd": crowd }
 
 static var _cache: Dictionary = {}     ## id -> StationHull
 
@@ -379,7 +506,7 @@ static func town_for(town_id: String, lm: Dictionary, sp: PlanetSphere, world: D
 	# Issue #1223: the cantina layout's dancers and band, each on a hidden plate on
 	# the floor or the platform it stands on (the stage, a plinth, a hung cage).
 	var cp := h.cantina_people()
-	for p in (cp.dancers as Array) + (cp.band as Array):
+	for p in (cp.dancers as Array) + (cp.band as Array) + (cp.crowd as Array):
 		var pa: Vector3 = xf * (p.at as Vector3)
 		var pf: Vector3 = xf * (p.face as Vector3)
 		boxes.append({ "id": "plate_" + str(p.id), "zone": "landing_bay", "kind": "pad", "standable": true, "hidden": true,
@@ -632,6 +759,9 @@ func cantina_bar() -> Dictionary:
 				if cantina_layout() == LAYOUT_LONG_POUR:     # issue #1223: inside the island bar, the front on its door side
 					var lp := long_pour(float(room.r0), float(room.r1))
 					return { "owner": at * (lp.owner as Vector3), "front": at * (lp.front as Vector3), "room": at, "layout": lp }
+				if cantina_layout() == LAYOUT_UNDERTOW:      # issue #1227: behind the zig-zag bar, the front past its stools
+					var ut := undertow(float(room.r0), float(room.r1), half)
+					return { "owner": at * (ut.owner as Vector3), "front": at * (ut.front as Vector3), "room": at, "layout": ut }
 				var wall := at * Transform3D(Basis(UP, half), Vector3(x, 0, -wall_z))   # side -1's wall, z into the room
 				return { "owner": wall * Vector3(0, 0, float(cc.get("owner", 1.25))),
 					"front": wall * Vector3(0, 0, float(cc.get("front", 3.4))) }
@@ -645,21 +775,30 @@ func cantina_layout() -> String:
 
 ## Issue #1223: the dancers and the band of the first cantina's layout, in the
 ## station's frame: { dancers: [{ id, soldier, at, face }], band: [{ id, soldier,
-## prop, at, face }] }, each `at` on the floor or on the platform it stands on
+## prop, at, face }], crowd: [{ id, soldier, role, at, face }] }, each `at` on the floor or on the platform it stands on
 ## (the stage, a plinth, a hung cage). Both empty for a room with no layout.
-## "dancer" in the config's "cantina" block names the dancers' profile.
+## "dancer" in the config's "cantina" block names the dancers' profile, and its
+## "band" block's "players" each player's, by instrument (issue #1227).
 func cantina_people() -> Dictionary:
-	var out := { "dancers": [], "band": [] }
+	var out := { "dancers": [], "band": [], "crowd": [] }
 	var bar := cantina_bar()
 	if not bar.has("layout"):
 		return out
 	var at: Transform3D = bar.room
-	var who := str((cfg.get("cantina", {}) as Dictionary).get("dancer", "cantina_dancer"))
+	var cc: Dictionary = cfg.get("cantina", {})
+	var who := str(cc.get("dancer", "cantina_dancer"))
+	var players: Dictionary = (cc.get("band", {}) as Dictionary).get("players", {})   # issue #1227: the band's own profiles, by instrument
 	for d in bar.layout.dancers:
 		out.dancers.append({ "id": str(d.id), "soldier": who, "at": at * (d.at as Vector3), "face": at * (d.face as Vector3) })
 	for b in bar.layout.band:
-		out.band.append({ "id": str(b.id), "soldier": str(b.soldier), "prop": str(b.prop), "at": at * (b.at as Vector3),
+		out.band.append({ "id": str(b.id), "soldier": str(players.get(str(b.prop), b.soldier)), "prop": str(b.prop), "at": at * (b.at as Vector3),
 			"face": at * (b.face as Vector3) })
+	# The rest of the room's people, by role: only the roles the config names a profile for.
+	var roles: Dictionary = cc.get("crowd", {})
+	for c in bar.layout.get("crowd", []):
+		if roles.has(str(c.role)):
+			out.crowd.append({ "id": str(c.id), "soldier": str(roles[str(c.role)]), "role": str(c.role), "at": at * (c.at as Vector3),
+				"face": at * (c.face as Vector3) })
 	return out
 
 

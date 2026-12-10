@@ -1,0 +1,65 @@
+{
+  "id": "lamp_house",
+  "label": "The Lamp House",
+  "note": "Issue #1229: the Pilgrims' Rest's cantina, the hall-and-dome plan (two joined rooms through an open arch). CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/lamp_house.json. Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for the medium cantina's plot (22 by 18). The hall: a low stone room, u 6.6 to 21, v -7.7 to 2.3, 4.6 m to a flat roof that is the terrace (a roof you can stand on, 4.9 up). Its plain square door is on the street's middle (v 0), where the box's was. The bar runs along the far end wall (-v), two long tables with benches lie along u in the back half, the low round dais is by the door. The story room: a round wall 7 m across and 5 m tall about u 17.2, v 5.45, snug against the hall's +v wall and open to it through the arch (the ring's gap at 270 degrees, the hall wall's gap in front of it; a straight lintel closes the ring over the gap). A fire bowl stands in its middle; the ring bench round the wall, the rug, the ceiling, the oculus and the dome over it are the look's. The storyteller's seat is the 'storyteller_seat' marker (SettlementGen._storyteller stands the place's storyteller on it, facing the fire); the two patrons are his listeners, one on each side. The terrace: up the outside stair along the -v end wall (a ramp that rises toward the back onto a landing on a solid block), three solid pilgrim cells along the back; the awnings, the cells' domes and the parapet are the look's. People: the owner behind the bar, three lamp dancers on the dais, the storyteller and two listeners in the story room, and 'party': five quiet party-goers in the parts with nobody else in them (two by the long tables, one by the arch listening in, two on the terrace under the awnings), in the profile the place's cantina_build.party names. No band: the storyteller is the act.",
+  "plot": [22, 18],
+  "boxes": [
+    { "id": "cantina_wall_w", "kind": "wall", "min": [6.6, 0, -7.7], "max": [7.0, 4.6, 2.3] },
+    { "id": "cantina_wall_s", "kind": "wall", "min": [7.0, 0, -7.7], "max": [20.6, 4.6, -7.3] },
+    { "id": "cantina_wall_n_w", "kind": "wall", "min": [7.0, 0, 1.9], "max": [16.0, 4.6, 2.3] },
+    { "id": "cantina_wall_n_e", "kind": "wall", "min": [18.4, 0, 1.9], "max": [20.6, 4.6, 2.3] },
+    { "id": "cantina_arch_header", "kind": "overhead", "min": [16.0, 2.8, 1.9], "max": [18.4, 4.6, 2.3] },
+    { "id": "cantina_wall_e_s", "kind": "wall", "min": [20.6, 0, -7.7], "max": [21.0, 4.6, -1.1] },
+    { "id": "cantina_wall_e_n", "kind": "wall", "min": [20.6, 0, 1.1], "max": [21.0, 4.6, 2.3] },
+    { "id": "cantina_door_lintel", "kind": "overhead", "min": [20.6, 2.8, -1.1], "max": [21.0, 4.6, 1.1] },
+    { "id": "cantina_roof_hall", "kind": "roof", "min": [6.6, 4.6, -7.7], "max": [21.0, 4.9, 2.3], "standable": true },
+    { "id": "bar_counter", "kind": "counter", "min": [9.0, 0, -6.0], "max": [15.5, 1.1, -5.3] },
+    { "id": "cantina_table_1", "kind": "cover", "min": [8.0, 0, -2.8], "max": [13.0, 0.75, -2.0] },
+    { "id": "cantina_table_2", "kind": "cover", "min": [8.0, 0, 0.2], "max": [13.0, 0.75, 1.0] },
+    { "id": "cantina_stage", "kind": "cover", "min": [15.7, 0, -5.3], "max": [19.5, 0.3, -1.5], "shape": "round", "standable": true },
+
+    { "id": "cantina_story_room", "kind": "ring", "min": [13.7, 0, 1.95], "max": [20.7, 5.0, 8.95], "thickness": 0.4, "hollow": true, "piece": 1.2,
+      "gaps": [{ "id": "arch", "deg": 270, "half": 1.2 }] },
+    { "id": "cantina_arch_lintel", "kind": "overhead", "min": [15.95, 2.8, 2.3], "max": [18.45, 5.0, 2.6] },
+    { "id": "cantina_story_cap", "kind": "roof", "min": [14.3, 5.0, 2.55], "max": [20.1, 5.2, 8.35], "shape": "round" },
+    { "id": "cantina_fire_bowl", "kind": "solid", "min": [16.5, 0, 4.75], "max": [17.9, 0.45, 6.15], "shape": "round" },
+
+    { "id": "cantina_stair", "kind": "ramp", "min": [12.0, 0, -9.0], "max": [20.4, 4.92, -7.7], "rise_toward": "-x" },
+    { "id": "cantina_stair_base", "kind": "solid", "min": [10.4, 0, -9.0], "max": [12.0, 4.72, -7.7] },
+    { "id": "cantina_stair_landing", "kind": "floor", "min": [10.4, 4.72, -9.0], "max": [12.0, 4.92, -7.7] },
+    { "id": "cantina_cell_1", "kind": "solid", "min": [7.0, 4.9, -7.3], "max": [9.6, 6.9, -4.7] },
+    { "id": "cantina_cell_2", "kind": "solid", "min": [7.0, 4.9, -4.0], "max": [9.6, 6.9, -1.4] },
+    { "id": "cantina_cell_3", "kind": "solid", "min": [7.0, 4.9, -0.7], "max": [9.6, 6.9, 1.9] }
+  ],
+  "floors": [
+    { "rect": [7.0, -7.3, 20.6, 1.9] },
+    { "rect": [20.6, -1.1, 21.0, 1.1], "lift": 0.02 },
+    { "rect": [16.0, 1.9, 18.4, 2.5], "lift": 0.02 }
+  ],
+  "doors": [
+    { "id": "front", "at": [21.0, 0, 0], "face": "+x", "half": 1.1, "height": 2.8, "type": "portal" },
+    { "id": "story", "at": [17.2, 0, 1.9], "face": "-z", "half": 1.2, "height": 2.8, "type": "round_arch" }
+  ],
+  "door": [23, 0, 0],
+  "owner": [12.2, 0, -6.65],
+  "bar_front": [12.2, 0, -4.5],
+  "patrons": [
+    { "pos": [19.27, 0, 5.81], "face": [17.2, 0, 5.45], "note": "the two listeners, one on each side of the storyteller" },
+    { "pos": [15.13, 0, 5.81], "face": [17.2, 0, 5.45] }
+  ],
+  "dancers": [
+    { "pos": [18.3, 0.3, -3.9], "face": [13.0, 0.3, -1.0] },
+    { "pos": [17.0, 0.3, -4.3], "face": [13.0, 0.3, -1.0] },
+    { "pos": [17.2, 0.3, -2.5], "face": [13.0, 0.3, -1.0] }
+  ],
+  "party": [
+    { "pos": [13.9, 0, -0.9], "face": [17.6, 0, -3.4], "note": "two by the long tables: one at their head watching the dancers, one at the back by the bar's end" },
+    { "pos": [7.8, 0, -4.4], "face": [12.2, 0, -4.5] },
+    { "pos": [15.2, 0, 0.9], "face": [17.2, 0, 5.45], "note": "one by the arch, listening in" },
+    { "pos": [17.0, 4.9, -5.6], "face": [23.0, 4.9, -5.6], "note": "two on the terrace under the awnings" },
+    { "pos": [15.4, 4.9, -2.3], "face": [17.0, 4.9, -5.6] }
+  ],
+  "markers": [
+    { "id": "storyteller_seat", "role": "waypoint", "pos": [17.2, 0, 7.55], "face": [17.2, 0, 5.45] }
+  ]
+}

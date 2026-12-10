@@ -644,6 +644,22 @@ static func _dance_move(i: int, s: float) -> Dictionary:
 	return { "joints": j, "pelvis_y": py, "pelvis_x": px, "yaw": yaw }
 
 
+## Issue #1227: sat on a bench or a bed's edge (a profile's "perform" "sit"), the
+## hands on the thighs, looking about a little. As sit_pose: the soles at the
+## body's origin, the hips behind them (pelvis_z) over whatever is sat on.
+static func sit_rest_pose(t: float) -> Dictionary:
+	var sp := sit_pose()
+	var j: Dictionary = sp.joints
+	j.l_shoulder = Vector3(-30.0, 0.0, 4.0)
+	j.l_elbow = Vector3(-44.0, 0.0, 0.0)
+	j.r_shoulder = Vector3(-30.0, 0.0, -4.0)
+	j.r_elbow = Vector3(-44.0, 0.0, 0.0)
+	j.spine = Vector3(-6.0, 0.0, 0.0)
+	j.head = Vector3(2.0 + 3.0 * sin(t * 0.4), 14.0 * sin(t * 0.23), 0.0)
+	var back := THIGH * sin(deg_to_rad(SIT_HIP)) + SHIN * sin(deg_to_rad(SIT_HIP - SIT_KNEE))
+	return { "joints": j, "pelvis_y": float(sp.pelvis_y), "pelvis_x": 0.0, "pelvis_z": -back, "hands": {}, "reach": {} }
+
+
 static func _smooth01(x: float) -> float:
 	var u := clampf(x, 0.0, 1.0)
 	return u * u * (3.0 - 2.0 * u)
@@ -652,6 +668,8 @@ static func _smooth01(x: float) -> float:
 func _target(inp: Dictionary, speed: float, crouch: bool, vy: float) -> Dictionary:
 	if bool(inp.get("dance", false)):
 		return dance_pose(dance_time, str(inp.get("dance_style", "")), dance_round)
+	if str(inp.get("perform", "")) == "sit":
+		return sit_rest_pose(perform_time)
 	if str(inp.get("perform", "")) != "":
 		return ClubMoves.pose(str(inp.perform), perform_time, float(inp.get("bpm", 110.0)))
 	var j := {}

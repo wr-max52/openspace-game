@@ -1,0 +1,9 @@
+{
+  "id": "partygoer_dark",
+  "base": "rave_dancer",
+  "label": "Party-goer",
+  "note": "Issue #1227: one of the few people dancing in the gaps of the dark station's Undertow, round the pit and up on the balcony (dark_station.json cantina 'crowd' 'party'). A red local (characters.json red_local) on the Rave Dancer's numbers (rave_dancer.json: non-combat, damageable, dances on the spot). Each dances one of the five low-gravity dances, picked by their spot and started at their own point in it ('any'), at the room's tempo. Only what differs from rave_dancer.json is listed.",
+  "archetype": "red_local",
+  "bpm": 110.0,
+  "dance_style": "any"
+}

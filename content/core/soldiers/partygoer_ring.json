@@ -1,0 +1,9 @@
+{
+  "id": "partygoer_ring",
+  "base": "rave_dancer",
+  "label": "Party-goer",
+  "note": "Issue #1227: one of the few people dancing in the gaps of the ring station's Long Pour, round the island bar and up on the mezzanine (content/core/stations/orbital_station.json cantina 'crowd' 'party'). A station local (characters.json station_local) on the Rave Dancer's numbers (rave_dancer.json: non-combat, damageable, dances on the spot). Each dances one of the five low-gravity dances, picked by their spot and started at their own point in it ('any'), at the room's tempo. Only what differs from rave_dancer.json is listed.",
+  "archetype": "station_local",
+  "bpm": 100.0,
+  "dance_style": "any"
+}

@@ -1,0 +1,93 @@
+{
+  "id": "wreck_room",
+  "note": "Issue #1225: how the Wreck Room (content/core/cantinas/wreck_room.json) is drawn; hayloft.json's note says what the blocks are. New here: the 'arc' piece (a curved plate or a ring: size [inner radius, outer radius, depth], span [from, to] in degrees from straight up, 'axis' the way it faces: 'v' is a hoop round the hull, positive degrees toward +u; 'u' a ring in the hull's side, positive toward +v), the 'ball' piece (size [radius, height], hemi, scale) and the 'glass' finish (one see-through material, drawn from both sides). The hull's own boxes and ramps are colliders only ('none'): the plates are arcs 6.7 to 7.0 from the axis [13.5, 0], rust and gunmetal turn about along the hull, cut short where the two cargo boxes come through the back (span from -68.2: the hull starts 2.6 up) and where the airlock is (span to 66.9: 2.75 up). Yellow ribs stand 0.1 proud of the plates inside and out. The float discs (cantina_disc_*) are the place's (scatter_field.json guards_side.room_dancers.disc): a thin lit disc on a tether, and its gangplank. One real light, under the glass nose; the stage's, the bar's and the tables' are CantinaDressing's.",
+  "finish": { "floor": "deck", "wall": "gun", "door": "ring" },
+  "finishes": {
+    "deck": { "kind": "plate", "colour": "#3a3c42" },
+    "gun": { "kind": "plate", "colour": "#4a4c52" },
+    "rust": { "kind": "rust", "colour": "#7a4a34" },
+    "hazard": { "kind": "painted", "colour": "#e0b020", "rough": 0.6, "metal": 0.3 },
+    "dark": { "kind": "flat", "colour": "#2a2c30", "rough": 0.7, "metal": 0.3 },
+    "cargo_blue": { "kind": "painted", "colour": "#3a6a8a", "rough": 0.7, "metal": 0.3 },
+    "felt": { "kind": "velvet", "colour": "#2a6a3a" },
+    "keg": { "kind": "planks", "colour": "#6a4a30" },
+    "pink": { "kind": "glow", "colour": "#ff4aa0", "energy": 1.6 },
+    "green": { "kind": "glow", "colour": "#a0ffb0", "energy": 2.0 },
+    "glass": { "kind": "glass", "colour": "#8ad0f0", "alpha": 0.2 },
+    "lamp": { "kind": "window_glow" },
+    "rim": { "kind": "door_glow" }
+  },
+  "boxes": {
+    "cantina_wall_hull": "none",
+    "cantina_roof": "none",
+    "cantina_wall_w": "gun",
+    "cantina_wall_card": "cargo_blue",
+    "cantina_card_roof": "cargo_blue",
+    "cantina_card_table": "felt",
+    "cantina_wall_store": "hazard",
+    "cantina_store_roof": "hazard",
+    "cantina_deck": "gun",
+    "cantina_stage": "dark",
+    "cantina_disc": "dark",
+    "bar_counter": "gun"
+  },
+  "counter_top": "hazard",
+  "door_trim": "hazard",
+  "disc": { "thick": 0.1, "rim": "rim", "tether": "hazard" },
+  "pieces": [
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, -11.1], "size": [6.7, 7.0, 5.6], "span": [-68.2, 90], "seg": 14, "finish": "gun", "note": "the hull's plates, from the engine end: over the card room" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, -7.133], "size": [6.7, 7.0, 2.333], "span": [-90, 90], "seg": 16, "finish": "rust", "repeat": { "count": 2, "step": [0, 0, 4.666] } },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, -4.8], "size": [6.7, 7.0, 2.333], "span": [-90, 90], "seg": 16, "finish": "gun" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 0], "size": [6.7, 7.0, 2.6], "span": [-90, 66.9], "seg": 14, "finish": "gun", "note": "over the airlock" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 3.075], "size": [6.7, 7.0, 3.55], "span": [-90, 90], "seg": 16, "finish": "rust" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 7.125], "size": [6.7, 7.0, 4.55], "span": [-68.2, 90], "seg": 14, "finish": "gun", "note": "over the bottle store" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 11.2], "size": [6.72, 6.8, 3.6], "span": [-90, 90], "seg": 16, "finish": "glass", "note": "the cockpit's glass" },
+    { "shape": "ball", "at": [13.5, 0, 13.0], "size": [6.76, 6.76], "hemi": true, "seg": 20, "rot": [90, 0, 0], "scale": [1, 0.13, 1], "finish": "glass", "note": "the nose, bulging 0.9 m" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, -13.75], "size": [0.0, 6.85, 0.3], "span": [-90, 90], "seg": 16, "finish": "gun", "note": "the engine end's bulkhead" },
+
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, -8.1], "size": [6.62, 7.1, 0.3], "span": [-90, 90], "seg": 16, "finish": "hazard", "note": "yellow ribs" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, -3.633], "size": [6.62, 7.1, 0.3], "span": [-90, 90], "seg": 16, "finish": "hazard" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 4.7], "size": [6.62, 7.1, 0.3], "span": [-90, 90], "seg": 16, "finish": "hazard" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 9.4], "size": [6.62, 7.1, 0.3], "span": [-90, 90], "seg": 16, "finish": "hazard" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 13.0], "size": [6.62, 7.1, 0.3], "span": [-90, 90], "seg": 16, "finish": "hazard" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 0, 10.6], "size": [6.66, 6.86, 0.12], "span": [-90, 90], "seg": 16, "finish": "gun", "repeat": { "count": 2, "step": [0, 0, 1.2] }, "note": "the glass's frames" },
+
+    { "shape": "arc", "axis": "u", "at": [20.4, 1.15, 0], "size": [1.55, 2.15, 1.1], "span": [-180, 180], "seg": 24, "finish": "hazard", "note": "the airlock ring" },
+    { "shape": "arc", "axis": "u", "at": [20.4, 1.15, 0], "size": [1.49, 1.55, 0.2], "span": [-180, 180], "seg": 24, "finish": "rim" },
+
+    { "shape": "arc", "axis": "v", "at": [13.5, 3.3, -13.4], "size": [3.0, 3.2, 0.15], "span": [-180, 180], "seg": 32, "finish": "pink", "note": "the engine's three rings behind the stage" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 3.3, -13.1], "size": [2.15, 2.33, 0.15], "span": [-180, 180], "seg": 28, "finish": "pink" },
+    { "shape": "arc", "axis": "v", "at": [13.5, 3.3, -12.8], "size": [1.3, 1.46, 0.15], "span": [-180, 180], "seg": 24, "finish": "pink" },
+
+    { "shape": "box", "at": [13.5, 0.07, -6.3], "size": [2.0, 0.02, 0.5], "finish": "hazard", "repeat": { "count": 12, "step": [0, 0, 1.0] }, "note": "the walkway's hazard stripes, from the stage to the ramp" },
+
+    { "shape": "box", "at": [7.225, 2.85, -1.7], "size": [0.65, 0.9, 13.0], "finish": "gun", "note": "the wing spar over the back bar" },
+
+    { "shape": "box", "at": [6.95, 1.31, -13.55], "size": [0.8, 2.62, 0.34], "finish": "cargo_blue", "solid": true, "note": "the card room's box, through the hull" },
+    { "shape": "box", "at": [6.95, 1.31, -8.45], "size": [0.8, 2.62, 0.34], "finish": "cargo_blue", "solid": true },
+    { "shape": "box", "at": [6.95, 2.51, -11.0], "size": [0.8, 0.26, 5.44], "finish": "cargo_blue" },
+    { "shape": "cyl", "at": [4.1, 0.25, -11.0], "size": [0.17, 0.2, 0.5], "seg": 10, "finish": "dark", "around": { "count": 4, "axis": [0, 1, 0], "arm": [1.2, 0, 0], "start": 45, "step": 90 }, "note": "four stools" },
+    { "shape": "box", "at": [4.1, 2.1, -11.0], "size": [0.6, 0.08, 0.6], "finish": "green", "note": "the card table's lamp" },
+    { "shape": "box", "at": [4.1, 2.27, -11.0], "size": [0.03, 0.26, 0.03], "finish": "dark" },
+
+    { "shape": "box", "at": [6.95, 1.31, 5.05], "size": [0.8, 2.62, 0.34], "finish": "hazard", "solid": true, "note": "the bottle store's box" },
+    { "shape": "box", "at": [6.95, 1.31, 9.15], "size": [0.8, 2.62, 0.34], "finish": "hazard", "solid": true },
+    { "shape": "box", "at": [6.95, 2.51, 7.1], "size": [0.8, 0.26, 4.44], "finish": "hazard" },
+    { "shape": "cyl", "at": [2.3, 0.65, 6.0], "size": [0.5, 0.5, 1.3], "seg": 12, "finish": "keg", "solid": true, "repeat": { "count": 3, "step": [0, 0, 1.1] }, "note": "kegs" },
+    { "shape": "cyl", "at": [3.5, 0.65, 6.55], "size": [0.5, 0.5, 1.3], "seg": 12, "finish": "cargo_blue", "solid": true, "repeat": { "count": 2, "step": [0, 0, 1.1] } },
+    { "shape": "box", "at": [4.6, 1.4, 5.38], "size": [3.6, 0.05, 0.3], "finish": "dark", "note": "a shelf of bottles" },
+    { "shape": "box", "at": [3.1, 1.6, 5.38], "size": [0.1, 0.34, 0.1], "finish": "lamp", "repeat": { "count": 8, "step": [0.42, 0, 0] } },
+    { "shape": "box", "at": [4.6, 2.0, 5.38], "size": [3.6, 0.05, 0.3], "finish": "dark" },
+    { "shape": "box", "at": [3.3, 2.2, 5.38], "size": [0.1, 0.34, 0.1], "finish": "green", "repeat": { "count": 7, "step": [0.42, 0, 0] } },
+
+    { "shape": "box", "at": [9.7, 1.95, 9.45], "size": [5.5, 0.08, 0.08], "finish": "hazard", "solid": true, "note": "the mess deck's rail, either side of the ramp" },
+    { "shape": "box", "at": [17.3, 1.95, 9.45], "size": [5.5, 0.08, 0.08], "finish": "hazard", "solid": true },
+    { "shape": "box", "at": [9.7, 1.5, 9.45], "size": [5.5, 0.05, 0.05], "finish": "hazard" },
+    { "shape": "box", "at": [17.3, 1.5, 9.45], "size": [5.5, 0.05, 0.05], "finish": "hazard" },
+    { "shape": "box", "at": [7.2, 1.47, 9.45], "size": [0.08, 0.94, 0.08], "finish": "gun", "repeat": { "count": 3, "step": [2.6, 0, 0] } },
+    { "shape": "box", "at": [14.8, 1.47, 9.45], "size": [0.08, 0.94, 0.08], "finish": "gun", "repeat": { "count": 3, "step": [2.6, 0, 0] } }
+  ],
+  "lights": [
+    { "at": [16.5, 3.8, 11.2], "colour": "#7ad0ff", "energy": 0.9, "range": 6.5 }
+  ]
+}
