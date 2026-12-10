@@ -818,6 +818,57 @@ The port's road down is the Crown's gate road, and it joins both decks:
   Loop past East.
 - No post of an arc ramp stands in a slip.
 
+### Skyways to the boroughs
+
+![the fork at the East zone: Kiln Straight leaving the ring](game_sky_fork_east.jpg)
+
+| | |
+|---|---|
+| ![the fork at the North zone](game_sky_fork_north.jpg) | ![Soot Climb leaving across the Sootwell lane](game_sky_fork_soot.jpg) |
+| ![the Kiln road landing on the village's top](game_sky_kiln_end.jpg) | ![the Highfold road climbing to the mesa](game_sky_highfold_road.jpg) |
+
+Five skyways leave the ring for the villages on their own rocks
+(`skyway.branches`, pieces `road_bK_NNN`, the layout tool's `SKY_BRANCH`). Each
+is an open deck at the ring's own height, 24 m wide (two of the ring's pieces at
+its mouth; the ring is 16), kerbed both sides, on a pier every 36 m or, where a
+valley road or another deck is under its middle, on a leg at each edge.
+
+| Skyway | From | To | Length |
+|---|---|---|---|
+| Kiln Straight | the East zone | Kiln Stair | 510 m |
+| Wren Reach | the West zone | Wren | 1.3 km |
+| Market Climb | the North zone | Highfold | 300 m, then its road |
+| Soot Climb | the north-west bend | Scree Hold | 150 m, then its road |
+| Tarn Rise | Soot Climb, on north | Tarn | 650 m |
+
+- **The fork.** The skyway leaves the ring's outer edge square on (its mouth:
+  two pieces of the ring with no outer kerb), so a left turn on or off is made
+  across the deck. Each right turn has a **link** (`skyway.links`, pieces
+  `road_kK_NNN`): a one-way lane 10 m wide that leaves beside one deck with no
+  kerb between (48 m), curves round on posts at about 50 m radius, and joins
+  beside the other the same way, with the arc ramps' shallow kerb across each
+  end. The three zones are the hubs: every one has the Low Loop's arc ramps, a
+  ground ramp and now a skyway out.
+- **Soot Climb** can not leave a zone (the foundry's rock and its road are in
+  the way), so it leaves on the north-west bend across the Sootwell road's
+  lane: that lane has no outer kerb for two pieces, the deck starts 12 m further
+  out, and there is a link off the ring only (coming back, the turn onto the
+  ring is across the deck). It runs on north as **Tarn Rise**; the Scree road
+  leaves from a lane on its left edge 80 m along.
+- **Each village has a gate road** off its skyway (`skyway.gates` with `on`),
+  the same 12 m road as Sootwell's. Kiln, Wren and Tarn are low rocks: the road
+  goes on from the deck's end (the end's kerb has a gap for it), 150 m, round
+  to a bridge 19 m to one side of the lift's, and lands outside the village's
+  houses. Highfold and Scree are mesas 40 m higher: 400 and 560 m of road, slope
+  under 0.1, coming in on the side away from the village's own road, 35 degrees
+  round from the gate (the quarter keeps squares clear where it lands:
+  `quarter.road_clear`).
+- A peak as tall as the deck is taken out only where the deck would run through
+  it (two spurs); lower spurs and the giants' feet stay under and beside it.
+- The palace's holo map shows them. **No traffic drives them yet**, they are
+  not banked, and the forks are a square mouth with links, not a full
+  interchange: that and the three later skyways are step 6.
+
 ### Traffic on the skyway
 
 ![a speeder passing a hauler on the deck](game_traffic_pass.jpg)
