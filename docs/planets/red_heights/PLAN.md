@@ -775,6 +775,158 @@ Traffic on them (`skyway_traffic.circuits`, SkywayRoutes):
 
 The checkpoint stands at a ground ramp's foot, where the valley run comes down.
 
+### Gate roads and the port road's slips
+
+![the Sootwell road leaving the skyway](game_gate_sootwell.jpg)
+
+| | |
+|---|---|
+| ![the Pilgrims' road crossing over the skyway](game_gate_pilgrims.jpg) | ![the port road level beside the skyway](game_port_slip.jpg) |
+
+A borough on its own rock had only its lift. Each now has a **gate road**
+(`skyway.gates`, pieces `road_tK_NNN`, a line of the layout tool's
+`SKY_GAME["gates"]`): two way, 12 m wide, from the skyway up 40 m to the rock's
+top.
+
+- It leaves as a lane beside the deck with no kerb between (72 m), closed at
+  its back end by the same shallow kerb as an arc ramp's lane, then goes its own
+  way round the rock on posts, climbing eased at both ends, and comes in level
+  over a bridge 14 m to one side of the lift's.
+- **The Sootwell road** leaves the outer half on the loop's north-west bend and
+  sweeps west round the foundry's rock (350 m, slope up to 0.16).
+- **The Pilgrims' road** leaves the inner half on the west leg (the outer side
+  of the north turn is Sootwell's lane and the North zone's ramps), runs inside
+  the bend while it climbs, crosses over the skyway 17 m up and runs north to the
+  Rest (460 m, slope under 0.1).
+- On the top the quarter keeps a second way clear where the road lands
+  (`quarter.road_way`), next to the one from the lift to the gate.
+
+The port's road down is the Crown's gate road, and it joins both decks:
+
+- It has a level **landing** beside each deck (`road.flats`: four pieces, 36 m, at
+  the Low Loop's height and as much at the skyway's) and climbs evenly between them, on the
+  same line as before, so it is a little steeper (0.13 to 0.16, as an arc ramp).
+- At each landing its outer kerb and the deck's inner kerb are left out and the
+  gap is floored: a **slip** 36 m long (`skyway.slips`; pieces `road_x` onto the
+  skyway, `road_y` onto the Low Loop). It was 18 m, onto the skyway only, because
+  a road climbing at 0.125 is at the deck's height for no longer than that.
+- So from the port: down the road, off at the first landing onto the skyway or
+  on down to the second onto the Low Loop; and between the two decks the road is
+  the inner ramp. The East zone has no inner off ramp for that reason (it would
+  run through the road: `SKY_GAME["no_arcs"]`), and the low weave's traffic
+  goes up at West, along the skyway to North, down, and back round the Low
+  Loop past East.
+- No post of an arc ramp stands in a slip.
+
+### Skyways to the boroughs
+
+![the fork at the East zone: Kiln Straight leaving the ring](game_sky_fork_east.jpg)
+
+| | |
+|---|---|
+| ![the fork at the North zone](game_sky_fork_north.jpg) | ![Soot Climb leaving across the Sootwell lane](game_sky_fork_soot.jpg) |
+| ![the Kiln road landing on the village's top](game_sky_kiln_end.jpg) | ![the Highfold road climbing to the mesa](game_sky_highfold_road.jpg) |
+
+Five skyways leave the ring for the villages on their own rocks
+(`skyway.branches`, pieces `road_bK_NNN`, the layout tool's `SKY_BRANCH`). Each
+is an open deck at the ring's own height, 24 m wide (two of the ring's pieces at
+its mouth; the ring is 16), kerbed both sides, on a pier every 36 m or, where a
+valley road or another deck is under its middle, on a leg at each edge.
+
+| Skyway | From | To | Length |
+|---|---|---|---|
+| Kiln Straight | the East zone | Kiln Stair | 510 m |
+| Wren Reach | the West zone | Wren | 1.3 km |
+| Market Climb | the North zone | Highfold | 300 m, then its road |
+| Soot Climb | the north-west bend | Scree Hold | 150 m, then its road |
+| Tarn Rise | Soot Climb, on north | Tarn | 650 m |
+
+- **The fork.** The skyway leaves the ring's outer edge square on (its mouth:
+  two pieces of the ring with no outer kerb), so a left turn on or off is made
+  across the deck. Each right turn has a **link** (`skyway.links`, pieces
+  `road_kK_NNN`): a one-way lane 10 m wide that leaves beside one deck with no
+  kerb between (48 m), curves round on posts at about 50 m radius, and joins
+  beside the other the same way, with the arc ramps' shallow kerb across each
+  end. The three zones are the hubs: every one has the Low Loop's arc ramps, a
+  ground ramp and now a skyway out.
+- **Soot Climb** can not leave a zone (the foundry's rock and its road are in
+  the way), so it leaves on the north-west bend across the Sootwell road's
+  lane: that lane has no outer kerb for two pieces, the deck starts 12 m further
+  out, and there is a link off the ring only (coming back, the turn onto the
+  ring is across the deck). It runs on north as **Tarn Rise**; the Scree road
+  leaves from a lane on its left edge 80 m along.
+- **Each village has a gate road** off its skyway (`skyway.gates` with `on`),
+  the same 12 m road as Sootwell's. Kiln, Wren and Tarn are low rocks: the road
+  goes on from the deck's end (the end's kerb has a gap for it), 150 m, round
+  to a bridge 19 m to one side of the lift's, and lands outside the village's
+  houses. Highfold and Scree are mesas 40 m higher: 400 and 560 m of road, slope
+  under 0.1, coming in on the side away from the village's own road, 35 degrees
+  round from the gate (the quarter keeps squares clear where it lands:
+  `quarter.road_clear`).
+- A peak as tall as the deck is taken out only where the deck would run through
+  it (two spurs); lower spurs and the giants' feet stay under and beside it.
+- The palace's holo map shows them. **No traffic drives them yet**, they are
+  not banked, and the forks are a square mouth with links, not a full
+  interchange: that and the three later skyways are step 6.
+
+### The later skyways, banking and the race loops
+
+![North Arc's three switchbacks out on the flats](game_sky_switchbacks.jpg)
+
+| | |
+|---|---|
+| ![Gorge Run ending on Kiln Straight's edge](game_sky_gorge_tee.jpg) | ![a banked bend on Gorge Run](game_sky_gorge_bank.jpg) |
+| ![West Wall winding between the western rocks](game_sky_west_wall.jpg) | |
+
+Three more skyways join the first five into loops. None of them starts at the
+ring: each leaves another skyway's edge or ends on one, square on, a **T** (the
+host deck has no kerb across the mouth; `from.deck` / `to` in
+`skyway.branches`). A left or right turn there is made in the mouth.
+
+| Skyway | From | To | Length |
+|---|---|---|---|
+| Gorge Run | Market Climb, on east | Kiln Straight, by Kiln Stair | 1.4 km |
+| North Arc | Tarn Rise, on north | Gorge Run, under Highfold | 2.3 km |
+| West Wall | Wren Reach, 260 m out | Tarn Rise, 300 m up | 1.6 km |
+
+- **Gorge Run** is Market Climb's own deck carried on: east between the Highfold
+  mesa and the giant south of it, then south through the eastern rocks to Kiln
+  Straight. The Highfold road now leaves from a lane beside the deck, as the
+  Scree road does.
+- **North Arc** is Tarn Rise's deck carried on (the Tarn road leaves from a lane
+  too): north past the Tooth, out over the flats, **three switchbacks** 28 m
+  round with 110 m legs, then back south between the northern rocks.
+- **West Wall** winds north and west from Wren Reach round the western giants
+  and back east under the Scree road to Tarn Rise.
+- **Banking** (`skyway.bank`). A bend tighter than 150 m leans into the turn, 8
+  degrees at 60 m and under. The lean comes on before the bend and goes off
+  after it by 0.6 degrees a piece, and a deck is flat at both ends and beside
+  every open kerb (a mouth, a lane, a link). The whole piece rolls about its
+  middle line, kerbs with it.
+- **Kerbs through a bend** (every road `lane_piece` builds). The road faces of
+  the kerbs meet end to end: on the inside of a bend a kerb stops short at the
+  corner, on the outside it runs on to close it, and the floor's outside edge
+  runs on to the same corner and no further. Before, each ran on twice that
+  far: a kerb's end stood out into the road on the inside of the bend, and the
+  floor showed as teeth past the kerb on the outside.
+
+**The race loops** (`skyway_traffic.circuits`, kind `course`; a course file each
+in `content/core/racing/road_courses/`). Each is a closed line that keeps right
+over the ring and the skyways, through a link lane where there is one, and has
+its own racers lapping it for ever; one of them calls you, as on the ring, and
+the lap raced is the loop you are both on.
+
+| Loop | Round | Length |
+|---|---|---|
+| the ring | today's race | 2.9 km |
+| East Loop | ring, Market Climb, Gorge Run, Kiln Straight | 2.8 km |
+| West Loop | ring, Wren Reach, West Wall, Soot Climb | 2.8 km |
+| North Loop | ring, Soot Climb, Tarn Rise, North Arc, Market Climb | 4.0 km |
+| Grand Tour | ring's south side, Kiln Straight, Gorge Run, North Arc, West Wall, Wren Reach | 7.7 km |
+
+A loop's racer coming on to the ring holds back in the skyway's mouth or its
+link lane until the ring's lane has a gap (`joins` on its track, TrafficSim).
+
 ### Traffic on the skyway
 
 ![a speeder passing a hauler on the deck](game_traffic_pass.jpg)

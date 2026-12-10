@@ -447,6 +447,12 @@ func _move(dt: float) -> void:
 	var to: Vector3 = position + travel_dir() * speed * dt
 	if ground != null:
 		var hit_id := ground.hit(to, p("body_radius", 1.3))
+		if hit_id != "" and _is_road_kerb(hit_id):
+			var slid := _kerb_slide(dt)
+			if slid.is_finite():
+				events.append({ "type": "scrape", "what": hit_id, "speed": speed })
+				to = slid
+				hit_id = ""
 		if hit_id != "":
 			events.append({ "type": "bump", "what": hit_id, "speed": speed })
 			speed = -speed * p("bump_bounce", 0.25)        # bounced off: no damage
@@ -461,6 +467,42 @@ func _move(dt: float) -> void:
 	_fwd = (_fwd - u * _fwd.dot(u)).normalized()
 	if drift_dir != Vector3.ZERO:
 		drift_dir = (drift_dir - u * drift_dir.dot(u)).normalized()
+
+
+## A road's kerb (Settlements.way_boxes' and Heights.lane_piece's walls: the
+## skyway, its ramps, a town's road up).
+static func _is_road_kerb(id: String) -> bool:
+	return id.begins_with("road_") and id.contains("_kerb")
+
+
+## A glancing hit on a road's kerb slides along it instead of stopping dead: the
+## smallest turn either way, up to kerb_slide_deg, that clears the kerb this
+## step. The nose comes round with it and the turn costs speed (kerb_slide_loss
+## of it for a square-on turn, in proportion to the angle's sine), so brushing
+## a kerb is a scrape and steering into one grinds the speed off. Gives where
+## the step ends, or Vector3.INF when the hit is too square: a bump then.
+func _kerb_slide(dt: float) -> Vector3:
+	var most := p("kerb_slide_deg", 27.0)
+	if most <= 0.0 or airborne:
+		return Vector3.INF
+	var r := p("body_radius", 1.3)
+	var u := up()
+	var dir := travel_dir()
+	var a := 3.0
+	while a <= most + 0.01:
+		for sgn: float in [1.0, -1.0]:
+			var turn := deg_to_rad(a) * sgn
+			var d := dir.rotated(u, turn)
+			var to: Vector3 = position + d * speed * dt
+			if ground.hit(to, r) != "":
+				continue
+			_fwd = _fwd.rotated(u, turn)
+			if drift_dir != Vector3.ZERO:
+				drift_dir = drift_dir.rotated(u, turn)
+			speed *= 1.0 - p("kerb_slide_loss", 0.35) * sin(deg_to_rad(a))
+			return to
+		a += 3.0
+	return Vector3.INF
 
 
 ## Wedged: the move was blocked and the spot it is on already touches rock (it

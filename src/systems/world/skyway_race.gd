@@ -33,6 +33,8 @@ var traffic                      ## SkywayTraffic: its sim and its tracks
 var crew: Dictionary = {}
 var course: Dictionary = {}
 var rings: Array = []            ## track indices it is raced on
+var courses: Array = []          ## every course the crew races (its "courses"), the first its home one
+var course_of := {}              ## track index: its course
 var state := State.IDLE
 var peer := 0                    ## issue #1173: whose race (0 you, else a LAN guest's peer id: the host runs it for them)
 var rival := -1                  ## the rival's car id (-1: none)
@@ -70,13 +72,21 @@ func setup(town_demo, skyway_traffic) -> void:
 	traffic = skyway_traffic
 	name = "SkywayRace"
 	crew = read(CREW)
-	course = read(COURSES + str(crew.get("course", "skyway_ring")) + ".json")
+	courses.clear()
+	for id in crew.get("courses", [crew.get("course", "skyway_ring")]):
+		var cs := read(COURSES + str(id) + ".json")
+		if not cs.is_empty():
+			courses.append(cs)
+	course = courses[0] if not courses.is_empty() else {}
 	rings.clear()
+	course_of.clear()
 	if traffic == null or traffic.sim == null or course.is_empty():
 		return
-	for ti in traffic.tracks.size():
-		if (course.get("circuits", []) as Array).has(str(traffic.tracks[ti].id)):
-			rings.append(ti)
+	for cs: Dictionary in courses:
+		for ti in traffic.tracks.size():
+			if (cs.get("circuits", []) as Array).has(str(traffic.tracks[ti].id)):
+				rings.append(ti)
+				course_of[ti] = cs
 
 
 static func read(path: String) -> Dictionary:
@@ -162,33 +172,36 @@ func _look_for_offer(dt: float, at: Vector3, vel: Vector3, riding: bool) -> void
 	_check_t = 0.0
 	if not force and randf() >= _c("chance", 0.12):
 		return
-	# The ring going your way, and you on its deck.
+	# A course going your way, and you on its deck: of them all (the ring's
+	# south side is the Grand Tour's too), the one with the nearest racer.
 	var best_ti := -1
 	var loc: Array = []
+	var models: Array = crew.get("models", ["racer"])
+	var pick = null
+	var pick_d := _c("find_m", 1200.0)
+	var home := course
 	for ti in rings:
+		course = course_of.get(ti, home)       # (its own off_deck numbers)
 		var l := locate(ti, at, -1)
 		if l.is_empty() or not _on_deck(l):
 			continue
 		var tr: Dictionary = traffic.tracks[ti]
-		if vel.dot((tr.tans as PackedVector3Array)[int(l[0])]) > 0.0:
-			best_ti = ti
-			loc = l
-	if best_ti < 0:
-		return
-	var tr: Dictionary = traffic.tracks[best_ti]
-	var len := float(tr.len)
-	var models: Array = crew.get("models", ["racer"])
-	var pick = null
-	var pick_d := _c("find_m", 1200.0)
-	for c in traffic.sim.cars:
-		if c.track != best_ti or c.out_s > 0.0 or not models.has(c.model):
+		if vel.dot((tr.tans as PackedVector3Array)[int(l[0])]) <= 0.0:
 			continue
-		var d := absf(fposmod(float(c.s) - float(loc[1]) + len * 0.5, len) - len * 0.5)
-		if d < pick_d:
-			pick_d = d
-			pick = c
+		var len := float(tr.len)
+		for c in traffic.sim.cars:
+			if c.track != ti or c.out_s > 0.0 or not models.has(c.model):
+				continue
+			var d := absf(fposmod(float(c.s) - float(l[1]) + len * 0.5, len) - len * 0.5)
+			if d < pick_d:
+				pick_d = d
+				pick = c
+				best_ti = ti
+				loc = l
+	course = home
 	if pick == null:
 		return
+	course = course_of.get(best_ti, home)
 	ring = best_ti
 	rival = int(pick.id)
 	_you_i = int(loc[0])
@@ -458,7 +471,7 @@ func _on_deck(l: Array) -> bool:
 
 func _line(key: String) -> String:
 	var v = crew.get("lines", {}).get(key, "")
-	return str(v[0] if v is Array and not v.is_empty() else v).format({ "stake": stake if stake > 0 else _buy(), "pot": (stake if stake > 0 else _buy()) * int(crew.get("rules", {}).get("multiple", 3)) })
+	return str(v[0] if v is Array and not v.is_empty() else v).format({ "stake": stake if stake > 0 else _buy(), "pot": (stake if stake > 0 else _buy()) * int(crew.get("rules", {}).get("multiple", 3)), "lap": _lap() })
 
 
 func _pick(key: String) -> String:
@@ -467,7 +480,12 @@ func _pick(key: String) -> String:
 	if list.is_empty():
 		return ""
 	var b := _buy()
-	return str(list[randi() % list.size()]).format({ "stake": b, "pot": b * int(crew.get("rules", {}).get("multiple", 3)) })
+	return str(list[randi() % list.size()]).format({ "stake": b, "pot": b * int(crew.get("rules", {}).get("multiple", 3)), "lap": _lap() })
+
+
+## What the racer calls the course being raced ("the ring", "the East Loop").
+func _lap() -> String:
+	return str(course.get("lap", "the ring"))
 
 
 func _buy() -> int:

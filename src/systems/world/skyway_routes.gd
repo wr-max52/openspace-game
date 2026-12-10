@@ -16,9 +16,16 @@ extends RefCounted
 ##
 ## A circuit is a closed line, so what drives it drives for ever:
 ##   ring     once round the deck, `dir` 1 the way its points run, -1 against
+##   course   round the ring and the skyways out to the boroughs (`legs`: the
+##            decks it takes in turn; _course). `models`: the only models that
+##            drive it (the racers')
 ##   shuttle  up one ramp, along the deck, down the other, round at its foot and
 ##            back (`ramps`: two ids; one must be an exit for the way the other
 ##            is an entry)
+##
+## A course's track also has joins: [[m along it, where]], each a place it
+## comes onto the ring's lane from a skyway's mouth; TrafficSim holds a car
+## back short of one while ring traffic is coming up to it.
 ##
 ## plan() gives a track a circuit: { id, count, n, step, len, pts (the ground
 ## under its line, a point every `step` m), tans, ups, rights (the right of the
@@ -161,6 +168,7 @@ static func plan(sky: Dictionary, sp: PlanetSphere, cfg: Dictionary) -> Array:
 	for c in cfg.get("circuits", []):
 		var raw: Array = []                # [point, kind, du, dl, dd, m (right of its road's middle), half its road's width]
 		var zones: Array = []              # enter and leave as places in raw
+		var turns: Array = []              # a course's corners
 		match str(c.get("kind", "ring")):
 			"ring":
 				var d := 1 if int(c.get("dir", 1)) >= 0 else -1
@@ -204,13 +212,198 @@ static func plan(sky: Dictionary, sp: PlanetSphere, cfg: Dictionary) -> Array:
 						_arc_trip(raw, zones, deck, sp, cfg, arcs["%s_in_on" % z], arcs["%s_in_off" % nx], LOW_ON_M, float(arcs["%s_in_off" % nx].low))
 					else:
 						_low_run(raw, zones, deck, sp, cfg, arcs["%s_in_off" % z], arcs["%s_in_on" % nx], drop)
+			"course":
+				turns = _course(raw, sky, deck, sp, cfg, c.get("legs", []))
 		if raw.size() < 8:
 			continue
 		var t := _track(raw, zones, sp, cfg, lanes)
+		# A course turns from one deck onto the next: no passing on the way in or out.
+		var clear := float(cfg.get("pass_clear_m", 150.0))
+		var joins: Array = []              # [m along it, where]: it comes onto the ring's lane there, and gives way
+		for e: Array in turns:
+			var q: Vector3 = e[0]
+			var near := 0
+			for i in int(t.n):
+				var d := (t.pts[i] as Vector3).distance_to(q)
+				if d < clear:
+					t.pass[i] = 0
+				if d < (t.pts[near] as Vector3).distance_to(q):
+					near = i
+			if bool(e[1]):
+				joins.append([float(near) * float(t.step), t.pts[near]])
+		if not joins.is_empty():
+			t["joins"] = joins
 		t["id"] = str(c.get("id", "circuit_%d" % out.size()))
 		t["count"] = int(c.get("count", 0))
+		t["models"] = c.get("models", [])
 		out.append(t)
 	return out
+
+
+## A course: a closed line over the ring and the skyways out to the boroughs
+## (sky.branches), keeping right all the way. `legs`: the decks it takes in
+## turn, by id ("ring+" the ring the way its points run, "ring-" against), each
+## from where the one before meets it to where the next one does. Between the
+## ring and a skyway it takes the link lane for that turn (sky.links) where
+## there is one; anywhere else it turns in the mouth, square. On a banked bend
+## its line lies on the deck's lean. Nothing into raw if two of its decks do not
+## meet. Gives back its corners: [where it is on the next deck, is that the ring].
+static func _course(raw: Array, sky: Dictionary, deck: Dictionary, sp: PlanetSphere, cfg: Dictionary, legs: Array) -> Array:
+	var decks := {}
+	for b in sky.get("branches", []):
+		decks[str(b.id)] = b
+	var ring: PackedVector3Array = sky.path
+	var lane := float(cfg.get("lane_m", 5.4))
+	var n := legs.size()
+	var pts := PackedVector3Array()
+	var halves := PackedFloat32Array()
+	var dus := PackedFloat32Array()        # on the ring: where round it (it is ring traffic there, seen by what comes on)
+	var dds := PackedFloat32Array()
+	var corners: Array = []                # the first point of each leg
+	var onto_ring: Array = []
+	for k in n:
+		var id := str(legs[k])
+		var before := str(legs[posmod(k - 1, n)])
+		var after := str(legs[(k + 1) % n])
+		var a := _joint(sky, decks, id, before)
+		var b := _joint(sky, decks, id, after)
+		if a < 0 or b < 0 or a == b:
+			return []
+		var on_ring := id.begins_with("ring")
+		var path: PackedVector3Array = ring if on_ring else decks[id].path
+		var m := path.size()
+		var d := (1 if id.ends_with("+") else -1) if on_ring else (1 if b > a else -1)
+		var count := posmod((b - a) * d, m) if on_ring else absi(b - a)
+		var bank: PackedFloat32Array = PackedFloat32Array() if on_ring else decks[id].get("bank", PackedFloat32Array())
+		# Where it leaves the last deck's link lane and where it takes the next one's
+		# (the links are the ring's outer half's: "ring-"); with no link, it turns in
+		# the mouth: the deck that is crossed stops a piece short of it.
+		var lk_in := _link_of(sky, id, before, true)
+		var lk_out := _link_of(sky, id, after, false)
+		var j0 := 0
+		var j1 := count
+		if not lk_in.is_empty():
+			j0 = _along(path, a, d, count, on_ring, (lk_in.path as PackedVector3Array)[(lk_in.path as PackedVector3Array).size() - 1 - LINK_IN]) + 1
+		elif on_ring or _crossed(decks[id], before):
+			j0 = 1
+		if not lk_out.is_empty():
+			j1 = _along(path, a, d, count, on_ring, (lk_out.path as PackedVector3Array)[LINK_IN]) - 1
+		elif on_ring or _crossed(decks[id], after):
+			j1 = count - 1
+		corners.append(pts.size())
+		onto_ring.append(on_ring)
+		for j in range(j0, j1 + 1):
+			var i := posmod(a + j * d, m) if on_ring else a + j * d
+			var i0 := posmod(i - d, m) if on_ring else clampi(i - d, 0, m - 1)
+			var i1 := posmod(i + d, m) if on_ring else clampi(i + d, 0, m - 1)
+			var up := sp.up_at(path[i])
+			var right := (path[i1] - path[i0]).cross(up).normalized()
+			var lean := 0.0
+			if not bank.is_empty():
+				lean = (bank[clampi(i - 1, 0, bank.size() - 1)] + bank[clampi(i, 0, bank.size() - 1)]) * 0.5
+			pts.append(path[i] + right * lane - up * lane * float(d) * tan(lean))
+			halves.append(float(sky.get("width", 16.0)) * 0.5 if on_ring else float(decks[id].half))
+			dus.append(nearest(deck, path[i]) if on_ring else NAN)
+			dds.append(float(d))
+		# The link on to the next deck: its own middle line (its ends are beside
+		# the two decks, where it pulls over, clear of the kerb across each end).
+		if not lk_out.is_empty():
+			var lp: PackedVector3Array = lk_out.path
+			for j in range(LINK_IN, lp.size() - LINK_IN):
+				pts.append(lp[j])
+				halves.append(float(lk_out.half) + lane)
+				# (Coming on to the ring it already counts as in the lane it is
+				# about to take: what comes on at a ramp just ahead waits for it.)
+				var to_ring := after.begins_with("ring")
+				dus.append(nearest(deck, lp[j]) if to_ring else NAN)
+				dds.append(-1.0 if to_ring else 1.0)
+	if pts.size() < 8:
+		return []
+	var np := pts.size()
+	var soft := smooth(pts, true)
+	var per := float(soft.size()) / float(pts.size())
+	for i in soft.size():
+		var k := mini(int(float(i) / per), halves.size() - 1)
+		raw.append([soft[i], DECK, dus[k], 0.0 if is_nan(dus[k]) else -dds[k] * lane, dds[k], lane, halves[k]])
+	var turns: Array = []
+	for k in corners.size():
+		turns.append([pts[int(corners[k]) % np], bool(onto_ring[k])])
+	return turns
+
+
+## How many of a link's points from each end a course pulls over to it and back.
+const LINK_IN := 3
+
+
+## The link lane between the ring and a skyway for a course going from `from`
+## on to the deck `id` (`coming`) or from `id` on to `to`: { } when there is
+## none, or the ring is not driven its outer half's way.
+static func _link_of(sky: Dictionary, id: String, other: String, coming: bool) -> Dictionary:
+	var id_ring := id.begins_with("ring")
+	var other_ring := other.begins_with("ring")
+	if id_ring == other_ring or (id if id_ring else other) != "ring-":
+		return {}
+	# Coming on to the ring, or leaving a skyway for it: the entry link. The other way: the exit.
+	var kind := "entry" if id_ring == coming else "exit"
+	for l in sky.get("links", []):
+		if str(l.deck) == (other if id_ring else id) and str(l.kind) == kind:
+			return l
+	return {}
+
+
+## How many points along a leg (from `a`, going `d`, `count` of them) the one
+## nearest `q` is.
+static func _along(path: PackedVector3Array, a: int, d: int, count: int, closed: bool, q: Vector3) -> int:
+	var m := path.size()
+	var best := 0
+	var best_d := INF
+	for j in count + 1:
+		var i := posmod(a + j * d, m) if closed else a + j * d
+		var dd := path[i].distance_squared_to(q)
+		if dd < best_d:
+			best_d = dd
+			best = j
+	return best
+
+
+## Is the skyway `b` the one crossed where it meets `other` (the other leaves
+## its edge or ends on it)?
+static func _crossed(b: Dictionary, other: String) -> bool:
+	return str(b.get("from_deck", "")) != other and str(b.get("to_deck", "")) != other and not other.begins_with("ring")
+
+
+## Where the deck `id` ("ring+", "ring-" or a branch's id) meets the deck
+## `other`: its own point's place, or -1.
+static func _joint(sky: Dictionary, decks: Dictionary, id: String, other: String) -> int:
+	var id_ring := id.begins_with("ring")
+	var other_ring := other.begins_with("ring")
+	if id_ring:
+		return int(decks[other].from) if decks.has(other) else -1
+	if not decks.has(id):
+		return -1
+	var b: Dictionary = decks[id]
+	var path: PackedVector3Array = b.path
+	if other_ring:
+		return 0 if int(b.from) >= 0 else -1
+	if not decks.has(other):
+		return -1
+	var o: Dictionary = decks[other]
+	if str(b.get("from_deck", "")) == other:
+		return 0
+	if str(b.get("to_deck", "")) == other:
+		return path.size() - 1
+	var q := Vector3.INF
+	if str(o.get("from_deck", "")) == id:
+		q = (o.path as PackedVector3Array)[0]
+	elif str(o.get("to_deck", "")) == id:
+		q = (o.path as PackedVector3Array)[(o.path as PackedVector3Array).size() - 1]
+	else:
+		return -1
+	var best := 0
+	for i in path.size():
+		if path[i].distance_squared_to(q) < path[best].distance_squared_to(q):
+			best = i
+	return best
 
 
 ## `dist` m of deck from `u_from`, going `d`, into raw: `lat` m left of its

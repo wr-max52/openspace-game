@@ -29,6 +29,8 @@
   },
   "body_radius": 1.6,
   "bump_bounce": 0.12,
+  "kerb_slide_deg": 27.0,
+  "kerb_slide_loss": 0.35,
   "unwedge_s": 0.5,
   "unwedge_m": 30.0,
   "unwedge_climb": 3.0,

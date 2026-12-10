@@ -49,7 +49,7 @@ static func source_of(node: Node) -> Dictionary:
 
 ## What is on the map, in metres [east, south] of the port: { mountains: [{ at,
 ## r, top_r, h, steps, centre }], towers: [{ at, y0, y1, w }], names: [{ at, h,
-## text }], skyway: PackedVector2Array }. Pure: the test reads it.
+## text }], skyway: PackedVector2Array, branches: [PackedVector2Array] }. Pure: the test reads it.
 static func plan(heights: Dictionary, variants: Array, sphere_radius: float, extent: float) -> Dictionary:
 	var sp := PlanetSphere.new(sphere_radius)
 	var by_id := {}
@@ -91,6 +91,13 @@ static func plan(heights: Dictionary, variants: Array, sphere_radius: float, ext
 	for p in (heights.get("skyway", {}) as Dictionary).get("pts", []):
 		way.append(Vector2(float(p[0]), float(p[1])))
 	out["skyway"] = way
+	# The skyways out to the boroughs: open lines.
+	out["branches"] = []
+	for b in (heights.get("skyway", {}) as Dictionary).get("branches", []):
+		var line := PackedVector2Array()
+		for p in b.get("pts", []):
+			line.append(Vector2(float(p[0]), float(p[1])))
+		(out.branches as Array).append(line)
 	return out
 
 
@@ -250,6 +257,15 @@ static func _meshes(pl: Dictionary, spec: Dictionary, k: float, vy: float) -> Di
 		var side := Vector2(-d.y, d.x).normalized() * 0.008
 		_quad(cv, cn, Vector3(a.x - side.x, sy, a.y - side.y), Vector3(b.x - side.x, sy, b.y - side.y),
 			Vector3(b.x + side.x, sy, b.y + side.y), Vector3(a.x + side.x, sy, a.y + side.y), Vector3.UP)
+	for line: PackedVector2Array in pl.get("branches", []):
+		for i in line.size() - 1:
+			if maxf(line[i].length(), line[i + 1].length()) > float(spec.extent_m):
+				continue
+			var a := line[i] * k
+			var b := line[i + 1] * k
+			var side := Vector2(a.y - b.y, b.x - a.x).normalized() * 0.008
+			_quad(cv, cn, Vector3(a.x - side.x, sy, a.y - side.y), Vector3(b.x - side.x, sy, b.y - side.y),
+				Vector3(b.x + side.x, sy, b.y + side.y), Vector3(a.x + side.x, sy, a.y + side.y), Vector3.UP)
 	var gv := PackedVector3Array()
 	var gn := PackedVector3Array()
 	var map_r := float(spec.map_r)
