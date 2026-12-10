@@ -158,7 +158,7 @@ def ring_station():
     s.box(0, 0, 21.5, 14, 0.7, 5.5, "#2a1c16"); s.box(0, 0.16, 15.5, 16, 0.03, 6.5, marble, pat="checker", c2="#8a8a92", ps=1.6)
     for i in range(7):
         s.ring(0, 0.7, 23.5 - i * 0.02, 14 - i * 1.6, 0.14, [brass, "#ff9a6a"][i % 2], e=3, r=[90, 0, 0])
-    s.cyl(3.5, 0.7, 22, 1.4, 0.8, "#8a4a2a"); s.cyl(4.6, 0.7, 21.6, 0.9, 1.0, "#8a4a2a"); s.cyl(-3, 0.7, 21, 0.05, 1.5, brass); s.cyl(-1.5, 0.7, 21, 0.05, 1.5, brass)
+    s.band(0, 22.0, y=0.7, colors=("#16161a", "#16161a", "#16161a"), spread=3.4)
     s.dancer(0, 20.6, "#ffd24a", y=0.7, veil="#ffd24a")
     for (x, c) in [(-9, "#ffd24a"), (9, "#ff5a8a")]:
         s.cyl(x, 0.15, 20, 1.8, 1.4, marble); s.ring(x, 1.55, 20, 1.8, 0.07, brass, e=3); s.dancer(x, 20, c, y=1.55, veil=c)
@@ -239,7 +239,7 @@ def dark_station():
     for (x, y, z, c) in [(12, 0.15, -8, "#3a4a5a"), (15, 0.15, -3, ox), (12.6, 2.75, -6.5, gun), (17, 0.15, -9, "#4a4a30")]:
         s.box(x, y, z, 6, 2.6, 2.6, c, pat="stripes", c2="#1a1a1e", ps=0.6, ry=(x * 7) % 20)
     s.box(13, 5.35, -6, 9, 0.2, 6, gun, pat="grid", c2="#16161a", ps=0.8)
-    s.cyl(13, 5.55, -6, 5.5, 2.6, "#c0c0c8", a=0.15); s.table(13, -6, c="#16161a", y=5.55, dia=1.2, seats=3, seat_c=ox, people=("#2a2a30", "#4a2a3a"))
+    s.cyl(13, 5.55, -6, 5.5, 2.6, "#c0c0c8", a=0.15); s.band(13, -6.4, y=5.55, colors=("#16161a", "#5a1418"), kinds=(0, 2), spread=2.0)
     s.light(13, 8, -6, c="#b07aff", e=3, rng=9)
     for i in range(8):
         s.box(8.2 + i * 0.5, 0.15 + i * 0.65, -2.2, 0.5, 0.1, 1.2, gun)

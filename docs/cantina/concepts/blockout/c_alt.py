@@ -22,6 +22,7 @@ def lamp_tower():
     for i in range(8):
         a = math.radians(i * 45)
         s.ball(4 + math.cos(a) * 6.3, 12.6, 3 + math.sin(a) * 6.3, 0.26, ["#ff8a4a", "#4ad0c0", "#ffd24a"][i % 3], e=4)
+    s.band(-2.5, 9.6, y=0.9, colors=("#e0a040", "#3a8a9a"), kinds=(1, 2), spread=1.9)
     for (x, z, c) in [(-3.5, 6, "#ff7a6a"), (12.5, 8.5, "#4ae0d0")]:
         s.cyl(x, 0.9, z, 1.5, 0.55, "#7a3a2a", pat="stripes", c2="#e0b050", ps=0.4); s.dancer(x, z, c, y=1.45, veil=c)
     for tx in (0.5, 3.5):

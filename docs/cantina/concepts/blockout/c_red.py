@@ -133,8 +133,9 @@ def sootwell():
         s.cyl(x, 3.4, z, 1.5, 0.12, iron); s.cyl(x, 3.5, z, 1.5, 2.3, "#c0a040", a=0.22); s.cyl(x, 5.8, z, 0.06, 3.2, iron)
         s.dancer(x, z, c, y=3.5)
     for i in range(5):
-        a = math.radians(200 + i * 35)
+        a = math.radians([190, 215, 325, 350, 168][i])
         s.person(math.cos(a) * 5.6, math.sin(a) * 5.6, ["#6a4a3a", "#8a6a4a", "#4a5a6a"][i % 3], y=4.75)
+    s.band(0, -5.9, y=4.75, colors=("#2a2422", "#c0a040"), kinds=(0, 1), spread=2.2)
     # lean-to bar hall with a sawtooth roof
     s.room(-14, -8, -5.5, 8, 5, rust, floor=iron, open_sides="e", wkw=dict(pat="plate", c2="#5a3424", ps=3), fkw=dict(pat="plate", c2="#2a2624", ps=2), cut="s")
     for i in range(4):
@@ -175,7 +176,7 @@ def highfold():
         s.cyl(x, 0.1, -2.2, 0.22, 2.6, timber)
     s.box(0, 2.9, -2.15, 13.6, 0.9, 0.08, timber, a=0.6)
     s._add("box", [4.6, 1.45, -1.2], [0.7, 0.1, 3.4], dict(c=timber, r=[55, 0, 0]))
-    s.table(-2, -4.4, c=timber, y=2.9, dia=1.0, seats=3, people=("#8a6a48", "#a05a3a"))
+    s.band(-2, -4.8, y=2.9, colors=("#5d6b4f", "#b08a5a"), kinds=(2, 1), spread=2.0)
     for x in (3.5, 5.2):
         s.cyl(x, 2.9, -5, 0.8, 1.0, "#6a4a30")
     s.box(-5.5, 2.9, -5, 1.6, 1.0, 1.4, "#d8c070")
@@ -248,7 +249,7 @@ def lantern():
         s.person(4.2, z + 0.45, ["#3a3a4a", "#5a2a3a", "#2a3a4a"][i], y=0.3, h=1.35); s.ball(4.6, 0.9, z + 1.1, 0.22, "#ffb060", e=5)
     s.box(-2.5, 3.6, -5.5, 6.6, 0.18, 4.6, dk); s.box(-2.5, 3.8, -3.25, 6.6, 0.9, 0.06, "#c0a040", a=0.5)
     s._add("box", [1.6, 1.85, -4.8], [0.9, 0.1, 5.2], dict(c=dk, r=[0, 90, 44]))
-    s.table(-3.5, -5.8, c="#16161a", y=3.78, dia=0.9, seats=2, people=("#5a2a3a", "#3a3a4a"))
+    s.band(-2.8, -6.2, y=3.78, colors=("#2a2a3a", "#5a2a3a"), kinds=(2, 1), spread=2.0)
     s.box(1.5, 0.1, -7.7, 5.5, 3.4, 0.1, "#ffd9a0", e=0.9)
     for i, x in enumerate((0.2, 1.6, 3.0)):
         s.person(x, -7.3, "#0a0a0a", y=0.1, arms=["up", "out", "up"][i])

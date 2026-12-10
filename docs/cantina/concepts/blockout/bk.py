@@ -217,20 +217,22 @@ class Scene:
         if lit:
             self.light(x, y + h + 0.3, z, c=c, e=1.6, rng=6.0, **kw)
 
-    def band(self, x, z, y=0.0, colors=("#d0a040", "#4a8a9a", "#a04a4a"), spread=1.3, ry=0, tag=None):
+    def band(self, x, z, y=0.0, colors=("#d0a040", "#4a8a9a", "#a04a4a"), spread=1.3, ry=0, tag=None, kinds=None):
         kw = {"tag": tag} if tag else {}
         n = len(colors)
         for i, c in enumerate(colors):
             px = x + (i - (n - 1) / 2) * spread
             self.person(px, z, c, y=y, tag=tag)
-            kind = i % 3
-            if kind == 0:  # horn
-                self._add("cyl", [px, y + 1.25, z + 0.45], [0.1, 0.8, 0.1], dict(c="#d8b050", top=2.4, r=[70, 0, 0], metal=0.8, rough=0.3, **kw))
+            kind = kinds[i] if kinds else i % 3
+            if kind == 0:  # dj desk
+                self.box(px, y, z + 0.7, 1.5, 0.95, 0.6, "#16161a", **kw)
+                self.box(px, y + 0.95, z + 0.7, 1.3, 0.05, 0.45, "#4ae0ff", e=4, **kw)
             elif kind == 1:  # drums
                 self.cyl(px, y, z + 0.6, 0.6, 0.7, "#8a4a2a", **kw)
                 self.cyl(px + 0.55, y, z + 0.5, 0.4, 0.9, "#8a4a2a", **kw)
-            else:  # strings
-                self._add("box", [px + 0.2, y + 1.0, z + 0.35], [0.3, 1.1, 0.12], dict(c="#7a4a28", r=[0, 0, 30], **kw))
+            else:  # upright bass
+                self.box(px + 0.45, y, z + 0.3, 0.5, 1.1, 0.25, "#7a4a28", **kw)
+                self.box(px + 0.45, y + 1.1, z + 0.3, 0.1, 0.8, 0.1, "#ff5a8a", e=4, **kw)
 
     def to_dict(self):
         return dict(id=self.id, env=self.env, prims=self.prims, lights=self.lights, shots=self.shots)
