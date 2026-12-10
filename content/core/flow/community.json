@@ -37,7 +37,7 @@
   "default_voice": "man_casual",
   "github": {
     "note": "Issue #1175: connecting a GitHub account in the game with GitHub's device sign-in (GitHubAuth, GitHubClient). 'client_id' is the repo owner's GitHub OAuth App with device flow switched on: an id, not a secret, so it is safe in the build. Empty means sign-in is not set up in this build, and the builder keeps the browser route. 'scope' public_repo lets the game fork this repo to the player's account and open pull requests from it. 'account' is where the token and handle are kept on this computer (encrypted, outside every save). 'slow_down_s': how much longer to wait when GitHub says slow down; 'max_polls': how many times to ask before giving up; 'timeout_s': one request.",
-    "client_id": "",
+    "client_id": "Ov23liHB5Z6e4zx6TLse",
     "scope": "public_repo",
     "device_code_url": "https://github.com/login/device/code",
     "token_url": "https://github.com/login/oauth/access_token",
