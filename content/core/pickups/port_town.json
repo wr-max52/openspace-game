@@ -9,8 +9,9 @@
       "offset": [24.0, 6.0, -10.5],
       "reach": 2.6,
       "taken_flag": "pit_jetpack_taken",
+      "event": "jetpack_taken",
       "inside": "pit_hauler",
-      "note": "Issue #64: rides on the pit hauler, the old cargo droid that roams the pit (droids/droids.json, pit_hauler); its position here is only where it starts. taken_flag: set when someone takes it (Oda's rumor r_pit_hauler stops). Issue #210: 'inside': it is hidden inside the droid, not on it: no look, no glow, '[E] Open the cargo droid' when you reach it.",
+      "note": "Issue #64: rides on the pit hauler, the old cargo droid that roams the pit (droids/droids.json, pit_hauler); its position here is only where it starts. taken_flag: set when someone takes it (Oda's rumor r_pit_hauler stops); 'event': taking it ends the story's jetpack chapter. Issue #210: 'inside': it is hidden inside the droid, not on it: no look, no glow, '[E] Open the cargo droid' when you reach it.",
       "layouts": {
         "port_round": {
           "offset": [0.0, 0.0, -13.0]
@@ -64,7 +65,7 @@
       "story_only": true,
       "event": "blade_taken",
       "taken_flag": "tower_blade_taken",
-      "note": "Issue #210: an energy blade somebody stashed on top of the cantina's stair tower (its top is 15 m up). Story saves only. Oda tells you about it after the droid merchant chapter.",
+      "note": "Issue #210: an energy blade somebody stashed on top of the cantina's stair tower (its top is 15 m up). Story saves only. Oda tells you about it after the droid merchant chapter (the heist's wrap-up), after the jetpack beside it; the sparring droid comes after it.",
       "layouts": {
         "port_round": {
           "offset": [-2.19, 15.0, 15.19]
@@ -164,12 +165,13 @@
       {
         "id": "rooftops",
         "hint": "up on one of the low house roofs. Bring something that flies",
+        "note": "Only flat house roofs (the hut_block look: a parapet and antennas round a flat top), never a barrel vault (hut_long) or a dome (hut_round): you can not stand on those. Each spot is the middle of one such roof, at its height. tests/test_plot_drops.gut.gd checks every spot in every layout.",
         "marked": true,
         "marker": "resident_w",
         "spots": [
-          [-67.0, 4.0, -10.5],
+          [-49.5, 4.5, -15.0],
           [29.5, 3.5, 13.5],
-          [-12.5, 3.5, 11.0],
+          [-4.5, 4.0, 11.0],
           [4.5, 4.0, -3.0]
         ],
         "layouts": {
@@ -177,8 +179,8 @@
             "marker": "resident_w",
             "spots": [
               [-19.06, 4.0, -1.72],
-              [20.94, 3.5, -49.22],
-              [28.44, 4.0, -12.22],
+              [19.44, 4.5, -42.72],
+              [20.44, 3.5, -10.72],
               [-22.56, 4.0, -24.22]
             ]
           }

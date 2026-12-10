@@ -97,10 +97,14 @@ func test_a_centre_fills_its_shelves_and_merges_a_material() -> void:
 	var far_roots := _flush(far)
 	for root in near_roots:
 		assert_gt(root.get_child_count(), 0, "every wedge has buildings")
-		assert_lt(root.get_child_count(), 30, "one mesh a material, not one a box")
+		# (The facades, heights_facade.gd, add their trims, shutters, signs' neon
+		# and bulbs: a few shared materials a wedge, 30 before them.)
+		assert_lt(root.get_child_count(), 36, "one mesh a material, not one a box")
 	var nt := _tris(near_roots)
 	var ft := _tris(far_roots)
-	assert_lt(nt, 400000, "a centre near stays under 400k triangles (%d)" % nt)
+	# (400k before the facades; their runners, signs, fire escapes and units
+	# are about 160k more, all boxes, a wedge drawn only near.)
+	assert_lt(nt, 500000, "a centre near stays under 500k triangles (%d)" % nt)
 	assert_lt(ft * 5, nt, "the far version is a fifth of that or less (%d)" % ft)
 	# The two versions of a wedge swap at one distance, off one box.
 	assert_gt(City.far_swap(near_roots[0], far_roots[0]), 2)
@@ -253,7 +257,8 @@ func test_the_shanty_crowds_the_foot_and_keeps_off_the_gate_and_the_roads() -> v
 	var far_roots := _flush(far)
 	var solids := 0
 	for root in near_roots:
-		assert_lt(root.get_child_count(), 20, "a mesh a material")
+		# (20 before the facades: their trims, shutters and bulbs are a few more.)
+		assert_lt(root.get_child_count(), 26, "a mesh a material")
 		for body in root.find_children("*", "StaticBody3D", true, false):
 			solids += body.get_child_count()
 	assert_eq(solids, int(st.shacks), "one collider a shack")
@@ -382,8 +387,10 @@ func test_the_quarter_is_rows_of_small_homes_with_no_two_finishes_on_one_plane()
 			for root in roots:
 				quiet += City.body_shadows_only(root)
 			assert_gt(quiet, n, "what is not a home's body throws no shadow")
-	# (A block of the first rows is a home's budget and half again: its storeys' windows.)
-	assert_lt(int(tris[false]), homes * 320 + blocks * 160, "a home near is a few boxes and a door (%d triangles a home)" % (int(tris[false]) / homes))
+	# (A block of the first rows is a home's budget and half again: its storeys'
+	# windows. Its facade, heights_facade.gd, is about a thousand more: a sill,
+	# shutters or a balcony a window, a shop sign, an awning, a cornice.)
+	assert_lt(int(tris[false]), homes * 320 + blocks * 1200, "a home near is a few boxes and a door (%d triangles a home)" % (int(tris[false]) / homes))
 	assert_lt(int(tris[true]), homes * 14, "far, one box (%d)" % (int(tris[true]) / homes))
 	# One wedge of it is that wedge's homes and no others.
 	var one := _kits(mats, 1)

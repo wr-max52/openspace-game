@@ -177,3 +177,42 @@ func test_his_job_card_matches_what_he_says() -> void:
 	b._match_job_offer(v, "Five droids. I need them.")
 	assert_true((v.kept as Array).is_empty(), "the droid job is not on offer: no wrong card")
 	assert_eq(str(b.canned_reply("any droid work?").actions[0].id), "j_general_droids")
+
+
+## The general's roof stashes lie only on flat roofs you can stand on (the
+## hut_block look: a parapet round a flat top), never on a barrel vault
+## (hut_long) or a dome (hut_round). Every spot, in every town layout, is inside
+## one such house, clear of its parapet, at its roof's height.
+const FLAT_ROOFS := ["hut_block"]
+
+
+func _json(path: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func test_roof_stashes_lie_only_on_flat_roofs() -> void:
+	var area: Dictionary = {}
+	for a in _json("res://content/core/pickups/port_town.json").drops.areas:
+		if str(a.id) == "rooftops":
+			area = a
+	assert_false(area.is_empty())
+	for layout: String in ["port_square", "port_round"]:
+		var spots: Array = area.get("layouts", {}).get(layout, area).spots
+		var town := _json("res://content/core/towns/%s.json" % layout)
+		var mark: Array = []
+		for m in town.markers:
+			if str(m.id) == str(area.marker):
+				mark = m.pos
+		assert_eq(mark.size(), 3, "%s has the area's marker" % layout)
+		for s: Array in spots:
+			var p := Vector3(float(mark[0]) + float(s[0]), float(s[1]), float(mark[2]) + float(s[2]))
+			var under := ""
+			for b in town.boxes:
+				if float(b.max[1]) > 0.5 and p.x >= float(b.min[0]) and p.x <= float(b.max[0]) \
+						and p.z >= float(b.min[2]) and p.z <= float(b.max[2]) and str(b.get("kind", "")) != "ring":
+					under = str(b.get("look", b.id))
+					assert_almost_eq(p.y, float(b.max[1]), 0.05, "%s %s: on %s's roof" % [layout, s, b.id])
+					assert_true(p.x - float(b.min[0]) >= 1.0 and float(b.max[0]) - p.x >= 1.0 \
+							and p.z - float(b.min[2]) >= 1.0 and float(b.max[2]) - p.z >= 1.0,
+							"%s %s: clear of %s's parapet" % [layout, s, b.id])
+			assert_has(FLAT_ROOFS, under, "%s %s: on a flat roof, not '%s'" % [layout, s, under])

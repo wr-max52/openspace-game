@@ -17,6 +17,14 @@ extends RefCounted
 ##   ATTEND   stand, face the player, rifle at the ready (a challenge is on);
 ##            with walk_up set, walk up to the player first
 ##   COMBAT   cover, hide, wind up, burst, back down; in the open if no cover.
+##            The first shot at someone it has just seen waits a random
+##            first_shot_min_s..first_shot_max_s on top of the windup (a shot
+##            guard shoots back at once), so a squad on the alarm does not open
+##            fire on one frame. A burst needs one of the squad's turns
+##            (FireTurns, at most squad_fire_cap shooting at once); with them
+##            taken it keeps aiming and asks again turn_wait_min_s..max_s later.
+##            Each later burst also waits up to burst_wait_max_s more after
+##            it stands up, so the squad stays out of step.
 ##            Nobody in sight for hunt_after_s (plus up to hunt_stagger_s, rolled
 ##            for each guard each fight, so a squad comes out of cover one by
 ##            one): hunt (rifle up, sweeping, walking search points round where
@@ -67,6 +75,7 @@ var want_cover := false           ## ask the director for a (new) cover spot
 var bad_cover: Array = []         ## #978: spots it gave up on this fight (no way there, no shot from there): the director skips them
 var reach: Callable               ## #978: the director's "where can I actually get to on the way to p" (unset: p itself)
 var bark := ""                    ## a line to say this frame ("" = nothing)
+var turns: FireTurns = null       ## the squad's turns to shoot (the garrison's; null = no cap)
 
 ## The loop: points to walk, the first is the post.
 var patrol_points: Array = []
@@ -79,6 +88,7 @@ var _look_left := 0.0
 var _look_yaw := 0.0
 
 var _rng := RandomNumberGenerator.new()
+var _miss := Vector3.INF          ## where this shot misses by, as a share of the spread (see _aim_at); rolled per shot
 var _timer := 0.0
 var _burst_left := 0
 var _bursts := 0
@@ -154,7 +164,7 @@ func engage() -> void:
 	# for cover; otherwise straight to cover.
 	if visible:
 		fight = Fight.WINDUP
-		_timer = c("windup_s", 0.35)
+		_timer = _first_shot_wait()
 		_opening = true
 	else:
 		fight = Fight.TO_COVER
@@ -409,7 +419,8 @@ func _combat(dt: float, hit: bool) -> void:
 		_hunt_to = Vector3.INF
 		_no_sight = 0.0
 		fight = Fight.WINDUP
-		_timer = c("windup_s", 0.35)
+		# Shot: straight back at them. Spotted: takes aim like anyone seeing you first.
+		_timer = c("windup_s", 0.35) if hit else _first_shot_wait()
 		_opening = true
 	elif not _hunting and not visible and _no_sight >= hunt_delay() and not reloading:
 		_hunting = true
@@ -458,15 +469,19 @@ func _combat(dt: float, hit: bool) -> void:
 			_timer -= dt
 			if _timer <= 0.0 and not reloading:
 				fight = Fight.WINDUP
-				_timer = c("windup_s", 0.35)
+				_timer = _next_burst_wait()
 		Fight.WINDUP:
 			crouch = false
 			aim = _aim_at(threat)
+			if hit and _opening:
+				_timer = minf(_timer, c("windup_s", 0.35))   # shot while taking aim: shoots back now
 			_timer -= dt
 			if hit and not _opening:
 				_hide()
 			elif _timer <= 0.0:
-				if visible:
+				if visible and not _may_fire():
+					_timer = _turn_wait()          # the squad's turns are taken: keep aiming
+				elif visible:
 					fight = Fight.BURST
 					_burst_left = _rng.randi_range(int(c("burst_min", 3)), int(c("burst_max", 5)))
 				elif _no_sight >= c("no_sight_reposition_s", 3.0):
@@ -491,6 +506,10 @@ func _combat(dt: float, hit: bool) -> void:
 				_after_burst()
 				return
 			aim = _aim_at(target_pos)
+			if not _may_fire():
+				fight = Fight.WINDUP           # its turn lapsed and the others are taken: wait for one
+				_timer = _turn_wait()
+				return
 			fire = true
 		Fight.OPEN:
 			# No cover to be had: stand, shoot in bursts, sidestep between them.
@@ -511,7 +530,7 @@ func _combat(dt: float, hit: bool) -> void:
 				var gap := Vector3(target_pos.x - pos.x, 0.0, target_pos.z - pos.z)
 				if gap.length() > c("chase_close_m", 12.0):
 					go_to = pos + gap.normalized() * 3.0 + (_strafe_to - pos) * 0.5
-			fire = visible and _burst_left > 0 and not reloading
+			fire = visible and _burst_left > 0 and not reloading and _may_fire()
 			if not visible and _no_sight > (c("chase_lost_s", 0.8) if _chase else c("no_sight_reposition_s", 3.0)):
 				# Close in on where they were (ours, or the alarm's), running.
 				go_to = _reachable(threat)
@@ -608,13 +627,17 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 			_timer -= dt
 			if _timer <= 0.0 and not reloading:
 				fight = Fight.WINDUP
-				_timer = c("windup_s", 0.35)
+				_timer = _next_burst_wait()
 		Fight.WINDUP:
 			crouch = false
 			aim = _aim_at(threat)
+			if hit and _opening:
+				_timer = minf(_timer, c("windup_s", 0.35))   # shot while taking aim: shoots back now
 			_timer -= dt
 			if _timer <= 0.0:
-				if visible:
+				if visible and not _may_fire():
+					_timer = _turn_wait()          # the squad's turns are taken: keep aiming
+				elif visible:
 					fight = Fight.BURST
 					_burst_left = _rng.randi_range(int(c("burst_min", 3)), int(c("burst_max", 5)))
 				else:
@@ -628,6 +651,10 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 				_hide()
 				return
 			aim = _aim_at(target_pos)
+			if not _may_fire():
+				fight = Fight.WINDUP           # its turn lapsed and the others are taken: wait for one
+				_timer = _turn_wait()
+				return
 			fire = true
 		_:
 			# TO_COVER / OPEN make no sense up here.
@@ -637,14 +664,18 @@ func _hold_ground(dt: float, threat: Vector3, hit: bool) -> void:
 
 ## The body reports each bolt that actually left the rifle.
 func on_shot() -> void:
+	_roll_miss()                 # the next bolt misses somewhere else
 	if _burst_left > 0:
 		_burst_left -= 1
+	if _burst_left <= 0:
+		_done_firing()
 	if fight == Fight.BURST and _burst_left <= 0:
 		_bursts += 1
 		_after_burst()
 
 
 func _after_burst() -> void:
+	_done_firing()
 	if holds_ground():
 		_opening = false
 		_hide()
@@ -734,7 +765,41 @@ func _mark_bad_cover() -> void:
 			bad_cover.pop_front()
 
 
+## A turn to shoot from the squad's FireTurns (none: always), at most
+## combat.squad_fire_cap of the squad at once.
+func _may_fire() -> bool:
+	if turns == null:
+		return true
+	return turns.ask(get_instance_id(), int(c("squad_fire_cap", 3)))
+
+
+func _done_firing() -> void:
+	if turns != null:
+		turns.release(get_instance_id())
+
+
+## How long to keep aiming before asking for a turn again.
+func _turn_wait() -> float:
+	return _rng.randf_range(c("turn_wait_min_s", 0.3), c("turn_wait_max_s", 0.9))
+
+
+## Up from cover for another burst: its windup plus a random 0..burst_wait_max_s,
+## so guards whose hide times come out close do not drift back into step.
+func _next_burst_wait() -> float:
+	return c("windup_s", 0.35) + _rng.randf() * c("burst_wait_max_s", 0.8)
+
+
+## The wait before a guard's first shot at someone it has just seen: its windup
+## plus a random first_shot_min_s..first_shot_max_s, rolled each time. The alarm
+## reaches a whole squad on one frame; with the windup alone every guard with a
+## line on you fired on the same frame, one block of bolts. Rolled per guard, the
+## opening shots trickle in over a couple of seconds.
+func _first_shot_wait() -> float:
+	return c("windup_s", 0.35) + _rng.randf_range(c("first_shot_min_s", 1.0), c("first_shot_max_s", 3.0))
+
+
 func _hide() -> void:
+	_done_firing()
 	fight = Fight.HIDE
 	var t := _rng.randf_range(c("hide_min_s", 1.2), c("hide_max_s", 2.4))
 	if hp_frac < c("low_hp_frac", 0.35):
@@ -757,8 +822,16 @@ func _aim_at(at: Vector3) -> Vector3:
 	if _bursts == 0:
 		err *= c("aim_error_first_burst_mult", 1.6)
 	var r := tan(err) * d
-	var off := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1.0, 1.0)) * r
-	return chest + off
+	if _miss == Vector3.INF:
+		_roll_miss()
+	return chest + _miss * r
+
+
+## The miss for the next bolt, rolled once per shot (on_shot), not every tick: the
+## held gun follows the aim point, and a fresh roll each frame shook it several
+## degrees a frame (a local's pistol up to 11), as if the hands were trembling.
+func _roll_miss() -> void:
+	_miss = Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1.0, 1.0))
 
 
 func _say(key: String, cooldown: float) -> void:

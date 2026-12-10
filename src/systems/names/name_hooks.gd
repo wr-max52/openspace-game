@@ -57,8 +57,13 @@ static func player_ship_key(ship_id: String) -> String:
 
 
 ## Issue #835: your speeder in parking slot `slot` (slots are only ever added).
-static func speeder_key(slot: int) -> String:
-	return "vessel:speeder/%d" % slot
+## Speeders are kept per planet (WorldState.speeders_on): the home planet's keep
+## their old keys, another planet's slot has its own.
+static func speeder_key(slot: int, planet: String = "") -> String:
+	var p := planet if planet != "" else WorldState.speeder_planet
+	if p == "" or p == PlanetGen.home_id():
+		return "vessel:speeder/%d" % slot
+	return "vessel:speeder/%s/%d" % [p, slot]
 
 
 ## Issue #835: your speeder's own name, from its vehicle file's `naming` block.

@@ -64,9 +64,9 @@ func test_the_log_lists_quests_with_a_toggle() -> void:
 	assert_true(bool(WorldState.quests.barracks_rifle.waypoint), "the button switches it on")
 
 
-func test_oda_offers_talk_to_skrugs_and_talking_to_him_ends_it() -> void:
-	Story.event("talked:cantina_owner")
-	assert_eq(Quests.state("talk_skrugs"), "open", "Oda's first chat offers it")
+func test_odas_drop_offers_talk_to_skrugs_and_talking_to_him_ends_it() -> void:
+	Story.event("told:smuggle_1")
+	assert_eq(Quests.state("talk_skrugs"), "open", "Oda's fence drop offers it")
 	assert_eq(QuestNews.take().sub, "Talk to Skrugs")
 	assert_true(Quests.can_point("talk_skrugs"), "points at Skrugs")
 	assert_eq(str(Quests.cfg("talk_skrugs").target), "npc:skrugs")
@@ -79,5 +79,19 @@ func test_talking_to_skrugs_first_needs_no_quest() -> void:
 	Story.event("talked:skrugs")
 	assert_eq(Quests.state("talk_skrugs"), "done", "done before it was offered")
 	assert_eq(QuestNews.take(), {}, "no news")
-	Story.event("talked:cantina_owner")
+	Story.event("told:smuggle_1")
 	assert_eq(QuestNews.take(), {}, "Oda has nothing to offer then")
+
+
+## The player's ask: the general's "Work for the general" is a side quest until his
+## floating droid job is taken; then the job log has it, and the side quest is off
+## the list (never both), till the droid is sold and the quest is done.
+func test_a_quest_taken_as_its_job_is_listed_once() -> void:
+	Story.event("heard_of_droid_job")
+	assert_true(Quests.entries().any(func(e): return str(e.id) == "general_droids"), "a side quest first")
+	WorldState.jobs_taken["j_general_float"] = "active"
+	assert_false(Quests.entries().any(func(e): return str(e.id) == "general_droids"), "the job has it now")
+	assert_false(Quests.can_point("general_droids"), "and its waypoint is the job's")
+	assert_true(Objective.log_entries().any(func(e): return str(e.title) == str(WorldState.job("j_general_float").title).to_upper()))
+	Story.event("general_float_sold")
+	assert_true(Quests.entries().any(func(e): return str(e.id) == "general_droids" and e.done), "done, it is back under completed")

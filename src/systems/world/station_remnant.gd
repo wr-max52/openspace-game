@@ -143,6 +143,7 @@ static func posts(h: StationHull) -> Array:
 		"command": [[10.0, 0.0, "commander"], [3.0, 1.8]],
 		"mess": [[6.0, -3.0], [8.0, 3.0]],
 		"skimmer": [[9.5, 2.0], [9.5, -2.0]],
+		"refinery": [[3.0, 2.0], [3.0, -2.0]],
 	}
 	for r in rooms(h):
 		var frame: Transform3D = r.frame

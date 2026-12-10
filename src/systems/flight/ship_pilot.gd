@@ -88,6 +88,7 @@ extends Node
 
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const ChaseCamera := preload("res://src/systems/camera/chase_camera.gd")
+const CameraRig := preload("res://src/systems/camera/camera_rig.gd")
 const ShipDefense := preload("res://src/systems/flight/ship_defense.gd")
 const ShipLoadout := preload("res://src/systems/flight/ship_loadout.gd")
 const MissileLock := preload("res://src/systems/flight/missile_lock.gd")
@@ -750,10 +751,16 @@ func exit_ship() -> bool:
 	if not piloting or atmo.state != AtmoFlight.State.PARKED:
 		return false
 	var spot := _exit_spot()
+	var was_cine := chase.is_cinematic()
 	_leave_seat(spot)
 	_remember(berth)                   # issue #368: one of yours stays where you left it
 	if opening:
 		opening = false
+		# Out of the opening's cinematic view (in the ship or on foot): third person,
+		# so the first steps in the pit are yours to see.
+		var rig = demo._rig
+		if rig != null and (was_cine or rig.is_cinematic()):
+			rig.set_view(CameraRig.Mode.TPV)
 		chase.fit_to(_look_length())
 		if chase.is_cinematic():
 			chase.set_mode(chase.Mode.CHASE)    # the opening's view, not one the player picked

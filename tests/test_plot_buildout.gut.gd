@@ -68,17 +68,19 @@ func test_the_story_walks_every_chapter() -> void:
 	Story.beat("t89")
 	assert_eq(Story.chapter(), "meet_oda", "T-89 told it: Oda next")
 	Story.beat("cantina_owner")
-	assert_eq(Story.chapter(), "remote", "no target practice: the sparring droid first")
-	for s in [["range_visited", "smuggle_1"]]:
+	assert_eq(Story.chapter(), "range", "Oda's range bet first")
+	for s in [["range_record", "smuggle_1"]]:
 		Story.event(s[0])
 		assert_eq(Story.chapter(), s[1])
 	WorldState.story.took_run = true
 	Story.event("smuggle_sold")
+	assert_eq(Story.chapter(), "jetpack")
+	Story.event("jetpack_taken")
 	assert_eq(Story.chapter(), "droid_merchant")
 	for i in 3:
 		Story.on_droid_delivered()
 	assert_eq(Story.chapter(), "heist")
-	for s in [["heist_paid", "bounty"], ["bounty_paid", "fleet"], ["cruiser_taken", "debrief"], ["told:debrief", "end"]]:
+	for s in [["heist_paid", "sparring"], ["range_visited", "bounty"], ["bounty_paid", "fleet"], ["cruiser_taken", "debrief"], ["told:debrief", "end"]]:
 		Story.event(s[0])
 		assert_eq(Story.chapter(), s[1])
 	EndCard.close()
@@ -281,6 +283,8 @@ func test_story_jetpack_lies_on_the_cantina_tower() -> void:
 		assert_almost_eq(d.length(), 1.0, 0.01, "a metre from it (%s)" % layout)
 	var free: Array = content.get_pickups("port_town", "port_round", WorldState.FREEPLAY).filter(func(e): return str(e.id) == "pit_jetpack")
 	assert_eq(str(free[0].get("inside", "")), "pit_hauler", "free play keeps it in the droid")
+	assert_false(WorldState.rumors("stranger", [], 99).any(func(r): return str(r.id) == "r_tower_jetpack"), "not before Oda's jetpack chapter")
+	Story.skip_to("jetpack")
 	assert_true(WorldState.rumors("stranger", [], 99).any(func(r): return str(r.id) == "r_tower_jetpack"), "the story's rumor names the tower")
 	assert_false(WorldState.rumors("stranger", [], 99).any(func(r): return str(r.id) == "r_pit_hauler"), "not the droid")
 

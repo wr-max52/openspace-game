@@ -55,6 +55,7 @@ var player: CharacterBody3D
 var members: Array = []           ## every NpcBody in the garrison
 var guards: Array = []            ## the ones on the gate checkpoint (role "gate")
 var brains: Dictionary = {}       ## NpcBody -> GuardBrain
+var fire_turns := FireTurns.new()  ## how many of them may be shooting at once (each profile's combat.squad_fire_cap)
 var checkpoint: Checkpoint
 var alarm: TownAlarm
 var hud: CheckpointHud
@@ -241,6 +242,7 @@ func _adopt(g: NpcBody) -> void:
 	if pts.size() >= 2:
 		b.patrol_faces = town.route_faces_3d(str(m.patrol))    # issue #1016
 	b.set_post_facing(g.post_facing)     # issue #1016: and glance round the way the post faces (not world +z)
+	b.turns = fire_turns
 	brains[g] = b
 	for z in _zones_for(g):
 		if not z.guards.has(g):
@@ -339,6 +341,7 @@ func _physics_process(dt: float) -> void:
 	if checkpoint == null or player == null:
 		return
 	_clock += dt
+	fire_turns.now = _clock
 	_drop_freed()
 	_tick_respawns()
 	_check_spots()
@@ -368,6 +371,7 @@ func _physics_process(dt: float) -> void:
 			nearest = minf(nearest, g.global_position.distance_to(tpos))
 	var night := _night()
 	var vehicle := _hostile_vehicle()
+	var quiet := quiet_here(ppos)
 
 	# The gate. Issue #187: edgier for every outpost the Remnant have lost.
 	var gate_alive := 0
@@ -380,14 +384,14 @@ func _physics_process(dt: float) -> void:
 		"standing": int(WorldState.standing.get(faction, 0)), "night": night,
 		"credits": WorldState.credits, "player_pos": ppos, "gate_pos": gate_pos, "gate_x": gate_pos.x,
 		# Nobody asks a speeder for its papers: a welcome one rides on, any other is the alarm's business.
-		"noticed": gate_noticed and _ko_left <= 0.0 and vehicle == null and player.get("piloting") != true,
+		"noticed": gate_noticed and _ko_left <= 0.0 and vehicle == null and player.get("piloting") != true and not quiet,
 		"armed": player_armed.call() if player_armed.is_valid() else false,
 		# Hurting a trooper is the garrison's alarm (below), not a gate matter.
 		"recent_shot": recent_shot, "attacked": false,
 		"guards_alive": gate_alive, "contraband": contraband(),
 	})
 	_handle(checkpoint.drain())
-	_tick_zones(dt, alive, ppos, night, recent_shot, vehicle)
+	_tick_zones(dt, alive, ppos, night, recent_shot, vehicle, quiet)
 
 	# The rest of the garrison: a remembered face, or a wanted one by daylight.
 	if not alarm.active() and ppos != Vector3.INF and _ko_left <= 0.0:
@@ -432,11 +436,12 @@ func _physics_process(dt: float) -> void:
 
 ## Issue #308: each zone's checkpoint, on what its own troopers see. Nobody asks
 ## for papers from a speeder or ship, or once the Remnant shoot on sight anyway.
-func _tick_zones(dt: float, alive: Array, ppos: Vector3, night: bool, recent_shot: bool, vehicle: Node) -> void:
+func _tick_zones(dt: float, alive: Array, ppos: Vector3, night: bool, recent_shot: bool, vehicle: Node,
+		quiet := false) -> void:
 	if zones.is_empty():
 		return
 	var asks: bool = _ko_left <= 0.0 and vehicle == null and player.get("piloting") != true \
-		and not _shoot_on_sight()
+		and not _shoot_on_sight() and not quiet
 	for z in zones:
 		var mine := 0
 		var noticed := false
@@ -456,6 +461,31 @@ func _tick_zones(dt: float, alive: Array, ppos: Vector3, night: bool, recent_sho
 			"guards_alive": mine, "contraband": contraband(),
 		})
 		_handle(cp.drain(), z)
+
+
+## Nobody asks for papers while you are talking to someone (the general, Oda, a
+## droid: any conversation, his pit meeting, a menu holding you still), nor within
+## the general's own quiet radius ("checkpoint": "quiet_near_general_m"): you are
+## there on his business, under his guard's eye.
+func quiet_here(ppos: Vector3) -> bool:
+	if demo == null:
+		return false
+	if player != null and player.get("locked") == true:
+		return true
+	var bar = demo.get("bar")
+	if bar != null and is_instance_valid(bar) and bar.is_talking():
+		return true
+	var g = demo.get("general_post")
+	if g == null or not is_instance_valid(g):
+		return false
+	if g.holding():
+		return true
+	var b = g.body
+	if b == null or not is_instance_valid(b) or ppos == Vector3.INF:
+		return false
+	var r := float(profile.get("checkpoint", {}).get("quiet_near_general_m", 14.0))
+	var at: Vector3 = b.global_position
+	return Vector2(ppos.x - at.x, ppos.z - at.z).length() <= r
 
 
 ## Sentries and barracks troopers do not run the checkpoint, but they know a face

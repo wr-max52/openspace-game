@@ -30,6 +30,14 @@ func _met(s: ShipSalesman) -> void:
 	ShipSalesman.greeted = true
 
 
+## Click past his intro lines (Next) to his menu.
+func _to_menu(s: ShipSalesman) -> void:
+	var guard := 0
+	while s.menu.is_open() and s.menu.options.size() == 1 and guard < 20:
+		s.menu.choose(str(s.menu.options[0].id))
+		guard += 1
+
+
 func _town() -> Node:
 	var t = TownDemo.new()
 	t.use_look = false
@@ -79,7 +87,7 @@ func test_story_waits_for_your_first_talk() -> void:
 	s.talk()
 	assert_true(ShipSalesman.greeted, "the first [E] is his hello")
 	assert_true(s.said.begins_with(str(s.cfg.greeting)))
-	assert_eq(s.menu.options.size(), 2, "with the tutorial offer")
+	assert_eq(_ids(s), ["next"], "one short line at a time, clicked past")
 
 
 func test_greets_once_and_runs_the_tutorial() -> void:
@@ -92,9 +100,13 @@ func test_greets_once_and_runs_the_tutorial() -> void:
 	assert_true(WorldState.has_flag(ShipSalesman.MET_FLAG), "the save remembers he has met you")
 	assert_true(s.menu.is_open())
 	assert_true(s.said.begins_with(str(s.cfg.greeting)), "hello first")
-	assert_eq(s.menu.options.size(), 2, "then the tutorial offer: yes or no")
+	assert_eq(_ids(s), ["next"], "a line at a time")
 	assert_true(t._player.locked, "the player stands still while he talks")
-	s.menu.choose("yes")
+	_to_menu(s)
+	assert_string_contains(s.said, s._line("intro_menu"), "then he says what he can do")
+	for want in ["tutorial", "war", "group:shop"]:
+		assert_true(_ids(s).has(want), "his menu has %s" % want)
+	s.menu.choose("tutorial")
 	var pages: int = s.tutorial_pages().size()
 	for i in pages - 1:
 		assert_eq(s.page, i)
@@ -114,7 +126,8 @@ func test_you_can_walk_the_pit_while_the_tutorial_runs() -> void:
 	var t = _town()
 	var s: ShipSalesman = t.salesman
 	s.greet()
-	s.menu.choose("yes")
+	_to_menu(s)
+	s.menu.choose("tutorial")
 	await wait_physics_frames(3)
 	assert_eq(s.page, 0, "still on the first page")
 	assert_false(t._player.locked, "nothing holds the player")
@@ -165,9 +178,9 @@ func test_skip_the_tutorial() -> void:
 	var t = _town()
 	var s: ShipSalesman = t.salesman
 	s.greet()
-	s.menu.choose("no")
+	_to_menu(s)
+	s.menu.back()                     # Esc: walk away from his menu
 	assert_eq(s.page, -1)
-	assert_eq(s.said, str(s.lines.skipped))
 	s.talk()
 	assert_true(s.menu.options.any(func(o): return o.id == "tutorial"), "he offers it again any time")
 	s.menu.choose("tutorial")
@@ -245,8 +258,9 @@ func test_shop_menu_lists_ships_then_sell_back() -> void:
 	WorldState.credits = 5000
 	_met(s)
 	s.talk()
-	assert_eq(_ids(s), ["group:buy", "tutorial"], "Buy and the tutorial: nothing to sell or upgrade yet")
-	s.menu.choose("group:buy")
+	assert_eq(_ids(s), ["tutorial", "war", "group:shop"], "the basics, the war, ships and upgrades")
+	s.menu.choose("group:shop")
+	assert_true(_ids(s).any(func(i): return i.begins_with("buy:")), "nothing to sell or upgrade yet: straight to the lot")
 	var buys := _ids(s).filter(func(i): return i.begins_with("buy:"))
 	assert_eq(buys.size(), s.stock().size(), "every ship")
 	assert_eq(_ids(s)[-1], "back", "and Back")
@@ -254,13 +268,13 @@ func test_shop_menu_lists_ships_then_sell_back() -> void:
 	assert_eq(WorldState.hangar, "interceptor")
 	assert_true(s.menu.is_open(), "still in the ship shop after a buy")
 	s.menu.choose("back")
-	assert_eq(_ids(s), ["group:buy", "group:sell", "group:upgrades", "tutorial"], "a ship on the pad: Sell, and its upgrades")
+	assert_eq(_ids(s), ["group:buy", "group:sell", "group:upgrades", "back"], "a ship on the pad: Sell, and its upgrades")
 	s.menu.choose("group:sell")
 	assert_true(_ids(s).has("sell"))
 	s.menu.choose("sell")
 	assert_eq(WorldState.hangar, "")
 	s.menu.choose("back")
-	assert_eq(_ids(s)[0], "group:buy", "Back: his top menu")
+	assert_eq(_ids(s)[0], "tutorial", "nothing left to sell or upgrade: Back is his top menu")
 
 
 func test_upgrades_are_their_own_menu_once_you_own_a_ship() -> void:
@@ -269,10 +283,10 @@ func test_upgrades_are_their_own_menu_once_you_own_a_ship() -> void:
 	WorldState.credits = 5000
 	_met(s)
 	s.talk()
-	s.menu.choose("group:buy")
+	s.menu.choose("group:shop")
 	s.menu.choose("buy:courier")
 	s.menu.choose("back")
-	assert_eq(_ids(s), ["group:buy", "group:sell", "group:upgrades", "tutorial"])
+	assert_eq(_ids(s), ["group:buy", "group:sell", "group:upgrades", "back"])
 	s.menu.choose("group:upgrades")
 	assert_true(_ids(s).has("fit:courier:shields"))
 	assert_false(_ids(s).any(func(i): return i.begins_with("buy:")), "no ships in here")

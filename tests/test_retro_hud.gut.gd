@@ -98,7 +98,11 @@ func test_banner_footer_and_info() -> void:
 	add_child_autofree(hud)
 	assert_true(hud._money.text.contains("CR 160"))
 	assert_false(hud._money.text.contains("F1"), "no key hint in the banner")
-	assert_eq(hud.banner.get_child(0).get_child_count(), 2, "place and credits: nothing in the middle")
+	var row := hud.banner.get_child(0)
+	assert_eq(row.get_child_count(), 3, "place, level badge and credits: nothing in the middle")
+	assert_eq(row.get_child(0), hud._place, "the place on the left")
+	assert_eq(row.get_child(1), hud.level_badge, "issue #1123: the level, left of the credits")
+	assert_eq(row.get_child(2), hud._money, "credits on the right")
 	assert_eq(hud._hint.text, "[M] SETTINGS")
 	assert_false(hud.info.visible)
 	hud.toggle_info()
@@ -123,6 +127,33 @@ func test_vital_ticks_go_red_when_low() -> void:
 	for key in ["hp", "sta", "fuel"]:
 		assert_ne(VitalBars.tick_color(key, 0.9), low, key + " keeps its own colour")
 		assert_eq(VitalBars.tick_color(key, 0.1), low, key + " goes red when low")
+
+
+class FakeHealth:
+	var hp := 250.0
+	var max_hp := 300.0
+
+
+class FakeBody:
+	var piloting := false
+	var health = FakeHealth.new()
+	var jetpack = null
+
+
+class FakeDemo:
+	var _player = FakeBody.new()
+	var player_kit = null
+
+
+func test_footer_bars_drop_in_a_seat() -> void:
+	var hud := RetroHud.new()
+	var d := FakeDemo.new()
+	hud.demo = d
+	assert_eq(hud.readings().size(), 1, "on foot: your health")
+	d._player.piloting = true          # ShipPilot and SpeederNode both set it, either view
+	assert_true(hud.in_seat())
+	assert_eq(hud.readings().size(), 0, "in a ship or speeder its own HUD takes over")
+	hud.free()
 
 
 func test_minimap_places_and_grows() -> void:
