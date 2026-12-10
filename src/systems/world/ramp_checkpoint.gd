@@ -226,6 +226,8 @@ func _physics_process(dt: float) -> void:
 
 ## You, at `at` going `vel`: halted, talked to, waved on, or running it.
 func step_player(_dt: float, at: Vector3, vel: Vector3) -> void:
+	if state == State.IDLE and Escort.on():
+		return                                     # issue #1170: no stop with an escort on (waved through)
 	var rel := at - xf.origin
 	var along := rel.dot(-xf.basis.z)              # +: past the barrier, down the ramp
 	var across := absf((at - lane).dot(xf.basis.x))

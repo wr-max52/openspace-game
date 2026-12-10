@@ -86,6 +86,8 @@ var last_hit_you := false
 ## Issue #65: set by brief() from the brain: true while this NPC is fighting. With
 ## "has taken damage" it decides whether the health bar shows.
 var hostile := false
+## Issue #1170: the health bar shows whenever you are near (the escort's courtier), hurt or not.
+var show_bar := false
 ## The port's locals (profile "sidearm"): a pistol kept out of sight until they
 ## fight. Their director sets `drawn` while their alarm is up; once it is false
 ## and the pistol is back down at rest, it is put away again.
@@ -1905,7 +1907,7 @@ func _update_health_bar() -> void:
 	var hurt: bool = health.hp < health.max_hp
 	var near: bool = you() != null \
 		and global_position.distance_to(you().global_position) <= HEALTH_BAR_RANGE
-	var show: bool = not dead and (hostile or hurt) and near
+	var show: bool = not dead and (hostile or hurt or show_bar) and near
 	_bar_bg.visible = show
 	_bar_fill.visible = show
 	if not show:
