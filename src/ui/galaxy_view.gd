@@ -136,7 +136,8 @@ static func entries() -> Array:
 	for sys in PlanetGen.system_ids():
 		var s: Dictionary = PlanetGen.systems()[sys]
 		out.append({ "id": str(sys), "label": PlanetGen.system_label(str(sys)),
-			"color": Color(str(s.get("star", {}).get("color", "#ffffff"))), "at": spot(str(sys)) })
+			"color": Color(str(s.get("star", {}).get("color", "#ffffff"))), "at": spot(str(sys)),
+			"frontier": bool(s.get("frontier", false)) })
 	return out
 
 
@@ -386,9 +387,16 @@ func _draw() -> void:
 		var at := project(e.at)
 		var col: Color = e.color
 		var id := str(e.id)
-		draw_circle(at, sys_px * 2.6, Color(col, 0.16))
-		draw_circle(at, sys_px, col)
-		draw_arc(at, sys_px, 0.0, TAU, 24, Color(0, 0, 0, 0.8), 1.0, true)
+		if bool(e.get("frontier", false)):
+			# Issue #1186: a frontier star: smaller, and a dotted ring round it (orbits to fill).
+			draw_circle(at, sys_px * 0.7, col)
+			for k in 12:
+				if k % 2 == 0:
+					draw_arc(at, sys_px * 1.9, TAU * k / 12.0, TAU * (k + 1) / 12.0, 4, Color(col, 0.75), 1.2, true)
+		else:
+			draw_circle(at, sys_px * 2.6, Color(col, 0.16))
+			draw_circle(at, sys_px, col)
+			draw_arc(at, sys_px, 0.0, TAU, 24, Color(0, 0, 0, 0.8), 1.0, true)
 		if id == here:
 			draw_arc(at, sys_px + 7.0 + 3.0 * t, 0.0, TAU, 40, Color(you, 0.5 + 0.4 * t), 2.0, true)
 		if id == selected and id != here:
@@ -412,6 +420,11 @@ func _draw() -> void:
 
 ## The hover line: how many planets system `sys` has, and their names.
 func planets_line(sys: String) -> String:
+	if PlanetGen.is_frontier(sys):
+		var free := PlanetGen.free_orbits(sys).size()
+		var all := PlanetGen.orbits(sys).size()
+		if free == all:
+			return GlobeMap.line("galaxy_frontier") % [free, all]
 	if not _planets.has(sys):
 		var names: Array = []
 		for b in GlobeMap.system(sys):

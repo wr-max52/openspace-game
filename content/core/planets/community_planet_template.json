@@ -1,0 +1,157 @@
+{
+  "id": "community_planet_template",
+  "note": "Issue #1187: what a player-made planet gets beyond the fields its file holds (CommunityPlanet.planet). 'base' goes into every planet; 'town_kinds' are the four main towns the builder offers, each with the types it fits and what it adds (a saved layout, or a generated town; a sealed station is the generated town on a type that is enclosed); 'acts' are the club nights (a band on a cantina's stage, or a DJ in a sealed station's dome), each with the town kinds it fits and 'why' it does not fit the others (the builder greys it out with that). Never part of the story: no encounter, no story flags.",
+  "base": {
+    "encounter": "",
+    "features": [],
+    "community": true
+  },
+  "town_kinds": {
+    "generated": {
+      "label": "A generated town",
+      "types": [
+        "sand",
+        "red_desert",
+        "water_ball"
+      ],
+      "sized": true
+    },
+    "port_square": {
+      "label": "The square port",
+      "types": [
+        "sand",
+        "red_desert"
+      ],
+      "layout": "port_square"
+    },
+    "port_round": {
+      "label": "The round port",
+      "types": [
+        "sand",
+        "red_desert"
+      ],
+      "layout": "port_round"
+    },
+    "station": {
+      "label": "A sealed station",
+      "types": [
+        "asteroid",
+        "lava_moon"
+      ],
+      "size": 1,
+      "why": "A sealed station sits on an asteroid or a lava moon."
+    }
+  },
+  "acts": {
+    "band": {
+      "label": "A band on the stage",
+      "kinds": [
+        "generated"
+      ],
+      "why": "A band plays a cantina's stage: only in a generated town.",
+      "cantina_band": {
+        "players": [
+          {
+            "id": "band_dj",
+            "soldier": "club_dj",
+            "prop": "dj_desk",
+            "at": [
+              1.2,
+              0.0
+            ],
+            "face": [
+              8.0,
+              0.0
+            ]
+          },
+          {
+            "id": "band_drums",
+            "soldier": "club_drummer",
+            "prop": "drum_kit",
+            "at": [
+              -0.9,
+              1.6
+            ],
+            "face": [
+              8.0,
+              3.2
+            ]
+          },
+          {
+            "id": "band_bass",
+            "soldier": "club_bassist",
+            "prop": "upright_bass",
+            "at": [
+              -0.9,
+              -1.6
+            ],
+            "face": [
+              8.0,
+              -3.2
+            ]
+          }
+        ],
+        "club": {
+          "style": "jazz",
+          "bpm": 100
+        }
+      }
+    },
+    "dj": {
+      "label": "A DJ in the dome",
+      "kinds": [
+        "station"
+      ],
+      "why": "A DJ plays a sealed station's dome: only in a sealed station.",
+      "club_dome": {
+        "style": "rave",
+        "bpm": 126,
+        "dim": 0.25,
+        "droid_merchant": true
+      },
+      "stage_dancer": true
+    }
+  },
+  "sphere_radius": {
+    "note": "A world with dune ground is a whole ball of this radius (metres), as the red planet is (its sphere_radius); without it a generated dune world is flat.",
+    "sand": 4500.0,
+    "red_desert": 4000.0
+  },
+  "mountains": {
+    "note": "Issue #1190: how mountainous a player's dune world is, as numbers (CommunityPlanet.landforms). Each setting is 'clusters' mountain pockets of 'count' peaks spread 'spread_deg' round their middle, with 'gap_m' of open ground between two peaks' feet (a speeder fits). Middles are spread from the planet's mountain seed between lat_deg, never nearer the town (lat 90) than keep_town_m along the ground. max_peaks caps the whole planet so riding across it stays smooth. Only on worlds with dune ground (sand, red desert); anything else has none.",
+    "types": [
+      "sand",
+      "red_desert"
+    ],
+    "keep_town_m": 1400.0,
+    "lat_deg": [
+      -60.0,
+      45.0
+    ],
+    "max_peaks": 40,
+    "levels": {
+      "none": {
+        "clusters": 0,
+        "count": 0
+      },
+      "some": {
+        "clusters": 2,
+        "count": 5,
+        "spread_deg": 9.0,
+        "gap_m": 60.0
+      },
+      "many": {
+        "clusters": 4,
+        "count": 6,
+        "spread_deg": 10.0,
+        "gap_m": 60.0
+      },
+      "country": {
+        "clusters": 6,
+        "count": 7,
+        "spread_deg": 11.0,
+        "gap_m": 55.0
+      }
+    }
+  }
+}

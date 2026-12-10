@@ -3044,3 +3044,60 @@ off the skyway, and every local fought back.
 - **Street events try the next one.** An event that cannot start (no thief
   runner, no traffic) now gives way to the next by weight instead of blocking
   every event behind it, and a called-off one retries in 30 s, not a full gap.
+
+## Connecting GitHub in the game: device sign-in, a fork on the player's account (2026-12-09)
+
+- **GitHub's device sign-in, not a browser hand-off.** Issue #1175 takes up what
+  the stall keepers' note above left for later. The game shows a short code and
+  opens `github.com/login/device`; the player approves once. Alternative: a bot
+  service that opens pull requests for players with no account. Rejected: it
+  needs hosting and abuse limits, and the pull request would not be theirs.
+- **An app id, no secret.** The repo owner's GitHub OAuth App (device flow on)
+  gives `community.json` `github.client_id`. Device sign-in needs no secret, so
+  nothing private ships in the build. Empty id: the builder keeps the browser
+  route and says sign-in is not set up.
+- **Scope `public_repo`, a fork on the player's account.** It is the standard
+  open-source route: the pull request is theirs and attribution is free. The
+  approve screen says the game can write to their public repositories, and the
+  connect box says what it is used for. Alternative: an app limited to this one
+  repo, with an Action turning submissions into pull requests. Rejected for now:
+  the pull request would be a bot's.
+- **The account is the player's, not a world's.** The token and handle live in
+  one encrypted file under `user://community/`, outside every save and draft, so
+  a new game or another world keeps the sign-in. Not `WorldState`, which is
+  what is true in one world.
+- **Pure requests, one thin sender.** `GitHubAuth` builds every request and reads
+  every answer; `GitHubClient` only sends them (an `HTTPRequest`, as the AI
+  brain's health check does). A fake transport runs the whole flow in tests.
+- **Sending is a set of files of one kind (issue #1176).** `CommunitySubmission`
+  takes `{ kind, id, files }` and `community.json` `kinds` says where each kind
+  may write. It forks (GitHub hands back the fork a player already has), commits
+  every file as one commit through the Git data API (blobs, a tree, a commit, a
+  ref) and opens or updates the pull request. Alternative: the contents API, one
+  commit per file. Rejected: a planet with ten files would be ten commits. A
+  player who can push to the repo (its owner) works in it directly, since GitHub
+  will not fork your own repo.
+
+## Hijacking a speeder: walk up, and every NPC driver (2026-12-09)
+
+- **A speeder is walked up to; a ship is still hopped onto.** E by a speeder
+  now walks you round its nose or tail (if you stand in front or behind) to
+  the driver's seat on the side you are on, then you climb in and its driver is
+  thrown out on that side. The walk runs in the speeder's own frame, so a
+  traffic car that keeps moving still ends with you riding it at its speed (the
+  Red Heights trace's "still moving"). Your body is asleep through it, so the
+  hijack poses your avatar itself (`PlayerAvatar.animate`, walking legs, facing
+  where you go). Alternative: stop every traffic car while you walk up.
+  Rejected: the traffic is TrafficSim's and already stops for people on foot in
+  its lane; the frame walk needs nothing of it.
+- **Any speeder an NPC drives is a hijack, on every planet.** The scenery
+  traffic only exists on the Red Heights; the racers, chasers and bounty
+  runners that ride everywhere else are SpeederNodes with an NPC in the driver's
+  seat, so Hijack finds them through the `speeders` group. While you walk up the
+  speeder pulls up (`SpeederNode.hijack_brake`, its brain kept but its throttle
+  off) so a racer does not drag you along at full speed. Its driver steps off on
+  your side, is shoved clear, and their own brain carries on; the speeder stays
+  whoever's it was (no theft, no adopting). Alternative: give each owner (race,
+  chase, bounty) its own hijack hook. Rejected: one rule for every NPC-driven
+  speeder is the "everywhere" the user asked for, and owners already cope with a
+  driver stepping off (a driver shot dead does the same).

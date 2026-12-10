@@ -24,6 +24,8 @@ extends CanvasLayer
 ##             level up (issue #1123), jetpack, teleport and guard debug
 ##   Standing  faction standing, each individual's trust / mood / tab, and every
 ##             world flag the content reads
+##   Community your GitHub account (issue #1175: connect once, and the builders
+##             open pull requests for you)
 ##   Options   the HUD's colour (issue #52) and text size (issue #71), volume
 ##             (issue #16), graphics, the AI characters' brain (issue #80) and
 ##             every key
@@ -94,6 +96,7 @@ var _map_you: Button
 var _map_home: Button
 var _off_planet: Array = []            ## GlobeMap.off_planet, last refresh
 var _off_box: VBoxContainer
+var _mine_button: Button                ## issue #1189: Back to the builder, when the planet shown is yours
 var _off_head: Label                   ## the off-planet list's heading, hidden with no cruiser or station in the system
 var _map_note: Label
 var _no_globe: Label
@@ -320,6 +323,9 @@ func _build_tabs() -> void:
 	_standing_page(standing)
 	_flags_page(standing)
 	tabs.add_child(standing.get_parent())
+	var community := _tab("Community")
+	_community_page(community)
+	tabs.add_child(community.get_parent())
 	var options := _tab("Options")
 	_hud_page(options)
 	_sound_page(options)
@@ -692,6 +698,13 @@ func _map_tab() -> Control:
 	_off_head = _heading(side, GlobeMap.line("off_planet"))
 	_off_box = VBoxContainer.new()
 	side.add_child(_off_box)
+	# Issue #1189: your own planet (Try it) shown: back to the builder on it, from
+	# anywhere, landed on it too.
+	_mine_button = Button.new()
+	_mine_button.text = GlobeMap.line("back_to_builder")
+	_mine_button.visible = false
+	_mine_button.pressed.connect(func(): back_to_builder(_map_planet()))
+	side.add_child(_mine_button)
 	# The legend in its groups (map.json "legend_groups": you and the vehicles,
 	# settlements, places to explore, merchants). Every row is a button: the next
 	# place of its kind, centred, as the waypoint.
@@ -939,6 +952,22 @@ func show_on_map(key: String) -> void:
 	var pin := _pin_for(str(s.place))
 	if not pin.is_empty():
 		_globe_show(pin)
+
+
+## Issue #1189: the scene's SpaceTravel, which opens the planet builder, or null.
+func _builder_host():
+	var pilot = demo.get("pilot") if demo != null and is_instance_valid(demo) else null
+	return pilot.travel if pilot != null and pilot.get("travel") != null else null
+
+
+## Issue #1189: the Map page's Back to the builder: this panel closes and the
+## builder opens on your planet `id`; Try it from there puts you in orbit over it.
+func back_to_builder(id: String) -> void:
+	var host = _builder_host()
+	if host == null:
+		return
+	close()
+	host.open_mine(id)
 
 
 ## A system's chart (this one's or another's), the whole of it, so it reads as
@@ -1289,6 +1318,7 @@ func _refresh_map(centre := false) -> void:
 		row.add_child(b)
 		_off_box.add_child(row)
 	_off_head.visible = not _off_planet.is_empty()
+	_mine_button.visible = not on_galaxy and _builder_host() != null and PlanetTry.is_mine(shown)
 	_legend_texts()
 	var now := Objective.current()
 	_map_note.text = (GlobeMap.line("waypoint") % str(now.text) if now.get("key", "") != "map" else str(now.text)) \
@@ -1388,6 +1418,7 @@ func _refresh_system(centre: bool, sys := "") -> void:
 				"status": GlobeMap.line("cruiser_at") % [GlobeMap.planet_name(str(c.planet)), GlobeMap.cruiser_status(c)] })
 		_chart_stations(sys)
 		system_view.sun = PlanetGen.system_sun(null, sys)
+		system_view.free_orbits = GlobeMap.free_orbits(sys)      # issue #1186
 		system_view.sun_name = PlanetGen.sun_id(sys)
 		system_view.sun_color = _star_color(sys)
 		system_view.player = Vector3.INF
@@ -1408,6 +1439,7 @@ func _refresh_system(centre: bool, sys := "") -> void:
 			"status": GlobeMap.line("cruiser_at") % [GlobeMap.planet_name(str(c.planet)), GlobeMap.cruiser_status(c)] })
 	_chart_stations()
 	system_view.sun = PlanetGen.system_sun()
+	system_view.free_orbits = GlobeMap.free_orbits()             # issue #1186
 	system_view.sun_name = ""
 	system_view.sun_color = _star_color(PlanetGen.current_system())
 	system_view.player = Vector3.INF
@@ -2621,6 +2653,59 @@ func _llm_page(page: VBoxContainer) -> void:
 		var l := Label.new()
 		l.text = "No AI characters in this scene."
 		v.add_child(l)
+
+
+# ------------------------------------------------------------------ Community (issue #1174)
+
+## Issue #1175: connect GitHub (GitHubConnectBox, the same box the NPC builder shows).
+func _community_page(page: VBoxContainer) -> void:
+	var v := _group(page, "GitHub", "github", "Connect your account", true)
+	_anchors["Community"] = v
+	var box := GitHubConnectBox.new()
+	v.add_child(box)
+	_refreshers.append(func(): box.refresh())
+	# Issue #1179: every pull request sent from this computer, for good.
+	var mine := _group(page, "My submissions", "community", "Links to what you sent")
+	_anchors["Submissions"] = mine
+	_fill_submissions(mine)
+	_refreshers.append(func(): _fill_submissions(mine))
+
+
+## Issue #1179: the rows of My submissions (CommunityMine), newest first: what it
+## is, where, the day it was sent, and Check status on GitHub. The game never
+## fetches the status. Then any file of yours that no longer passes the checks.
+func _fill_submissions(v: VBoxContainer) -> void:
+	for c in v.get_children():
+		c.queue_free()
+	var rows := CommunityMine.submissions()
+	if rows.is_empty():
+		var none := Label.new()
+		none.text = "Nothing sent yet. Make a stall keeper at a free market stall, or chart a planet at a free orbit, then Send."
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.modulate.a = 0.7
+		v.add_child(none)
+	for r in rows:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var l := Label.new()
+		l.text = "%s  ·  %s  ·  %s  ·  %s" % [str(r.get("name", r.get("id", ""))), str(r.get("kind", "")).to_upper(), str(r.get("where", "")), CommunityMine.date_of(r)]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		l.tooltip_text = str(r.get("url", ""))
+		h.add_child(l)
+		var b := Button.new()
+		b.text = "Check status on GitHub"
+		var url := str(r.get("url", ""))
+		b.pressed.connect(func(): OS.shell_open(url))
+		h.add_child(b)
+		v.add_child(h)
+	var bad := CommunityNpc.mine_problems()
+	for file in bad:
+		var w := Label.new()
+		w.text = "%s is not in your game: %s" % [file, bad[file]]
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.add_theme_color_override("font_color", Color("#e07060"))
+		v.add_child(w)
 
 
 # ------------------------------------------------------------------ HUD (issue #52)
