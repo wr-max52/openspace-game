@@ -151,5 +151,6 @@ static func _party(plan: Dictionary, build: Dictionary, opts: Dictionary, who: C
 	var soldier := str(build.get("party", opts.get("party", "local_raver")))
 	var n := 1
 	for spot: Dictionary in plan.get("party", []):
-		who.call("cantina_party_%d" % n, spot, soldier)
+		# Issue #1225: a spot may name its own soldier and what it changes in the profile (TownDemo lays "profile" over it).
+		who.call("cantina_party_%d" % n, spot, str(spot.get("soldier", soldier)), { "profile": (spot.profile as Dictionary).duplicate(true) } if spot.has("profile") else {})
 		n += 1

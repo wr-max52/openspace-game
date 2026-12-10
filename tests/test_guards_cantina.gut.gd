@@ -209,6 +209,30 @@ func test_off_duty_guards_hang_out_between_the_main_dome_and_the_barracks() -> v
 	assert_gte(where.barracks, 2, "in the barracks dome")
 
 
+## Party-goers fill the Wreck Room's quiet corners (the plan's "party" spots, the
+## place's guards_side.party): three to five, each on a floor it can stand on, off
+## the stage, off the dancers' discs and away from the tables.
+func test_party_goers_fill_the_quiet_corners() -> void:
+	var party: Array = (_town.data.markers as Array).filter(func(m): return str(m.id).begins_with("cantina_party_"))
+	assert_between(party.size(), 3, 5, "three to five party-goers")
+	var cantina := _zone("cantina")
+	var cc = CoreContent.shared()
+	var stage: Dictionary = _town.get_box("cantina_stage")
+	var mid := Vector2(float(stage.min[0]) + float(stage.max[0]), float(stage.min[2]) + float(stage.max[2])) * 0.5
+	for m in party:
+		var q := Vector2(float(m.pos[0]), float(m.pos[2]))
+		assert_true(_in(cantina, m.pos), "%s is in the cantina" % m.id)
+		assert_false(cc.get_soldier(str(m.soldier)).is_empty(), "%s is a profile the game has (%s)" % [m.id, m.soldier])
+		assert_gt(q.distance_to(mid), (float(stage.max[0]) - float(stage.min[0])) * 0.5 + 0.5, "%s is off the stage" % m.id)
+		for b in _town.data.boxes:
+			var id := str(b.id)
+			if not (id.begins_with("cantina_disc") or id.begins_with("cantina_table_")):
+				continue
+			var c := Vector2(float(b.min[0]) + float(b.max[0]), float(b.min[2]) + float(b.max[2])) * 0.5
+			assert_gt(q.distance_to(c), 2.5, "%s keeps clear of %s" % [m.id, id])
+	assert_gte(party.filter(func(m): return float(m.pos[1]) > 0.5).size(), 1, "one of them up on the mess deck")
+
+
 func test_squid_cyborg_patrons_drink_with_them() -> void:
 	var squids := _markers("squid_patron")
 	var cantina := _zone("cantina")

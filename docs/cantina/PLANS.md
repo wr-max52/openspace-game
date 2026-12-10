@@ -86,7 +86,10 @@ than the place's cantina plot, logs an error and the box is built instead.
   lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
-  `party`, `markers`: lists of `{ pos, face }`. Markers named `bar_seat_1`, `bar_seat_2`
+  `party`, `markers`: lists of `{ pos, face }`. A `party` spot may name its
+  own `soldier` and a `profile` laid over it (an `archetype`, a `groove`): the
+  Wreck Room's are two squid patrons and a trooper. Each person costs about
+  0.15 M primitives, from outside too. Markers named `bar_seat_1`, `bar_seat_2`
   and up are where the bar's regulars stand; give them when the bar is not a
   straight counter on the ground.
 
