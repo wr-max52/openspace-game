@@ -85,6 +85,10 @@ than the place's cantina plot, logs an error and the box is built instead.
   gap in a round wall), `mouth` (a furnace mouth: a dark arch over a lunette
   lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
+- `box_bar`: `true` keeps the box cantina's dressing (back bar and bottles,
+  hanging lamps, stage light, table lamps) for a plan with a straight
+  `bar_counter` on the ground and a `cantina_wall_w` behind it. Without it a
+  plan draws all of that itself. The Wreck Room sets it.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
   `party`, `markers`: lists of `{ pos, face }`. A `party` spot may name its
   own `soldier` and a `profile` laid over it (an `archetype`, a `groove`): the

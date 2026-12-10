@@ -140,6 +140,8 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	gen._core.append(Rect2(x0, z0, l, w))
 	gen._zones.append({ "id": "cantina", "min": [x0, z0], "max": [x0 + l, z0 + w] })
 	gen.cantina_plan = { "plan": id, "at": [snappedf(ox, 0.01), snappedf(cz, 0.01)], "finish": (build.get("finish", {}) as Dictionary).duplicate(true) }
+	if bool(plan.get("box_bar", false)):       # issue #1225: a straight bar on the ground keeps the box's back bar, lamps and stage light (CantinaDressing)
+		gen.cantina_plan["box_bar"] = true
 	return { "x0": x0, "end": x0 + l, "z0": z0, "z1": z0 + w, "cz": cz }
 
 
