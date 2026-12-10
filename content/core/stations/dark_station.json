@@ -619,10 +619,9 @@
       "patron": "patron_dark_seated",
       "party": "partygoer_dark"
     },
-    "interaction_note": "Issue #1245: a private dance (src/systems/world/cantina_kinds/private_dance.gd). The bouncer by the waiting room's way in (the 'bouncer' crowd role, no new person) takes 'price' credits and names the room kept free for you, 'private_room' [row, room] of StationHull.undertow's rows (never one of its 'taken' four; its number is the one over its door). Walk in and sit on the bed ([E] within 'sit_m' of it, or walk into it): a 'dancer' (spawned only while the dance runs) dances for you, and the room's door frame goes red (StationHull.set_private_taken: its own small mesh, StationFill._switch_light). It ends after 'duration_s', when you stand (jump or move) or walk more than 'leave_m' from the room; the room frees and the light goes back. Unclaimed after 'walk_s' seconds, the room is let go. 'cooldown_s' before he offers again.",
+    "interaction_note": "Issue #1245: a private dance (src/systems/world/cantina_kinds/private_dance.gd). The bouncer by the waiting room's way in (the 'bouncer' crowd role; no 'soldier', so the director makes no one and he is the regular: no new person) takes 'price' credits and names the room kept free for you, 'private_room' [row, room] of StationHull.undertow's rows (never one of its 'taken' four; its number is the one over its door). Walk in and sit on the bed ([E] within 'sit_m' of it, or walk into it): a 'dancer' (spawned only while the dance runs) dances for you, and the room's door frame goes red (StationHull.set_private_taken: its own small mesh, StationFill._switch_light). It ends after 'duration_s', when you stand (jump or move) or walk more than 'leave_m' from the room; the room frees and the light goes back. Unclaimed after 'walk_s' seconds, the room is let go. 'cooldown_s' before he offers again.",
     "interaction": {
       "kind": "private_dance",
-      "soldier": "bouncer_dark",
       "at": { "role": "bouncer" },
       "price": 40,
       "private_room": [0, 3],

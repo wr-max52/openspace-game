@@ -27,6 +27,8 @@ class FakeDirector extends RefCounted:
 		return true
 	func regular() -> Node3D:
 		return null
+	func regular_name() -> String:
+		return "Bouncer"
 	func marker(id: String) -> Vector3:
 		return marks.get(id, Vector3.INF)
 	func people() -> Array:
@@ -53,7 +55,7 @@ func _block() -> Dictionary:
 
 
 func _cantina() -> Dictionary:
-	return { "id": DARK, "label": "The Undertow", "planet": "port_red", "where": DARK, "block": _block() }
+	return { "id": DARK, "label": "The Undertow", "planet": "port_red", "where": "station", "station": DARK, "block": _block() }
 
 
 func _kind() -> Array:
@@ -71,7 +73,8 @@ func test_the_data_passes_check() -> void:
 	var data: Dictionary = _block().get("interaction", {})
 	assert_eq(str(data.get("kind", "")), "private_dance")
 	assert_eq(str((data.get("at", {}) as Dictionary).get("role", "")), "bouncer", "offered by the bouncer who stands there")
-	assert_eq(str(_block().crowd.bouncer), str(data.soldier), "the same profile: no new person")
+	assert_false(data.has("soldier"), "no soldier: the bouncer already stood there is the regular, no new person")
+	assert_true((_block().crowd as Dictionary).has("bouncer"), "and the layout stands one")
 	assert_eq(load(KIND).check(data, _cantina()), "")
 	var bad := data.duplicate(true)
 	bad["private_room"] = [0, 1]

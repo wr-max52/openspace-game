@@ -29,13 +29,15 @@ var t := 0.0
 var near := false              ## been in the room on the way in
 var dancer: Node3D
 var room_num := 0
-var _cool_until := 0
 var _avatar: Node3D
 var _hidden_weapons: Array = []
 var _was_first := false
 
 
 static func check(interaction: Dictionary, _cantina: Dictionary) -> String:
+	var why := CantinaKind.check_common(interaction)
+	if why != "":
+		return "private_dance: " + why
 	if int(interaction.get("price", 0)) <= 0:
 		return "private_dance: no price"
 	if str(interaction.get("dancer", "")) == "":
@@ -63,7 +65,7 @@ func offer() -> Dictionary:
 	var price := int(data.get("price", 0))
 	if running():
 		return { "title": str(l.get("title", "Private dance")), "line": _fmt(str(l.get("busy", "")), room_num), "price": 0, "choices": [] }
-	if Time.get_ticks_msec() < _cool_until or StationHull.private_taken(station_id()):
+	if StationHull.private_taken(station_id()):
 		return {}
 	return { "title": str(l.get("title", "Private dance")), "line": _fmt(str(l.get("offer", "")), price), "price": price,
 		"choices": [{ "id": "yes", "label": str(l.get("choice_yes", "Pay for a dance")) },
@@ -136,18 +138,12 @@ func stop() -> void:
 		dancer.queue_free()
 	dancer = null
 	StationHull.set_private_taken(station_id(), false)
-	_cool_until = Time.get_ticks_msec() + int(float(data.get("cooldown_s", 20.0)) * 1000.0)
 
 
-## The station this cantina is in: the interaction's own "station", else the
-## cantina's place (CantinaIndex's "where", else its "id").
+## The station this cantina is in (CantinaIndex's "station", else its "id").
 func station_id() -> String:
-	for k in ["station", "where", "id"]:
-		var src: Dictionary = data if k == "station" else cantina
-		var v := str(src.get(k, ""))
-		if v != "" and StationHull.for_id(v) != null:
-			return v
-	return "dark_station"
+	var v := str(cantina.get("station", cantina.get("id", "")))
+	return v if v != "" else "dark_station"
 
 
 # ------------------------------------------------------------------ the room
@@ -282,7 +278,7 @@ func _unseat() -> void:
 func _say(text: String) -> void:
 	if text == "" or director == null:
 		return
-	director.say("bouncer", text)
+	director.say(director.regular_name(), text)
 
 
 static func _fmt(s: String, n: int) -> String:
