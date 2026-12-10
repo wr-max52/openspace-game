@@ -1,0 +1,76 @@
+{
+  "id": "paper_moon",
+  "label": "The Paper Moon",
+  "note": "Issue #1231: the Paper Moon, Lantern Market's noir bar, the tower plan for a city plot (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/paper_moon.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side (the street), v across from the plot's middle line, y up. Drawn for a plot 18 by 28. The tower is u 0 to 18, v -6 to 6: one long narrow room 6.6 m tall (inside 17 by 11) and three solid floors of flats over it to 16.8 m (cantina_flats: nobody goes in; the room's ceiling is their underside). A block of flats stands hard against each side of it (cantina_block_s 21 m tall and set 1 m back from the street, cantina_block_n 14.5 m and set 3 m back), so the tower stands in a gap between two blocks. The street front (u 18): the door at v -3.3 (2.4 m wide, 3 m tall) and beside it the bar's window (v -0.6 to 4.6, from 1 m to 4.2 m up: cantina_window_pane is its glass, a wall you can not walk through). Inside: the bar down the south wall (bar_counter, v -4.2 to -3.4, u 2 to 14; the barkeep's aisle behind it), three red booths down the north wall (two benches and a table each, u 7.4 to 16.1), a mezzanine over the back south corner (cantina_mezz, 3.4 m up, u 0.5 to 5.5, v -5.5 to 0) on one post, reached by a ramp along its edge (cantina_mezz_ramp, v 0 to 1.3, from the floor at u 8.3 up to a landing in the back corner), and in the back north corner the shadow dancers' alcove: a lit paper wall on the back wall, three dancers in front of it, and a paper screen (cantina_screen, u 2.2, a wall) between them and the room, so the room sees them as dark shapes on it. A small round stage stands in front of the screen. People: the barkeep behind the bar, a patron at the bar and one at the middle booth, the regulars' three places (bar_seat_1..3), one dancer on the stage and three behind the screen, the band on the mezzanine (drums, then bass), five party-goers where nobody else is (one at the mezzanine's rail, one under the mezzanine at the bar's back end, a pair in the middle of the floor, one by the front window).",
+  "plot": [18, 28],
+  "boxes": [
+    { "id": "cantina_wall_w", "kind": "wall", "min": [0, 0, -6], "max": [0.5, 6.6, 6] },
+    { "id": "cantina_wall_s", "kind": "wall", "min": [0.5, 0, -6], "max": [18, 6.6, -5.5] },
+    { "id": "cantina_wall_n", "kind": "wall", "min": [0.5, 0, 5.5], "max": [18, 6.6, 6] },
+    { "id": "cantina_wall_e_s", "kind": "wall", "min": [17.5, 0, -5.5], "max": [18, 6.6, -4.5] },
+    { "id": "cantina_door_lintel", "kind": "overhead", "min": [17.5, 3.0, -4.5], "max": [18, 6.6, -2.1] },
+    { "id": "cantina_wall_e_m", "kind": "wall", "min": [17.5, 0, -2.1], "max": [18, 6.6, -0.6] },
+    { "id": "cantina_window_sill", "kind": "wall", "min": [17.5, 0, -0.6], "max": [18, 1.0, 4.6] },
+    { "id": "cantina_window_pane", "kind": "wall", "min": [17.7, 1.0, -0.6], "max": [17.8, 4.2, 4.6] },
+    { "id": "cantina_window_head", "kind": "overhead", "min": [17.5, 4.2, -0.6], "max": [18, 6.6, 4.6] },
+    { "id": "cantina_wall_e_n", "kind": "wall", "min": [17.5, 0, 4.6], "max": [18, 6.6, 5.5] },
+    { "id": "cantina_flats", "kind": "solid", "min": [0, 6.6, -6], "max": [18, 16.8, 6] },
+    { "id": "cantina_block_s", "kind": "solid", "min": [2, 0, -14], "max": [17, 21, -6] },
+    { "id": "cantina_block_n", "kind": "solid", "min": [1, 0, 6], "max": [15, 14.5, 14] },
+    { "id": "cantina_mezz", "kind": "floor", "min": [0.5, 3.2, -5.5], "max": [5.5, 3.4, 0] },
+    { "id": "cantina_mezz_landing", "kind": "floor", "min": [0.5, 3.2, 0], "max": [1.9, 3.4, 1.3] },
+    { "id": "cantina_mezz_ramp", "kind": "ramp", "min": [1.9, 0, 0], "max": [8.3, 3.4, 1.3], "rise_toward": "-x" },
+    { "id": "cantina_mezz_rail_e", "kind": "wall", "min": [5.4, 3.4, -5.5], "max": [5.5, 4.3, 0] },
+    { "id": "cantina_mezz_rail_n", "kind": "wall", "min": [1.9, 3.4, -0.1], "max": [5.4, 4.3, 0] },
+    { "id": "cantina_mezz_rail_l", "kind": "wall", "min": [0.5, 3.4, 1.3], "max": [1.9, 4.3, 1.4] },
+    { "id": "cantina_post_1", "kind": "solid", "min": [5.25, 0, -0.35], "max": [5.5, 3.2, -0.1], "under_roof": true },
+    { "id": "bar_counter", "kind": "counter", "min": [2, 0, -4.2], "max": [14, 1.1, -3.4] },
+    { "id": "cantina_stage", "kind": "cover", "min": [3.1, 0, 2.5], "max": [5.3, 0.35, 4.7], "shape": "round", "standable": true },
+    { "id": "cantina_screen", "kind": "wall", "min": [2.2, 0, 1.5], "max": [2.3, 3.0, 5.5] },
+    { "id": "cantina_booth_1_a", "kind": "cover", "min": [7.4, 0, 4.2], "max": [7.85, 1.2, 5.5] },
+    { "id": "cantina_booth_table_1", "kind": "cover", "min": [8.35, 0, 4.4], "max": [9.15, 0.75, 5.5] },
+    { "id": "cantina_booth_1_b", "kind": "cover", "min": [9.65, 0, 4.2], "max": [10.1, 1.2, 5.5] },
+    { "id": "cantina_booth_2_a", "kind": "cover", "min": [10.4, 0, 4.2], "max": [10.85, 1.2, 5.5] },
+    { "id": "cantina_booth_table_2", "kind": "cover", "min": [11.35, 0, 4.4], "max": [12.15, 0.75, 5.5] },
+    { "id": "cantina_booth_2_b", "kind": "cover", "min": [12.65, 0, 4.2], "max": [13.1, 1.2, 5.5] },
+    { "id": "cantina_booth_3_a", "kind": "cover", "min": [13.4, 0, 4.2], "max": [13.85, 1.2, 5.5] },
+    { "id": "cantina_booth_table_3", "kind": "cover", "min": [14.35, 0, 4.4], "max": [15.15, 0.75, 5.5] },
+    { "id": "cantina_booth_3_b", "kind": "cover", "min": [15.65, 0, 4.2], "max": [16.1, 1.2, 5.5] }
+  ],
+  "floors": [
+    { "rect": [0.5, -5.5, 17.5, 5.5] },
+    { "rect": [17.5, -4.5, 18, -2.1] }
+  ],
+  "doors": [
+    { "id": "front", "at": [18, 0, -3.3], "face": "+x", "half": 1.2, "height": 3.0, "type": "portal" }
+  ],
+  "door": [19.4, 0, -3.3],
+  "owner": [8.5, 0, -4.85],
+  "bar_front": [8.5, 0, -2.6],
+  "patrons": [
+    { "pos": [6.4, 0, -2.6], "face": [6.4, 0, -3.8], "note": "one at the bar, one standing at the middle booth's table" },
+    { "pos": [11.75, 0, 3.5], "face": [11.75, 0, 5.0] }
+  ],
+  "dancers": [
+    { "pos": [4.2, 0.35, 3.6], "face": [12.0, 0.35, 1.0], "note": "the one on the small stage, in front of the screen" },
+    { "pos": [1.3, 0, 2.3], "face": [8.0, 0, 2.3], "note": "the three shadow dancers, between the lit paper wall and the screen" },
+    { "pos": [1.3, 0, 3.55], "face": [8.0, 0, 3.55] },
+    { "pos": [1.3, 0, 4.8], "face": [8.0, 0, 4.8] }
+  ],
+  "band": [
+    { "pos": [2.2, 3.4, -3.7], "face": [10.0, 3.4, -3.7], "note": "on the mezzanine: the first player (the drums) in the corner, the second (the bass) by the ramp" },
+    { "pos": [2.7, 3.4, -1.4], "face": [10.0, 3.4, -1.4] }
+  ],
+  "party": [
+    { "pos": [4.5, 3.4, -4.6], "face": [10.0, 3.4, -1.0], "note": "one at the mezzanine's rail, looking down the room" },
+    { "pos": [3.6, 0, -1.9], "face": [4.2, 0, 3.6], "note": "one under the mezzanine at the bar's back end, watching the stage" },
+    { "pos": [10.9, 0, 0.3], "face": [12.3, 0, 1.2], "note": "a pair in the middle of the floor" },
+    { "pos": [12.3, 0, 1.2], "face": [10.9, 0, 0.3] },
+    { "pos": [16.2, 0, 1.6], "face": [8.0, 0, 2.5], "note": "one by the front window" }
+  ],
+  "markers": [
+    { "id": "bar_seat_1", "role": "waypoint", "pos": [10.1, 0, -2.6], "face": [10.1, 0, -3.8] },
+    { "id": "bar_seat_2", "role": "waypoint", "pos": [11.6, 0, -2.6], "face": [11.6, 0, -3.8] },
+    { "id": "bar_seat_3", "role": "waypoint", "pos": [13.1, 0, -2.6], "face": [13.1, 0, -3.8] }
+  ]
+}

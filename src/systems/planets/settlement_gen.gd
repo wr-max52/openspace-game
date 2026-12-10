@@ -7,7 +7,7 @@ extends RefCounted
 ## dresses and peoples it. Every layout is in the place's own frame: y 0 is the
 ## top of its peak, +x is its gate (where its lift or its ramp comes in).
 ##
-## Three kinds, each a variation of something the game has:
+## Four kinds, each a variation of something the game has:
 ##   town   TownGen at a small size with no landing bay (opts bay "none": nothing
 ##          lands on a peak), from the shared kit with the place's `kit` laid
 ##          over it: its houses, its proportions, its cantina's size. The gate's
@@ -17,6 +17,10 @@ extends RefCounted
 ##          bar, owner, stage and patrons) on the far side, a stall and a fire.
 ##   ledge  a hamlet on a low shelf: two huts, a stall, a watch tower and a
 ##          shrine, the ranch villages' pieces.
+##   bar    issue #1231: a cantina on a city street and nothing else: its plot
+##          (TownGen's own cantina, built to the place's plan) and the paving in
+##          front of its door. It has no peak of its own: the place's "on" says
+##          which rock it stands on and where (Settlements.site).
 ##
 ## People: every marker's soldier goes through the place's `folk` (its own
 ## locals, in their own outfits, content/core/soldiers/<folk>_<role>.json):
@@ -39,6 +43,8 @@ static func layout(place: Dictionary, cfg: Dictionary = {}) -> Dictionary:
 			out = ring(place, cfg)
 		"ledge":
 			out = ledge(place)
+		"bar":
+			out = bar(place, cfg)
 		_:
 			out = town(place, cfg)
 	out["id"] = str(place.get("id", "settlement"))
@@ -445,6 +451,33 @@ static func ledge(place: Dictionary) -> Dictionary:
 	var mid := snappedf(l * 0.2 + 1.0, 0.5)
 	_walks(g, [Vector2(mid, 0.0), Vector2(l - 4.0, 0.0), Vector2(mid, -l * 0.3), Vector2(mid, l * 0.3)])
 	return _finish(g, place, Rect2(-l, -l, 2.0 * l, 2.0 * l))
+
+
+# ------------------------------------------------------------------ bar
+
+## Issue #1231: a bar in the city (the Paper Moon, Lantern Market): the place's
+## cantina on its plot (the planet's `cantinas` size the place names, its back
+## wall at x 0, its front toward +x) and `apron` m of paving in front of it,
+## `margin` m round the rest. Nothing else: no houses, no wall, no guards. Its
+## people are the cantina's own (the barkeep, the patrons, whoever its plan
+## places).
+static func bar(place: Dictionary, cfg: Dictionary = {}) -> Dictionary:
+	var g := TownGen.new(kit_for(place, cfg))
+	g._rng.seed = int(place.get("seed", 1)) * 6151
+	var ccfg: Dictionary = g.kit.get("cantina", {})
+	var cd: Dictionary = ccfg.get("small", {})
+	var cl := float(cd.get("length", 14.0))
+	var cw := float(cd.get("width", 12.0))
+	var apron := float(place.get("apron", 8.0))
+	var margin := float(place.get("margin", 1.0))
+	var floor := Rect2(-margin, -cw * 0.5 - margin, cl + margin + apron, cw + 2.0 * margin)
+	g._layout_box("ground", "ground", "floor", [floor.position.x, -0.5, floor.position.y], [floor.end.x, 0, floor.end.y])
+	g._marker("gate", [floor.end.x - 1.0, 0, 0], "waypoint")
+	g._cantina(0.0, cl, cw, float(cd.get("height", 5.5)), float(ccfg.get("door_half", 2.0)), cantina_opts(place), true)
+	var out := _finish(g, place, floor)
+	if not g.cantina_plan.is_empty():
+		out["cantina"] = g.cantina_plan
+	return out
 
 
 ## Issue #1111: nobody only stands at a door. Every resident with no route of

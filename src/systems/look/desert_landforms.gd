@@ -274,6 +274,8 @@ static func settlement_buttes(cfg: Dictionary, d: Dictionary = {}) -> Array:
 	var fc: Dictionary = st.get("front", {})
 	var front_out := float(fc.get("out_m", 6.0)) + 2.0 * float(fc.get("width_m", 10.0)) + 2.0 * float(fc.get("turn_m", 10.0)) + 4.0
 	for pl in st.get("places", []):
+		if pl.has("on"):
+			continue                                # issue #1231: it stands on another's rock (Settlements.site)
 		var key := "ledge_butte" if str(pl.get("kind", "")) == "ledge" else "butte"
 		var v: Dictionary = (look.get(key, {}) as Dictionary).duplicate(true)
 		v.erase("note")

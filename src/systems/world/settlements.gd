@@ -187,7 +187,8 @@ func _start() -> void:
 	for m in DesertLandforms.mountain_spots(data, sp):
 		spots[str(m.id)] = m
 	for place in cfg.get("places", []):
-		var m: Dictionary = spots.get("butte_" + str(place.id), {})
+		# (Issue #1231: a place "on" a rock that is not its own stands on that one.)
+		var m: Dictionary = spots.get(str((place.get("on", {}) as Dictionary).get("rock", "butte_" + str(place.id))), {})
 		if m.is_empty():
 			continue
 		var s := site(place, cfg, sp, m)
@@ -223,6 +224,16 @@ static func site(place: Dictionary, st: Dictionary, sp: PlanetSphere, m: Diction
 	var s := { "id": str(place.id), "label": str(place.get("name", place.id)), "place": place, "lay": lay,
 		"rock": rock, "xf": rock * Transform3D(Basis.IDENTITY, Vector3(-c.x, h, -c.y)), "height": h,
 		"plan": p, "centre": c, "map": m.map }
+	if place.has("on"):
+		# Issue #1231: a place on someone else's rock (a bar on a city centre's top):
+		# "on": { rock, at: [m along the rock's +x, m along its +z] (where its
+		# floors' middle goes), turn_deg (its gate's side, +x, turned this far from
+		# the rock's +x toward its +z) }. It has no way up of its own.
+		var on: Dictionary = place.on
+		var at: Array = on.get("at", [0.0, 0.0])
+		s.xf = rock * Transform3D(Basis(Vector3.UP, -deg_to_rad(float(on.get("turn_deg", 0.0)))), Vector3(float(at[0]), h, float(at[1]))) \
+			* Transform3D(Basis.IDENTITY, Vector3(-c.x, 0.0, -c.y))
+		return s
 	var tiers: Array = p.tiers
 	var top_edge := RockMountain.wall(tiers[-1], 0.0, h)
 	var apron := float(lay.bounds.max[0]) - c.x          # the town's gate side, in the peak's frame
