@@ -18,7 +18,8 @@ extends RefCounted
 ##                               velvet, brushed
 ##   the town's                  stone, stucco (its wall), metal (its hull),
 ##                               paving, trim
-##   plain                       flat, glow, window_glow, door_glow
+##   plain                       flat, glow, window_glow, door_glow, haze (the
+##                               club's light beam: glass with a lamp behind it)
 ## The station's room finishes are its own shader's, which a town has not
 ## compiled (render rule 4), so their names stand for the nearest of the above:
 ## tile is checker, woodfloor is boards, pavers is paving, marble is glaze.
@@ -89,7 +90,7 @@ func _dress(lay: Dictionary) -> Dictionary:
 	for l: Dictionary in look.get("lights", []):
 		lights.append({ "at": origin + _v3(l.at), "colour": Color(str(l.get("colour", "#ffb46a"))),
 			"energy": float(l.get("energy", 1.2)), "range": float(l.get("range", 8.0)) })
-	return { "lights": lights }
+	return { "lights": lights, "beams": _beams() }
 
 
 # ------------------------------------------------------------------ finishes
@@ -151,6 +152,10 @@ func mat(name: String) -> Material:
 			m = kit.window_glow
 		"door_glow":
 			m = kit.door_glow
+		"haze":                                # issue #1224: lit glass, a lamp's beam (the club's beam material)
+			m = ClubTextures.beam(c, float(f.get("alpha", 0.1)))
+		"glass":                               # issue #1225: one see-through pane (a cockpit's canopy)
+			m = _glass(c, float(f.get("alpha", 0.2)))
 		"glow":
 			m = mats.glow(c)
 			(m as StandardMaterial3D).emission_energy_multiplier = float(f.get("energy", 2.0))
@@ -200,6 +205,8 @@ func _box(b: Dictionary) -> void:
 		_ramp(b, m)
 	elif str(b.id) == "cantina_stage":
 		_stage(c, size, m)
+	elif str(b.id).begins_with("cantina_disc"):
+		_disc(c, size, m)
 	elif kind == "counter":
 		kit.part(kit.box(size.x, size.y, size.z), m, c)
 		kit.part(kit.box(size.x + 0.15, 0.08, size.z + 0.15), mat(str(look.get("counter_top", "trim"))), Vector3(c.x, float(b.max[1]) + 0.04, c.z))
@@ -264,6 +271,48 @@ func _stage(c: Vector3, size: Vector3, m: Material) -> void:
 	kit.part(kit.cyl(r, r, size.y - 0.06, 28), m, Vector3(c.x, y0 + (size.y - 0.06) * 0.5, c.z))
 	kit.part(kit.cyl(r + 0.03, r + 0.03, 0.04, 28), kit.window_glow, Vector3(c.x, y0 + size.y - 0.08, c.z))
 	kit.part(kit.cyl(r - 0.04, r - 0.04, 0.06, 28), mat(str(look.get("counter_top", "trim"))), Vector3(c.x, y0 + size.y - 0.03, c.z))
+
+
+## Issue #1225: a float disc (a room dancer's stop): a thin disc at the box's
+## top with a lit rim, on a tether to the floor. The look file's "disc":
+## { thick, rim, tether } (finish names).
+func _disc(c: Vector3, size: Vector3, m: Material) -> void:
+	var d: Dictionary = look.get("disc", {})
+	var r := minf(size.x, size.z) * 0.5
+	var thick := minf(float(d.get("thick", 0.1)), size.y)
+	var top := c.y + size.y * 0.5
+	kit.part(kit.cyl(r, r, thick, 24), m, Vector3(c.x, top - thick * 0.5, c.z))
+	kit.part(kit.cyl(r + 0.04, r + 0.04, thick * 0.4, 24), mat(str(d.get("rim", "door_glow"))), Vector3(c.x, top - thick * 0.5, c.z))
+	if size.y - thick > 0.02:
+		kit.part(kit.cyl(0.03, 0.03, size.y - thick, 6), mat(str(d.get("tether", "trim"))), Vector3(c.x, c.y - thick * 0.5, c.z))
+
+
+## Issue #1225: the "glass" finish: a tinted pane seen from both sides.
+func _glass(c: Color, alpha: float) -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(c.r, c.g, c.b, alpha)
+	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	g.cull_mode = BaseMaterial3D.CULL_DISABLED
+	g.roughness = 0.1
+	g.metallic = 0.2
+	return g
+
+
+## Issue #1225: an "arc" piece's mesh: a curved plate, a rib or a whole ring
+## (size [inner radius, outer radius, depth], span [from, to] in degrees from
+## straight up), standing across `axis`: "v" a hoop round a hull lying along v
+## (positive degrees lean toward +u), "u" a ring in a wall facing u (toward +v).
+func _arc(p: Dictionary) -> Mesh:
+	var s: Array = p.get("size", [1, 1.2, 0.3])
+	var span: Array = p.get("span", [-90, 90])
+	var seg := int(p.get("seg", 16))
+	var along_u := str(p.get("axis", "v")) == "u"
+	var key := "arc%s_%.3f_%.3f_%.3f_%.2f_%.2f_%d" % ["u" if along_u else "v", float(s[0]), float(s[1]), float(s[2]), float(span[0]), float(span[1]), seg]
+	if not kit._meshes.has(key):
+		var turn := Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK) if along_u else Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
+		kit._meshes[key] = LookMeshKit.ring_segment(float(s[0]), float(s[1]), -float(s[2]) * 0.5, float(s[2]) * 0.5,
+			deg_to_rad(float(span[0])), deg_to_rad(float(span[1])), seg, Transform3D(turn, Vector3.ZERO))
+	return kit._meshes[key]
 
 
 ## The cantina's own floor: one slab a `floors` entry, PROUD over the collider's
@@ -387,6 +436,12 @@ func _shape(p: Dictionary, m: Material, at: Vector3, basis: Basis, solid: bool) 
 		"dome":
 			_dome(s, m, at, int(p.get("seg", 20)), solid)
 			return
+		"arc":                                 # issue #1225: a curved plate, a rib, a ring
+			mesh = _arc(p)
+		"ball":                                # issue #1225: a ball or a half one, squashed by "scale"
+			mesh = kit.ball(float(s[0]), float(s[1]), bool(p.get("hemi", false)), int(p.get("seg", 16)))
+			var sc: Array = p.get("scale", [1, 1, 1])
+			basis = basis * Basis.from_scale(Vector3(float(sc[0]), float(sc[1]), float(sc[2])))
 		_:
 			mesh = kit.box(float(s[0]), float(s[1]), float(s[2]))
 	if solid:
@@ -445,6 +500,50 @@ func _dome(s: Array, m: Material, at: Vector3, seg: int, solid: bool) -> void:
 		kit.part(kit.cyl(maxf(r * cos(a1), 0.02), r * cos(a0), y1 - y0, seg), m, at + Vector3(0.0, (y0 + y1) * 0.5, 0.0))
 	if solid:
 		kit.solid_dome(r * 0.8, h * 0.8, at)
+
+
+# ------------------------------------------------------------------ the beam
+
+## Issue #1224: the look file's "beam" (a lighthouse lamp's), for the caller to
+## stand with beam_node: { at (the lamp, in the layout's frame), length, radius
+## [at the lamp, at the far end], colour, alpha, turn_s }. None: [].
+func _beams() -> Array:
+	var out: Array = []
+	if look.has("beam"):
+		var b: Dictionary = (look.beam as Dictionary).duplicate()
+		b["at"] = origin + _v3(b.at)
+		out.append(b)
+	return out
+
+
+## One beam of `_beams()`: a cone of haze (ClubTextures.beam) lying level from the
+## lamp, turned slowly about it by a looping tween (no script, nothing per frame
+## of ours). One node and one draw: it moves, so it is not in the kit's batches.
+static func beam_node(b: Dictionary) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = "LampBeam"
+	pivot.position = b.at
+	var r: Array = b.get("radius", [0.4, 1.6])
+	var length := float(b.get("length", 24.0))
+	var cone := CylinderMesh.new()
+	cone.top_radius = float(r[1])
+	cone.bottom_radius = float(r[0])
+	cone.height = length
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var mi := MeshInstance3D.new()
+	mi.mesh = cone
+	mi.material_override = ClubTextures.beam(Color(str(b.get("colour", "#fff0c0"))), float(b.get("alpha", 0.07)))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(length * 0.5, 0.0, 0.0))     # its axis along +x, the narrow end at the lamp
+	pivot.add_child(mi)
+	var turn := float(b.get("turn_s", 0.0))
+	if turn > 0.0:
+		pivot.ready.connect(func() -> void:
+			pivot.create_tween().set_loops().tween_property(pivot, "rotation:y", TAU, turn).as_relative())
+	return pivot
 
 
 static func _v3(a) -> Vector3:

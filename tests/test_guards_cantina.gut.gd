@@ -6,6 +6,9 @@ extends GutTest
 
 const TownLayoutScript := preload("res://src/systems/world/town_layout.gd")
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
+const CantinaPlanLook := preload("res://src/systems/world/cantina_plan_look.gd")
+const Kit := preload("res://src/systems/world/town_buildings.gd")
+const SameLevel := preload("res://tests/same_level.gd")
 const PID := "scatter_field"
 
 var _field: Dictionary
@@ -78,6 +81,76 @@ func test_a_dancer_on_the_stage_and_two_working_the_room() -> void:
 	assert_eq(str(room[1].get("profile", {}).get("archetype", "")), "field_dancer_rose", "the second in another variation")
 
 
+## Issue #1225: the cantina is the Wreck Room (content/core/cantinas/wreck_room.json),
+## a freighter hull on the plot the box had, and each of the room dancers' stops is
+## a float disc 0.4 m up with a gangplank.
+func test_the_cantina_is_the_wreck_room_on_the_same_plot() -> void:
+	assert_eq(str(_field.town.get("cantina", {}).get("plan", "")), "wreck_room")
+	for id in ["cantina_door", "bar_front", "cantina_owner"]:
+		assert_false(_town.get_marker(id).is_empty(), "%s keeps its id" % id)
+	assert_eq(str(_town.get_box("bar_counter").get("kind", "")), "counter")
+	assert_true(bool(_town.get_box("cantina_stage").get("standable", false)), "the stage")
+	assert_eq(_markers("local_patron").filter(func(m): return _in(_zone("cantina"), m.pos)).size(), 2, "the two at the bar")
+	assert_true((_field.town.markers as Array).filter(func(m): return m.has("prop")).is_empty(), "no band, by design")
+	# The town as it was with the box: nothing outside the cantina has moved.
+	var cc = CoreContent.new()
+	cc.load_from()
+	var cfg: Dictionary = (cc.planets[PID] as Dictionary).duplicate(true)
+	cfg.erase("cantina_build")
+	var was: Dictionary = PlanetGen.make(cfg, cc).town
+	var zone := func(t: Dictionary) -> Dictionary:
+		for z in t.zones:
+			if str(z.id) == "cantina":
+				return z
+		return {}
+	assert_eq(zone.call(_field.town), zone.call(was), "the same cantina zone")
+	var rest := func(t: Dictionary) -> Array:
+		return (t.boxes as Array).filter(func(b): return str(b.zone) != "cantina") \
+			+ (t.markers as Array).filter(func(m): return not _in(zone.call(t), m.pos, 2.0))
+	assert_eq(JSON.stringify(rest.call(_field.town)), JSON.stringify(rest.call(was)), "no other building or marker moved")
+
+
+func test_each_stop_on_the_dancers_loop_is_a_float_disc() -> void:
+	var room := _markers("field_dancer_room")
+	var r: Dictionary = _town.get_route(str(room[0].patrol))
+	var pts: Array = r.get("points", [])
+	var discs := (_field.town.boxes as Array).filter(func(b): return str(b.id).begins_with("cantina_disc") and str(b.kind) == "floor")
+	assert_eq(discs.size(), pts.size(), "a disc a stop")
+	for i in pts.size():
+		var on := discs.filter(func(b): return float(pts[i][0]) > float(b.min[0]) and float(pts[i][0]) < float(b.max[0]) \
+			and float(pts[i][1]) > float(b.min[2]) and float(pts[i][1]) < float(b.max[2]))
+		assert_eq(on.size(), 1, "stop %d is on a disc" % i)
+		if on.is_empty():
+			continue
+		var d: Dictionary = on[0]
+		assert_almost_eq(float(d.max[1]), 0.4, 0.001, "0.4 m up")
+		assert_true(bool(d.get("standable", false)), "a top she can stand on")
+		var ramp: Dictionary = _town.get_box(str(d.id) + "_ramp")
+		assert_eq(str(ramp.get("kind", "")), "ramp", "with a gangplank up to it (nobody steps up 0.4 m)")
+		assert_almost_eq(float(ramp.max[1]), float(d.max[1]), 0.001, "that reaches its top")
+	for m in room:
+		assert_almost_eq(float(m.pos[1]), 0.4, 0.001, "%s starts on her disc" % m.id)
+
+
+func test_what_the_wreck_room_draws_shares_no_plane() -> void:
+	var mats := LookMaterials.new()
+	var kit = Kit.new(mats, null)
+	var res: Dictionary = CantinaPlanLook.dress(kit, mats, _field.town, mats.plaster(0.0, -1000.0))
+	assert_eq((res.lights as Array).size(), 1, "one real light: the rest are glows")
+	var root := Node3D.new()
+	Kit.audit = []
+	kit.flush_merged(root, Transform3D.IDENTITY)
+	var audit: Array = Kit.audit
+	Kit.audit = null
+	root.free()
+	var boxes: Array = []
+	for e in audit:
+		boxes.append_array(e.boxes)
+	assert_gt(boxes.size(), 40, "the cargo boxes, the deck, the rails, the stripes")
+	var hits: Array = SameLevel.seen(SameLevel.find(boxes))
+	assert_eq(hits.size(), 0, str(hits.map(func(h): return "%s on %s at %s" % [h.a, h.b, h.at]).slice(0, 8)))
+
+
 func test_dancers_are_variations_of_the_rave_dancers() -> void:
 	var looks: Dictionary = CoreContent.read_json("res://content/look/characters.json").archetypes
 	var seen := {}
@@ -134,6 +207,30 @@ func test_off_duty_guards_hang_out_between_the_main_dome_and_the_barracks() -> v
 	assert_gte(where.cantina, 4, "round the cantina's tables")
 	assert_gte(where.main, 2, "outside in the main dome")
 	assert_gte(where.barracks, 2, "in the barracks dome")
+
+
+## Party-goers fill the Wreck Room's quiet corners (the plan's "party" spots, the
+## place's guards_side.party): three to five, each on a floor it can stand on, off
+## the stage, off the dancers' discs and away from the tables.
+func test_party_goers_fill_the_quiet_corners() -> void:
+	var party: Array = (_town.data.markers as Array).filter(func(m): return str(m.id).begins_with("cantina_party_"))
+	assert_between(party.size(), 3, 5, "three to five party-goers")
+	var cantina := _zone("cantina")
+	var cc = CoreContent.shared()
+	var stage: Dictionary = _town.get_box("cantina_stage")
+	var mid := Vector2(float(stage.min[0]) + float(stage.max[0]), float(stage.min[2]) + float(stage.max[2])) * 0.5
+	for m in party:
+		var q := Vector2(float(m.pos[0]), float(m.pos[2]))
+		assert_true(_in(cantina, m.pos), "%s is in the cantina" % m.id)
+		assert_false(cc.get_soldier(str(m.soldier)).is_empty(), "%s is a profile the game has (%s)" % [m.id, m.soldier])
+		assert_gt(q.distance_to(mid), (float(stage.max[0]) - float(stage.min[0])) * 0.5 + 0.5, "%s is off the stage" % m.id)
+		for b in _town.data.boxes:
+			var id := str(b.id)
+			if not (id.begins_with("cantina_disc") or id.begins_with("cantina_table_")):
+				continue
+			var c := Vector2(float(b.min[0]) + float(b.max[0]), float(b.min[2]) + float(b.max[2])) * 0.5
+			assert_gt(q.distance_to(c), 2.5, "%s keeps clear of %s" % [m.id, id])
+	assert_gte(party.filter(func(m): return float(m.pos[1]) > 0.5).size(), 1, "one of them up on the mess deck")
 
 
 func test_squid_cyborg_patrons_drink_with_them() -> void:

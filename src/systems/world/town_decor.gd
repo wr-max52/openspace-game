@@ -63,6 +63,33 @@ func park_pit(town, look_env: LookEnvironment) -> void:
 	_park_pads(town)
 
 
+## Issue #1224: a plan cantina's band in a port town: each player's instrument in
+## front of them (a marker's "prop"; ClubProps), as Settlements._band_props stands
+## a mountain cantina's. Still, and out of the sun's shadow pass.
+func _plan_band_props(town, root: Node3D) -> void:
+	var props: ClubProps = null
+	for m in town.markers():
+		if not m.has("prop"):
+			continue
+		if props == null:
+			props = ClubProps.new("jazz")
+			props.set_process(false)
+			root.add_child(props)
+		var here := _v3(m.pos)
+		var yaw := atan2(float(m.face[0]) - here.x, float(m.face[2]) - here.z) if m.has("face") else 0.0
+		var xf := Transform3D(Basis(Vector3.UP, yaw), here)
+		match str(m.prop):
+			"dj_desk":
+				props.dj_desk(xf)
+			"drum_kit":
+				props.drum_kit(xf)
+			"upright_bass":
+				props.upright_bass(xf)
+	if props != null:
+		for n: Node in props.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## The rest of dress(), in order, one piece a call: each is a few to tens of ms.
 const TOWN_STEPS := 11                ## town_steps().size()
 func town_steps(town) -> Array:
@@ -329,10 +356,21 @@ func _stall_trades(town, stalls: Array) -> Dictionary:
 ## portal with a glowing lunette over the door. Positions come from its wall boxes.
 func _dress_cantina(town) -> void:
 	if CantinaPlanLook.wanted(town.data):           # issue #1221: built to a plan: its own shape, finishes and doors
+		# Issue #1224: in batches of its own, merged to one mesh a material (the
+		# town's flush is a MultiMesh a piece size: a plan is many sizes, few finishes).
+		var held := [kit._groups, kit._solids, kit._cyls]
+		kit._groups = {}
+		kit._solids = []
+		kit._cyls = []
 		var res: Dictionary = CantinaPlanLook.dress(kit, mats, town.data, mats.plaster(0.0, 3.6, LookMaterials.CLOTH_TEAL))
 		var root := Node3D.new()
-		root.name = "CantinaLights"
+		root.name = "CantinaPlan"
 		add_child(root)
+		var at: Array = (town.data.cantina as Dictionary).get("at", [0.0, 0.0])
+		kit.flush_merged(root, Transform3D(Basis.IDENTITY, Vector3(float(at[0]), 0.0, float(at[1]))))
+		kit._groups = held[0]
+		kit._solids = held[1]
+		kit._cyls = held[2]
 		for l: Dictionary in res.lights:
 			var lamp := OmniLight3D.new()
 			lamp.light_color = l.colour
@@ -344,6 +382,9 @@ func _dress_cantina(town) -> void:
 			lamp.distance_fade_length = 10.0
 			root.add_child(lamp)
 			lamp.position = l.at
+		for b: Dictionary in res.get("beams", []):
+			root.add_child(CantinaPlanLook.beam_node(b))
+		_plan_band_props(town, root)
 		return
 	var body: Dictionary = town.get_box("cantina_body")
 	if not body.is_empty():
@@ -802,14 +843,15 @@ func _lamp_at(parent: Node3D, pos: Vector3) -> void:
 ## building covers it (the moon's rave fills the whole dome, so the door is a spot
 ## in the middle of the room).
 static func door_lamp_wanted(town) -> bool:
-	if town.get_marker("cantina_door").is_empty():
-		return false
+	if town.get_marker("cantina_door").is_empty() or CantinaPlanLook.wanted(town.data):
+		return false                   # (a plan cantina lights itself: its look file's lamps)
 	return not club_fills(town)
 
 
 ## A club with no cantina building: the whole dome is the club (the moon raves).
 static func club_fills(town) -> bool:
-	var building: bool = not (town.get_box("cantina_wall_w").is_empty() and town.get_box("cantina_body").is_empty())
+	var building: bool = not (town.get_box("cantina_wall_w").is_empty() and town.get_box("cantina_body").is_empty()) \
+		or CantinaPlanLook.wanted(town.data)        # issue #1224: a plan is a building, whatever its boxes are called
 	return town.data.has("club") and not building
 
 
@@ -819,7 +861,7 @@ func _add_lamps(town) -> void:
 	add_child(root)
 	# Cantina: three along the bar, 1 m on the door side, and one at the door.
 	var bar: Dictionary = town.get_box("bar_counter")
-	if not bar.is_empty():
+	if not bar.is_empty() and not CantinaPlanLook.wanted(town.data):      # (a plan cantina lights itself: its look file's lamps)
 		var frame := CantinaDressing.bar_frame(bar)      # issue #392: the bar's own frame
 		var lc := CantinaDressing.local_counter(bar)
 		for i in 3:

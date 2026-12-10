@@ -9,8 +9,9 @@
   "near": "red_reach_sun",
   "at": [0, 35000, 30000],
   "style": "salvage_hazard",
+  "cantina_build": { "plan": "wreck_room" },
   "guards_side": {
-    "note": "Issue #1016: the guards' side of the Remnant work prison (TownGen._guards_side): the main dome's cantina is where the people who run it drink and wait out their shifts. Places are metres from the cantina's door wall ('at' [dx, z]: dx toward the bar is negative, z across). 'dim' turns the cantina's house lights down (1 = as built; CantinaDressing keeps the bar's lamps and the stage light the brightest spots). 'stage_dancer' dances on the stage; 'tables' are round tables (cantina_table_N, 'table' r and h) with 'people' standing round them 'stand' metres off ('turn' degrees round); 'groups' stand together with no table. In 'people', 'guard' is an off-duty trooper on a Territory post ('off_duty': its soldier and the posts' id prefix, numbered in order; territory.json field lists them), 'patron' a squid-cyborg patron ('patrons': its soldier, and the looks dealt out in turn). 'room_dancers' walk a loop of 'stops' in turn, each starting at another stop, turned at each to the nearest person within 'reach' metres; each dancer's 'looks' entry, if any, is laid over her profile. 'homes' gives the four homes beside the cantina another look (the guard bunks), numbered with 'number' and its index (the stencil draws digits: 21 to 24, apart from the inmates' bunkhouses).",
+    "note": "Issue #1016: the guards' side of the Remnant work prison (TownGen._guards_side): the main dome's cantina is where the people who run it drink and wait out their shifts. Places are metres from the cantina's door wall ('at' [dx, z]: dx toward the bar is negative, z across). 'dim' turns the cantina's house lights down (1 = as built; CantinaDressing keeps the bar's lamps and the stage light the brightest spots). 'stage_dancer' dances on the stage; 'tables' are round tables (cantina_table_N, 'table' r and h; 'y' for one on a raised floor) with 'people' standing round them 'stand' metres off ('turn' degrees round); 'groups' stand together with no table. In 'people', 'guard' is an off-duty trooper on a Territory post ('off_duty': its soldier and the posts' id prefix, numbered in order; territory.json field lists them), 'patron' a squid-cyborg patron ('patrons': its soldier, and the looks dealt out in turn). 'room_dancers' walk a loop of 'stops' in turn, each starting at another stop, turned at each to the nearest person within 'reach' metres; each dancer's 'looks' entry, if any, is laid over her profile; 'disc' (issue #1225) makes each stop a float disc 'h' up, 'r' in radius, with a gangplank ('ramp': run and width) she walks up. Issue #1225: the cantina is built to the Wreck Room's plan ('cantina_build', content/core/cantinas/wreck_room.json), so the places here are in that hull: the mess deck's table is table 3. 'homes' gives the four homes beside the cantina another look (the guard bunks), numbered with 'number' and its index (the stencil draws digits: 21 to 24, apart from the inmates' bunkhouses).",
     "dim": 0.3,
     "stage_dancer": "field_dancer_stage",
     "table": { "r": 0.55, "h": 0.8 },
@@ -18,10 +19,10 @@
     "off_duty": { "soldier": "field_off_duty", "prefix": "field_offduty" },
     "patrons": { "soldier": "squid_patron", "prefix": "squid_patron", "looks": ["suite_boss_gilt", "suite_boss_ruby", "suite_boss_jade"] },
     "tables": [
-      { "at": [-15, -8], "stand": 1.4, "people": ["guard", "guard", "guard"] },
-      { "at": [-6, -8.5], "turn": 90, "people": ["guard", "guard"] },
-      { "at": [-3.5, 7], "people": ["patron", "patron"] },
-      { "at": [-17, 7], "people": ["patron", "guard"] }
+      { "at": [-2.7, -4.0], "turn": 180, "stand": 1.4, "people": ["guard", "guard", "guard"] },
+      { "at": [-2.9, 3.8], "turn": 180, "stand": 1.2, "people": ["guard", "guard"] },
+      { "at": [-4.5, 11.2], "y": 1.0, "people": ["patron", "patron"] },
+      { "at": [-10.7, 6.6], "turn": 90, "stand": 1.2, "people": ["patron", "guard"] }
     ],
     "groups": [
       { "at": [6, 18], "stand": 0.8, "people": ["guard", "guard"] },
@@ -30,7 +31,8 @@
     "room_dancers": {
       "soldiers": ["field_dancer_room", "field_dancer_room"],
       "looks": ["", "field_dancer_rose"],
-      "stops": [[-12.6, -6.7], [-7.4, -6.2], [-4.8, 5.3], [-15.7, 5.3]],
+      "stops": [[-5.7, -4.0], [-5.7, 3.8], [-9.5, 4.1]],
+      "disc": { "r": 1.0, "h": 0.4, "ramp": [1.4, 2.0] },
       "reach": 2.0
     },
     "homes": { "look": "bunkhouse", "style": "gray", "number": "2" }

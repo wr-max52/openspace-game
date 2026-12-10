@@ -377,6 +377,20 @@ func _multimesh(mesh: Mesh, mat: Material, xfs: Array) -> void:
 
 
 func _commit(acc: Dictionary, mat: Material) -> void:
+	var mesh := _mesh_of(acc)
+	if mesh == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Fill_%d" % draws
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_parent.add_child(mi)
+	draws += 1
+
+
+## The pieces gathered in `acc` (_append) as one mesh; null when there are none.
+func _mesh_of(acc: Dictionary) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -387,7 +401,7 @@ func _commit(acc: Dictionary, mat: Material) -> void:
 	for p in acc.uv:
 		uv.append_array(p)
 	if v.is_empty():
-		return
+		return null
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
@@ -395,12 +409,31 @@ func _commit(acc: Dictionary, mat: Material) -> void:
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Issue #1227: the one thing in a fill that moves: `items` ([mesh, where] round
+## `at`, in the current frame) as one mesh of its own that turns about its
+## upright once every `period` seconds. A look only: nothing solid turns with it.
+func _turning(at: Vector3, items: Array, mat: Material, period: float) -> void:
+	if solids_only:
+		return
+	var acc := { "v": [], "n": [], "uv": [] }
+	_append(acc, items)
 	var mi := MeshInstance3D.new()
-	mi.name = "Fill_%d" % draws
-	mi.mesh = mesh
+	mi.name = "Fill_turn_%d" % draws       # "Fill_": merge_cloth leaves it be
+	mi.mesh = _mesh_of(acc)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_parent.add_child(mi)
+	mi.transform = kit._xf * Transform3D(Basis.IDENTITY, at)
+	var spin := func() -> void:
+		mi.create_tween().set_loops().tween_property(mi, "rotation:y", TAU, period).from(0.0)
+	if _parent.is_inside_tree():
+		_parent.add_child(mi)
+		spin.call()
+	else:
+		mi.tree_entered.connect(spin, CONNECT_ONE_SHOT)
+		_parent.add_child(mi)
 	draws += 1
 
 
@@ -2748,6 +2781,15 @@ func _top(t: Dictionary, f: Dictionary, fc: Dictionary) -> void:
 						_q.append(_in.bind(at, _long_pour_mezzanine.bind(r0, r1, half, side)))
 						_q.append(_in.bind(at, _long_pour_floor.bind(lp, r0, r1, half, side)))
 						_count(StationHull.LAYOUT_LONG_POUR)
+					StationHull.LAYOUT_UNDERTOW:                 # issue #1227
+						var ut := StationHull.undertow(r0, r1, half, side)
+						_q.append(_in.bind(at, _undertow_entry.bind(ut, half)))
+						_q.append(_in.bind(at, _undertow_pit.bind(ut)))
+						_q.append(_in.bind(at, _undertow_bar.bind(ut)))
+						_q.append(_in.bind(at, _undertow_rooms.bind(ut, half)))
+						_q.append(_in.bind(at, _undertow_balcony.bind(ut, r1, half)))
+						_q.append(_in.bind(at, _undertow_floor.bind(ut, r0, r1, half, side)))
+						_count(StationHull.LAYOUT_UNDERTOW)
 					_:
 						_q.append(_in.bind(at, _cantina.bind(r0, r1, half)))
 						_q.append(_in.bind(at, _cantina_floor.bind(r0, r1, half)))
@@ -2978,10 +3020,13 @@ func _cantina_floor(r0: float, r1: float, half: float) -> void:
 # ------------------------------------------------------------------ the Long Pour (issue #1223)
 
 ## A flat ring of boxes round `c` (its middle, in the current frame): `rad` its
-## middle radius, `dr` across, `dy` tall, `n` pieces.
-func _ring_at(c: Vector3, rad: float, dr: float, dy: float, mat: Material, n: int, solid := false) -> void:
+## middle radius, `dr` across, `dy` tall, `n` pieces, less the ones in `skip`
+## (piece 0 is out along x, the rest follow round).
+func _ring_at(c: Vector3, rad: float, dr: float, dy: float, mat: Material, n: int, solid := false, skip: Array = []) -> void:
 	var w := 2.0 * (rad + dr * 0.5) * tan(PI / n) + 0.02
 	for j in n:
+		if skip.has(j):
+			continue
 		var a := TAU * j / n
 		var x := Vector3(cos(a), 0, sin(a))
 		_p(kit.box(dr, dy, w), mat, c + x * rad, solid, Basis(x, UP, x.cross(UP)))
@@ -3175,6 +3220,340 @@ func _long_pour_floor(lp: Dictionary, r0: float, r1: float, half: float, s: floa
 		spots.append(Vector3(x, 0, s * (_wall_z(x, half) - 3.2)))     # under the mezzanine
 	for k in spots.size():
 		_cafe_table(spots[k], k * 0.7, wood, red, candle)
+
+
+# ------------------------------------------------------------------ the Undertow (issue #1227)
+
+## The pit: two low ring tiers of benches round a round stage (the outer one the
+## higher, a way in from the door and from the glass), a chrome pole from the
+## stage to the ceiling, three rings of red light over it. The stage's lit marks
+## turn (_turning); the dancers on it are the town's markers (StationHull.undertow).
+func _undertow_pit(ut: Dictionary) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var ox := _t("plate", _dc("undertow_trim", "#5a1418"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var c: Vector3 = ut.pit
+	var n := int(ut.tier_n)
+	var tiers: Array = ut.tiers
+	for k in tiers.size():
+		var ri := float(tiers[k][0])
+		var ro := float(tiers[k][1])
+		var top := float(tiers[k][2])
+		_ring_at(c + Vector3(0, top * 0.5, 0), (ri + ro) * 0.5, ro - ri, top, gun, n, true, ut.aisle)
+		if k == 0:
+			_ring_at(c + Vector3(0, top + 0.03, 0), ri + 0.05, 0.06, 0.06, lit, n, false, ut.aisle)
+		else:
+			_ring_at(c + Vector3(0, top + 0.04, 0), ro - 0.07, 0.1, 0.08, ox, n, false, ut.aisle)
+		var long := 2.4 + k * 0.6
+		for j in 8:
+			var a := TAU * (j + 0.5) / 8.0
+			var x := Vector3(cos(a), 0, sin(a))
+			var b := Basis(x, UP, x.cross(UP))
+			_p(kit.box(0.6, 0.42, long), red, c + x * (ro - 0.85) + Vector3(0, top + 0.21, 0), false, b)
+			_p(kit.box(0.12, 0.5, long), red, c + x * (ro - 0.49) + Vector3(0, top + 0.67, 0), false, b)
+	var r := float(ut.stage_r)
+	var h := float(ut.stage_h)
+	_p(kit.cyl(r, r, h, 24), black, c + Vector3(0, h * 0.5, 0), true)
+	_ring_at(c + Vector3(0, h - 0.07, 0), r + 0.03, 0.06, 0.08, lit, 24)
+	_p(kit.cyl(0.06, 0.06, hull.floor_h - h, 8), _t("brass", _dc("undertow_chrome", "#c0c0c8")), c + Vector3(0, (hull.floor_h + h) * 0.5, 0))
+	var marks: Array = []
+	for j in 12:
+		var a := TAU * j / 12.0
+		marks.append([kit.box(0.7, 0.015, 0.08), Transform3D(Basis(UP, -a), Vector3(cos(a), 0, sin(a)) * (r - 0.5) + Vector3(0, 0.0075, 0))])
+	_turning(c + Vector3(0, h, 0), marks, lit, float(ut.turn_s))
+	for ring in [[3.0, 8.2, 20], [5.5, 9.6, 28], [8.2, 11.0, 36]]:
+		var at := c + Vector3(0, float(ring[1]), 0)
+		_ring_at(at, float(ring[0]), 0.1, 0.1, lit, int(ring[2]))
+		for e: float in [-1.0, 1.0]:
+			_p(kit.cyl(0.02, 0.02, hull.floor_h - at.y, 5), _m("trim"), Vector3(at.x, (hull.floor_h + at.y) * 0.5, e * float(ring[0])))
+
+
+## The zig-zag bar on the room side of the way in's second wall: a straight back
+## bar of lit bottles on the wall, and a counter that runs out and back from it
+## piece by piece, its top lit red, two stools at each piece. The owner stands
+## between the two.
+func _undertow_bar(ut: Dictionary) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var ox := _t("plate", _dc("undertow_trim", "#5a1418"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var soft := _glow(_dc("undertow_red", "#ff2a3a"), 1.2)
+	var w := float(ut.bar_side)
+	var inn := -w                       # into the room, in the wall's frame
+	var n := int(ut.bar_n)
+	var step := float(ut.bar_step)
+	var u0 := float(ut.bar_from)
+	var bl := n * step
+	var um := u0 + bl * 0.5
+	var was := kit._xf
+	kit._xf = was * (ut.bar_xf as Transform3D)
+	_p(kit.box(bl, 1.0, 0.5), gun, Vector3(um, 0.5, inn * 0.37), true)
+	_p(kit.box(bl, 2.2, 0.04), black, Vector3(um, 2.1, inn * 0.09))
+	var bottles := [_glow(_dc("candle", "#ffb46a"), 3.0), _glow(neons[1], 3.0), _glow(neons[0], 3.0)]
+	for y: float in [1.4, 1.95, 2.5]:
+		_p(kit.box(bl, 0.04, 0.3), _m("rail"), Vector3(um, y, inn * 0.27))
+		var u := u0 + 0.2
+		var q := 0
+		while u < u0 + bl - 0.2:
+			_p(kit.cyl(0.04, 0.045, 0.3, 6), bottles[q % 3], Vector3(u, y + 0.17, inn * 0.27))
+			u += 0.36
+			q += 1
+	_p(kit.box(5.0, 0.14, 0.05), lit, Vector3(um, 3.75, inn * 0.04))
+	_p(kit.box(3.4, 0.14, 0.05), lit, Vector3(um, 3.45, inn * 0.04))
+	for i in n:
+		var v0 := float(ut.bar_near) if i % 2 == 0 else float(ut.bar_far)
+		var v1 := float(ut.bar_far) if i % 2 == 0 else float(ut.bar_near)
+		var mid := Vector3(u0 + (i + 0.5) * step, 0, inn * (v0 + v1) * 0.5)
+		var b := Basis(UP, -atan2(inn * (v1 - v0), step))
+		var l := Vector2(step, v1 - v0).length() + 0.3
+		_p(kit.box(l, 1.05, 0.7), gun, mid + Vector3(0, 0.525, 0), true, b)
+		_p(kit.box(l + 0.1, 0.06, 0.95), soft, mid + Vector3(0, 1.08, 0), false, b)
+		for e: float in [-0.95, 0.95]:
+			var at := mid + b * Vector3(e, 0, inn * 1.0)
+			_p(kit.cyl(0.04, 0.04, 0.72, 6), _m("trim"), at + Vector3(0, 0.36, 0))
+			_p(kit.cyl(0.22, 0.22, 0.08, 10), red, at + Vector3(0, 0.76, 0))
+		if i % 2 == 1:
+			_pendant(mid + Vector3(0, 3.0, 0), hull.floor_h, ox, 0.3)
+	kit._xf = was
+
+
+## The way in: a wall across the room from floor to ceiling with one opening by
+## side -s's wall, and a second wall behind it from that wall to past the middle
+## line, so you walk in, turn and come out round its end with the room hidden
+## until then. Before the first wall, the waiting room: benches along it, a
+## table, a red sign over the opening (the bouncer stands by it).
+func _undertow_entry(ut: Dictionary, half: float) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var ox := _t("plate", _dc("undertow_trim", "#5a1418"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var soft := _glow(_dc("undertow_red", "#ff2a3a"), 1.2)
+	var s := -float(ut.bar_side)
+	var wx := float(ut.wait_x)
+	var t := float(ut.wall_t)
+	var g: Vector2 = ut.gap
+	var gh := float(ut.gap_h)
+	var h := hull.floor_h
+	var zw := _wall_z(wx, half) + 0.05
+	_p(kit.box(t, h, g.x + zw), gun, Vector3(wx, h * 0.5, s * (zw - g.x) * 0.5), true)
+	_p(kit.box(t, h, zw - g.y), gun, Vector3(wx, h * 0.5, -s * (zw + g.y) * 0.5), true)
+	_p(kit.box(t, h - gh, g.y - g.x), gun, Vector3(wx, (h + gh) * 0.5, -s * (g.x + g.y) * 0.5), true)
+	var face := wx - t * 0.5
+	_p(kit.box(0.05, 0.06, g.x + zw - 0.2), ox, Vector3(face - 0.025, 2.75, s * (zw - g.x) * 0.5))
+	_p(kit.box(0.05, 0.14, g.y - g.x - 0.4), lit, Vector3(face - 0.025, gh + 0.35, -s * (g.x + g.y) * 0.5))
+	for e: float in [g.x - 0.06, g.y + 0.06]:
+		_p(kit.box(0.06, gh + 0.1, 0.12), ox, Vector3(face - 0.03, (gh + 0.1) * 0.5, -s * e))
+	# The second wall, a line of light along its foot to lead you round.
+	var bx := float(ut.baffle_x)
+	var bt := float(ut.baffle_to)
+	var zb := _wall_z(bx, half) + 0.05
+	_p(kit.box(t, h, zb + bt), gun, Vector3(bx, h * 0.5, s * (bt - zb) * 0.5), true)
+	_p(kit.box(0.04, 0.06, zb + bt - 1.0), soft, Vector3(bx - t * 0.5 - 0.02, 0.22, s * (bt - zb) * 0.5))
+	# The waiting room's benches against the wall, either side of nothing much.
+	for b in [[1.5, zw - 1.2], [-3.9, -0.5]]:
+		var l := float(b[1]) - float(b[0])
+		var z := s * (float(b[0]) + float(b[1])) * 0.5
+		_p(kit.box(0.6, 0.42, l), red, Vector3(face - 0.3, 0.21, z), true)
+		_p(kit.box(0.12, 0.5, l), red, Vector3(face - 0.06, 0.67, z))
+	_cafe_table(Vector3(wx - 3.4, 0, s * 4.6), 0.4, black, red, lit)
+
+
+## The private rooms: a row down each side wall (`rows`), each room between two
+## partitions behind a front wall with a doorway, a bed of boxes against the
+## wall under a red lamp. The decks over them are the balcony's floor; a room
+## with someone in it (`taken`) shows a red light over its door.
+func _undertow_rooms(ut: Dictionary, half: float) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var ox := _t("plate", _dc("undertow_trim", "#5a1418"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var soft := _glow(_dc("undertow_red", "#ff2a3a"), 1.2)
+	var rw := float(ut.room_w)
+	var rd := float(ut.room_deep)
+	var rh := float(ut.room_h)
+	var top := float(ut.deck_top)
+	var dd := float(ut.deck_deep)
+	var bed: Vector3 = ut.bed
+	var door_h := 2.2
+	var pw := rw - 1.4
+	var was := kit._xf
+	var rows: Array = ut.rows
+	for ri in rows.size():
+		var row: Dictionary = rows[ri]
+		var w := float(row.side)
+		var inn := -w                       # into the room, in the wall's frame
+		var n := int(row.n)
+		var u0 := float(row.u0)
+		var l := n * rw
+		kit._xf = was * _wall_xf(w, half, float(ut.row_x))
+		for k in n + 1:
+			var u := u0 + k * rw
+			_p(kit.box(0.12, rh, rd), gun, Vector3(u, rh * 0.5, inn * rd * 0.5), true)
+			var pier := pw if k > 0 and k < n else pw * 0.5
+			var pu := u + (pw * 0.25 if k == 0 else (-pw * 0.25 if k == n else 0.0))
+			_p(kit.box(pier, door_h, 0.15), gun, Vector3(pu, door_h * 0.5, inn * rd), true)
+		_p(kit.box(l + 0.06, rh - door_h, 0.19), ox, Vector3(u0 + l * 0.5, (rh + door_h) * 0.5, inn * rd))
+		_p(kit.box(l, top - rh, dd - 0.06), gun, Vector3(u0 + l * 0.5, (top + rh) * 0.5, inn * (dd + 0.06) * 0.5), true)
+		_p(kit.box(l - 0.2, 0.05, 0.05), soft, Vector3(u0 + l * 0.5, rh - 0.04, inn * (dd - 0.3)))
+		for k in n:
+			var uc := u0 + (k + 0.5) * rw
+			var bz := inn * (0.15 + bed.y * 0.5)
+			_p(kit.box(bed.x, 0.3, bed.y), black, Vector3(uc, 0.15, bz), true)
+			_p(kit.box(bed.x - 0.06, bed.z - 0.3, bed.y - 0.06), red, Vector3(uc, (bed.z + 0.3) * 0.5, bz))
+			_p(kit.box(0.45, 0.1, bed.y - 0.3), red, Vector3(uc - bed.x * 0.5 + 0.35, bed.z + 0.05, bz))
+			_p(kit.box(1.4, 0.06, 0.04), soft, Vector3(uc, 2.6, inn * 0.03))
+			if (ut.taken as Array).has([ri, k]):
+				_p(kit.box(0.5, 0.08, 0.04), lit, Vector3(uc, door_h + 0.4, inn * (rd + 0.115)))
+	kit._xf = was
+
+
+## The balcony: a rail round the decks over the rooms, the ramp up side
+## `ramp_side`'s wall to its deck's door end, and a walk along the glass that
+## joins the two decks, the band's stand in its middle.
+func _undertow_balcony(ut: Dictionary, r1: float, half: float) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var ox := _t("plate", _dc("undertow_trim", "#5a1418"))
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var top := float(ut.deck_top)
+	var dd := float(ut.deck_deep)
+	var ww := float(ut.walk_w)
+	var rail_r := r1 - 0.25 - ww - 0.05          # the walk's rail, and where the decks' rails stop for it
+	var a0 := _along_wall(float(ut.row_x), half)
+	var off := dd - 0.05 + StationHull.INNER_WALL * 0.5
+	var u_end := sqrt(rail_r * rail_r - off * off) - a0
+	var was := kit._xf
+	for row: Dictionary in ut.rows:
+		var w := float(row.side)
+		var inn := -w
+		var u0 := float(row.u0)
+		var ramp_here := is_equal_approx(w, float(ut.ramp_side))
+		kit._xf = was * _wall_xf(w, half, float(ut.row_x))
+		var lr := u_end - u0
+		_rail(Vector3(u0 + lr * 0.5, top, inn * (dd - 0.05)), Vector3(lr, RAIL, 0.1), ox)
+		for k in 6:
+			_p(kit.box(0.05, RAIL, 0.05), ox, Vector3(u0 + 0.03 + k * (lr - 0.06) / 5.0, top + RAIL * 0.5, inn * (dd - 0.05)))
+		var z0 := 0.3 + float(ut.ramp_w) + 0.1 if ramp_here else 0.1
+		_rail(Vector3(u0 + 0.05, top, inn * (z0 + dd - 0.1) * 0.5), Vector3(0.1, RAIL, dd - 0.1 - z0), ox)
+		if not ramp_here:
+			continue
+		var run := float(ut.ramp_run)
+		var ramp := Basis(Vector3.BACK, atan2(top, run))
+		var rl := Vector2(top, run).length()
+		var zr := inn * (0.3 + float(ut.ramp_w) * 0.5)
+		var mid := Vector3(u0 - run * 0.5, top * 0.5, zr)
+		_p(kit.box(rl, 0.2, float(ut.ramp_w)), gun, mid - ramp.y * 0.1, true, ramp)
+		_p(kit.box(rl, 0.06, 0.06), ox, mid + Vector3(0, RAIL, inn * (float(ut.ramp_w) * 0.5 - 0.03)), false, ramp)
+		for k in 4:
+			var f := (k + 0.5) / 4.0
+			_p(kit.box(0.05, RAIL, 0.05), ox, Vector3(u0 - run * (1.0 - f), top * f + RAIL * 0.5, inn * (0.3 + float(ut.ramp_w) - 0.03)))
+	kit._xf = was
+	# The walk along the glass, a little under the decks' tops where it runs in
+	# under them (walked at their height).
+	var rc := r1 - 0.25 - ww * 0.5
+	var reach := half - 0.05
+	var n := 9
+	var da := 2.0 * reach / n
+	var wl := 2.0 * (rc + ww * 0.5) * tan(da * 0.5) + 0.02
+	for j in n:
+		var a := -reach + (j + 0.5) * da
+		var x := Vector3(cos(a), 0, sin(a))
+		var b := Basis(x, UP, x.cross(UP))
+		_p(kit.box(ww, 0.2, wl), gun, x * rc + Vector3(0, top - 0.13, 0), false, b)
+		_collider(kit._xf * Transform3D(b, x * rc + Vector3(0, top - 0.1, 0)), Vector3(ww, 0.2, wl))
+		if j % 2 == 1:
+			_p(kit.cyl(0.1, 0.1, top - 0.23, 8), gun, x * (rc - ww * 0.5 + 0.3) + Vector3(0, (top - 0.23) * 0.5, 0))
+	# The band's stand, out from the walk's middle towards the pit.
+	var st: Vector2 = ut.stand
+	var x1 := r1 - 0.4
+	var x0 := x1 - st.x
+	_p(kit.box(st.x, 0.26, st.y), gun, Vector3((x0 + x1) * 0.5, top - 0.13, 0), true)
+	_p(kit.box(0.05, 0.08, st.y - 0.2), lit, Vector3(x0 - 0.025, top - 0.1, 0))
+	_rail(Vector3(x0 + 0.05, top, 0), Vector3(0.1, RAIL, st.y), ox)
+	for e: float in [-1.0, 1.0]:
+		_rail(Vector3((x0 + rail_r) * 0.5, top, e * (st.y * 0.5 - 0.05)), Vector3(rail_r - x0, RAIL, 0.1), ox)
+		_p(kit.cyl(0.1, 0.1, top - 0.26, 8), gun, Vector3(x0 + 0.3, (top - 0.26) * 0.5, e * (st.y * 0.5 - 0.3)))
+		# The walk's rail from the stand round to this side's deck.
+		var a_from := asin((st.y * 0.5) / rail_r)
+		var a_to := half - atan2(off, a0 + u_end)
+		var m := 3
+		var dr := (a_to - a_from) / m
+		for j in m:
+			var a := e * (a_from + (j + 0.5) * dr)
+			var x := Vector3(cos(a), 0, sin(a))
+			var b := Basis(x, UP, x.cross(UP))
+			var pl := 2.0 * rail_r * tan(dr * 0.5) + 0.04
+			_p(kit.box(0.06, 0.06, pl), ox, x * rail_r + Vector3(0, top + RAIL, 0), false, b)
+			_p(kit.box(0.05, RAIL, 0.05), ox, x * rail_r + Vector3(0, top + RAIL * 0.5, 0), false, b)
+			_collider(kit._xf * Transform3D(b, x * rail_r + Vector3(0, top + RAIL * 0.5, 0)), Vector3(0.1, RAIL, pl))
+
+
+## A rail: a bar `size.y` over `at` (the middle of its foot), `size` what you
+## walk into under it.
+func _rail(at: Vector3, size: Vector3, mat: Material) -> void:
+	_p(kit.box(maxf(size.x - 0.04, 0.06), 0.06, maxf(size.z - 0.04, 0.06)), mat, at + Vector3(0, size.y, 0))
+	_collider(kit._xf * Transform3D(Basis.IDENTITY, at + Vector3(0, size.y * 0.5, 0)), size)
+
+
+## The rest of the Undertow's room: gunmetal up the walls under an oxblood rail,
+## a diamond inlay in the tile wherever nothing stands, a few round tables.
+func _undertow_floor(ut: Dictionary, r0: float, r1: float, half: float, s: float) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var ox := _t("plate", _dc("undertow_trim", "#5a1418"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var inlay := _t("tile", _dc("undertow_inlay", "#1a1210"))
+	_liner(r0, r1, half, 0.14, 2.2, 0.06, gun)
+	_liner(r0, r1, half, 2.34, 0.06, 0.08, ox)
+	var pit: Vector3 = ut.pit
+	var keep_out := float((ut.tiers as Array)[-1][1]) + 0.8
+	# What stands along each wall: [side, from, to (metres along it), how far off it].
+	var a0 := _along_wall(float(ut.row_x), half)
+	var runs: Array = []
+	for row: Dictionary in ut.rows:
+		var from := a0 + float(row.u0) - 0.8
+		if is_equal_approx(float(row.side), float(ut.ramp_side)):
+			from -= float(ut.ramp_run)
+		runs.append([float(row.side), from, r1, float(ut.room_deep) + 0.9])
+	var bar: Transform3D = ut.bar_xf
+	var bar_l := int(ut.bar_n) * float(ut.bar_step)
+	var turn := Basis(UP, PI * 0.25)
+	var x := r0 + 2.5
+	var row_i := 0
+	while x < r1 - 1.0:
+		var z := -floorf(_wall_z(x, half) / 3.0) * 3.0 + (row_i % 2) * 1.5
+		while z < _wall_z(x, half) - 1.2:
+			var clear := z > -_wall_z(x, half) + 1.2 and Vector2(x, z).length() < r1 - 1.2 \
+				and Vector2(x - pit.x, z - pit.z).length() > keep_out \
+				and (x < float(ut.wait_x) - 1.4 or x > float(ut.baffle_x) + 0.8)
+			var at_bar := bar.affine_inverse() * Vector3(x, 0, z)
+			if at_bar.x > -0.8 and at_bar.x < bar_l + 0.8 and absf(at_bar.z) < float(ut.bar_far) + 2.2:
+				clear = false
+			for r in runs:
+				var along := x * cos(half) + float(r[0]) * z * sin(half)
+				var off := (_wall_z(x, half) - float(r[0]) * z) * cos(half)
+				if along > float(r[1]) and along < float(r[2]) and off < float(r[3]):
+					clear = false
+			if clear:
+				_p(kit.box(0.8, 0.02, 0.8), inlay, Vector3(x, 0.03, z), false, turn)
+			z += 3.0
+		x += 1.5
+		row_i += 1
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var nook := StationHull.wall_point(float(ut.row_x), half, -s, float((ut.rows as Array)[0].u0) - 2.4, 2.8)
+	var spots := [nook, Vector3(pit.x - 12.0, 0, s * 8.5), Vector3(pit.x + 12.5, 0, -s * 4.0), Vector3(pit.x + 12.5, 0, s * 7.5)]
+	for k in spots.size():
+		_cafe_table(spots[k], k * 0.7, black, red, lit)
+
+
+## How far along a side wall the spot where it is `x` out lies from the tower's
+## middle line (the wall's own length, as StationHull.wall_point's `u`).
+static func _along_wall(x: float, half: float) -> float:
+	return x * cos(half) + _wall_z(x, half) * sin(half)
 
 
 ## The barracks' middle, past the card tables: rows of bunks back to back with an

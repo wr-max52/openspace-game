@@ -174,7 +174,11 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 			opts["bay"] = "pits"                 # two pits inside the walls (TownGen._pits)
 		if bool(tcfg.get("enclosed", false)):
 			opts["ring"] = tcfg.get("station", {})      # issue #99: a sealed, round station
-		if bool(cfg.get("stage_dancer", false)):
+		var sd = cfg.get("stage_dancer", false)
+		if sd is String and sd != "":
+			opts["stage_dancer"] = true
+			opts["dancer_soldier"] = sd              # issue #1224: who dances (a plan's dancers: CantinaPlan)
+		elif sd is bool and sd:
 			opts["stage_dancer"] = true
 		if cfg.has("club_dome"):
 			opts["club_dome"] = cfg.club_dome      # issue #261: the whole dome is the club
