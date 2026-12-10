@@ -646,3 +646,97 @@ on a ball of lava rock (type `lava_moon`, built on `asteroid`).
 - Not yet: the issue's three domes, outposts, red nomads and lava squids.
 
 A sheet (moon left, lava moon right) is in `docs/planets/issue_272_lava_moon.jpg`.
+
+## Player-made planets (issue #1187)
+
+A player's planet is one small file in `content/community/planets/` (copy
+`ember_hollow.json`), in a frontier system's orbit (`types.json` `space.frontier`,
+issue #1186). It holds only what the planet builder offers: kind of world, how it
+looks from space, the main town (a generated town at a size, the square port, the
+round port, or a sealed station), the town's style and seed, the cantina, the
+mountains and the places, the name, the author, the system and the orbit.
+`CommunityPlanet.planet` reads it through `community_planet_template.json`, so a
+file can not switch on anything else. The limits are in
+`content/core/flow/community.json` `planets`. `CoreContent` adds every valid file
+beside the manifest's planets, so everything downstream sees an ordinary planet,
+with its own Oda. Two files asking for one orbit go by id; the later takes the
+next free one. The system chart's card says "Community Built: @handle".
+
+### Camps and posts (issue #1191)
+
+A planet file's `places` block asks for places by count:
+`{ "racers_camp": 2, "droid_post": 3, "speeder_post": 1 }`. The most of each
+(3, 3, 1, and 6 in all) is in `community.json` `planets.places`.
+
+- **No file per place.** `PlanetPlaces.landmarks` (called from `PlanetGen.make`)
+  turns the counts into "location" landmarks of the template locations in
+  `content/core/planets/places.json`: the red world's three racers' camps and the
+  home world's three droid posts, one each by turn, each landmark with an id of
+  its own (`<planet>_racers_camp_1`). Nothing goes in the manifest.
+- **Where:** spread over the ball from `places_seed` (the town seed when there is
+  none), between `lat_deg`, never nearer the town than `keep_town_m`, off every
+  peak's foot, off native camps, and `apart_m` from each other. A new seed is a
+  new spread.
+- **The speeder post** stands outside the town gate (`PlanetGen.speeder_post_site`),
+  as on every planet that sells speeders: it parks the speeders you buy in the
+  town's row.
+- **Only on dune ground** (sand, red desert). A sea or station world refuses
+  places with the reason.
+- The camps are dressed by `Ranches`, the posts by `DroidMerchantOutposts` (which
+  builds each by sight), and both stand on level pads (`PlanetTerrain`).
+
+
+### The planet builder (issue #1188)
+
+In a frontier system's open space, flying within `space.frontier.chart_reach_m`
+of a free orbit's beacon shows **[Z] Chart a planet here**, and Z opens the
+builder (`src/ui/planet_builder_panel.gd`) with the game paused. Its pages are
+World, Town, Cantina, Name and Check & send. Every choice comes from the
+template and `community.json` `planets` (the labels and preview sizes are in its
+`builder` block), so a pick the pages offer always makes a file that passes
+`CommunityPlanet.validate`. A kind of town or a club act that does not fit is
+greyed out with the reason. Each orbit keeps its own draft in
+`user://community_planets/drafts/<system>_<orbit>.json`. The ball and the town
+map are drawn once per change: the ball as the system chart draws it
+(`SystemView.paint_body`), the town as the map draws a town
+(`GlobeMap.town_details`). The frame, the checks list and the send page's layout
+are `CommunityBuilderPanel`'s, which the stall keeper's builder sits on too.
+
+### Try it (issue #1189)
+
+**Try it** on the builder's Check & send page (there once the file has no
+errors) writes the draft to this player's own folder,
+`user://community/mine/planets/<id>.json` (`CommunityMine.dir("planets")`, #1179's
+"mine" folder), closes the builder and puts them in their ship in the planet's
+own scene: inside its bubble, high over the town, nose on it (`PlanetTry.arrival`,
+a handoff like a warp arrival's; `community.json` `planets.builder.try`). Their
+ship, cargo, credits and health are left as they are. Landed on it, the same.
+
+- `CoreContent` reads the mine folder after the shipped one
+  (`CommunityPlanet.add_to(..., mine = true)`): a shipped file with the same id
+  wins and the local copy steps aside; an orbit a shipped planet has moves theirs
+  to the next free one, and the builder and the system chart say so. None are
+  read in a LAN world, and Try it is greyed out there.
+- It stays until removed: every start reads the folder again.
+- **[Z] Back to the builder** shows near it in space (within `chart_reach_m` of
+  its bubble in open space, or above the edge of space in its own scene); the Map
+  page has a **Back to the builder** button when the planet shown is theirs,
+  landed on it too. Try it again rebuilds it (`PlanetTry.forget` clears the
+  cached content, `PlanetGen`, the map's chart, the sky's balls, the landforms
+  and the terrain sites) and puts them back in orbit. A new name is a new id:
+  the orbit's older file goes.
+- **Remove from my game** takes the file out; the orbit is free again and the
+  draft is kept. Pressed while in its scene or its sky, open space takes over
+  where they are.
+
+### Send (issue #1193)
+
+**Send** on Check & send (with GitHub connected, and the file with no errors)
+opens one pull request for that planet from the player's account: the file,
+two pictures the game takes on Send (`StillShot.planet_orbit`, the ball as the
+chart draws it; `StillShot.planet_town`, the town's boxes from above the landing
+bay) and a planet sheet as the body (`CommunityPlanet.submission`, the `planet`
+row in `community.json` `kinds`, `planets.send`). Sending again while it is open
+updates it; it is listed in Settings > Community > My submissions. One planet per
+pull request, checked before it leaves the computer and again on GitHub.
+Reviewing one: `docs/ADDING_COMMUNITY_PLANETS.md`.

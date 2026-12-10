@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "ember_hollow",
+  "author": "wr-max52",
+  "name": "",
+  "system": "frontier_1",
+  "orbit": 3,
+  "type": "red_desert",
+  "look": { "color": "#c0643c", "dark": "#5a2418" },
+  "town": { "kind": "generated", "size": 18, "style": "red_rock", "seed": 1187 },
+  "cantina": { "club": true, "act": "band", "mix": "dust_lounge", "owner_look": "cantina_owner" },
+  "mountains": "some",
+  "places": { "racers_camp": 1, "droid_post": 1 }
+}

@@ -2,7 +2,8 @@ class_name DialoguePanel
 extends CanvasLayer
 ## The chat card (M12; issue #951 made it small). A narrow card at the left edge,
 ## like T-89's tutorial card and the talk card (TalkCard): their name and mood, the
-## AI notice in one short line (issue #29), only their last line (streamed by real
+## AI notice in one short line (issue #29), who made them on a player-made
+## character (issue #1180: "Community Built: @handle"), only their last line (streamed by real
 ## deltas, not fake typing), and the topics as tiles, an icon and a word each
 ## (issue #328's topics, shown whatever the AI is doing). A "Say..." tile opens the
 ## text field; the history is one key away ([H], or its tile) and hidden at first.
@@ -37,6 +38,8 @@ var _root: PanelContainer
 var _notice: Label
 var _name: Label
 var _mood: Label
+var _credit: Label                   ## issue #1180: "Community Built: @handle" under the name ("" hides it)
+var _credit_url := ""                ## where clicking the credit goes ("" = not a link)
 var _history: RichTextLabel
 var _line: RichTextLabel
 var _field: LineEdit
@@ -95,6 +98,12 @@ func _ready() -> void:
 	_money.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_money.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_money)
+	_credit = _label(RetroUI.size("dialogue_small", 12), DIM)
+	_credit.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_credit.clip_text = true
+	_credit.visible = false
+	_credit.gui_input.connect(_on_credit_input)
+	v.add_child(_credit)
 	_notice = _label(RetroUI.size("dialogue_hint", 12), Color("#9fc7e8"))
 	_notice.visible = false
 	v.add_child(_notice)
@@ -230,6 +239,33 @@ func notice() -> String:
 	return _notice.text if _notice.visible else ""
 
 
+## Issue #1180: who made a player-made character, one small line under their
+## name ("Community Built: @handle"; "" hides it: the game's own characters).
+## `url`: clicking the line opens it (their GitHub page); "" is plain text.
+func set_credit(text: String, url: String = "") -> void:
+	_credit.text = text
+	_credit.visible = text != ""
+	_credit_url = url if text != "" else ""
+	_credit.mouse_filter = Control.MOUSE_FILTER_STOP if _credit_url != "" else Control.MOUSE_FILTER_IGNORE
+	_credit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _credit_url != "" else Control.CURSOR_ARROW
+	_credit.tooltip_text = _credit_url
+	_refit()
+
+
+func credit() -> String:
+	return _credit.text if _credit.visible else ""
+
+
+func credit_shown() -> bool:
+	return _credit.visible
+
+
+func _on_credit_input(event: InputEvent) -> void:
+	if _credit_url != "" and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_credit.accept_event()
+		OS.shell_open(_credit_url)
+
+
 ## Issue #29: the notice again, highlighted, in the history.
 func post_notice(text: String) -> void:
 	_add_history("[color=#9fc7e8][b]%s[/b][/color]" % text.replace("[", "("))
@@ -300,6 +336,7 @@ func open(name_text: String, greeting: String) -> void:
 	_history.visible = false
 	_field.visible = false
 	_lit = -1
+	set_credit("")                       # the host sets it after open, for a player-made character
 	visible = true
 	set_line(greeting)
 	_update_say()

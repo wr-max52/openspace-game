@@ -49,6 +49,7 @@ static var resume_pos := Vector3.INF
 ## Issue #918: a save just opened on the home planet: once, the town's spawn wakes
 ## you beside your bed at the ranch if you own it (take_wake_home).
 static var wake_home := false
+static var gone_planet := ""              ## issue #1187: the save's planet no longer exists (its file is gone)
 
 static var _data: Dictionary = {}
 
@@ -188,6 +189,8 @@ static func resume_from_save(path: String) -> bool:
 	resumed = true
 	var w: Dictionary = load("res://src/systems/save/save_system.gd").where_in(path)
 	var id := str(w.get("planet", ""))
+	if id != "" and not PlanetGen._content().planets.has(id):
+		gone_planet = id       # issue #1187: a player's planet whose file is gone
 	if id == "" or not PlanetGen.is_planet(id) or PlanetGen.build(id).is_empty():
 		return false           # issue #573: open space is never where a save puts you
 	planet_id = "" if id == PlanetGen.home_id() else id

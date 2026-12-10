@@ -44,6 +44,7 @@ var bodies: Array = []                  ## GlobeMap.system
 var cruisers: Array = []                ## [{ id: "cruiser:<planet>", planet, pos (system frame), label, status, color }]
 var stations: Array = []                ## [{ id: "station:<planet>", planet, pos (system frame), label, status, color }]
 var sun := Vector3.INF                  ## issue #576: the sun (system frame), INF = none
+var free_orbits: Array = []             ## issue #1186: GlobeMap.free_orbits (a frontier system)
 var sun_name := ""                      ## the shown system's sun (what a planet is "near"), "" = this system's
 var sun_color := Color(0, 0, 0, 0)      ## the shown system's star colour; clear = the look's (the home sun's)
 var player := Vector3.INF               ## you (system frame), INF = not known
@@ -104,6 +105,11 @@ func extents() -> Rect2:
 		var r := float(b.radius) * maxf(1.0, float((b.ring as Dictionary).get("outer", 1.0)))
 		var bb := Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 		box = bb if first else box.merge(bb)
+		first = false
+	for o in free_orbits:
+		var oc := Vector2((o.centre as Vector3).x, (o.centre as Vector3).z)
+		var ob := Rect2(oc - Vector2.ONE * float(o.radius), Vector2.ONE * float(o.radius) * 2.0)
+		box = ob if first else box.merge(ob)
 		first = false
 	for c in cruisers + stations:
 		box = box.expand(Vector2((c.pos as Vector3).x, (c.pos as Vector3).z))
@@ -425,6 +431,7 @@ func _draw() -> void:
 		var sc := sun_color if sun_color.a > 0.0 else Color(str(sl.get("color", "#ffd88a")))
 		draw_circle(project(sun), sr * 1.9, Color(sc, float(sl.get("glow_alpha", 0.18))))
 		draw_circle(project(sun), sr, sc)
+	_draw_free_orbits(ink, font)
 	var t := GlobeView.pulse()
 	var goal_col := Color(str(GlobeMap.look().get("goal", {}).get("color", "#ffd84a")))
 	for b in bodies:
@@ -496,6 +503,23 @@ func _draw_orbits(col: Color) -> void:
 				_orbit(c, c.distance_to(body_px(b)), col)
 
 
+## Issue #1186: each free orbit: its path round the sun, faint, and a dotted ring
+## the size of the biggest planet that could go there, with "Free orbit" under it.
+func _draw_free_orbits(ink: Color, font: Font) -> void:
+	if free_orbits.is_empty():
+		return
+	var col := Color(str(PlanetGen.frontier_cfg().get("beacon", {}).get("color", "#7fe0ff")))
+	for o in free_orbits:
+		var at := project(o.centre)
+		if sun.is_finite():
+			_orbit(project(sun), project(sun).distance_to(at), Color(ink, float(look().get("orbit_alpha", 0.2)) * 0.6))
+		var r := maxf(float(o.radius) * scale_px(), 6.0)
+		_orbit(at, r, Color(col, 0.85))
+		draw_circle(at, 2.5, col)
+		if font != null:
+			_tag(at + Vector2(0, r + 15.0), GlobeMap.line("free_orbit") + " %d" % int(o.index), font, 12, Color(col, 0.95))
+
+
 ## A dashed circle (every other stroke) of r px round c.
 func _orbit(c: Vector2, r: float, col: Color) -> void:
 	var n := clampi(int(r * 0.25), 48, 256)
@@ -506,10 +530,16 @@ func _orbit(c: Vector2, r: float, col: Color) -> void:
 
 ## A planet: its disc in its colour, lit from the top left, its rim in its dark
 ## colour (the lava moon's glows), the ringed giant's bands and ring.
-func _draw_body(at: Vector2, r: float, b: Dictionary, ink: Color) -> void:
+func _draw_body(at: Vector2, r: float, b: Dictionary, _ink: Color) -> void:
 	if not (b.get("field", {}) as Dictionary).is_empty():
 		_draw_field(at, r, b)
 		return
+	paint_body(self, at, r, b)
+
+
+## The ball as the chart draws it, on any canvas item (the planet builder's
+## preview, issue #1188). `b`: color and dark as Colors, bands, ring.
+static func paint_body(ci: CanvasItem, at: Vector2, r: float, b: Dictionary) -> void:
 	var col: Color = b.color
 	var dark: Color = b.dark
 	var ring: Dictionary = b.get("ring", {})
@@ -529,23 +559,28 @@ func _draw_body(at: Vector2, r: float, b: Dictionary, ink: Color) -> void:
 			ring_ks.append(lerpf(inner, outer, i / 3.0))
 		for k in ring_ks:                      # the back half, behind the ball
 			var pts: PackedVector2Array = ring_pts.call(k)
-			draw_polyline(pts.slice(24, 49), Color(ring_col, 0.55), 1.5, true)
-	draw_circle(at, r + 1.5, Color(0, 0, 0, 0.8))
-	draw_circle(at, r, col)
+			ci.draw_polyline(pts.slice(24, 49), Color(ring_col, 0.55), 1.5, true)
+	ci.draw_circle(at, r + 1.5, Color(0, 0, 0, 0.8))
+	ci.draw_circle(at, r, col)
 	if float(b.get("bands", 0.0)) > 0.0 and r > 6.0:
 		var n := mini(int(b.bands * 0.5), int(r / 3.0))
+		var th := 2.0 * r / n * 0.6
 		for i in n:
 			var y := -r + (i + 0.5) * 2.0 * r / n
-			var w := sqrt(maxf(r * r - y * y, 0.0))
-			if i % 2 == 0:
-				draw_line(at + Vector2(-w, y), at + Vector2(w, y), Color(dark, 0.22), 2.0 * r / n * 0.6)
-	draw_circle(at + Vector2(-0.28, -0.28) * r, r * 0.55, Color(col.lightened(0.35), float(look().get("highlight", 0.28))))
-	draw_arc(at, r - 0.75, PI * 0.05, PI * 1.05, 48, Color(0, 0, 0, 0.35), maxf(r * 0.35, 1.5), true)   # the night side, lower right
-	draw_arc(at, r, 0.0, TAU, 64, Color(dark, 0.9), 1.5, true)
+			var edge := absf(y) + th * 0.5        # the band's edge further from the middle: it stays inside the ball
+			var w := sqrt(maxf(r * r - edge * edge, 0.0))
+			if i % 2 == 0 and w > 0.0:
+				ci.draw_line(at + Vector2(-w, y), at + Vector2(w, y), Color(dark, 0.22), th)
+	ci.draw_circle(at + Vector2(-0.28, -0.28) * r, r * 0.55, Color(col.lightened(0.35), float(look().get("highlight", 0.28))))
+	var night := maxf(r * 0.35, 1.5)
+	# The night side, lower right, kept inside the ball (issue #1193: a big
+	# picture of it showed the arc's outer half hanging off the edge).
+	ci.draw_arc(at, maxf(r - night * 0.5, night * 0.5), PI * 0.05, PI * 1.05, 48, Color(0, 0, 0, 0.35), night, true)
+	ci.draw_arc(at, r, 0.0, TAU, 64, Color(dark, 0.9), 1.5, true)
 	if not ring.is_empty():
 		for k in ring_ks:                      # the front half, over it
 			var pts: PackedVector2Array = ring_pts.call(k)
-			draw_polyline(pts.slice(0, 25), Color(ring_col, 0.75), 1.5, true)
+			ci.draw_polyline(pts.slice(0, 25), Color(ring_col, 0.75), 1.5, true)
 
 
 ## An asteroid field: a faint haze, its spiral arms of rocks round its dock (the
