@@ -240,7 +240,8 @@ func _build_skimmer() -> void:
 		ref.label = label()
 		ref.host = demo
 		add_child(ref)
-		ref.global_transform = frame * (u.xf as Transform3D)
+		# A unit's "scale": the rock outposts' tanks are shrunk to stand in a room.
+		ref.global_transform = (frame * (u.xf as Transform3D)).scaled_local(Vector3.ONE * float(u.get("scale", 1.0)))
 		ref.build(str(u.style), mats, wall, red, 0.0, "%s/%s" % [id, str(u.style)])
 		refineries.append(ref)
 	for ref in refineries:

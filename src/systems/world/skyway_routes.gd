@@ -144,8 +144,19 @@ static func plan(sky: Dictionary, sp: PlanetSphere, cfg: Dictionary) -> Array:
 	var deck := line(smooth(sky.path, true), true)
 	deck["half"] = float(sky.get("width", 16.0)) * 0.5
 	var ramps := {}
+	var grounds := {}                  # a zone's ground ramp: { ln, half }
 	for r in sky.get("ramps", []):
+		if str(r.get("kind", "")) == "ground":
+			grounds[str(r.id)] = { "id": str(r.id), "ln": line(smooth(r.path, false), false), "half": float(r.get("half", 6.0)) }
+			continue
 		ramps[str(r.id)] = ramp_of(deck, sp, sky, r)
+	var arcs := {}                     # "<zone>_<out|in>_<off|on>": arc_of's
+	var lanes: Array = ramps.values()  # what the passing lane keeps clear of
+	for a in sky.get("arcs", []):
+		var e := arc_of(deck, a)
+		arcs[str(a.id)] = e
+		lanes.append({ "mid": e.mid, "lane": float(a.top_m), "only_d": int(a.way), "clear": 30.0 })
+	var drop := float(sky.get("low_drop", 0.0))
 	var out: Array = []
 	for c in cfg.get("circuits", []):
 		var raw: Array = []                # [point, kind, du, dl, dd, m (right of its road's middle), half its road's width]
@@ -164,9 +175,38 @@ static func plan(sky: Dictionary, sp: PlanetSphere, cfg: Dictionary) -> Array:
 					continue               # both exits for the same way: nothing comes back
 				_trip(raw, zones, deck, sp, cfg, a, b)
 				_trip(raw, zones, deck, sp, cfg, b, a)
+			"hop":
+				# Round the outer half, and at each zone down to the valley road and back.
+				var zs: Array = c.get("zones", [])
+				var ok := zs.size() >= 2
+				for z in zs:
+					ok = ok and grounds.has(str(z)) and arcs.has("%s_out_off" % z) and arcs.has("%s_out_on" % z)
+				if not ok:
+					continue
+				for k in zs.size():
+					var z := str(zs[k])
+					var nx := str(zs[(k + 1) % zs.size()])
+					_ground_turn(raw, sp, cfg, arcs["%s_out_off" % z], grounds[z], arcs["%s_out_on" % z])
+					_arc_trip(raw, zones, deck, sp, cfg, arcs["%s_out_on" % z], arcs["%s_out_off" % nx], HOP_ON_M, HOP_OFF_M)
+			"weave":
+				# Round the inner half, by turns on the skyway and on the Low Loop.
+				var zs: Array = c.get("zones", [])
+				var ok := zs.size() >= 2 and drop > 0.0
+				for z in zs:
+					ok = ok and arcs.has("%s_in_off" % z) and arcs.has("%s_in_on" % z)
+				if not ok:
+					continue
+				var m := zs.size()
+				for k in (m if m % 2 == 0 else m * 2):
+					var z := str(zs[k % m])
+					var nx := str(zs[(k + 1) % m])
+					if k % 2 == 0:
+						_arc_trip(raw, zones, deck, sp, cfg, arcs["%s_in_on" % z], arcs["%s_in_off" % nx], LOW_ON_M, float(arcs["%s_in_off" % nx].low))
+					else:
+						_low_run(raw, zones, deck, sp, cfg, arcs["%s_in_off" % z], arcs["%s_in_on" % nx], drop)
 		if raw.size() < 8:
 			continue
-		var t := _track(raw, zones, sp, cfg, ramps.values())
+		var t := _track(raw, zones, sp, cfg, lanes)
 		t["id"] = str(c.get("id", "circuit_%d" % out.size()))
 		t["count"] = int(c.get("count", 0))
 		out.append(t)
@@ -289,6 +329,137 @@ static func _trip(raw: Array, zones: Array, deck: Dictionary, sp: PlanetSphere, 
 		raw.append([(f[0] as Vector3) + right * (hy * rt * cos(a)) + (f[1] as Vector3) * (rt * sin(a)), TURN, NAN, 0.0, 0, NAN, 0.0])
 
 
+## What an arc ramp is to the deck (Heights' sky.arcs): { id, ln (its line, the
+## way it is driven), d (the way round it is driven), side (1 left of the deck's
+## points), rho (its middle from the deck's), top (how long its lane beside the
+## skyway is), low (the one beside the Low Loop), off (it comes down), u_top (the
+## deck beside the start of its top lane, the way it is driven), u_low (the deck
+## over its low end), mid (the deck beside the middle of its top lane) }.
+static func arc_of(deck: Dictionary, a: Dictionary) -> Dictionary:
+	var path: PackedVector3Array = a.path
+	var ln := line(smooth(path, false), false)
+	var off := not bool(a.low_first)
+	var total := float(ln.len)
+	var top := float(a.top_m)
+	var v_top := 0.0 if off else total - top
+	return { "id": str(a.id), "ln": ln, "d": int(a.way), "side": int(a.side), "rho": float(deck.half) + float(a.half), "half": float(a.half),
+		"top": top, "low": float(a.low_m), "off": off, "u_top": nearest(deck, at(ln, v_top)[0]),
+		"u_low": nearest(deck, path[path.size() - 1] if off else path[0]), "u_low_in": nearest(deck, at(ln, total - float(a.low_m))[0]), "mid": at(deck, nearest(deck, at(ln, v_top + top * 0.5)[0]))[0] }
+
+
+## Where a valley run leaves an off ramp's line for its ground ramp (m short of
+## its end) and where it takes an on ramp's (m along it): the sweeps across a
+## zone's apron.
+const HOP_OFF_M := 22.0
+const HOP_ON_M := 34.0
+
+
+## A bend from where raw ends (going `from_dir`) to `to` (going `to_dir`), slow.
+static func _bend(raw: Array, from_dir: Vector3, to: Vector3, to_dir: Vector3) -> void:
+	var a: Vector3 = raw[raw.size() - 1][0]
+	var h := a.distance_to(to) * 0.55
+	var k := maxi(4, ceili(a.distance_to(to) * 1.3 / STEP_M))
+	for i in range(1, k):
+		raw.append([a.bezier_interpolate(a + from_dir * h, to - to_dir * h, to, float(i) / float(k)), TURN, NAN, 0.0, 0, NAN, 0.0])
+
+
+## Off the end of arc ramp `down`, right onto ground ramp `g`, down it keeping
+## right, round at its foot, back up and right onto arc ramp `up`'s low lane.
+## Leaves raw `HOP_ON_M` m along `up`.
+static func _ground_turn(raw: Array, sp: PlanetSphere, cfg: Dictionary, down: Dictionary, g: Dictionary, up: Dictionary) -> void:
+	var q := float(g.half) * 0.5
+	var rt := float(cfg.get("turn_radius_m", 4.2))
+	var dl: Dictionary = down.ln
+	# The last of the way down the arc (the trip before left it HOP_OFF_M short).
+	var e := at(dl, float(dl.len) - HOP_OFF_M)
+	if raw.is_empty():
+		raw.append([e[0], RAMP, NAN, 0.0, 0, 0.0, float(down.half)])
+	var g0 := at(g.ln, 3.0)
+	var gr := (g0[1] as Vector3).cross(sp.up_at(g0[0])).normalized()
+	_bend(raw, e[1], (g0[0] as Vector3) + gr * q, g0[1])
+	var turn := float((g.ln as Dictionary).len) - rt - 1.5
+	_ramp_run(raw, sp, g, 3.0, turn, q, [[turn - 13.0, turn - 3.0, rt]])
+	var f := at(g.ln, turn)
+	var right := (f[1] as Vector3).cross(sp.up_at(f[0])).normalized()
+	var steps := maxi(6, ceili(PI * rt / (STEP_M * 0.5)))
+	for i in steps:
+		var a := PI * float(i) / float(steps)
+		raw.append([(f[0] as Vector3) + right * (rt * cos(a)) + (f[1] as Vector3) * (rt * sin(a)), TURN, NAN, 0.0, 0, NAN, 0.0])
+	_ramp_run(raw, sp, g, turn, 2.0, -rt, [[0.0, 10.0, -q]])
+	var u0 := at(up.ln, HOP_ON_M)
+	_bend(raw, -(at(g.ln, 2.0)[1] as Vector3), u0[0], u0[1])
+
+
+## Up arc ramp `x` from `x_from` m along it, onto the deck's half that goes its
+## way, round to arc ramp `y` and down it to `y_short` m short of its end.
+static func _arc_trip(raw: Array, zones: Array, deck: Dictionary, sp: PlanetSphere, cfg: Dictionary, x: Dictionary, y: Dictionary,
+		x_from: float, y_short: float) -> void:
+	var c := float(cfg.get("lane_m", 5.4))
+	var total := float(deck.len)
+	var d := int(x.d)
+	var xl: Dictionary = x.ln
+	var yl: Dictionary = y.ln
+	var x_top := float(xl.len) - float(x.top)
+	_ramp_run(raw, sp, x, x_from, x_top + 3.0, 0.0, [])
+	var u_start := float(x.u_top) + float(d) * 3.0
+	var in_end := minf(40.0, float(x.top) - 8.0)
+	var ys := minf(40.0, float(y.top) - 8.0)       # where it changes to y's own line, m into y's lane
+	var dist := fposmod(float(d) * (float(y.u_top) + float(d) * ys - u_start), total)
+	var yw := dist - ys
+	var own := -float(d) * c
+	var from_lat := float(x.side) * float(x.rho)
+	var to_lat := float(y.side) * float(y.rho)
+	var run := _deck_run(raw, deck, sp, u_start, dist, d, from_lat, [[3.0, in_end, own], [yw + 2.0, yw + ys - 3.0, to_lat]],
+		[[0.0, in_end + 5.0, WEAVE], [yw - 30.0, dist, WEAVE]])
+	# Coming on to its own half: it gives way to what comes up behind there.
+	var x1 := in_end
+	zones.append({ "enter": int(run[0]) + clampi(roundi(1.0 / dist * float(run[1])), 0, int(run[1]) - 1),
+		"leave": int(run[0]) + clampi(roundi(x1 / dist * float(run[1])), 0, int(run[1]) - 1), "group": str(x.id),
+		"bands": [{ "u": fposmod(u_start + float(d) * (3.0 + x1) * 0.5, total), "half_u": (x1 - 3.0) * 0.5 + 4.0, "lat": -float(d) * 4.0, "half_w": 4.0,
+			"x0": 2.0, "x1": x1 - 1.0, "same": true }],
+		"at": _frame(deck, sp, u_start + float(d) * (1.0 + x1) * 0.5)[0], "r": (x1 - 1.0) * 0.5 + 6.0, "deck_len": total })
+	_ramp_run(raw, sp, y, ys, float(yl.len) - y_short, 0.0, [])
+
+
+## The Low Loop's place in a track's dl: its own, far to the side of the deck's,
+## so a zone's stretch of one is never taken for a stretch of the other.
+const LOW_DL := 1000.0
+## How far up an on ramp a car from the Low Loop takes its line.
+const LOW_ON_M := 30.0
+
+
+## Off arc ramp `x` where its low lane starts, onto the Low Loop's half that
+## goes its way (giving way to what comes up behind there), along it to the next
+## zone and over into its on ramp `y`'s low lane, LOW_ON_M up it. It joins the
+## Low Loop before the zone's node and leaves it after, so what comes down and
+## what goes up share only the cruise lane, one behind the other.
+static func _low_run(raw: Array, zones: Array, deck: Dictionary, sp: PlanetSphere, cfg: Dictionary, x: Dictionary, y: Dictionary, drop: float) -> void:
+	var total := float(deck.len)
+	var d := int(x.d)
+	var u_from := float(x.u_low_in)
+	var to_node := fposmod(float(d) * (float(y.u_low) - u_from), total)
+	var dist := to_node + LOW_ON_M
+	var own := -float(d) * float(cfg.get("lane_m", 5.4))
+	var lane_x := float(x.side) * float(x.rho)
+	var lane_y := float(y.side) * float(y.rho)
+	var in_end := maxf(12.0, float(x.low) - 6.0)
+	var first := raw.size()
+	var k := maxi(1, ceili(dist / STEP_M))
+	for i in k:
+		var s := dist * float(i) / float(k)
+		var u := fposmod(u_from + float(d) * s, total)
+		var f := _frame(deck, sp, u)
+		var l := _lat(s, lane_x, [[3.0, in_end, own], [to_node + 2.0, dist - 2.0, lane_y]])
+		raw.append([(f[0] as Vector3) - (f[2] as Vector3) * drop + (f[3] as Vector3) * l, DECK if s > in_end + 5.0 and s < to_node - 30.0 else WEAVE,
+			u, l + LOW_DL, d, NAN, float(deck.get("half", 8.0))])
+	zones.append({ "enter": first + clampi(roundi(1.0 / dist * float(k)), 0, k - 1), "leave": first + clampi(roundi(in_end / dist * float(k)), 0, k - 1),
+		"group": "low_" + str(x.id),
+		"bands": [{ "u": fposmod(u_from + float(d) * (3.0 + in_end) * 0.5, total), "half_u": (in_end - 3.0) * 0.5 + 4.0, "lat": -float(d) * 4.0 + LOW_DL,
+			"half_w": 4.0, "x0": 2.0, "x1": in_end - 1.0, "same": true }],
+		"at": (_frame(deck, sp, u_from + float(d) * (1.0 + in_end) * 0.5)[0] as Vector3) - sp.up_at(_frame(deck, sp, u_from)[0]) * drop,
+		"r": (in_end - 1.0) * 0.5 + 6.0, "deck_len": total })
+
+
 ## raw as a track: a point every STEP_M, which way it runs and bends, what it
 ## may do where, where it may pass.
 static func _track(raw: Array, zones: Array, sp: PlanetSphere, cfg: Dictionary, ramps: Array) -> Dictionary:
@@ -370,10 +541,12 @@ static func _track(raw: Array, zones: Array, sp: PlanetSphere, cfg: Dictionary, 
 	var clear := float(cfg.get("pass_clear_m", 150.0))
 	var pass_ok := PackedByteArray()
 	for i in n:
-		var ok := kind[i] == DECK
+		var ok := kind[i] == DECK and dl[i] < LOW_DL * 0.5     # (the Low Loop has piers down its middle)
 		if ok:
 			for r in ramps:
-				if pts[i].distance_to(r.mid) < clear + float(r.lane) * 0.5:
+				if r.has("only_d") and int(r.only_d) != int(dd[i]):
+					continue               # an arc ramp's lane is on the deck's other half
+				if pts[i].distance_to(r.mid) < float(r.get("clear", clear)) + float(r.lane) * 0.5:
 					ok = false
 					break
 		pass_ok.append(1 if ok else 0)

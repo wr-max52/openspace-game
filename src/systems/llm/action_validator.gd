@@ -139,7 +139,7 @@ static func validate(actions: Array, briefing: Dictionary, ctx: Dictionary) -> D
 					why = "no armed droid"
 				else:
 					out["on"] = on
-			"refuse_topic", "end_conversation", "comrade":
+			"refuse_topic", "end_conversation", "comrade", "start_tutorial":
 				pass
 			"let_go", "search", "join", "refuse":
 				if seen_types.has("let_go") or seen_types.has("search") or seen_types.has("join") or seen_types.has("refuse"):

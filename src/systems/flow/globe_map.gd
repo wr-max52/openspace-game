@@ -157,7 +157,7 @@ static func pins(world: Dictionary, planet: Dictionary, town: Array = []) -> Arr
 
 
 ## Issue #877: the mountain towns (the planet's "settlements"), each a village
-## pin on its peak.
+## pin on its peak, or its own `pin` kind (the port's boroughs: "borough").
 static func settlement_pins(planet: Dictionary) -> Array:
 	var places: Array = planet.get("cfg", {}).get("settlements", {}).get("places", [])
 	if places.is_empty() or kind_cfg("village").is_empty():
@@ -175,7 +175,10 @@ static func settlement_pins(planet: Dictionary) -> Array:
 	for p in places:
 		if held.has(str(p.id)):
 			continue
-		out.append(_pin("settlement_" + str(p.id), "village", _cap(str(p.get("name", p.id))),
+		var kind := str(p.get("pin", "village"))
+		if kind_cfg(kind).is_empty():
+			kind = "village"
+		out.append(_pin("settlement_" + str(p.id), kind, _cap(str(p.get("name", p.id))),
 			sp.map_from_lat_lon(float(p.get("lat", 0.0)), float(p.get("lon", 0.0)))))
 	return out
 

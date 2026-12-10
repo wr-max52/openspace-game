@@ -39,6 +39,22 @@ func before_all() -> void:
 	deck = Routes.line(Routes.smooth(sky.path, true), true)
 
 
+## The circuit the ramp tests drive: down to the valley roads and back.
+const SHUTTLE := "valley_run"
+
+
+## (The skyway has no spiral merge ramps now: every ramp is a zone's.)
+func _merge_ramps() -> Array:
+	return (sky.ramps as Array).filter(func(r): return str(r.get("kind", "")) != "ground")
+
+
+func _no_shuttle() -> bool:
+	if _by_id(SHUTTLE).is_empty():
+		pending("no valley run on this world")
+		return true
+	return false
+
+
 func _by_id(id: String) -> Dictionary:
 	for t in tracks:
 		if str(t.id) == id:
@@ -96,91 +112,64 @@ func test_a_ring_goes_once_round_the_deck_each_way_on_its_own_half() -> void:
 	for i in int(t0.n):
 		if int(t0.pass[i]) == 1:
 			open += 1
-			for r in sky.ramps:
+			for r in _merge_ramps():
 				assert_gt((t0.pts[i] as Vector3).distance_to((r.path as PackedVector3Array)[2]), 100.0, "no passing beside the %s ramp" % r.id)
 	assert_gt(float(open) * float(t0.step), 1200.0, "over a kilometre of deck to pass on")
 
 
-func test_a_shuttle_goes_up_and_down_both_its_ramps_and_turns_at_their_feet() -> void:
-	var half := float(sky.width) * 0.5
-	for c in cfg.circuits:
-		if str(c.kind) != "shuttle":
-			continue
-		var t := _by_id(str(c.id))
-		assert_false(t.is_empty(), str(c.id))
-		var n := int(t.n)
-		var kinds := [0, 0, 0, 0]
-		var worst_step := 0.0
-		var tightest := INF
-		var outside := 0
-		for i in n:
-			kinds[int(t.kind[i])] += 1
-			worst_step = maxf(worst_step, absf((t.pts[i] as Vector3).distance_to(t.pts[(i + 1) % n]) - float(t.step)))
-			tightest = minf(tightest, 1.0 / maxf(absf(float(t.turn[i])), 0.0001))
-			# On the deck's own stretch it is between the kerbs, or over a ramp's lane.
-			if not is_nan(float(t.du[i])) and absf(float(t.dl[i])) > half - float(cfg.car_wide_m) * 0.5 and absf(float(t.dl[i])) < half + 1.3:
-				var beside := false
-				for r in sky.ramps:
-					for p: Vector3 in (r.path as PackedVector3Array).slice(0, 8):
-						beside = beside or p.distance_to(t.pts[i]) < 14.0
-				outside += 0 if beside else 1
-			assert_gt(float(t.lim[i]), 2.0, "it never has to stop for the road alone")
-		assert_lt(worst_step, 0.45, "%s: an even line" % c.id)
-		assert_gt(kinds[Routes.RAMP] * float(t.step), 2000.0, "%s is on a ramp for over two kilometres a lap: up and down both" % c.id)
-		assert_gt(kinds[Routes.DECK] * float(t.step), 1500.0, "and on the deck between them")
-		assert_gt(kinds[Routes.TURN], 8, "and turns round at their feet")
-		assert_gt(tightest, 3.0, "%s turns no tighter than a speeder can" % c.id)
-		assert_eq(outside, 0, "%s crosses the deck's edge only at a ramp's lane" % c.id)
-		# Each ramp is reached at its top and at its foot.
-		for rid in c.ramps:
-			var r: Dictionary = {}
-			for e in sky.ramps:
-				if str(e.id) == str(rid):
-					r = e
-			var path: PackedVector3Array = r.path
-			var top := INF
-			var foot := INF
-			for i in range(0, n, 2):
-				top = minf(top, (t.pts[i] as Vector3).distance_to(path[6]))
-				foot = minf(foot, (t.pts[i] as Vector3).distance_to(path[path.size() - 4]))
-			assert_lt(top, 4.0, "%s is on the %s ramp at its top" % [c.id, rid])
-			assert_lt(foot, 7.0, "and at its foot")
-		# It gives way coming on at both ramps, and going off where it has to cross.
-		var groups := {}
-		for z in t.zones:
-			groups[str(z.group)] = int(groups.get(str(z.group), 0)) + 1
-			assert_gt(float(z.leave), float(z.enter), "a zone has a way in and a way out")
-			assert_false((z.bands as Array).is_empty())
-		for rid in c.ramps:
-			assert_true(groups.has(str(rid)), "%s gives way at the %s ramp" % [c.id, rid])
-
-
-func test_what_goes_up_a_ramp_keeps_to_the_deck_s_side() -> void:
-	# So nothing coming off the deck crosses what is coming on, inside the ramp's own lane.
-	var t := _by_id("west_east")
+## The valley run (a `hop`): round the outer half, and at each zone down the
+## off ramp and the ground ramp to the valley road, round at its foot and back
+## up. On a ground ramp the way down and the way up each keep right.
+func test_the_valley_run_goes_down_to_every_valley_road_and_keeps_right() -> void:
+	var t := _by_id("valley_run")
+	assert_false(t.is_empty(), "the red world has a valley run")
 	var n := int(t.n)
 	for r in sky.ramps:
-		if not ["west", "east"].has(str(r.id)):
-			continue
 		var path: PackedVector3Array = r.path
-		# Just past its lane beside the deck: both ways are on the ramp there.
-		var ro: Dictionary = Routes.ramp_of(deck, sp, sky, r)
-		var mid: Vector3 = Routes.at(ro.ln, float(ro.lane) + 8.0)[0]
-		var near_deck: Vector3 = Routes.at(deck, Routes.nearest(deck, mid))[0]
-		var up_d := INF
-		var down_d := INF
+		var foot: Vector3 = path[path.size() - 1]
+		var mid: Vector3 = path[int(r.foot) / 2]
+		var along := (path[int(r.foot) / 2 + 1] - mid).normalized()
+		var right := along.cross(sp.up_at(mid)).normalized()
+		var at_foot := INF
+		var down_side := 0.0
+		var up_side := 0.0
 		for i in n:
 			var p: Vector3 = t.pts[i]
-			if p.distance_to(mid) > 6.0:
+			at_foot = minf(at_foot, p.distance_to(foot))
+			if p.distance_to(mid) > 7.0:
 				continue
-			# Going down it runs the way the ramp's points do.
-			var down := (t.tans[i] as Vector3).dot(Routes.at(ro.ln, float(ro.lane) + 8.0)[1]) > 0.0
-			var d := p.distance_to(near_deck)
-			if down:
-				down_d = minf(down_d, d)
+			if (t.tans[i] as Vector3).dot(along) > 0.0:
+				down_side = (p - mid).dot(right)
 			else:
-				up_d = minf(up_d, d)
-		assert_lt(up_d, down_d - 2.0, "on the %s ramp the way up is the nearer the deck" % r.id)
+				up_side = (p - mid).dot(right)
+		assert_lt(at_foot, 12.0, "%s: it turns at the ramp's foot" % r.id)
+		assert_gt(down_side, 1.5, "%s: going down it keeps right" % r.id)
+		assert_lt(up_side, -1.5, "%s: and coming up, the other side" % r.id)
+	# No stretch of deck is driven the wrong way: it is all on the outer half.
+	for i in n:
+		if int(t.kind[i]) == Routes.DECK:
+			assert_eq(int(t.dd[i]), -1)
+			assert_gt(float(t.dl[i]), 0.0, "the outer half")
+
+
+## The low weave: round the inner half, by turns on the skyway and on the Low
+## Loop, up and down every inner arc ramp.
+func test_the_low_weave_drives_both_decks() -> void:
+	var t := _by_id("low_weave")
+	assert_false(t.is_empty(), "the red world has a low weave")
+	var top := 0
+	var low := 0
+	for i in int(t.n):
+		if int(t.kind[i]) != Routes.DECK:
+			continue
+		if float(t.dl[i]) > Routes.LOW_DL * 0.5:
+			low += 1
+			assert_eq(int(t.pass[i]), 0, "no passing on the Low Loop (its piers are down the middle)")
+		else:
+			top += 1
+	assert_gt(float(top) * float(t.step), 1000.0, "over a kilometre of plain skyway")
+	assert_gt(float(low) * float(t.step), 1000.0, "and as much of the Low Loop")
+	assert_eq((t.zones as Array).size(), 6, "it gives way coming on to each deck, three times each")
 
 
 ## Two cars in one place: within a car's length nose to tail and less than a
@@ -452,7 +441,9 @@ func test_step_out_of_the_way_and_it_goes_at_once() -> void:
 
 
 func test_on_a_ramp_nobody_ever_drives_through_you() -> void:
-	var t: Dictionary = _by_id("west_east")
+	if _no_shuttle():
+		return
+	var t: Dictionary = _by_id(SHUTTLE)
 	var ti := tracks.find(t)
 	# The middle of its longest run of ramp.
 	var best_i := 0
@@ -525,7 +516,7 @@ func test_a_robbed_hauler_drops_its_load_on_the_deck_and_comes_back_empty() -> v
 			assert_eq(int(c.cargo), -1, "%s carries nothing" % c.model)
 			if speeder == null:
 				speeder = c
-	assert_gt(loaded, 5, "about three cars in ten are haulers (%d)" % loaded)
+	assert_gt(loaded, (traffic.sim.cars as Array).size() / 8, "about three cars in ten are haulers (%d)" % loaded)
 	assert_not_null(hauler)
 	# A speeder shot to bits drops nothing and nobody minds.
 	var locals := int(WorldState.standing.get("locals", 0))
@@ -595,31 +586,33 @@ func test_a_checkpoint_stands_at_one_ramp_foot_holds_traffic_and_searches_you() 
 	for id in feet:
 		if id != "east":
 			assert_gt(cp.xf.origin.distance_to(feet[id]), 150.0, "and nowhere near the %s ramp" % id)
-	assert_gt(cp.tracks_stopped, 0, "the traffic coming down the east ramp stops at it")
-	for ti in traffic.sim.stop_s:
-		var tr: Dictionary = tracks[ti]
-		var at: Vector3 = (tr.pts as PackedVector3Array)[int(float(traffic.sim.stop_s[ti]) / float(tr.step))]
-		assert_lt(at.distance_to(cp.xf.origin), float(kc.stop_r_m), "%s stops at the barrier" % tr.id)
-	# Traffic: each car reaching it stops and goes on within its hold time.
-	var sim = traffic.sim
-	sim.awake_all = true
-	var held := {}            # car id -> seconds stood at the barrier this time
-	var longest := 0.0
-	var dt := 1.0 / 30.0
-	for k in int(240.0 / dt):
-		sim.step(dt, Vector3.INF, [])
-		for c in sim.cars:
-			if not sim.stop_s.has(c.track):
-				continue
-			var d: float = (c.pos as Vector3).distance_to(cp.lane)
-			if d < 4.0 and c.v < 0.5:
-				held[c.id] = float(held.get(c.id, 0.0)) + dt
-				longest = maxf(longest, held[c.id])
-			elif d > 12.0:
-				held.erase(c.id)
-	assert_gt(sim.holds, 3, "cars were held at the barrier and waved on (%d)" % sim.holds)
-	assert_lt(longest, float(kc.hold_s[1]) + 1.5, "none stands at it longer than its hold (%.1f s)" % longest)
-	assert_eq(sim.forced, 0, "and nobody queues so long they are let through")
+	# The traffic it holds comes down a ramp: none does without a shuttle.
+	if not _by_id(SHUTTLE).is_empty():
+		assert_gt(cp.tracks_stopped, 0, "the traffic coming down the east ramp stops at it")
+		for ti in traffic.sim.stop_s:
+			var tr: Dictionary = tracks[ti]
+			var at: Vector3 = (tr.pts as PackedVector3Array)[int(float(traffic.sim.stop_s[ti]) / float(tr.step))]
+			assert_lt(at.distance_to(cp.xf.origin), float(kc.stop_r_m), "%s stops at the barrier" % tr.id)
+		# Traffic: each car reaching it stops and goes on within its hold time.
+		var sim = traffic.sim
+		sim.awake_all = true
+		var held := {}            # car id -> seconds stood at the barrier this time
+		var longest := 0.0
+		var dt := 1.0 / 30.0
+		for k in int(240.0 / dt):
+			sim.step(dt, Vector3.INF, [])
+			for c in sim.cars:
+				if not sim.stop_s.has(c.track):
+					continue
+				var d: float = (c.pos as Vector3).distance_to(cp.lane)
+				if d < 4.0 and c.v < 0.5:
+					held[c.id] = float(held.get(c.id, 0.0)) + dt
+					longest = maxf(longest, held[c.id])
+				elif d > 12.0:
+					held.erase(c.id)
+		assert_gt(sim.holds, 3, "cars were held at the barrier and waved on (%d)" % sim.holds)
+		assert_lt(longest, float(kc.hold_s[1]) + 1.5, "none stands at it longer than its hold (%.1f s)" % longest)
+		assert_eq(sim.forced, 0, "and nobody queues so long they are let through")
 	# You: halted coming down, stopping gets the talk, a search takes contraband.
 	var down: Vector3 = -cp.xf.basis.z
 	cp.step_player(0.1, cp.lane - down * 30.0, down * 12.0)

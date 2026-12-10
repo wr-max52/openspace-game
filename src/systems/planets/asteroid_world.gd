@@ -31,6 +31,8 @@ extends PlatformWorld
 const TownDecor := preload("res://src/systems/world/town_decor.gd")
 const FarmDressing := preload("res://src/systems/planets/farm_dressing.gd")
 const BreakerYard := preload("res://src/systems/planets/breaker_yard.gd")
+const WeldLine := preload("res://src/systems/planets/weld_line.gd")
+const CellBlock := preload("res://src/systems/planets/cell_block.gd")
 const Ladders := preload("res://src/systems/world/ladders.gd")
 const RING_SEG := 128
 const LINER_SEG := 96
@@ -138,7 +140,7 @@ func _read_station(station: Dictionary) -> void:
 		# Issue #949: a bulb's own glass height over its wall (else the first dome's, to its size).
 		var h := float(w.get("dome_height", dome_h * float(w.radius) / rw))
 		domes.append({ "id": str(w.id), "c": _v(w.center), "r": float(w.radius), "h": h, "fill": str(w.get("fill", "")), "g": g, "back": back,
-			"doors": [g] if back == Vector2.ZERO else [g, back] })
+			"doors": [g] if back == Vector2.ZERO else [g, back], "cells": w.get("cells", {}) })
 		halls.append({ "id": str(w.id), "d": Vector2(float(hb.dir[0]), float(hb.dir[1])).normalized(), "s_end": float(hb.end),
 			"s_rim": float(hb.rim), "s_far": float(hb.far), "hw": float(hb.half), "h": float(hb.height) })
 
@@ -355,6 +357,9 @@ func _build_colliders() -> void:
 		var dome := _dome_triangles(dm)
 		dome_tris += dome.size() / 3
 		_add_trimesh(body, dome)
+		# The cell tiers round a bulb's wall (CellBlock): their slabs, walls, bars and rails.
+		if not (dm.get("cells", {}) as Dictionary).is_empty():
+			_add_trimesh(body, CellBlock.new(dm.cells, float(dm.r), dm.c, dm.g).collider_tris())
 	_add_trimesh(body, _cylinder(pit_c, pit_r, 0.0, liner_h, LINER_SEG, 6, _liner_gap))
 	for hl in halls:
 		for b in _hall_boxes(hl) + _gate_frame_boxes(hl):
@@ -1158,7 +1163,30 @@ func _dress_bulbs(mats: LookMaterials, env: LookEnvironment) -> void:
 			var gv: Array = w.gate
 			var y := BreakerYard.new(w.hull, Vector3(float(cv[0]), 0.0, float(cv[2])), Vector2(float(gv[0]), float(gv[1])))
 			y.build()
+			for more in w.get("wrecks", []):
+				y.build_more(more)       # the yard's other wreck sections, in the same meshes
 			yards["dome_" + str(w.id)] = y
+	# The droid works' belts and furnaces (WeldLine) and the cell tiers round the wall (CellBlock).
+	for dm in domes:
+		var w: Dictionary = {}
+		for wd in st.get("domes", []):
+			if str(wd.id) == str(dm.id):
+				w = wd
+		if w.has("lines"):
+			var wl := WeldLine.new(w.lines, dm.c, dm.g)
+			wl.build()
+			var root := Node3D.new()
+			root.name = "WeldLine_" + str(dm.id)
+			add_child(root)
+			wl.commit(root, mats, _lamp_scale())
+		if not (dm.get("cells", {}) as Dictionary).is_empty():
+			var cb := CellBlock.new(dm.cells, float(dm.r), dm.c, dm.g)
+			var root := Node3D.new()
+			root.name = "Cells_" + str(dm.id)
+			add_child(root)
+			cb.commit(root, mats)
+			for spec in cb.ladder_specs():
+				Ladders.add(self, spec)
 	if not farm_cfg.is_empty():
 		for b in demo.town.boxes():
 			if str(b.get("kind", "")) == "ramp" and farm_cfg.has(str(b.get("zone", ""))):
@@ -1177,7 +1205,7 @@ func _dress_bulbs(mats: LookMaterials, env: LookEnvironment) -> void:
 				farms[zone] = FarmDressing.new(farm_cfg[zone])
 			farm = farms[zone]
 		match draw:
-			"deck", "bridge", "scaffold", "hull_wall", "scrap":
+			"deck", "bridge", "scaffold", "hull_wall", "scrap", "conveyor", "furnace", "cell_floor":
 				var grey := demo.get_node_or_null("Town/%s/Mesh" % str(b.id)) as MeshInstance3D
 				if grey != null:
 					grey.visible = false

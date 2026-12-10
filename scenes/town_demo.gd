@@ -172,6 +172,7 @@ func _ready() -> void:
 	if planet.is_empty():
 		push_error("TownDemo: no planet " + GameFlow.current_planet_id())
 		return
+	WorldState.speeders_on(str(planet.get("id", GameFlow.current_planet_id())))   # this planet's own speeders
 	world = planet.world
 	style = TownStyle.parse(str(planet.get("style", "")))
 	Dressing.use((planet.get("cfg", {}) as Dictionary).get("dressing", ""))   # issue #542: its palette variant(s), if any
@@ -2034,6 +2035,9 @@ func _attach_body(with_range: bool = true) -> void:
 	training_range.player = _player
 	training_range.blade_out = func(): return player_kit.weapons.holder.current == "energy_blade" and player_kit.weapons.blade_extent > 0.5
 	player_kit.weapons.in_range_zone = training_range.contains
+	training_range.clock_changed.connect(func(t: String):
+		if gear != null and gear.hud != null:
+			gear.hud.set_timer(t))
 
 
 ## In a town, where people hear a shot and it costs standing: this planet's own

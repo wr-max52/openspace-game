@@ -706,7 +706,12 @@ func _add_landforms_on_ball(data: Dictionary, clear: Rect2, drawn: Dictionary = 
 	var mountains := DesertLandforms.mountain_spots(data, sp)
 	for m in mountains:
 		var map: Vector2 = m.map
-		if not clear.grow(float(m.plan.radius)).has_point(map) and shown.call(m.id):
+		# The port's own rock (`seat`: the Crown, the city's shelves round it)
+		# stands under the town on purpose, so the look draws it inside the
+		# clearing (DesertLandforms._build_planet_mountains) and it is solid here
+		# too: left out, a speeder on its shelves fell through to the sand inside it.
+		var seat: bool = (m.plan as Dictionary).has("seat")
+		if (seat or not clear.grow(float(m.plan.radius)).has_point(map)) and shown.call(m.id):
 			columns.append_array(RockMountain.columns(sp, map, m.plan, str(m.id)))
 	if mountains.is_empty():
 		for m in data.get("mesas", []):

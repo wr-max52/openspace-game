@@ -165,6 +165,10 @@ func _physics_process(dt: float) -> void:
 
 
 ## Start one if it is time: past the gap (or `force`), on foot, enough walkers near.
+## The event picked by weight goes first; if it can not start here (no runner for
+## a thief, no traffic for a stolen speeder, too few walkers), the next one by
+## weight is tried, and so on, so one that can never start here does not hold up
+## the rest.
 func try_start() -> bool:
 	if busy():
 		return false
@@ -184,9 +188,37 @@ func try_start() -> bool:
 			if str(e.get("id", "")) == force:
 				ev = e
 		force = ""
+		if ev.is_empty() or not _can_start(ev, near, p):
+			return false
 	else:
-		ev = pick(events, pick_n)
-	if ev.is_empty() or near.size() < int(ev.get("min_walkers", c.get("min_walkers", 2))):
+		for k in events.size():
+			var e: Dictionary = pick(events, pick_n + k)
+			if not e.is_empty() and _can_start(e, near, p):
+				ev = e
+				pick_n += k
+				break
+		if ev.is_empty():
+			return false
+	pick_n += 1
+	event = ev
+	who = near[0][0]
+	life = near[0][1]
+	var reasons: Array = ev.get("reasons", [])
+	reason = str(reasons[(pick_n * 7 + started * 3) % reasons.size()]) if not reasons.is_empty() else ""
+	# Out of their stroll: the quarter's folk lets go of them till it is over.
+	if life.folk != null and is_instance_valid(life.folk):
+		life.folk.remove_member(who)
+	who.set_meta("street_event", str(ev.get("id", "")))
+	who.command.crouch = false
+	_go(Phase.WALK)
+	return true
+
+
+## Whether `ev` can start with `near` (near_walkers) round you at `p`; sets up
+## what it needs (the thief's runner and what they take, the stolen speeder's slot).
+func _can_start(ev: Dictionary, near: Array, p: CharacterBody3D) -> bool:
+	var c := cfg()
+	if near.size() < int(ev.get("min_walkers", c.get("min_walkers", 2))):
 		return false
 	runner = null
 	if str(ev.get("kind", "talk")) == "thief":
@@ -213,18 +245,6 @@ func try_start() -> bool:
 			if d < best:
 				best = d
 				owner_slot = sl
-	pick_n += 1
-	event = ev
-	who = near[0][0]
-	life = near[0][1]
-	var reasons: Array = ev.get("reasons", [])
-	reason = str(reasons[(pick_n * 7 + started * 3) % reasons.size()]) if not reasons.is_empty() else ""
-	# Out of their stroll: the quarter's folk lets go of them till it is over.
-	if life.folk != null and is_instance_valid(life.folk):
-		life.folk.remove_member(who)
-	who.set_meta("street_event", str(ev.get("id", "")))
-	who.command.crouch = false
-	_go(Phase.WALK)
 	return true
 
 
@@ -544,9 +564,13 @@ func _give_back() -> void:
 	life._join(who, pts)
 
 
+## Called off before it played out (they could not reach you, you rode off): the
+## next one may come after retry_s, not a whole gap.
 func _call_off() -> void:
 	_give_back()
 	_end()
+	var c := cfg()
+	last_end = clock - float(c.get("gap_s", 300.0)) + float(c.get("retry_s", 30.0))
 
 
 func _end() -> void:

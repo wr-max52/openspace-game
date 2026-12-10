@@ -58,12 +58,16 @@ static func layout(h: Dictionary) -> Dictionary:
 	for br in h.get("bridges", []):
 		floors.append({ "a0": minf(float(br[1]), float(br[2])), "a1": maxf(float(br[1]), float(br[2])),
 			"b0": float(br[3]), "b1": float(br[4]), "y": float(br[0]), "draw": "bridge" })
-	# The arch's foot along its back and the bulkhead at the closed end.
-	var open_b1 := str(h.get("open_end", "b1")) == "b1"
-	var closed := float(r.b0) if open_b1 else float(r.b1)
-	walls.append({ "a0": float(r.a0), "a1": float(r.a0) + 1.2, "b0": closed + 0.4 if open_b1 else float(r.b0),
-		"b1": float(r.b1) if open_b1 else closed - 0.4, "y0": 0.0, "y1": 5.0 })
-	walls.append({ "a0": float(r.a0), "a1": float(r.a1), "b0": closed - 0.4, "b1": closed + 0.4, "y0": 0.0, "y1": float(r.h) })
+	# The arch's foot along its back and the bulkhead at the closed end ("both":
+	# a section cut off at both ends, no bulkhead: the breaker yard's other wrecks).
+	if str(h.get("open_end", "b1")) == "both":
+		walls.append({ "a0": float(r.a0), "a1": float(r.a0) + 1.2, "b0": float(r.b0), "b1": float(r.b1), "y0": 0.0, "y1": 5.0 })
+	else:
+		var open_b1 := str(h.get("open_end", "b1")) == "b1"
+		var closed := float(r.b0) if open_b1 else float(r.b1)
+		walls.append({ "a0": float(r.a0), "a1": float(r.a0) + 1.2, "b0": closed + 0.4 if open_b1 else float(r.b0),
+			"b1": float(r.b1) if open_b1 else closed - 0.4, "y0": 0.0, "y1": 5.0 })
+		walls.append({ "a0": float(r.a0), "a1": float(r.a1), "b0": closed - 0.4, "b1": closed + 0.4, "y0": 0.0, "y1": float(r.h) })
 	var top := 0.0
 	var s: Dictionary = h.get("scaffold", {})
 	if not s.is_empty():

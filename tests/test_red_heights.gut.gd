@@ -395,7 +395,7 @@ func test_the_port_s_road_goes_down_to_the_valley_roads() -> void:
 
 ## The skyway: one level loop of short pieces round the Crown and north between
 ## the Foundry and the Lantern, 60 m over the valley floor, on piers that stand
-## off the valley's roads; three merge ramps spiral down to those roads; and the
+## off the valley's roads; its ramps are its zones' (the Low Loop, below); and the
 ## port's road down slips onto the deck where it passes the deck's height.
 func test_the_skyway_is_a_level_loop_with_merge_ramps_and_a_slip() -> void:
 	var roads := RoadNetwork.plan(planet, sp)
@@ -461,10 +461,13 @@ func test_the_skyway_is_a_level_loop_with_merge_ramps_and_a_slip() -> void:
 				if q.distance_to(at) < 6.0:
 					fail_test("a pier on %s" % r.id)
 	assert_gt(piers, 60, "a pier about every 40 m")
-	# Three merge ramps: a lane beside the deck, a spiral down, a foot on the
-	# ground by a valley road, never steep.
+	# Its ramps are its zones' now (the Low Loop's test, below); a spiral merge
+	# ramp, on a world that has one, is a lane beside the deck, a spiral down and
+	# a foot on the ground by a valley road, never steep.
 	assert_eq((sky.ramps as Array).size(), 3)
 	for r in sky.ramps:
+		if str(r.get("kind", "")) == "ground":
+			continue                   # the West zone's: its own test, below
 		var path: PackedVector3Array = r.path
 		var top := path[0]
 		var foot := path[path.size() - 1]
@@ -807,7 +810,7 @@ func test_t88_runs_t89_s_shop_in_the_crown_s_pit_with_his_own_story() -> void:
 		assert_eq(t88[k], t89[k], "%s as T-89's" % k)
 	assert_false(town.boxes.filter(func(b): return str(b.id) == str(t88.pad)).is_empty(), "his pad is in the town")
 	assert_eq((t88.tutorial as Array).size(), (t89.tutorial as Array).size(), "the whole tutorial")
-	assert_true(t88.has("welder_gift") and t88.has("offer_tutorial"), "the welder and the offer")
+	assert_true(t88.has("welder_hand") and t88.has("fix_ship"), "the welder and how to fix your ship")
 	for block in ["lines", "labels"]:
 		var mine: Array = (t88[block] as Dictionary).keys()
 		var his: Array = (t89[block] as Dictionary).keys()
@@ -1122,3 +1125,77 @@ func test_the_cantina_is_beside_the_palace_with_the_home_port_s_band() -> void:
 		if str(m.id) == "fixer":
 			assert_true(float(m.pos[0]) > float(cz.min[0]) + 1.0 and float(m.pos[2]) > float(cz.min[1]) + 1.0 and float(m.pos[2]) < float(cz.max[1]) - 1.0,
 				"the fixer is inside the cantina")
+
+
+## The West zone (PLAN.md "The Low Loop"): a second deck on the skyway's line,
+## 20 m under it; four one-way arc ramps beside the two that follow their curve,
+## never steep, each with a lane beside the deck it joins and no kerb between;
+## and a wide ground ramp from the Low Loop down to the Wren road.
+func test_the_low_loop_has_arc_ramps_and_a_ground_ramp_at_each_zone() -> void:
+	var roads := RoadNetwork.plan(planet, sp)
+	var sky: Dictionary = Heights.skyway_of(data, sp, spots.values(), roads, [])
+	var loop: PackedVector3Array = sky.path
+	var low: PackedVector3Array = sky.low_path
+	assert_eq(low.size(), loop.size(), "the Low Loop is the skyway's own line")
+	for i in loop.size():
+		assert_almost_eq((loop[i] - low[i]).dot(sp.up_at(loop[i])), 20.0, 0.01, "20 m under it")
+	var floors := {}
+	var kerbs := {}
+	for p in sky.pieces:
+		if str(p.kind) == "floor":
+			floors[str(p.id)] = p
+		else:
+			kerbs[str(p.id)] = true
+	assert_true(floors.has("road_l000") and floors.has("road_l%03d" % (loop.size() - 1)), "a deck piece under every piece of the skyway")
+	assert_eq((sky.arcs as Array).size(), 12, "at each of three zones: off and on, outside and inside")
+	var half := float(sky.width) * 0.5
+	var k := 0
+	for a in sky.arcs:
+		var path: PackedVector3Array = a.path
+		var top := path[0] if not bool(a.low_first) else path[path.size() - 1]
+		var bottom := path[path.size() - 1] if not bool(a.low_first) else path[0]
+		var near_top := INF
+		var near_low := INF
+		for i in loop.size():
+			near_top = minf(near_top, loop[i].distance_to(top))
+			near_low = minf(near_low, low[i].distance_to(bottom))
+		assert_almost_eq(near_top, half + float(a.half), 0.6, "%s: its top lane is beside the skyway" % a.id)
+		assert_almost_eq(near_low, half + float(a.half), 0.6, "%s: its low lane is beside the Low Loop" % a.id)
+		var worst := 0.0
+		for i in path.size() - 1:
+			var u := sp.up_at(path[i])
+			var d := path[i + 1] - path[i]
+			worst = maxf(worst, absf(d.dot(u)) / (d - u * d.dot(u)).length())
+		assert_lt(worst, 0.17, "%s is never steep (%.3f)" % [a.id, worst])
+		# Its slope is kerbed both sides; its level ends have no kerb on the deck's side.
+		var mid := (path.size() - 1) / 2
+		assert_true(kerbs.has("road_a%d_%03d_kerb_l" % [k, mid]) and kerbs.has("road_a%d_%03d_kerb_r" % [k, mid]), "%s: kerbs on the slope" % a.id)
+		var first_l := kerbs.has("road_a%d_000_kerb_l" % k)
+		var first_r := kerbs.has("road_a%d_000_kerb_r" % k)
+		assert_false(first_l and first_r, "%s: open to the deck where it leaves it" % a.id)
+		k += 1
+	# The deck's own kerb is open beside every lane.
+	var sc: Dictionary = data.skyway
+	for r in sc.arcs:
+		var side := "l" if int(r.side) > 0 else "r"
+		assert_false(kerbs.has("road_s%03d_kerb_%s" % [int(r.lane[0]), side]), "%s: no kerb between its lane and the skyway" % r.id)
+		assert_false(kerbs.has("road_l%03d_kerb_%s" % [int(r.low_lane[0]), side]), "%s: none between its lane and the Low Loop" % r.id)
+	# The ground ramps: from the Low Loop's height to the ground on a valley road.
+	assert_eq((sky.ramps as Array).size(), 3, "west, east and north")
+	for g in sky.ramps:
+		assert_eq(str(g.kind), "ground", "%s: no spiral is left" % g.id)
+		var gp: PackedVector3Array = g.path
+		var foot := gp[gp.size() - 1]
+		var fq := sp.world_to_map(foot)
+		assert_almost_eq((foot - sp.surface_at(fq.x, fq.y)).dot(sp.up_at(foot)), 0.05, 0.2, "%s: its foot is on the ground" % g.id)
+		var near_road := INF
+		for road in roads:
+			for q: Vector2 in road.pts:
+				near_road = minf(near_road, q.distance_to(fq))
+		assert_lt(near_road, 12.0, "%s: on a valley road" % g.id)
+		var steep := 0.0
+		for i in int(g.foot):
+			var u := sp.up_at(gp[i])
+			var d := gp[i + 1] - gp[i]
+			steep = maxf(steep, absf(d.dot(u)) / (d - u * d.dot(u)).length())
+		assert_lt(steep, 0.2, "%s is never steep (%.3f)" % [g.id, steep])

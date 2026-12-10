@@ -185,6 +185,8 @@ static func make(cfg: Dictionary, cc = null) -> Dictionary:
 		_swap_locals(town, cfg.get("locals", {}))
 		if cfg.has("speeder_pad"):
 			add_speeder_pad(town, cfg.speeder_pad)    # issue #879: the tide world's pad out front
+		if cfg.has("speeder_line"):
+			add_speeder_line(town, cfg.speeder_line)  # the red port's row by its main gate
 		if cfg.has("fixer"):
 			add_talker(town, cfg.fixer)               # issue #901: the red port's fixer in its cantina
 		if cfg.has("salesman"):
@@ -366,12 +368,51 @@ static func add_speeder_pad(town: Dictionary, pad: Dictionary) -> void:
 	town["markers"] = markers
 
 
+## A generated town's row of parked speeders (a planet's "speeder_line": the
+## red port): `count` speeder_spot markers on the gate apron along its edge by
+## the town, `out` metres past it, either side of the main gate (spot 1 `first`
+## metres to the north, spot 2 as far south, then on out `step` apart, turn
+## about), noses out. SpeederPost.line_spot parks the speeders you own on this
+## planet there, and the row's length is how many it keeps (owned_cap). Nothing
+## without a gate apron, or when the town has a row already (a speeder pad).
+static func add_speeder_line(town: Dictionary, line: Dictionary) -> void:
+	var markers: Array = town.get("markers", [])
+	for m in markers:
+		if str(m.get("role", "")) == "speeder_spot":
+			return
+	var apron := {}
+	for b in town.get("boxes", []):
+		if str(b.get("id", "")) == "gate_apron":
+			apron = b
+	if apron.is_empty() or line.is_empty():
+		return
+	var gz := 0.0
+	for m in markers:
+		if str(m.get("id", "")) == "gate":
+			gz = float(m.pos[2])
+	var x := float(apron.min[0]) + float(line.get("out", 3.5))
+	var first := float(line.get("first", 5.5))
+	var step := float(line.get("step", 4.0))
+	for i in int(line.get("count", 5)):
+		var z := gz + (first + step * int(i / 2)) * (1.0 if i % 2 == 0 else -1.0)
+		markers.append({ "id": "speeder_spot_%d" % (i + 1), "role": "speeder_spot", "yaw_deg": -90,
+			"pos": [snappedf(x, 0.1), 0, snappedf(z, 0.1)] })
+	town["markers"] = markers
+
+
 static func _swap_locals(town: Dictionary, locals: Dictionary) -> void:
 	if locals.is_empty():
 		return
+	# `civilians`: { share, <profile>: <civilian profile> }: that share of the
+	# people the town places as <profile> (picked by a hash of their marker, so the
+	# same ones every visit) are the civilian instead: no gun, they run and hide.
+	var civ: Dictionary = locals.get("civilians", {})
+	var share := float(civ.get("share", 0.0))
 	for m in town.get("markers", []):
 		var s := str(m.get("soldier", ""))
-		if locals.has(s):
+		if share > 0.0 and civ.has(s) and float(absi(hash(str(m.get("id", "")) + "civ")) % 1000) / 1000.0 < share:
+			m["soldier"] = str(civ[s])
+		elif locals.has(s) and locals[s] is String:
 			m["soldier"] = str(locals[s])
 
 

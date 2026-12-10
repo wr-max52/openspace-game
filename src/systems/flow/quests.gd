@@ -82,7 +82,15 @@ static func fail(id: String) -> bool:
 
 ## An open quest with somewhere to point at.
 static func can_point(id: String) -> bool:
-	return state(id) == "open" and str(cfg(id).get("target", "")) != ""
+	return state(id) == "open" and str(cfg(id).get("target", "")) != "" and not taken_as_job(id)
+
+
+## A quest that leads to a job ("job": the general's "Work for the general" is his
+## floating droid job): once that job is taken it is on the job log instead, and
+## the quest is off the side quests (shown once, not twice) till it is done.
+static func taken_as_job(id: String) -> bool:
+	var job := str(cfg(id).get("job", ""))
+	return job != "" and state(id) == "open" and str(WorldState.jobs_taken.get(job, "")) == "active"
 
 
 ## Switch a quest's waypoint on (every other one goes off) or off. Returns it.
@@ -120,7 +128,7 @@ static func entries() -> Array:
 	var out: Array = []
 	for q in all():
 		var id := str(q.id)
-		if state(id) == "":
+		if state(id) == "" or taken_as_job(id):
 			continue
 		out.append({ "id": id, "title": str(q.get("title", id)), "text": DarkPact.fill(str(q.get("text", ""))),
 			"type": str(q.get("type", "side")),

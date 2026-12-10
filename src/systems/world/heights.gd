@@ -40,6 +40,8 @@ const City := preload("res://src/systems/world/heights_city.gd")
 const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Streets := preload("res://src/systems/world/quarter_streets.gd")
 const Life := preload("res://src/systems/world/quarter_life.gd")
+const Scenes := preload("res://src/systems/world/street_scenes.gd")
+const SceneLife := preload("res://src/systems/world/street_scene_life.gd")
 const Street := preload("res://src/systems/world/street_events.gd")
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 const RampCheckpoint := preload("res://src/systems/world/ramp_checkpoint.gd")
@@ -61,9 +63,13 @@ var homes := 0                     ## homes in the quarters on the tops
 var sky: Dictionary = {}           ## the skyway (skyway_of), {} with none
 var traffic                        ## the skyway's traffic (SkywayTraffic), null with none
 var street                         ## issue #1103: street events (StreetEvents), null till a quarter has life
+var scene_life                     ## issue #1157: every centre's street scenes (StreetSceneLife), null with no demo
 var heat                           ## issue #1102: the city's guards after a stolen speeder (CityHeat), null with none
 var checkpoint                     ## issue #1107: the Remnant checkpoint at a ramp's foot (RampCheckpoint), null with no block
 var race                           ## issue #1108: a racer in its traffic who offers you a ring lap (SkywayRace), null with no traffic
+var lifts: Array = []              ## the glass lifts between shelves built so far (Lift)
+var _lift_wake := 120.0
+var _lift_t := 0.0
 var _queue: Array = []
 var _watched: Array = []           ## the centres with `hide` (see _process)
 var _started := false
@@ -137,6 +143,7 @@ func _start() -> void:
 		if m.is_empty():
 			continue
 		var e := site(c, sp, m, k)
+		e["life_cfg"] = life_of(planet, str(c.id))
 		var town: Dictionary = demo.town.data if demo != null and demo.get("town") != null else planet.get("town", {})
 		var q := {}
 		if str(c.rock).begins_with("butte_"):
@@ -161,11 +168,17 @@ func _start() -> void:
 		# No tower through a road in the air.
 		e.towers = (e.towers as Array).filter(func(t): return not City.in_keep(e.keep, Vector2(t.xf.origin.x, t.xf.origin.z),
 			0.0, Vector2.ONE * float(t.w) * 0.7, float(t.xf.origin.y) + float(t.h), true))
+		# Glass lifts from each shelf's street to the next one's up; to the top
+		# only where nothing stands on it (no town, no quarter).
+		e["lifts"] = City.lift_spots(e.plan, int(e.seed), GATE_KEEP_M if e.gate else 0.0, e.bins, e.towers,
+			not e.gate and not e.has("quarter"))
 		_queue.append(_far.bind(e))
 	if not sky.is_empty():
 		_queue.append(_sky_ground.bind(sky))
 	_watched = centres.filter(func(e): return e.has("hide"))
-	set_process(not _watched.is_empty() and demo != null and demo.has_method("sight_eye"))
+	_lift_wake = float(City.data().get("lift", {}).get("wake_m", 120.0))
+	var any_lift := centres.any(func(e): return not (e.get("lifts", []) as Array).is_empty())
+	set_process((not _watched.is_empty() or any_lift) and demo != null and demo.has_method("sight_eye"))
 
 
 ## A centre's or a tower's style for the city kit: its look, or its centre's
@@ -657,7 +670,7 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 	var kerb := float(lk.kerb)
 	var far := 0.0
 	var near := INF
-	for r in [sc] + (sc.get("ramps", []) as Array):
+	for r in [sc] + (sc.get("ramps", []) as Array) + (sc.get("arcs", []) as Array) + (sc.get("grounds", []) as Array):
 		for q in r.pts:
 			var d := Vector2(float(q[0]), float(q[1])).length()
 			far = maxf(far, d)
@@ -680,6 +693,10 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 			if i == int(r.lane[1]):
 				break
 			i = (i + 1) % n
+	var open_low := {}
+	for r in sc.get("arcs", []):
+		_open(open, r.lane, int(r.side), n)
+		_open(open_low, r.low_lane, int(r.side), n)
 	out.slip = _slip(out, sp, ways)
 	for i in n:
 		var a := loop[i]
@@ -696,8 +713,197 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 	var low: Array = []                # what stands under the deck: [where, half its width]
 	for r in sc.get("ramps", []):
 		_ramp(out, sp, lv, r, low)
+	# The Low Loop: the same line `drop_m` under the deck, on the deck's own piers
+	# (they stand through its middle), and the ramps that join the two and the
+	# valley's roads to it.
+	var drop := float((sc.get("low", {}) as Dictionary).get("drop_m", 0.0))
+	out["low_drop"] = drop
+	out["arcs"] = []
+	if drop > 0.0:
+		var lp := PackedVector3Array()
+		for p in loop:
+			lp.append(p - sp.up_at(p) * drop)
+		out["low_path"] = lp
+		for i in n:
+			lane_piece(pieces, sp, "road_l%03d" % i, lp[i], lp[(i + 1) % n], w, thick, kerb, not open_low.has(i * 2), not open_low.has(i * 2 + 1),
+				_over(lp, i, w, true), _turn_drop(i, n))
+		var road_pts := _road_pts(roads, far + 60.0)
+		var ak := 0
+		for r in sc.get("arcs", []):
+			_arc(out, sp, lv, r, drop, float(sc.get("arc_width_m", 10.0)), ak, road_pts)
+			ak += 1
+		ak = 0
+		for r in sc.get("grounds", []):
+			_ground_ramp(out, sp, lv, r, drop, float(sc.get("ground_width_m", 12.0)), ak, road_pts)
+			ak += 1
 	_sky_piers(out, sp, mountains, roads, low, float(lk.pillar_every), lk.pillar)
 	return out
+
+
+## Deck pieces lane[0] to lane[1] have no kerb on `side` (1 left, -1 right): into
+## `open` as piece * 2 (left) or piece * 2 + 1.
+static func _open(open: Dictionary, lane: Array, side: int, n: int) -> void:
+	var i := int(lane[0])
+	for _k in n:
+		open[i * 2 + (0 if side > 0 else 1)] = true
+		if i == int(lane[1]):
+			break
+		i = (i + 1) % n
+
+
+## The valley roads' points within `reach` of the port (map metres).
+static func _road_pts(roads: Array, reach: float) -> Array:
+	var near: Array = []
+	for road in roads:
+		for q: Vector2 in road.pts:
+			if q.length() < reach:
+				near.append(q)
+	return near
+
+
+## A post under a ramp's piece from `a` to `b`, where it is well over the ground
+## and off the valley's roads: into sky.piers.
+static func _post(sky: Dictionary, sp: PlanetSphere, a: Vector3, b: Vector3, near: Array) -> void:
+	var mid := (a + b) * 0.5
+	var q := sp.world_to_map(mid)
+	var size: Array = City.data().skyway.get("post", [1.6, 1.6])
+	for r: Vector2 in near:
+		if q.distance_to(r) < 9.0 + float(size[0]):
+			return
+	var up := sp.up_at(mid)
+	var tall := (mid - sp.surface_at(q.x, q.y)).dot(up) - Settlements.SLAB + 1.0
+	if tall < 4.0:
+		return
+	var x := (b - a - up * (b - a).dot(up)).normalized()
+	(sky.piers as Array).append([Transform3D(Basis(x, up, x.cross(up)), mid - up * (Settlements.SLAB + tall * 0.5)), Vector3(float(size[0]), tall, float(size[1])), "post"])
+
+
+## An arc ramp into `sky` (the heights file's `arcs`): one way, beside the loop
+## and following it, from the deck's height down `drop` to the Low Loop's or up
+## the other way. Its level ends are lanes beside a deck with no kerb between;
+## the slope has a kerb each side; its `mouth` pieces at the low end have none
+## on the far side (a ground ramp joins there). A post under every third piece.
+static func _arc(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: Dictionary, drop: float, rw: float, k: int, near: Array) -> void:
+	var rp: Array = r.pts
+	var kerb := float(sky.kerb_h)
+	var pts := PackedVector3Array()
+	for q in rp:
+		var p := level_at(sp, lv, Vector2(float(q[0]), float(q[1])))
+		pts.append(p - sp.up_at(p) * (drop * float(q[2])))
+	var m := pts.size() - 1
+	var deck_right := int(r.way) * int(r.side) > 0      # the deck is on the right of the way it is driven
+	var low_first := float(rp[0][2]) > 0.5
+	var mouth := int(r.get("mouth", 0))
+	var pieces: Array = sky.pieces
+	for i in m:
+		var level := absf(float(rp[i + 1][2]) - float(rp[i][2])) < 0.0001
+		var at_mouth := level and (i < mouth if low_first else i >= m - mouth) and float(rp[i][2]) > 0.5
+		lane_piece(pieces, sp, "road_a%d_%03d" % [k, i], pts[i], pts[i + 1], rw, float(sky.thick) if level else Settlements.SLAB, kerb,
+			not at_mouth and (not level or deck_right), not at_mouth and (not level or not deck_right), _over(pts, i, rw, false), _turn_drop(i, 0))
+		if i % 3 == 1:
+			_post(sky, sp, pts[i], pts[i + 1], near)
+	# Its top lane ends in a kerb drawn across it over two pieces, shallow enough
+	# to slide along onto the deck (HoverModel's kerb slide), not a wall to stop at.
+	var e0 := m if low_first else 0                       # the lane's end, and two pieces in from it
+	var e2 := m - 2 if low_first else 2
+	var up := sp.up_at(pts[e0])
+	var along := (pts[e0] - pts[e2])
+	along = (along - up * along.dot(up)).normalized()
+	var to_deck := along.cross(up) * (1.0 if (deck_right == low_first) else -1.0)
+	var p0 := pts[e2] - to_deck * (rw * 0.5 - 0.2)
+	var p1 := pts[e0] + to_deck * (rw * 0.5)
+	var tx := p1 - p0
+	tx = tx - up * tx.dot(up)
+	var tl := tx.length()
+	tx /= tl
+	pieces.append({ "id": "road_a%d_taper_kerb" % k, "kind": "wall", "min": Vector3(-tl * 0.5, 0.0, -0.2), "max": Vector3(tl * 0.5, kerb, 0.2),
+		"xf": Transform3D(Basis(tx, up, tx.cross(up)), (p0 + p1) * 0.5) })
+	# How long its level ends are: the lane beside the skyway and the one beside the Low Loop.
+	var top_m := 0.0
+	var low_m := 0.0
+	for i in m:
+		if absf(float(rp[i + 1][2]) - float(rp[i][2])) < 0.0001:
+			if float(rp[i][2]) < 0.5:
+				top_m += pts[i].distance_to(pts[i + 1])
+			else:
+				low_m += pts[i].distance_to(pts[i + 1])
+	(sky.arcs as Array).append({ "id": str(r.id), "path": pts, "way": int(r.way), "side": int(r.side), "half": rw * 0.5, "low_first": low_first,
+		"top_m": top_m, "low_m": low_m })
+
+
+## A ground ramp into `sky` (the heights file's `grounds`): two way, from the
+## outer low lane's edge down to a valley road. It lies on the ground from the
+## first point within ramp_foot_m of it and has no kerbs where it is low, so the
+## road and the ramp are one surface at its foot. Into sky.ramps as a merge
+## ramp is ({ id, path, core, foot }, kind "ground"): the checkpoint stands at
+## its foot as at a spiral's.
+static func _ground_ramp(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, r: Dictionary, drop: float, rw: float, k: int, near: Array) -> void:
+	var rp: Array = r.pts
+	var lk: Dictionary = City.data().skyway
+	var kerb := float(sky.kerb_h)
+	var tops := PackedVector3Array()
+	for q in rp:
+		var p := level_at(sp, lv, Vector2(float(q[0]), float(q[1])))
+		tops.append(p - sp.up_at(p) * drop)
+	# It falls to the ground under the first point that is all the way down, and
+	# lies on the ground from there (its run out along the road).
+	var land := tops.size() - 1
+	for i in rp.size():
+		if float(rp[i][2]) >= 0.999:
+			land = i
+			break
+	var end := tops[land]
+	var em := sp.world_to_map(end)
+	var fall := (end - sp.surface_at(em.x, em.y)).dot(sp.up_at(end)) - 0.05
+	var pts := PackedVector3Array()
+	var over := PackedFloat32Array()
+	var foot := -1
+	for i in rp.size():
+		var u := sp.up_at(tops[i])
+		var p := tops[i] - u * (fall * float(rp[i][2]))
+		var g := sp.surface_at(float(rp[i][0]), float(rp[i][1]))
+		var h := (p - g).dot(u)
+		if foot < 0 and (i >= land or (float(rp[i][2]) > 0.5 and h < float(lk.get("ramp_foot_m", 0.8)))):
+			foot = i
+		if foot >= 0 or h < 0.05:
+			p = g + u * 0.05
+			h = 0.05
+		pts.append(p)
+		over.append(h)
+	var kerb_off := float(lk.get("ramp_kerb_off_m", 1.5))
+	var pieces: Array = sky.pieces
+	# Its apron: a strip of deck outside the outer low lanes, no kerb between, a
+	# kerb on its far side but where the ramp starts, and a wall across each end.
+	var ap: Array = r.get("apron", [])
+	var aw := float(r.get("apron_width_m", 0.0))
+	var apts := PackedVector3Array()
+	for q in ap:
+		var p := level_at(sp, lv, Vector2(float(q[0]), float(q[1])))
+		apts.append(p - sp.up_at(p) * drop)
+	for i in apts.size() - 1:
+		lane_piece(pieces, sp, "road_p%d_%03d" % [k, i], apts[i], apts[i + 1], aw, float(sky.thick), kerb,
+			false, i != int(r.get("apron_open", -1)), _over(apts, i, aw, false), _turn_drop(i, 0))
+		for f: float in [0.3, 0.7]:
+			var a := apts[i].lerp(apts[i + 1], f - 0.1)
+			var b := apts[i].lerp(apts[i + 1], f + 0.1)
+			var side := (b - a).normalized().cross(sp.up_at(a)) * (aw * 0.25)
+			_post(sky, sp, a + side, b + side, near)
+	for e: int in ([0, apts.size() - 1] if apts.size() >= 2 else []):
+		var o := apts[1 if e == 0 else e - 1]
+		var up := sp.up_at(apts[e])
+		var x := apts[e] - o
+		x = (x - up * x.dot(up)).normalized()
+		pieces.append({ "id": "road_p%d_%d_kerb_end" % [k, e], "kind": "wall", "min": Vector3(-0.2, 0.0, -aw * 0.5), "max": Vector3(0.2, kerb, aw * 0.5),
+			"xf": Transform3D(Basis(x, up, x.cross(up)), apts[e]) })
+	for i in pts.size() - 1:
+		var kerbed := minf(over[i], over[i + 1]) >= kerb_off
+		var level := absf((pts[i + 1] - pts[i]).dot(sp.up_at(pts[i]))) < 0.02
+		lane_piece(pieces, sp, "road_g%d_%03d" % [k, i], pts[i], pts[i + 1], rw, float(sky.thick) if level and i == 0 else Settlements.SLAB, kerb,
+			kerbed, kerbed, _over(pts, i, rw, false), _turn_drop(i, 0))
+		if i % 3 == 1:
+			_post(sky, sp, pts[i], pts[i + 1], near)
+	var m0 := sp.world_to_map(pts[0])
+	(sky.ramps as Array).append({ "id": str(r.id), "path": pts, "core": sp.surface_at(m0.x, m0.y), "foot": foot if foot >= 0 else pts.size() - 1, "kind": "ground", "half": rw * 0.5 })
 
 
 ## A merge ramp into `sky`: its lane beside the deck, its spiral down and its
@@ -991,8 +1197,20 @@ func _far(e: Dictionary) -> void:
 		kits.append(Kit.new(mats, _look()))
 	var rock: Transform3D = e.rock
 	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e))
+		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("lifts", []))
 	var all: Array = st.boxes
+	# Each lift's tube in the ship's ground and, far off, a plain glass shaft
+	# with its cap (its panes, doors and car come with the wedge's full version).
+	var lm := City.lift_mats(mats)
+	for l in e.get("lifts", []):
+		var rt := float(City.data().lift.car_radius) + 0.35
+		var t := float(l.top) + float(City.data().lift.tube_height_extra_m)
+		var b := float(l.bottom)
+		var kf = kits[int(l.sector)]
+		kf.put(kf.cyl(rt, rt, t - b, 12), lm.glass, rock * (l.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, (t + b) * 0.5, 0)))
+		kf.put(kf.cyl(rt + 0.3, rt + 0.3, 0.4, 12), lm.frame, rock * (l.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, t + 0.2, 0)))
+		all.append([(l.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, (t + b) * 0.5, 0)), Vector3(rt * 2.0, t - b, rt * 2.0)])
+		all.append_array(City.lift_deck(null, mats, rock, l))
 	City.use_frame(rock)
 	for t in e.towers:
 		for b in City.tower(kits[int(t.sector)], mats, rock * (t.xf as Transform3D), float(t.h), float(t.w), str(t.look), int(t.i), true):
@@ -1011,7 +1229,14 @@ func _far(e: Dictionary) -> void:
 		# second): the paint on them (_quarter) and the life on them (QuarterLife)
 		# both read this one.
 		e["streets"] = Streets.plan(e.quarter, int(e.seed), (e.quarter as Dictionary).get("life", {}), e.get("bins", e.get("keep", [])))
+		e["home_boxes"] = qr.boxes
+		e["yards"] = qr.yards
 		_queue.push_front(_terrace.bind(e))
+	# Issue #1157: where its street scenes stand (before its quarter's life: they
+	# move its walkers), from its shelves' block fronts and its shanty's lots too.
+	e["fronts"] = st.fronts
+	e["lots"] = sh.get("lots", [])
+	_queue.push_front(_scenes_plan.bind(e))
 	if ground != null:
 		var i := 0
 		for b in all:
@@ -1028,6 +1253,33 @@ func _far(e: Dictionary) -> void:
 	for j in n:
 		(e.wedges as Array).append({ "far": null, "near": null, "shanty": null, "box": AABB(), "at": Vector3.ZERO, "queued": false })
 		_queue.push_front(_far_mesh.bind(e, n - 1 - j, kits[n - 1 - j]))
+
+
+## Issue #1157: where a centre's street scenes stand (StreetScenes), planned
+## once at load, a step of its own: on its quarter's streets (before its life is
+## made: a scene on a street's edge moves the walkers' lines round it), before
+## its shelves' blocks and in its shanty's empty lots. StreetSceneLife builds
+## them by distance.
+func _scenes_plan(e: Dictionary) -> void:
+	var life: Dictionary = e.get("life_cfg", {})
+	var recs: Array = []
+	if e.has("quarter") and e.has("streets"):
+		recs.append_array(Scenes.plan(e.quarter, e.streets, (e.quarter as Dictionary).get("life", life), e.get("home_boxes", []), e.get("yards", []),
+			int(e.seed), e.get("bins", e.get("keep", []))))
+	recs.append_array(Scenes.plan_shelves(e.get("fronts", []), life, int(e.seed), e.get("towers", [])))
+	recs.append_array(Scenes.plan_lots(e.get("lots", []), life, int(e.seed)))
+	for s in recs:
+		s["id"] = "%s/%s" % [e.id, s.id]
+	e["scenes"] = recs
+	for key in ["home_boxes", "yards", "fronts", "lots"]:
+		e.erase(key)
+	if demo == null or recs.is_empty():
+		return
+	if scene_life == null:
+		scene_life = SceneLife.new()
+		scene_life.setup(demo, self)
+		add_child(scene_life)
+	scene_life.add(recs, e.rock)
 
 
 ## The paving a centre's quarter stands on: one mesh, and where it is the
@@ -1176,7 +1428,7 @@ func _sky_look(w: Dictionary) -> void:
 	var deck_mat := City.floor_mat(mats, "deck")
 	var ramp_mat := City.floor_mat(mats, "ramp")
 	Settlements.way_parts(kit, w, deck_mat, trim, func(_q: Vector3) -> float: return 0.0,
-		func(p: Dictionary) -> Material: return deck_mat if str(p.id).begins_with("road_s") else ramp_mat)
+		func(p: Dictionary) -> Material: return deck_mat if str(p.id).begins_with("road_s") or str(p.id).begins_with("road_l") else ramp_mat)
 	var strip := City.glow(mats, Color(str(lk.glow)), float(lk.glow_energy))
 	var ramp_strip := City.glow(mats, Color(str(lk.ramp_glow)), float(lk.glow_energy))
 	var dash := mats.flat(Color(str(lk.dash)), 0.8)
@@ -1189,7 +1441,7 @@ func _sky_look(w: Dictionary) -> void:
 		var mn: Vector3 = p.min
 		var mx: Vector3 = p.max
 		var len := mx.x - mn.x
-		var on_deck := str(p.id).begins_with("road_s")
+		var on_deck := str(p.id).begins_with("road_s") or str(p.id).begins_with("road_l")
 		if str(p.kind) == "wall":
 			if str(p.id).ends_with("_kerb_end"):
 				continue
@@ -1253,7 +1505,13 @@ func _ready() -> void:
 
 ## The one thing checked a frame, and only for a centre with a wide top (the
 ## Crown): is the eye up on it? Its low parts are drawn or not on the change.
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_lift_t -= dt
+	if _lift_t <= 0.0 and not lifts.is_empty():
+		_lift_t = 0.25
+		_wake_lifts()
+	if _watched.is_empty():
+		return
 	var eye: Vector3 = demo.sight_eye()
 	for e in _watched:
 		var on := on_top(e.hide, to_global_xf(e.rock), eye, bool(e.hide.on))
@@ -1263,6 +1521,46 @@ func _process(_dt: float) -> void:
 				for part in [w.get("low"), w.get("shanty")]:
 					if part != null:
 						(part as Node3D).visible = not on
+
+
+## A lift between shelves: its car and tube (Lift, in a frame of its own: +X
+## out from the rock), its still parts on the wedge's kit and its deck solid
+## there. It sleeps until someone comes within wake_m (_wake_lifts).
+func _lift(e: Dictionary, l: Dictionary, kit) -> void:
+	var lc: Dictionary = City.data().get("lift", {})
+	var holder := Node3D.new()
+	holder.name = "%sLift%d_%d" % [str(e.id).to_pascal_case(), int(l.k), lifts.size()]
+	holder.transform = (e.rock as Transform3D) * (l.xf as Transform3D)
+	add_child(holder)
+	var lift := Lift.new()
+	var who := func() -> Vector3:
+		var p: Node3D = demo._player if demo != null else null
+		return p.global_position if p != null and is_instance_valid(p) and p.is_inside_tree() else Vector3.INF
+	lift.setup(lc, Vector2.ZERO, float(l.bottom), float(l.top), who)
+	holder.add_child(lift)
+	lift.walls(int(lc.get("panels", 10)), float(lc.get("tube_height_extra_m", 3.0)))
+	shapes += 1
+	var mats := _mats()
+	var lm := City.lift_mats(mats)
+	lift.tube_parts(kit, (e.rock as Transform3D) * (l.xf as Transform3D), lm.glass, lm.frame, lm.glow)
+	City.lift_deck(kit, mats, e.rock, l)
+	lift.dress(lm.car, lm.glow, lm.glass, lm.frame, float(lc.get("draw_m", 220.0)), 10.0)
+	lift.set_awake(false)
+	lifts.append(lift)
+
+
+## Each lift runs only while someone is within wake_m of its shaft.
+func _wake_lifts() -> void:
+	var p: Node3D = demo._player if demo != null else null
+	if p == null or not is_instance_valid(p):
+		return
+	var spots := NetSession.players_here(p)
+	for l in lifts:
+		var lift := l as Lift
+		if lift == null or not is_instance_valid(lift):
+			continue
+		var mid := lift.to_global(Vector3(lift.at.x, (float(lift.stops[0]) + float(lift.stops[1])) * 0.5, lift.at.y))
+		lift.set_awake(NetSession.nearest_m(mid, spots) <= _lift_wake)
 
 
 func _take_in_sight() -> void:
@@ -1289,7 +1587,10 @@ func _near(e: Dictionary, j: int) -> void:
 	var rock: Transform3D = e.rock
 	var low = Kit.new(mats, _look()) if e.has("hide") else null
 	City.dress_centre([kit], mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, false, j, GATE_KEEP_M if e.gate else 0.0,
-		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e))
+		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("lifts", []))
+	for l in e.get("lifts", []):
+		if int(l.sector) == j:
+			_lift(e, l, low if low != null and float(l.top) + 6.0 < float(e.hide.low_y) else kit)
 	City.use_frame(rock)
 	for t in e.towers:
 		if int(t.sector) == j:
