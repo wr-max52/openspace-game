@@ -55,7 +55,7 @@ func test_the_people_are_each_place_s_own_folk() -> void:
 	for id in sites:
 		var folk := str(sites[id].place.folk)
 		for sid in SettlementGen.soldiers(sites[id].lay):
-			if str(sid).ends_with("_dancer") or str(sid).begins_with("club_"):
+			if str(sid).ends_with("_dancer") or str(sid).begins_with("dancer_") or str(sid).begins_with("club_") or str(sid).begins_with("band_"):
 				continue                     # the dancers and the band are the town kit's own
 			assert_true(str(sid).begins_with(folk + "_"), "%s: %s is %s folk" % [id, sid, folk])
 			assert_true(FileAccess.file_exists("res://content/core/soldiers/%s.json" % sid), sid + " has a profile")
