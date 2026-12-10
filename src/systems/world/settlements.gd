@@ -394,6 +394,7 @@ func _place(s: Dictionary) -> void:
 	rock.global_transform = s.rock
 	s["root"] = root
 	s["rock_node"] = rock
+	_club(s)
 	var parts: Array = [_colliders.bind(s)]
 	# The way up's colliders in bodies of WAY_SHAPES, a body a step (render rules).
 	for k in range(0, way_up(s).size(), WAY_SHAPES):
@@ -411,6 +412,20 @@ func _place(s: Dictionary) -> void:
 			if m.has("soldier"):
 				parts.append(_add_person.bind(s, m))
 	_queue = parts + _queue
+
+
+## Issue #1242: the place's cantina plays the club mix: one ClubMusic in the
+## place's own frame (its cantina zone is laid out there, not in the scene's),
+## its playlist the place's "club" (else the planet's, else the default), its
+## level the place's "club_volume". Nothing for a place with no cantina.
+func _club(s: Dictionary) -> void:
+	var who: Node3D = demo.get("_player") as Node3D if demo != null else null
+	var music := ClubMusic.for_place(s.place, planet.get("cfg", {}), str(s.id), s.lay.get("zones", []), s.xf, who)
+	if music == null:
+		return
+	music.host = demo
+	s["club"] = music
+	(s.root as Node3D).add_child(music)
 
 
 ## One body for the town (its boxes, a round wall's pieces); its way up's are
@@ -928,7 +943,8 @@ func _fire(s: Dictionary, kit, mats: LookMaterials, pal: Dictionary) -> void:
 
 ## Issue #1221: a band in a mountain cantina: each player's instrument in front
 ## of them (a marker's "prop"; ClubProps, as ClubDressing stands them in a port's
-## club). They stand still up here: nothing ticks them (render rule 10).
+## club). Issue #1242: they move while the place's own band is alive, and tick
+## only while its music is heard (ClubMusic.wake; render rule 10).
 func _band_props(s: Dictionary) -> void:
 	var props: ClubProps = null
 	for m in s.lay.markers:
@@ -937,6 +953,10 @@ func _band_props(s: Dictionary) -> void:
 		if props == null:
 			props = ClubProps.new("jazz")
 			props.set_process(false)
+			var music: ClubMusic = s.get("club")
+			if music != null:
+				props.live_fn = music.is_live
+				music.wake.append(props)
 			(s.root as Node3D).add_child(props)
 		var here := WorldGround._v3(m.pos)
 		var yaw := atan2(float(m.face[0]) - here.x, float(m.face[2]) - here.z) if m.has("face") else 0.0

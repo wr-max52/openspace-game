@@ -735,7 +735,9 @@ func floor_rooms(t: Dictionary, i: int) -> Array:
 
 ## The cantina owner's spot behind the bar of the top floor's first cantina and
 ## the bar front before it, in the station's frame: { owner, front } (owner and
-## front Vector3s on the floor), or {} with no cantina. The station config's
+## front Vector3s on the floor; issue #1242: `room` the room's frame, +x out
+## from the tower's middle through the room's, and `wedge` [r0, r1, half angle]
+## its walls in it), or {} with no cantina. The station config's
 ## "cantina" block says which floor ("floor") and how far from the wall each
 ## stands ("owner", "front": metres into the room from the wall, past the back
 ## bar and the stools).
@@ -758,13 +760,13 @@ func cantina_bar() -> Dictionary:
 					Vector3(cos(float(room.a)), 0, sin(float(room.a))).cross(UP)), Vector3(t.c.x, float(f.y), t.c.y))
 				if cantina_layout() == LAYOUT_LONG_POUR:     # issue #1223: inside the island bar, the front on its door side
 					var lp := long_pour(float(room.r0), float(room.r1))
-					return { "owner": at * (lp.owner as Vector3), "front": at * (lp.front as Vector3), "room": at, "layout": lp }
+					return { "owner": at * (lp.owner as Vector3), "front": at * (lp.front as Vector3), "room": at, "layout": lp, "wedge": [float(room.r0), float(room.r1), half] }
 				if cantina_layout() == LAYOUT_UNDERTOW:      # issue #1227: behind the zig-zag bar, the front past its stools
 					var ut := undertow(float(room.r0), float(room.r1), half)
-					return { "owner": at * (ut.owner as Vector3), "front": at * (ut.front as Vector3), "room": at, "layout": ut }
+					return { "owner": at * (ut.owner as Vector3), "front": at * (ut.front as Vector3), "room": at, "layout": ut, "wedge": [float(room.r0), float(room.r1), half] }
 				var wall := at * Transform3D(Basis(UP, half), Vector3(x, 0, -wall_z))   # side -1's wall, z into the room
 				return { "owner": wall * Vector3(0, 0, float(cc.get("owner", 1.25))),
-					"front": wall * Vector3(0, 0, float(cc.get("front", 3.4))) }
+					"front": wall * Vector3(0, 0, float(cc.get("front", 3.4))), "room": at, "wedge": [float(room.r0), float(room.r1), half] }
 	return {}
 
 

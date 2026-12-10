@@ -74,7 +74,10 @@ var _carried: Dictionary = {}  ## key -> AudioStreamPlayer (carried_loop)
 var club := ""                 ## issue #104: the playlist of the club you are near ("" = none)
 var club_near := 0.0           ## 0 out of earshot .. 1 at the wall
 var club_inside := false
-var club_live := true          ## false once a band member is killed
+var club_live := true          ## false once a band member is killed (the whole scene's; a club's own is club_here_live)
+var club_here_live := true     ## issue #1242: the band of the club you are near is alive
+var club_gain := 1.0           ## issue #1242: that club's own level at full (its place's "club_volume")
+var _club_gain_now := 1.0      ## the club deck's gain now, eased toward club_gain (1 for the radio and the droid)
 var club_mood := ""            ## what Oda was last asked for ("" = anything)
 var club_level := 0.0          ## the club layer now, 0..1, eased toward its target
 var club_open := 0.0           ## 0 muffled through the wall .. 1 inside, eased
@@ -182,11 +185,16 @@ static func set_space(on: bool) -> void:
 ## Issue #104: the town says where the player is from its cantina each frame:
 ## `id` the club's playlist ("" when there is no club), `near` 0 out of earshot
 ## .. 1 at the wall, `inside` past the door.
-static func set_club(id: String, near: float, inside: bool) -> void:
+## Issue #1242: `gain` is that club's own level at full (a quiet room's
+## "club_volume"), `live` whether its own band is alive.
+static func set_club(id: String, near: float, inside: bool, gain := 1.0, live := true) -> void:
 	var s := lib()
 	s.club = id
 	s.club_near = clampf(near, 0.0, 1.0)
 	s.club_inside = inside
+	if id != "":                       # walking away keeps the level it fades out at
+		s.club_gain = clampf(gain, 0.0, 1.0)
+		s.club_here_live = live
 
 
 ## A band member was killed (false): the club music stops. A new band (true).
@@ -430,7 +438,7 @@ func droid_plays() -> bool:
 ## Whether the club layer has music to play: the radio and the droid have no
 ## band to kill.
 func _club_on() -> bool:
-	return radio != "" or droid_plays() or club_live
+	return radio != "" or droid_plays() or (club_live and club_here_live)
 
 
 ## How loud the club you are near is, 0..1: nothing in space or away from one,
@@ -459,6 +467,8 @@ func _club_process(dt: float) -> void:
 	var k := clampf(dt * float(c.get("ease", 2.0)), 0.0, 1.0)
 	club_level = lerpf(club_level, target, k)
 	club_open = lerpf(club_open, 1.0 if club_inside or radio != "" or droid_plays() else 0.0, k)
+	# Issue #1242: a quiet room plays under its own level; the score is ducked all the same.
+	_club_gain_now = lerpf(_club_gain_now, 1.0 if radio != "" or droid_plays() else club_gain, k) if club_level > 0.0 else (1.0 if radio != "" or droid_plays() else club_gain)
 	if target == 0.0 and club_level < 0.002:
 		club_level = 0.0
 	_club_mix()
@@ -483,7 +493,7 @@ func _club_mix() -> void:
 	var ci := AudioServer.get_bus_index(CLUB_BUS)
 	var si := AudioServer.get_bus_index(SCORE_BUS)
 	if ci >= 0:
-		AudioServer.set_bus_volume_db(ci, linear_to_db(maxf(club_level, 0.0001)))
+		AudioServer.set_bus_volume_db(ci, linear_to_db(maxf(club_level * _club_gain_now, 0.0001)))
 		var lp := AudioServer.get_bus_effect(ci, 0) as AudioEffectLowPassFilter
 		if lp != null:
 			var lo := log(float(c.get("muffle_hz", 500.0)))

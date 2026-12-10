@@ -1119,6 +1119,7 @@
     "places": [
       {
         "id": "pilgrims_rest",
+        "club_volume": 0.45, "club_note": "Issue #1242: every cantina plays the club mix. A place's \"club\" names its playlist (content/look/sound.json club.playlists); with none it is the planet's \"club\", then club.default. \"club_volume\" is its level at full, 0..1 (1 with none): the storyteller's room plays the planet's mix low, so it is still a place to listen.",
         "name": "the Pilgrims' Rest",
         "kind": "town",
         "pin": "borough",
@@ -1200,6 +1201,7 @@
       },
       {
         "id": "sootwell",
+        "club": "salvage_rave", "club_note": "Issue #1242: the Crucible is a club: the rave mix, not the port's lounge. (Highfold names none and plays the planet's.)",
         "name": "Sootwell",
         "kind": "town",
         "pin": "borough",
