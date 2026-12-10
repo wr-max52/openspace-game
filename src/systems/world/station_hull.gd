@@ -48,6 +48,52 @@ const BAR_BACK := 0.3
 const BAR_COUNTER := 2.2
 const BAR_STOOLS := 3.0
 
+## Issue #1223: a cantina room's "layout" (the config's "cantina" block): how
+## StationFill dresses the wedge room and where its people stand. No key: the
+## long bar down one wall (BAR_* above). "long_pour": a stage against the glass,
+## an island ring bar in the middle, a mezzanine down one wall.
+const LAYOUT_LONG_POUR := "long_pour"
+
+
+## The "long_pour" room's numbers in the room's own frame (x out from the tower's
+## middle, from the door at `r0` to the glass at `r1`; y up from the floor; z
+## across), mirrored by `s` (1: the mezzanine on side +1 and the cages on side -1;
+## -1 the other way round). StationFill builds the room from these and
+## cantina_bar / cantina_people stand its people on them, so they agree.
+##   stage: its middle on the floor, `stage_size` (deep, tall, wide)
+##   floor: the dance floor's middle, `floor_size` (deep, wide), `tile` its squares
+##   bar: the island's middle; `bar_core` the back bar's radius, `bar_r` the
+##     counter's middle radius; owner inside the ring, front outside it (door side)
+##   plinths, cages: where a dancer stands on each (its top)
+##   dancers: [{ id, at, face }], band: [{ id, soldier, prop, at, face }]
+static func long_pour(r0: float, r1: float, s := 1.0) -> Dictionary:
+	var stage := Vector3(r1 - 4.6, 0.0, 0.0)
+	var size := Vector3(5.6, 0.7, 14.0)
+	var tile := 1.6
+	var dance := Vector3(stage.x - size.x * 0.5 - 0.4 - tile * 2.0, 0.0, 0.0)
+	var bar := Vector3(r0 + 25.0, 0.0, 0.0)
+	var top := size.y
+	var plinths := [Vector3(stage.x - 1.0, 1.4, -9.0), Vector3(stage.x - 1.0, 1.4, 9.0)]
+	var cages := [Vector3(bar.x + 3.0, 3.3, -s * 9.0), Vector3(bar.x + 10.0, 3.3, -s * 13.0)]
+	var door := Vector3(r0, 0.0, 0.0)
+	var dancers := [{ "id": "dancer_stage", "at": Vector3(stage.x - 2.0, top, 0.0), "face": door }]
+	for k in plinths.size():
+		dancers.append({ "id": "dancer_plinth_%d" % (k + 1), "at": plinths[k], "face": Vector3(bar.x, 0.0, (plinths[k] as Vector3).z * 0.4) })
+	for k in cages.size():
+		dancers.append({ "id": "dancer_cage_%d" % (k + 1), "at": cages[k], "face": bar })
+	var spots := [Vector3(dance.x - 0.6, 0.04, -3.2), Vector3(dance.x + 0.8, 0.04, 2.6), Vector3(dance.x - 1.8, 0.04, 0.5)]
+	for k in spots.size():
+		var q: Vector3 = spots[k]
+		dancers.append({ "id": "dancer_floor_%d" % (k + 1), "at": q, "face": Vector3(stage.x if k == 1 else bar.x, 0.0, -q.z) })
+	var band := [
+		{ "id": "band_dj", "soldier": "club_dj", "prop": "dj_desk", "at": Vector3(stage.x + 0.9, top, 0.0), "face": door },
+		{ "id": "band_drums", "soldier": "club_drummer", "prop": "drum_kit", "at": Vector3(stage.x + 1.0, top, -s * 3.6), "face": Vector3(r0, 0.0, -s * 3.6) },
+		{ "id": "band_bass", "soldier": "club_bassist", "prop": "upright_bass", "at": Vector3(stage.x + 1.0, top, s * 3.6), "face": Vector3(r0, 0.0, s * 3.6) },
+	]
+	return { "stage": stage, "stage_size": size, "floor": dance, "floor_size": Vector2(tile * 4.0, tile * 10.0), "tile": tile,
+		"bar": bar, "bar_core": 1.3, "bar_r": 3.8, "owner": Vector3(bar.x - 2.6, 0.0, 0.0), "front": Vector3(bar.x - 5.0, 0.0, 0.0),
+		"plinths": plinths, "cages": cages, "dancers": dancers, "band": band }
+
 static var _cache: Dictionary = {}     ## id -> StationHull
 
 var id := ""
@@ -330,6 +376,19 @@ static func town_for(town_id: String, lm: Dictionary, sp: PlanetSphere, world: D
 			owner["planet"] = str(world.planet)       # issue #75: her own Oda (PlanetOwner)
 		markers.append(owner)
 		markers.append({ "id": "bar_front", "pos": [fa.x, fa.y + 0.02, fa.z], "role": "interact" })
+	# Issue #1223: the cantina layout's dancers and band, each on a hidden plate on
+	# the floor or the platform it stands on (the stage, a plinth, a hung cage).
+	var cp := h.cantina_people()
+	for p in (cp.dancers as Array) + (cp.band as Array):
+		var pa: Vector3 = xf * (p.at as Vector3)
+		var pf: Vector3 = xf * (p.face as Vector3)
+		boxes.append({ "id": "plate_" + str(p.id), "zone": "landing_bay", "kind": "pad", "standable": true, "hidden": true,
+			"min": [pa.x - 0.5, pa.y, pa.z - 0.5], "max": [pa.x + 0.5, pa.y + 0.02, pa.z + 0.5] })
+		var mk := { "id": str(p.id), "pos": [pa.x, pa.y + 0.02, pa.z], "role": "ambient", "soldier": str(p.soldier),
+			"face": [pf.x, pa.y + 0.02, pf.z] }
+		if p.has("prop"):
+			mk["prop"] = str(p.prop)          # SpaceStation stands the instrument (ClubProps)
+		markers.append(mk)
 	for r in h.drop_rooms():
 		var ra: Vector3 = xf * (r.at as Vector3)
 		boxes.append({ "id": "plate_" + str(r.marker), "zone": "landing_bay", "kind": "pad", "standable": true, "hidden": true,
@@ -570,10 +629,38 @@ func cantina_bar() -> Dictionary:
 				var wall_z := x * tan(half) - (INNER_WALL * 0.5) / cos(half)
 				var at := Transform3D(Basis(Vector3(cos(float(room.a)), 0, sin(float(room.a))), UP,
 					Vector3(cos(float(room.a)), 0, sin(float(room.a))).cross(UP)), Vector3(t.c.x, float(f.y), t.c.y))
+				if cantina_layout() == LAYOUT_LONG_POUR:     # issue #1223: inside the island bar, the front on its door side
+					var lp := long_pour(float(room.r0), float(room.r1))
+					return { "owner": at * (lp.owner as Vector3), "front": at * (lp.front as Vector3), "room": at, "layout": lp }
 				var wall := at * Transform3D(Basis(UP, half), Vector3(x, 0, -wall_z))   # side -1's wall, z into the room
 				return { "owner": wall * Vector3(0, 0, float(cc.get("owner", 1.25))),
 					"front": wall * Vector3(0, 0, float(cc.get("front", 3.4))) }
 	return {}
+
+
+## Issue #1223: the cantina's "layout" ("" for the room as it was: the long bar).
+func cantina_layout() -> String:
+	return str((cfg.get("cantina", {}) as Dictionary).get("layout", ""))
+
+
+## Issue #1223: the dancers and the band of the first cantina's layout, in the
+## station's frame: { dancers: [{ id, soldier, at, face }], band: [{ id, soldier,
+## prop, at, face }] }, each `at` on the floor or on the platform it stands on
+## (the stage, a plinth, a hung cage). Both empty for a room with no layout.
+## "dancer" in the config's "cantina" block names the dancers' profile.
+func cantina_people() -> Dictionary:
+	var out := { "dancers": [], "band": [] }
+	var bar := cantina_bar()
+	if not bar.has("layout"):
+		return out
+	var at: Transform3D = bar.room
+	var who := str((cfg.get("cantina", {}) as Dictionary).get("dancer", "cantina_dancer"))
+	for d in bar.layout.dancers:
+		out.dancers.append({ "id": str(d.id), "soldier": who, "at": at * (d.at as Vector3), "face": at * (d.face as Vector3) })
+	for b in bar.layout.band:
+		out.band.append({ "id": str(b.id), "soldier": str(b.soldier), "prop": str(b.prop), "at": at * (b.at as Vector3),
+			"face": at * (b.face as Vector3) })
+	return out
 
 
 ## The open rooms a smuggling drop can lie in, in the station's frame: a

@@ -2737,8 +2737,20 @@ func _top(t: Dictionary, f: Dictionary, fc: Dictionary) -> void:
 				_q.append(_cruiser_room.bind({ "frame": at, "r0": r0, "r1": r1, "half": half }))
 				_q.append(_in.bind(at, _bridge.bind(r0, r1, half)))
 			"cantina":
-				_q.append(_in.bind(at, _cantina.bind(r0, r1, half)))
-				_q.append(_in.bind(at, _cantina_floor.bind(r0, r1, half)))
+				# Issue #1223: the cantina's "layout" picks the room; none is the long bar.
+				# The first cantina is the owner's; the next is its mirror image.
+				var side := 1.0 if int(counts.get("cantina", 0)) % 2 == 0 else -1.0
+				match hull.cantina_layout():
+					StationHull.LAYOUT_LONG_POUR:
+						var lp := StationHull.long_pour(r0, r1, side)
+						_q.append(_in.bind(at, _long_pour_stage.bind(lp, r0, r1, half)))
+						_q.append(_in.bind(at, _long_pour_bar.bind(lp)))
+						_q.append(_in.bind(at, _long_pour_mezzanine.bind(r0, r1, half, side)))
+						_q.append(_in.bind(at, _long_pour_floor.bind(lp, r0, r1, half, side)))
+						_count(StationHull.LAYOUT_LONG_POUR)
+					_:
+						_q.append(_in.bind(at, _cantina.bind(r0, r1, half)))
+						_q.append(_in.bind(at, _cantina_floor.bind(r0, r1, half)))
 			"barracks":
 				_q.append(_in.bind(at, _bunks.bind(r0, r1, half, _t("brass", _dc("gold", "#d4af37")))))
 				_q.append(_in.bind(at, _barracks_more.bind(r0, r1, half)))
@@ -2961,6 +2973,208 @@ func _cantina_floor(r0: float, r1: float, half: float) -> void:
 		_p(kit.cyl(0.015, 0.015, 1.4, 4), _m("trim"), Vector3(sx - 1.6, 1.3, e * 1.8))
 		_p(kit.ball(0.05, 0.1, false, 6), _m("trim"), Vector3(sx - 1.6, 2.02, e * 1.8))
 	_p(kit.box(0.5, 0.45, 0.5), red, Vector3(sx + 1.6, 0.82, 0))
+
+
+# ------------------------------------------------------------------ the Long Pour (issue #1223)
+
+## A flat ring of boxes round `c` (its middle, in the current frame): `rad` its
+## middle radius, `dr` across, `dy` tall, `n` pieces.
+func _ring_at(c: Vector3, rad: float, dr: float, dy: float, mat: Material, n: int, solid := false) -> void:
+	var w := 2.0 * (rad + dr * 0.5) * tan(PI / n) + 0.02
+	for j in n:
+		var a := TAU * j / n
+		var x := Vector3(cos(a), 0, sin(a))
+		_p(kit.box(dr, dy, w), mat, c + x * rad, solid, Basis(x, UP, x.cross(UP)))
+
+
+## An arch of boxes standing across the room (in the z-y plane) on `foot` (its
+## middle on the stage): `rad` its radius, `thick` square, `n` pieces.
+func _arch_at(foot: Vector3, rad: float, thick: float, mat: Material, n: int) -> void:
+	var w := 2.0 * (rad + thick * 0.5) * tan(PI / (2.0 * n)) + 0.02
+	for j in n:
+		var th := PI * (j + 0.5) / n
+		_p(kit.box(thick, thick, w), mat, foot + Vector3(0, sin(th), cos(th)) * rad, false, Basis(Vector3.RIGHT, -(th + PI * 0.5)))
+
+
+## A round table with three chairs and a candle (the cantina floor's own).
+func _cafe_table(at: Vector3, turn: float, wood: Material, red: Material, candle: Material) -> void:
+	_p(kit.cyl(0.5, 0.5, 0.05, 12), wood, at + Vector3(0, 0.75, 0))
+	_p(kit.cyl(0.05, 0.05, 0.72, 6), _m("trim"), at + Vector3(0, 0.37, 0))
+	_p(kit.cyl(0.3, 0.3, 0.03, 10), _m("trim"), at + Vector3(0, 0.015, 0))
+	_p(kit.cyl(0.04, 0.04, 0.08, 6), candle, at + Vector3(0, 0.82, 0))
+	kit.add_collider(kit._xf * Transform3D(Basis.IDENTITY, at + Vector3(0, 0.4, 0)), Vector3(1.0, 0.8, 1.0))
+	for j in 3:
+		var a := TAU * j / 3.0 + turn
+		var d := Vector3(cos(a), 0, sin(a))
+		var b := Basis(UP, -a)
+		_p(kit.box(0.42, 0.06, 0.42), red, at + Vector3(0, 0.46, 0) + d * 0.85, false, b)
+		_p(kit.box(0.06, 0.5, 0.42), red, at + Vector3(0, 0.74, 0) + d * 1.06, false, b)
+		_p(kit.cyl(0.03, 0.03, 0.43, 5), _m("trim"), at + Vector3(0, 0.215, 0) + d * 0.85)
+
+
+## The Long Pour's stage against the glass: seven arches of brass and neon behind
+## it that frame the planet, a lit front, steps at both ends, a marble checker
+## dance floor before it and a marble plinth either side (a dancer on each). The
+## band's instruments are ClubProps' (SpaceStation), on StationHull.long_pour's spots.
+func _long_pour_stage(lp: Dictionary, _r0: float, _r1: float, _half: float) -> void:
+	var gold := _t("brass", _dc("gold", "#d4af37"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var pale := _t("marble", _dc("marble_pale", "#cfc9bd"))
+	var wood := _t("woodfloor", _dc("stage_wood", "#6a4a32"))
+	var sc: Vector3 = lp.stage
+	var sz: Vector3 = lp.stage_size
+	_p(kit.box(sz.x, sz.y, sz.z), wood, sc + Vector3(0, sz.y * 0.5, 0), true)
+	_p(kit.box(0.05, 0.08, sz.z), _glow(neons[0], 3.0), sc + Vector3(-sz.x * 0.5 - 0.02, sz.y - 0.15, 0))
+	for e: float in [-1.0, 1.0]:
+		_p(kit.box(0.8, sz.y * 0.5, 2.0), wood, sc + Vector3(-sz.x * 0.5 - 0.4, sz.y * 0.25, e * (sz.z * 0.5 - 1.5)), true)
+	var foot := sc + Vector3(sz.x * 0.5 - 0.5, sz.y, 0)
+	var glows := [_glow(_dc("candle", "#ffb46a"), 3.0), _glow(neons[1], 3.0)]
+	for k in 7:
+		_arch_at(foot + Vector3(0.02 * k, 0, 0), sz.z * 0.5 - 0.4 - k * 0.8, 0.14, gold if k % 2 == 0 else glows[(k / 2) % 2], 12)
+	# The dance floor: marble squares, pale and black by turn, butted.
+	var fc: Vector3 = lp.floor
+	var fs: Vector2 = lp.floor_size
+	var tile := float(lp.tile)
+	for i in roundi(fs.x / tile):
+		for j in roundi(fs.y / tile):
+			_p(kit.box(tile, 0.02, tile), pale if (i + j) % 2 == 0 else black,
+				fc + Vector3(-fs.x * 0.5 + (i + 0.5) * tile, 0.03, -fs.y * 0.5 + (j + 0.5) * tile))
+	for q: Vector3 in lp.plinths:
+		_p(kit.cyl(0.9, 0.9, q.y, 16), pale, Vector3(q.x, q.y * 0.5, q.z), true)
+		_p(kit.cyl(0.94, 0.94, 0.08, 16), gold, Vector3(q.x, q.y - 0.14, q.z))
+		_p(kit.cyl(1.0, 1.0, 0.1, 16), black, Vector3(q.x, 0.05, q.z))
+
+
+## The island bar in the middle of the room: a ring counter (veneer, a marble
+## top, a brass foot rail, stools round it) about a round back bar of lit bottles,
+## and over it a chandelier of three brass rings, each with a ring of light under
+## it. The owner stands inside the ring; you talk to her from its door side.
+func _long_pour_bar(lp: Dictionary) -> void:
+	var gold := _t("brass", _dc("gold", "#d4af37"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var wood := _t("veneer", _dc("veneer", "#4a2e1e"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var c: Vector3 = lp.bar
+	var rad := float(lp.bar_r)
+	var core := float(lp.bar_core)
+	_ring_at(c + Vector3(0, 0.525, 0), rad, 0.6, 1.05, wood, 16, true)
+	_ring_at(c + Vector3(0, 1.08, 0), rad, 0.9, 0.06, black, 16)
+	_ring_at(c + Vector3(0, 0.25, 0), rad + 0.5, 0.05, 0.05, gold, 16)
+	_p(kit.cyl(core, core, 2.8, 16), wood, c + Vector3(0, 1.4, 0), true)
+	_p(kit.cyl(core + 0.15, core + 0.15, 0.06, 16), black, c + Vector3(0, 2.83, 0))
+	_ring_at(c + Vector3(0, 2.55, 0), core + 0.04, 0.05, 0.12, _glow(neons[0], 3.0), 12)
+	var bottles := [_glow(_dc("candle", "#ffb46a"), 3.0), _glow(neons[1], 3.0), _glow(neons[0], 3.0)]
+	for k in 3:
+		var y := 1.2 + k * 0.45
+		_p(kit.cyl(core + 0.28, core + 0.28, 0.04, 16), _m("rail"), c + Vector3(0, y, 0))
+		for j in 12:
+			var a := TAU * (j + k * 0.33) / 12.0
+			_p(kit.cyl(0.04, 0.045, 0.3, 6), bottles[(j + k) % 3], c + Vector3(cos(a) * (core + 0.16), y + 0.17, sin(a) * (core + 0.16)))
+	# Stools round the counter, none where you stand to talk (the door side).
+	for j in 12:
+		var a := TAU * (j + 0.5) / 12.0
+		var at := c + Vector3(cos(a), 0, sin(a)) * (rad + 0.95)
+		_p(kit.cyl(0.2, 0.22, 0.03, 10), _m("trim"), at + Vector3(0, 0.015, 0))
+		_p(kit.cyl(0.04, 0.04, 0.7, 6), _m("trim"), at + Vector3(0, 0.37, 0))
+		_p(kit.cyl(0.22, 0.22, 0.08, 10), red, at + Vector3(0, 0.75, 0))
+	# The chandelier: three rings, the widest highest, hung on one rod.
+	_p(kit.cyl(0.04, 0.04, hull.floor_h - 7.5, 6), gold, c + Vector3(0, (hull.floor_h + 7.5) * 0.5, 0))
+	var rings := [[4.5, 9.5, 24], [3.0, 8.5, 18], [1.5, 7.5, 12]]
+	for r in rings:
+		var at := c + Vector3(0, float(r[1]), 0)
+		_ring_at(at, float(r[0]), 0.12, 0.12, gold, int(r[2]))
+		_ring_at(at + Vector3(0, -0.1, 0), float(r[0]), 0.08, 0.06, kit.window_glow, int(r[2]))
+		for e: float in [-1.0, 1.0]:
+			_p(kit.box(0.03, 0.03, float(r[0])), gold, at + Vector3(0, 0, e * float(r[0]) * 0.5))
+
+
+## The mezzanine down side `s`'s wall: a deck at 4.6 m on brass posts with a brass
+## rail, velvet booths with a marble table and a candle under a pendant, and a
+## stair up to it along the wall from the door end (drawn as steps, walked as a ramp).
+func _long_pour_mezzanine(r0: float, r1: float, half: float, s: float) -> void:
+	var gold := _t("brass", _dc("gold", "#d4af37"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var wood := _t("veneer", _dc("veneer", "#4a2e1e"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var candle := _glow(_dc("candle", "#ffb46a"), 3.0)
+	var inn := -s                       # into the room, in the wall's frame
+	var top := 4.6
+	var deep := 6.0
+	var a := r0 + 9.5                   # along the wall: where the deck starts and ends
+	var b := r1 - 13.0
+	var l := b - a
+	var was := kit._xf
+	kit._xf = was * _wall_xf(s, half, (a + b) * 0.5 * cos(half))
+	_p(kit.box(l, 0.25, deep - 0.05), wood, Vector3(0, top - 0.125, inn * (deep + 0.05) * 0.5), true)
+	_p(kit.box(l, 0.1, 0.06), gold, Vector3(0, top - 0.3, inn * (deep + 0.03)))
+	for k in 5:
+		_p(kit.cyl(0.14, 0.14, top - 0.25, 10), gold, Vector3(-l * 0.5 + 0.5 + k * (l - 1.0) / 4.0, (top - 0.25) * 0.5, inn * (deep - 0.4)), true)
+	# The rail round its open edges (a thin wall to walk into, under the brass).
+	_p(kit.box(l, 0.06, 0.06), gold, Vector3(0, top + RAIL, inn * (deep - 0.05)))
+	_collider(kit._xf * Transform3D(Basis.IDENTITY, Vector3(0, top + RAIL * 0.5, inn * (deep - 0.05))), Vector3(l, RAIL, 0.1))
+	var n := floori(l / 2.2)
+	for k in n + 1:
+		_p(kit.box(0.05, RAIL, 0.05), gold, Vector3(-l * 0.5 + 0.03 + k * (l - 0.06) / n, top + RAIL * 0.5, inn * (deep - 0.05)))
+	for e: float in [-1.0, 1.0]:
+		var z0 := 2.3 if e < 0.0 else 0.1          # the door end's rail leaves the stair's head open
+		_p(kit.box(0.06, 0.06, deep - 0.1 - z0), gold, Vector3(e * (l * 0.5 - 0.03), top + RAIL, inn * (deep - 0.1 + z0) * 0.5))
+		_collider(kit._xf * Transform3D(Basis.IDENTITY, Vector3(e * (l * 0.5 - 0.03), top + RAIL * 0.5, inn * (deep - 0.1 + z0) * 0.5)),
+			Vector3(0.1, RAIL, deep - 0.1 - z0))
+	# Booths along the wall, past the stair's landing.
+	var x := -l * 0.5 + 6.2
+	while x < l * 0.5 - 2.0:
+		_p(kit.box(4.0, 1.3, 0.4), red, Vector3(x, top + 0.65, inn * 0.25))
+		_p(kit.box(4.0, 0.45, 0.7), red, Vector3(x, top + 0.225, inn * 0.8), true)
+		for e: float in [-1.0, 1.0]:
+			_p(kit.box(0.15, 1.3, 1.5), red, Vector3(x + e * 2.08, top + 0.65, inn * 0.8))
+		_p(kit.box(1.6, 0.05, 0.9), black, Vector3(x, top + 0.76, inn * 1.9))
+		_p(kit.cyl(0.05, 0.05, 0.74, 6), gold, Vector3(x, top + 0.37, inn * 1.9))
+		_p(kit.cyl(0.04, 0.04, 0.08, 6), candle, Vector3(x, top + 0.83, inn * 1.9))
+		_pendant(Vector3(x, top + 2.6, inn * 1.9), hull.floor_h, gold, 0.3)
+		x += 4.4
+	# The stair: steps up along the wall to the deck's door end.
+	var steps := 20
+	var run := 0.33
+	var rise := top / steps
+	for i in steps:
+		_p(kit.box(run, (i + 1) * rise, 2.2), wood, Vector3(-l * 0.5 - (steps - i - 0.5) * run, (i + 1) * rise * 0.5, inn * 1.15))
+	var slope := atan2(top, steps * run)
+	var ramp := Basis(Vector3.BACK, slope)
+	var mid := Vector3(-l * 0.5 - steps * run * 0.5, top * 0.5, 0)
+	_collider(kit._xf * Transform3D(ramp, mid + Vector3(0, 0, inn * 1.15) - ramp.y * 0.1), Vector3(Vector2(top, steps * run).length(), 0.2, 2.2))
+	_p(kit.box(Vector2(top, steps * run).length(), 0.06, 0.06), gold, mid + Vector3(0, RAIL + rise * 0.5, inn * 2.22), false, ramp)
+	for i in [0, 5, 10, 15]:
+		_p(kit.box(0.05, RAIL, 0.05), gold, Vector3(-l * 0.5 - (steps - i - 0.5) * run, (i + 1) * rise + RAIL * 0.5, inn * 2.22))
+	kit._xf = was
+
+
+## The rest of the Long Pour's room: veneer up the walls with a brass rail, two
+## birdcage platforms hung from the ceiling on side -`s` (a dancer in each), and
+## a few round tables with chairs and a candle, some under the mezzanine.
+func _long_pour_floor(lp: Dictionary, r0: float, r1: float, half: float, s: float) -> void:
+	var gold := _t("brass", _dc("gold", "#d4af37"))
+	var wood := _t("veneer", _dc("veneer", "#4a2e1e"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var candle := _glow(_dc("candle", "#ffb46a"), 3.0)
+	_liner(r0, r1, half, 0.14, 1.26, 0.06, wood)
+	_liner(r0, r1, half, 1.4, 0.05, 0.08, gold)
+	for q: Vector3 in lp.cages:
+		_p(kit.cyl(1.7, 1.7, 0.1, 16), gold, Vector3(q.x, q.y - 0.05, q.z), true)
+		_p(kit.cyl(1.2, 1.2, 0.03, 12), kit.window_glow, Vector3(q.x, q.y - 0.12, q.z))
+		for j in 10:
+			var a := TAU * (j + 0.5) / 10.0
+			_p(kit.cyl(0.025, 0.025, 2.6, 5), gold, Vector3(q.x + cos(a) * 1.6, q.y + 1.3, q.z + sin(a) * 1.6))
+		_p(kit.cyl(1.7, 1.7, 0.06, 16), gold, Vector3(q.x, q.y + 2.63, q.z))
+		_p(kit.cyl(0.05, 1.8, 0.8, 16), gold, Vector3(q.x, q.y + 3.06, q.z))
+		_p(kit.cyl(0.03, 0.03, hull.floor_h - (q.y + 3.46), 5), gold, Vector3(q.x, (hull.floor_h + q.y + 3.46) * 0.5, q.z))
+	var bx := float((lp.bar as Vector3).x)
+	var spots := [Vector3(r0 + 11.0, 0, -s * 4.5), Vector3(r0 + 17.0, 0, -s * 9.5), Vector3(bx + 6.5, 0, -s * 5.0),
+		Vector3(r1 - 17.5, 0, -s * 15.0), Vector3(r1 - 18.0, 0, s * 12.0), Vector3(r0 + 9.0, 0, s * 4.5),
+		Vector3(r0 + 14.5, 0, s * 5.0), Vector3(r0 + 15.0, 0, -s * 4.0), Vector3(r0 + 21.0, 0, -s * 8.0), Vector3(bx + 7.5, 0, s * 7.5)]
+	for x: float in [r0 + 18.0, r0 + 26.0, r0 + 34.0]:
+		spots.append(Vector3(x, 0, s * (_wall_z(x, half) - 3.2)))     # under the mezzanine
+	for k in spots.size():
+		_cafe_table(spots[k], k * 0.7, wood, red, candle)
 
 
 ## The barracks' middle, past the card tables: rows of bunks back to back with an

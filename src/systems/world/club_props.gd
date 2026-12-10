@@ -92,6 +92,7 @@ static func _pulse(beats: float) -> float:
 ## DJ standing at `at`.
 func dj_desk(at: Transform3D) -> Node3D:
 	var root := _group("DjDesk", at)
+	var still := {}               # what never moves or pulses: one mesh a finish
 	var jazz := style == "jazz"
 	var body_mat: Material = ClubTextures.wood(Dressing.c("club", "desk_wood", "#4a2a18"), 0.12) if jazz else ClubTextures.brushed(Dressing.c("club", "desk_metal", "#1a1a1e"), 0.6)
 	var top_mat: Material = ClubTextures.brushed(Dressing.c("club", "desk_top_jazz", "#3a3a3e") if jazz else Dressing.c("club", "desk_top_rave", "#26262a"), 0.7)
@@ -99,10 +100,10 @@ func dj_desk(at: Transform3D) -> Node3D:
 	var y := ClubMoves.DJ_TOP
 	var z := ClubMoves.DJ_Z + 0.06
 	var w := ClubMoves.DJ_DECK_X * 2.0 + 0.5
-	_put(root, LookMeshKit.box(Vector3(w, y - 0.04, 0.6)), Vector3(0, (y - 0.04) * 0.5, z), body_mat)
-	_put(root, LookMeshKit.box(Vector3(w + 0.06, 0.04, 0.66)), Vector3(0, y - 0.02, z), top_mat)
-	_put(root, LookMeshKit.box(Vector3(w + 0.08, 0.03, 0.03)), Vector3(0, y - 0.02, z + 0.34), trim)
-	_put(root, LookMeshKit.box(Vector3(w + 0.08, 0.03, 0.03)), Vector3(0, y - 0.02, z - 0.34), trim)
+	_still(still, LookMeshKit.box(Vector3(w, y - 0.04, 0.6)), Vector3(0, (y - 0.04) * 0.5, z), body_mat)
+	_still(still, LookMeshKit.box(Vector3(w + 0.06, 0.04, 0.66)), Vector3(0, y - 0.02, z), top_mat)
+	_still(still, LookMeshKit.box(Vector3(w + 0.08, 0.03, 0.03)), Vector3(0, y - 0.02, z + 0.34), trim)
+	_still(still, LookMeshKit.box(Vector3(w + 0.08, 0.03, 0.03)), Vector3(0, y - 0.02, z - 0.34), trim)
 	# The audience side: a lit panel and a strip of LEDs that run with the beat.
 	var face := ClubTextures.glow(Dressing.c("club", "desk_face_jazz", "#c8601c") if jazz else Dressing.c("club", "desk_face_rave", "#1a8cff"), 0.5)
 	face.albedo_color = Dressing.c("club", "desk_face_back_jazz", "#1a0c06") if jazz else Dressing.c("club", "desk_face_back_rave", "#040c18")
@@ -116,28 +117,28 @@ func dj_desk(at: Transform3D) -> Node3D:
 	# Two decks, each a glowing ring round a spinning record.
 	for side in [-1.0, 1.0]:
 		var c := Vector3(side * ClubMoves.DJ_DECK_X, y, ClubMoves.DJ_Z)
-		_put(root, LookMeshKit.box(Vector3(0.36, 0.03, 0.34)), c + Vector3(0, 0.015, 0), ClubTextures.brushed(Dressing.c("club", "deck_plinth", "#2a2a2e"), 0.7))
+		_still(still, LookMeshKit.box(Vector3(0.36, 0.03, 0.34)), c + Vector3(0, 0.015, 0), ClubTextures.brushed(Dressing.c("club", "deck_plinth", "#2a2a2e"), 0.7))
 		var ring := ClubTextures.glow(Dressing.c("club", "deck_ring_a", "#3fe8ff") if side > 0 else Dressing.c("club", "deck_ring_b", "#ff6a2b"), 3.0)
 		_cone(root, 0.155, 0.155, 0.012, c + Vector3(0, 0.034, 0), ring)
 		pulses.append([ring, 1.6, 4.5, 1.0, 0.5 if side > 0 else 0.0])
 		var platter := Node3D.new()
 		platter.position = c + Vector3(0, 0.042, 0)
 		root.add_child(platter)
-		_cone(platter, 0.142, 0.142, 0.008, Vector3.ZERO, _flat(Dressing.c("club", "platter", "#0c0c0e"), 0.25))
-		_cone(platter, 0.045, 0.045, 0.01, Vector3.ZERO, _flat(Dressing.c("club", "label_a", "#c9a058") if side > 0 else Dressing.c("club", "label_b", "#a8322a"), 0.6))
-		_put(platter, LookMeshKit.box(Vector3(0.012, 0.012, 0.09)), Vector3(0.0, 0.006, 0.08), _flat(Dressing.c("club", "platter_mark", "#e8dcc0"), 0.6))
+		_cone(platter, 0.142, 0.142, 0.008, Vector3.ZERO, _kept_flat(Dressing.c("club", "platter", "#0c0c0e"), 0.25))
+		_cone(platter, 0.045, 0.045, 0.01, Vector3.ZERO, _kept_flat(Dressing.c("club", "label_a", "#c9a058") if side > 0 else Dressing.c("club", "label_b", "#a8322a"), 0.6))
+		_put(platter, LookMeshKit.box(Vector3(0.012, 0.012, 0.09)), Vector3(0.0, 0.006, 0.08), _kept_flat(Dressing.c("club", "platter_mark", "#e8dcc0"), 0.6))
 		spins.append([platter, 3.5])
-		_cone(root, 0.012, 0.012, 0.06, c + Vector3(-0.15 * side, 0.06, -0.12), _flat(Dressing.c("club", "tonearm", "#c0c0c4"), 0.3, 0.9))
-		var arm := _put(root, LookMeshKit.box(Vector3(0.015, 0.012, 0.2)), c + Vector3(-0.12 * side, 0.08, -0.04), _flat(Dressing.c("club", "tonearm", "#c0c0c4"), 0.3, 0.9))
-		arm.rotation.y = 0.35 * side
+		var tonearm := _kept_flat(Dressing.c("club", "tonearm", "#c0c0c4"), 0.3, 0.9)
+		_still(still, LookMeshKit.cyl(0.012, 0.012, 0.06, 20), c + Vector3(-0.15 * side, 0.06, -0.12), tonearm)
+		_still(still, LookMeshKit.box(Vector3(0.015, 0.012, 0.2)), c + Vector3(-0.12 * side, 0.08, -0.04), tonearm, Basis(Vector3.UP, 0.35 * side))
 	# The mixer between them: faders, knobs and a grid of glowing buttons.
 	var mx := Vector3(0, y, ClubMoves.DJ_Z - 0.04)
-	_put(root, LookMeshKit.box(Vector3(0.24, 0.05, 0.32)), mx + Vector3(0, 0.025, 0), _flat(Dressing.c("club", "mixer", "#141416"), 0.5, 0.3))
+	_still(still, LookMeshKit.box(Vector3(0.24, 0.05, 0.32)), mx + Vector3(0, 0.025, 0), _kept_flat(Dressing.c("club", "mixer", "#141416"), 0.5, 0.3))
 	for i in 4:
-		_put(root, LookMeshKit.box(Vector3(0.012, 0.012, 0.09)), mx + Vector3(-0.08 + i * 0.053, 0.055, -0.08), _flat(Dressing.c("club", "fader_slot", "#2a2a2a"), 0.6))
-		_put(root, LookMeshKit.box(Vector3(0.03, 0.02, 0.016)), mx + Vector3(-0.08 + i * 0.053, 0.066, -0.08 + 0.02 * (i % 3)), _flat(Dressing.c("club", "fader_cap", "#e8e8ea"), 0.4))
+		_still(still, LookMeshKit.box(Vector3(0.012, 0.012, 0.09)), mx + Vector3(-0.08 + i * 0.053, 0.055, -0.08), _kept_flat(Dressing.c("club", "fader_slot", "#2a2a2a"), 0.6))
+		_still(still, LookMeshKit.box(Vector3(0.03, 0.02, 0.016)), mx + Vector3(-0.08 + i * 0.053, 0.066, -0.08 + 0.02 * (i % 3)), _kept_flat(Dressing.c("club", "fader_cap", "#e8e8ea"), 0.4))
 		for k in 3:
-			_cone(root, 0.012, 0.012, 0.018, mx + Vector3(-0.08 + i * 0.053, 0.06, 0.0 + k * 0.045), _flat(Dressing.c("club", "knob", "#d8d8dc"), 0.4, 0.4))
+			_still(still, LookMeshKit.cyl(0.012, 0.012, 0.018, 20), mx + Vector3(-0.08 + i * 0.053, 0.06, 0.0 + k * 0.045), _kept_flat(Dressing.c("club", "knob", "#d8d8dc"), 0.4, 0.4))
 	var palette := Dressing.list("club", "mixer_leds", "#ff3a8c")
 	for gx in 4:
 		for gz in 2:
@@ -145,10 +146,11 @@ func dj_desk(at: Transform3D) -> Node3D:
 			_put(root, LookMeshKit.box(Vector3(0.03, 0.012, 0.03)), mx + Vector3(-0.08 + gx * 0.053, 0.056, 0.1 + gz * 0.04), b)
 			pulses.append([b, 0.4, 4.0, 1.0 if gz == 0 else 0.5, float(gx) * 0.25])
 	# A laptop on the right wing, its screen lit.
-	var lap := _group("Laptop", Transform3D(Basis(Vector3.UP, 0.3), Vector3(-ClubMoves.DJ_DECK_X - 0.12, y, ClubMoves.DJ_Z + 0.16)), root)
-	_put(lap, LookMeshKit.box(Vector3(0.3, 0.015, 0.21)), Vector3(0, 0.008, 0), _flat(Dressing.c("club", "laptop", "#9a9ca0"), 0.35, 0.8))
-	var screen := _put(lap, LookMeshKit.box(Vector3(0.3, 0.2, 0.01)), Vector3(0, 0.11, 0.1), ClubTextures.glow(Dressing.c("club", "laptop_screen", "#6ab0ff"), 1.4))
-	screen.rotation.x = -0.25
+	var lap := Transform3D(Basis(Vector3.UP, 0.3), Vector3(-ClubMoves.DJ_DECK_X - 0.12, y, ClubMoves.DJ_Z + 0.16))
+	_still(still, LookMeshKit.box(Vector3(0.3, 0.015, 0.21)), lap * Vector3(0, 0.008, 0), _kept_flat(Dressing.c("club", "laptop", "#9a9ca0"), 0.35, 0.8), lap.basis)
+	_still(still, LookMeshKit.box(Vector3(0.3, 0.2, 0.01)), lap * Vector3(0, 0.11, 0.1), ClubTextures.glow(Dressing.c("club", "laptop_screen", "#6ab0ff"), 1.4), lap.basis * Basis(Vector3.RIGHT, -0.25))
+	_commit(still, root)
+	_glows_cast_nothing(root)
 	return root
 
 
@@ -162,7 +164,7 @@ func drum_kit(at: Transform3D) -> Node3D:
 	var z := ClubMoves.DRUM_Z
 	var hues: Array = Dressing.list("club", "drum_holo_jazz", "#3fe8ff", 3) if style == "jazz" else Dressing.list("club", "drum_holo_rave", "#2bd9ff", 3)
 	# The projector: a black puck with a lit ring, and its cone of light.
-	_cone(root, 0.26, 0.26, 0.06, Vector3(0, 0.03, z + 0.05), _flat(Dressing.c("club", "drum_pad", "#0e0e10"), 0.3, 0.5))
+	_cone(root, 0.26, 0.26, 0.06, Vector3(0, 0.03, z + 0.05), _kept_flat(Dressing.c("club", "drum_pad", "#0e0e10"), 0.3, 0.5))
 	var ring := ClubTextures.glow(hues[0], 3.0)
 	var rm := TorusMesh.new()
 	rm.inner_radius = 0.22
@@ -189,6 +191,7 @@ func drum_kit(at: Transform3D) -> Node3D:
 		_holo_pad(root, c, float(p[1]), p[2], float(p[3]), int(p[4]), tilt, 0.5 if int(p[4]) == 24 else 1.0)
 	# The kick: an upright panel low in front, flaring on every beat.
 	_holo_pad(root, Vector3(0.0, 0.3, z + 0.18), 0.16, hues[0], 0.0, 6, -90.0, 1.0)
+	_glows_cast_nothing(root)
 	return root
 
 
@@ -211,6 +214,7 @@ func _holo_pad(parent: Node3D, c: Vector3, r: float, hue: Color, phase: float, s
 	fades.append([fill, 0.1, 0.55, beats, phase])
 	var edge := ClubTextures.glow(hue, 4.0)
 	pulses.append([edge, 2.0, 9.0, beats, phase])
+	var lines := {}
 	for ring_r in [r, r * 0.55]:
 		var ring := edge if ring_r == r else ClubTextures.glow(hue, 2.0)
 		if ring_r != r:
@@ -218,7 +222,8 @@ func _holo_pad(parent: Node3D, c: Vector3, r: float, hue: Color, phase: float, s
 		for k in sides:
 			var a0 := TAU * k / sides
 			var a1 := TAU * (k + 1) / sides
-			_rod(pad, Vector3(cos(a0) * ring_r, 0, sin(a0) * ring_r), Vector3(cos(a1) * ring_r, 0, sin(a1) * ring_r), 0.005 if ring_r == r else 0.003, ring)
+			_still_rod(lines, Vector3(cos(a0) * ring_r, 0, sin(a0) * ring_r), Vector3(cos(a1) * ring_r, 0, sin(a1) * ring_r), 0.005 if ring_r == r else 0.003, ring)
+	_commit(lines, pad)           # each outline one mesh: its rods pulse and swell together
 	pops.append([pad, 0.12, beats, phase])
 
 
@@ -265,19 +270,19 @@ func upright_bass(at: Transform3D) -> Node3D:
 		m.clearcoat_enabled = true
 		m.clearcoat = 1.0
 		return m)
-	var dark := _flat(Dressing.c("club", "bass_dark", "#120c08"), 0.4)
-	_cone(axis, 0.01, 0.01, 0.16, Vector3(0, 0.08, 0), ClubTextures.brushed(Dressing.c("club", "bass_endpin", "#a0a0a4")))
+	var dark := _kept_flat(Dressing.c("club", "bass_dark", "#120c08"), 0.4)
+	var still := {}               # what never moves or glows: one mesh a finish
+	_still(still, LookMeshKit.cyl(0.01, 0.01, 0.16, 20), Vector3(0, 0.08, 0), ClubTextures.brushed(Dressing.c("club", "bass_endpin", "#a0a0a4")))
 	# The body: the bass's outline (wide lower bout, pinched waist, narrower
 	# upper bout, sloped shoulders) as a slab with bevelled edges.
 	_put(axis, _bass_body(0.24), Vector3.ZERO, varnish)
 	# The front: a black fingerboard up the neck, f-holes, bridge and four strings.
-	_put(axis, LookMeshKit.box(Vector3(0.06, 0.66, 0.05)), Vector3(0, 1.38, 0.02), varnish)
-	_put(axis, LookMeshKit.box(Vector3(0.05, 0.84, 0.015)), Vector3(0, 1.22, 0.06), dark)
+	_still(still, LookMeshKit.box(Vector3(0.06, 0.66, 0.05)), Vector3(0, 1.38, 0.02), varnish)
+	_still(still, LookMeshKit.box(Vector3(0.05, 0.84, 0.015)), Vector3(0, 1.22, 0.06), dark)
 	for side in [-1.0, 1.0]:
-		var f := _put(axis, LookMeshKit.box(Vector3(0.012, 0.16, 0.01)), Vector3(side * 0.1, 0.62, 0.125), dark)
-		f.rotation.z = side * 0.15
-	_put(axis, LookMeshKit.box(Vector3(0.12, 0.07, 0.012)), Vector3(0, 0.56, 0.13), _flat(Dressing.c("club", "bass_plate", "#2a2a2e"), 0.4, 0.6))
-	_put(axis, LookMeshKit.box(Vector3(0.09, 0.2, 0.012)), Vector3(0, 0.34, 0.125), dark)
+		_still(still, LookMeshKit.box(Vector3(0.012, 0.16, 0.01)), Vector3(side * 0.1, 0.62, 0.125), dark, Basis(Vector3.BACK, side * 0.15))
+	_still(still, LookMeshKit.box(Vector3(0.12, 0.07, 0.012)), Vector3(0, 0.56, 0.13), _kept_flat(Dressing.c("club", "bass_plate", "#2a2a2e"), 0.4, 0.6))
+	_still(still, LookMeshKit.box(Vector3(0.09, 0.2, 0.012)), Vector3(0, 0.34, 0.125), dark)
 	# Laser strings: four beams from the tailpiece to the nut, each with a soft
 	# halo, flaring as they are played and cycling through the colours; a lit
 	# emitter at each end.
@@ -295,8 +300,8 @@ func upright_bass(at: Transform3D) -> Node3D:
 		cycles.append([halo.material_override, 0.08, float(k) * 0.06])
 	var emitter := ClubTextures.glow(laser, 4.0)
 	cycles.append([emitter, 0.08, 0.0])
-	_put(axis, LookMeshKit.box(Vector3(0.08, 0.025, 0.02)), Vector3(0, 0.34, 0.14), emitter)
-	_put(axis, LookMeshKit.box(Vector3(0.07, 0.02, 0.02)), Vector3(0, 1.64, 0.075), emitter)
+	_still(still, LookMeshKit.box(Vector3(0.08, 0.025, 0.02)), Vector3(0, 0.34, 0.14), emitter)     # both ends one mesh: one colour cycles
+	_still(still, LookMeshKit.box(Vector3(0.07, 0.02, 0.02)), Vector3(0, 1.64, 0.075), emitter)
 	var glow := OmniLight3D.new()
 	glow.light_color = laser
 	glow.light_energy = 0.6
@@ -306,10 +311,12 @@ func upright_bass(at: Transform3D) -> Node3D:
 	axis.add_child(glow)
 	cycles.append([glow, 0.08, 0.1])
 	# The scroll and pegs at the top.
-	_put(axis, LookMeshKit.box(Vector3(0.05, 0.14, 0.06)), Vector3(0, ClubMoves.BASS_HEIGHT - 0.1, 0.0), varnish)
-	_sphere(axis, 0.04, Vector3(0, ClubMoves.BASS_HEIGHT - 0.02, 0.02), varnish)
+	_still(still, LookMeshKit.box(Vector3(0.05, 0.14, 0.06)), Vector3(0, ClubMoves.BASS_HEIGHT - 0.1, 0.0), varnish)
+	_still(still, LookMeshKit.ball(0.04, 20, 12), Vector3(0, ClubMoves.BASS_HEIGHT - 0.02, 0.02), varnish)
 	for k in 4:
-		_cone(axis, 0.008, 0.008, 0.12, Vector3(0, ClubMoves.BASS_HEIGHT - 0.16 + k * 0.03, 0.0), ClubTextures.brushed(Dressing.c("club", "bass_strings", "#c9a058")), Vector3(0, 0, 90))
+		_still(still, LookMeshKit.cyl(0.008, 0.008, 0.12, 20), Vector3(0, ClubMoves.BASS_HEIGHT - 0.16 + k * 0.03, 0.0), ClubTextures.brushed(Dressing.c("club", "bass_strings", "#c9a058")), Basis(Vector3.BACK, PI * 0.5))
+	_commit(still, axis)
+	_glows_cast_nothing(root)
 	return root
 
 
@@ -562,6 +569,54 @@ func _flat(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 	m.roughness = rough
 	m.metallic = metal
 	return m
+
+
+## Issue #1223: an instrument's still parts, merged. The band's three instruments
+## were 239 mesh nodes, most of them a knob or a rod with a material of its own;
+## what never moves or pulses now goes in `bag` (material -> PrimBatch) and
+## _commit makes it one mesh a material. What spins, pulses, fades or cycles on
+## its own keeps its own node and material, as before.
+func _still(bag: Dictionary, mesh: Mesh, pos: Vector3, mat: Material, basis := Basis.IDENTITY) -> void:
+	if not bag.has(mat):
+		bag[mat] = PrimBatch.new()
+	(bag[mat] as PrimBatch).add(mesh, Transform3D(basis, pos))
+
+
+## A rod from `a` to `b` in `bag` (_rod, merged).
+func _still_rod(bag: Dictionary, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
+	var d := (b - a).normalized()
+	var basis := Basis.IDENTITY
+	if absf(d.dot(Vector3.UP)) < 0.999:
+		var x := Vector3.UP.cross(d).normalized()
+		basis = Basis(x, d, x.cross(d))
+	_still(bag, LookMeshKit.cyl(r, r, a.distance_to(b), 20), (a + b) * 0.5, mat, basis)
+
+
+## `bag`'s parts under `parent`, one mesh a material.
+func _commit(bag: Dictionary, parent: Node3D) -> void:
+	for mat in bag:
+		parent.add_child(LookMeshKit.mi(null, (bag[mat] as PrimBatch).commit(), mat, Vector3.ZERO))
+	bag.clear()
+
+
+## The lit parts under `root` (LEDs, buttons, outlines, laser strings) leave the
+## shadow passes: each was drawn again for every shadow it could fall in, and a
+## thing that glows throws none worth seeing.
+func _glows_cast_nothing(root: Node3D) -> void:
+	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var m := (n as MeshInstance3D).material_override as StandardMaterial3D
+		if m != null and m.emission_enabled:
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A plain finish, one for the session a colour (never changed after it is made).
+static func _kept_flat(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
+	return _kept_mat("flat|%s|%s|%s" % [c.to_html(), rough, metal], func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = rough
+		m.metallic = metal
+		return m)
 
 
 ## `rot` in degrees, like rotation_degrees. A box is _put(parent, LookMeshKit.box(size), pos, mat).

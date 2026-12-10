@@ -56,6 +56,7 @@ var falls := 0                         ## times you were pulled back aboard (tra
 var rides := 0                         ## elevator stops reached with you aboard the car (traces)
 var fill: StationFill                  ## issue #315: what is in the floors (with the look layer only)
 var fill_floors: Array = []            ## { tower, i, c, y, r, node, built }: one per dressed floor
+var band_props: ClubProps             ## issue #1223: the cantina band's instruments (null: no layout with a band, or no look)
 var _fill_ladders := 0                 ## fill.ladders already noted in the Ladders registry
 var fill_ms := 0.0                     ## the longest tick spent building the fill, ms (review)
 var crowd: StationCrowd                ## issue #315: the people aboard (the config's "crowd")
@@ -109,6 +110,7 @@ func _ready() -> void:
 	for l in hull.ladders:               # the roof's and the gantry's ladders: climbable (PlayerClimber)
 		Ladders.add(_root, l)
 	_plan_fill()                         # issue #543: the floors' colliders with the look off too (solids only)
+	_build_band()
 	_build_shield()
 	_build_hatches()
 	_build_tubes()
@@ -493,6 +495,55 @@ func _plan_fill() -> void:
 			fill_floors.append({ "tower": t, "i": i, "c": t.c, "y": float(f.y), "r": float(f.r), "node": node, "built": false })
 
 
+## Issue #1223: the cantina band's instruments (ClubProps: the DJ's desk, the
+## drum kit, the upright bass), each before its player on the stage
+## (StationHull.cantina_people), under the cantina floor's fill so they are drawn
+## only near it. The look only; the players are the town's markers.
+func _build_band() -> void:
+	var band: Array = hull.cantina_people().band
+	if band.is_empty() or demo == null or not demo.use_look:
+		return
+	var parent: Node3D = _root
+	var want := str((cfg.get("cantina", {}) as Dictionary).get("floor", "top"))
+	for ff in fill_floors:
+		if str((ff.tower.floors as Array)[int(ff.i)].id) == want:
+			parent = ff.node
+			break
+	var bc: Dictionary = cfg.get("cantina", {}).get("band", {})
+	band_props = ClubProps.new(str(bc.get("style", "jazz")), float(bc.get("bpm", 100.0)))
+	parent.add_child(band_props)
+	for b in band:
+		var here: Vector3 = b.at
+		var to: Vector3 = b.face
+		var at := Transform3D(Basis(Vector3.UP, atan2(to.x - here.x, to.z - here.z)), here)
+		match str(b.prop):
+			"dj_desk":
+				band_props.dj_desk(at)
+			"drum_kit":
+				band_props.drum_kit(at)
+			"upright_bass":
+				band_props.upright_bass(at)
+
+
+## Issue #1223: the cantina's dancers and band back on their spots once floor
+## `ff`'s fill (the stage, the plinths, the cages they stand on) is solid: one
+## built before it had only the floor's plate under them and dropped onto it.
+func _seat_performers(ff: Dictionary) -> void:
+	if demo == null or str((ff.tower.floors as Array)[int(ff.i)].id) != str((cfg.get("cantina", {}) as Dictionary).get("floor", "top")):
+		return
+	var cp := hull.cantina_people()
+	var spots := {}
+	for p in (cp.dancers as Array) + (cp.band as Array):
+		spots[str(p.id)] = to_world(p.at)
+	for n in demo.stage_performers:
+		if not is_instance_valid(n) or n.dead or not spots.has(str(n.post_id)):
+			continue
+		n.global_position = (spots[str(n.post_id)] as Vector3) + frame.basis.y * 0.05
+		n.velocity = Vector3.ZERO
+		n.controller.velocity = Vector3.ZERO
+		n.controller.body_pos = n.global_position
+
+
 func _step_fill() -> void:
 	if fill_floors.is_empty():
 		return
@@ -509,6 +560,7 @@ func _step_fill() -> void:
 		elif fill.step(float(cfg.get("fill", {}).get("budget_ms", 2.0))):
 			ff.built = true
 			ff.draws = fill.draws
+			_seat_performers(ff)
 		fill_ms = maxf(fill_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 		return                             # a little of one floor a tick
 	_fill_tick += 1
