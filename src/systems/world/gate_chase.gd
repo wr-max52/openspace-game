@@ -196,8 +196,8 @@ func tick(dt: float) -> void:
 				_spawn_riders()
 		return
 	_tick_sell()
-	var p = demo._player
-	var riding_speeder: bool = p != null and p.piloting and p.vehicle is SpeederNode
+	var p := _target()
+	var riding_speeder: bool = bool(p.get("riding", false))
 	match state:
 		State.IDLE:
 			if alarm_up() and riding_speeder and not _alive_riders().is_empty() and is_instance_valid(chaser):
@@ -216,8 +216,8 @@ func tick(dt: float) -> void:
 				chaser.brain.pursue()
 			else:
 				_pull_t += dt
-				if chaser.brain.done or _pull_t >= n("pull_up_max_s", 6.0) \
-						or chaser.model.position.distance_to(p.global_position) <= n("pull_up_m", 18.0) + 4.0:
+				if chaser.brain.done or _pull_t >= n("pull_up_max_s", 6.0) or p.is_empty() \
+						or chaser.model.position.distance_to(p.at) <= n("pull_up_m", 18.0) + 4.0:
 					chaser.step_off()      # there, or as near as it gets: off and on foot
 					state = State.IDLE
 		State.RETURN:
@@ -229,10 +229,24 @@ func tick(dt: float) -> void:
 				state = State.IDLE
 
 
+## Who they come after: { peer, at, vel, riding } (CityPlayers' shape), {} with
+## nobody. You here; CityHeat's can be a LAN guest (issue #1173).
+func _target() -> Dictionary:
+	var p = demo._player if demo != null else null
+	if p == null or not is_instance_valid(p):
+		return {}
+	var riding: bool = p.piloting and p.vehicle is SpeederNode
+	if riding:
+		var v: SpeederNode = p.vehicle
+		return { "peer": 0, "at": v.model.position, "vel": v.model.forward() * v.model.speed, "riding": true }
+	return { "peer": 0, "at": p.global_position, "vel": Vector3.ZERO, "riding": false }
+
+
 ## You are on the stolen speeder, more than escape_m from where it was parked,
 ## and nobody is coming after you (the IDLE chase check above did not fire).
-func _rode_off(p, riding_speeder: bool) -> bool:
-	if stolen == null or not is_instance_valid(stolen) or not riding_speeder or p.vehicle != stolen:
+func _rode_off(p: Dictionary, riding_speeder: bool) -> bool:
+	var you = demo._player
+	if stolen == null or not is_instance_valid(stolen) or not riding_speeder or int(p.get("peer", 0)) != 0 or you == null or you.vehicle != stolen:
 		return false
 	return stolen.model.position.distance_to(stolen_from) > n("escape_m", 800.0)
 
@@ -260,16 +274,12 @@ func _start_chase() -> void:
 	_toast(line("chase"))
 
 
-func _tick_chase(dt: float, p, riding_speeder: bool) -> void:
-	if chaser == null or not is_instance_valid(chaser) or not chaser.npc_driven():
+func _tick_chase(dt: float, p: Dictionary, riding_speeder: bool) -> void:
+	if chaser == null or not is_instance_valid(chaser) or not chaser.npc_driven() or p.is_empty():
 		state = State.IDLE
 		return
-	var target: Vector3 = p.global_position
-	var vel := Vector3.ZERO
-	if riding_speeder:
-		var v: SpeederNode = p.vehicle
-		target = v.model.position
-		vel = v.model.forward() * v.model.speed
+	var target: Vector3 = p.at
+	var vel: Vector3 = p.vel if riding_speeder else Vector3.ZERO
 	chaser.brain.target_pos = target
 	chaser.brain.target_vel = vel
 	if not riding_speeder:
