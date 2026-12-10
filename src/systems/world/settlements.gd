@@ -617,6 +617,9 @@ func _trade_for(s: Dictionary, m: Dictionary, post: String) -> void:
 		return
 	v = v.duplicate(true)
 	v["marker"] = post
+	var build = s.place.get("cantina_build", {})
+	if str(m.get("soldier", "")).ends_with("_barkeep") and build is Dictionary:
+		v["drinks"] = CantinaDrinks.list_for(build)    # issue #1245: the bar's drinks, top of the menu
 	vendors.append({ "cfg": v, "pos": (s.xf as Transform3D) * at })
 
 

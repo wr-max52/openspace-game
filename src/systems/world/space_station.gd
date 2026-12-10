@@ -583,6 +583,24 @@ func _stand_performers(cp: Dictionary) -> void:
 			"%s/%s" % [hull.id, str(p.id)], "npc:%s/%s" % [hull.id, str(p.id)])
 		if n != null:
 			n.align_to_ground()            # the deck's up, not the world's
+	_bar_stall()
+
+
+## Issue #1245: a station over another planet's town (the Undertow) has no owner
+## behind its bar, so its bar front is a stall that sells the cantina block's
+## drinks (GearController's "drink:" rows, CantinaDrinks.buy). No new person.
+func _bar_stall() -> void:
+	var gear = demo.get("gear")
+	var bar := hull.cantina_bar()
+	if gear == null or not bar.has("front"):
+		return
+	var t = demo.get("town")
+	if t != null and not (t.get_marker("cantina_owner") as Dictionary).is_empty() \
+			and (t.marker_pos("cantina_owner") as Vector3).distance_to(to_world(bar.owner)) < 2.0:
+		return                             # the station is the town: its owner pours
+	var cc: Dictionary = cfg.get("cantina", {})
+	gear.vendors.append({ "pos": to_world(bar.front), "cfg": { "id": "bar_" + id, "label": "bar", "reach": 2.2,
+		"marker": "", "buys": [], "stock": [], "drinks": CantinaDrinks.list_for(cc) } })
 
 
 ## Whether the town has a marker for cantina person `p` on its spot aboard (the

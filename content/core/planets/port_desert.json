@@ -17,6 +17,17 @@
   },
   "style": "desert",
   "club": "dust_lounge",
+  "town_cantina": {
+    "note": "Issue #1245: the home port's cantina block (an authored town has no cantina_build): what Oda pours (CantinaDrinks: id, name, price, heal, line) and its interaction, when it has one (docs/cantina/INTERACTIONS.md).",
+    "label": "Oda's cantina",
+    "drinks": [
+      { "id": "dust_ale", "name": "dust ale", "price": 4, "heal": 5, "line": "Cloudy, gritty, honest. Like the town." },
+      { "id": "milk_punch", "name": "spiced milk punch", "price": 6, "heal": 7, "line": "The locals' drink. Sweet, and it bites." },
+      { "id": "ration_gin", "name": "ration gin", "price": 3, "heal": 4, "line": "Distilled from Remnant rations. Tastes like regret." },
+      { "id": "old_reserve", "name": "old reserve", "price": 25, "heal": 15, "line": "I keep it for people I like. Today that's you." },
+      { "id": "water", "name": "water", "price": 2, "heal": 4, "line": "Costs more than the ale some weeks." }
+    ]
+  },
   "features": [
     "training_range",
     "speeders",

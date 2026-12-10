@@ -8,6 +8,10 @@ no code:
 | `content/core/cantinas/<plan>.json` | The shape: boxes, ramps, rings, floors, doors and markers in the cantina's own frame. Everything that is solid or stood on. |
 | `content/look/cantinas/<plan>.json` | The look: which finish each box wears, and the pieces that are only drawn (gables, rails, lamps, yard dressing). |
 
+What a cantina sells and the one thing to do in it are two more keys of the
+same block, `drinks` and `interaction`: see [INTERACTIONS.md](INTERACTIONS.md)
+(issue #1245).
+
 The first one is `hayloft` (Highfold, `content/core/planets/port_red.json`).
 Copy it. `crucible` (Sootwell, the same file) is the round one: a drum with a
 walkable catwalk.
