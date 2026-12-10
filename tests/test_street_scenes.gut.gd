@@ -88,15 +88,25 @@ func test_every_kind_stands_somewhere() -> void:
 		spots[s.spot] = int(spots.get(s.spot, 0)) + 1
 	gut.p("spots: %s" % str(spots))
 	assert_true(int(spots.get("yard", 0)) > 0 and int(spots.get("kerb", 0)) > 0, "in empty lots and on the kerbs both")
+	var driven: Array = (life.get("traffic", {}) as Dictionary).get("streets", ["wall", "avenue"]) if life.has("traffic") else []
+	for s in scenes:
+		if str(s.spot) == "kerb":
+			for st in plan.stretches:
+				if (st.a as Vector2).is_equal_approx(s.a) and (st.b as Vector2).is_equal_approx(s.b):
+					assert_false(driven.has(str(st.kind)), "%s is not on the kerb of a street with traffic" % s.id)
 
 
+## The streets the Crown's traffic drives have scenes in empty lots only (their
+## kerbs are the walkers', their middles the cars'), so the measure is the rest.
 func test_about_one_every_fifty_metres_of_street() -> void:
 	var every := float(Scenes.settings(life).every_m)
+	var driven: Array = (life.get("traffic", {}) as Dictionary).get("streets", ["wall", "avenue"]) if life.has("traffic") else []
 	var total := 0.0
 	for st in plan.stretches:
-		total += (st.a as Vector2).distance_to(st.b)
+		if not driven.has(str(st.kind)):
+			total += (st.a as Vector2).distance_to(st.b)
 	var per := total / maxf(1.0, float(scenes.size()))
-	gut.p("%.0f m of street, a scene every %.1f m" % [total, per])
+	gut.p("%.0f m of street without traffic, a scene every %.1f m" % [total, per])
 	assert_between(per, every * 0.8, every * 2.2, "about one every %.0f m of street" % every)
 	assert_lt(plan_ms, 1500, "the plan is quick enough to make at load")
 

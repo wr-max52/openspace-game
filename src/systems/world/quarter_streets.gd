@@ -300,7 +300,7 @@ static func _walkers(out: Dictionary, wc: Dictionary, seed: int) -> void:
 				pts[1] = _off_avenues(pts[1], dir, avenues, av_kerb)
 			if (pts[0] as Vector2).distance_to(pts[1]) >= 10.0:
 				(out.walkers as Array).append({ "id": id, "soldier": str(who[hk % who.size()]) if not who.is_empty() else "", "pts": pts,
-					"a": a, "b": b, "w": float(st.w) })
+					"a": a, "b": b, "w": float(st.w), "kerb": kerb >= 0.0 })
 			var here := a + dir * s
 			var x := 1.0
 			for h in hot:

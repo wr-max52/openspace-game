@@ -3025,6 +3025,14 @@ off the skyway, and every local fought back.
   them on the ground, and fewer. An avenue's traffic starts `avenue_start_m`
   out from its gate, so its turn round stays off the wall street's lanes. The
   3–4 m lanes between home rows are footpaths and get no cars.
+- **No street scenes on the kerbs of a street with traffic.** The street-scene
+  stalls (#1157) could take up to 5.4 m of a 7 m street's edge, and moved
+  walkers toward the middle to get round them. With cars in the middle, a
+  stall on the wall street or an avenue takes an empty lot beside it only;
+  the alleys keep kerb stalls. A kerb walker whose stroll runs into a stall
+  stops short of it rather than stepping into a lane. The walker-against-stall
+  check is now exact (segment against box), so the scene plan stays well
+  inside its load budget with twice the walkers.
 - **A dead end is a U-turn.** The Crown's wall street is broken where the road
   down leaves, so it is one open chain: out on the right, round, back. A wall
   street that closes is two rings, one each way.

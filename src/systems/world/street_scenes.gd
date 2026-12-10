@@ -13,7 +13,9 @@ extends RefCounted
 ##     scene stands in it, set back from the lane, facing it;
 ##   - then the street's own edge (a kerb nook, its back on the edge, facing the
 ##     street), never across a home's door, a parked speeder's slot, a square,
-##     the town's side of the wall street or a walker's line.
+##     the town's side of the wall street or a walker's line. A street the
+##     quarter's traffic drives (its `traffic` block's streets) has none: its
+##     kerbs are the walkers' and its middle the cars'.
 ##
 ## A scene's kind is picked by a hash, by weight, from those that fit there; one
 ## already on the street is passed over while another fits, and never the same as
@@ -123,6 +125,10 @@ static func plan(q: Dictionary, streets: Dictionary, life: Dictionary, homes: Ar
 	var step := maxf(float(cfg.get("step_m", 1.5)), 0.5)
 	var back := float(cfg.get("yard_back_m", 0.4))
 	var by_stretch := _yards_by_stretch(streets.stretches, yards)
+	# The streets the quarter's traffic drives (StreetRoutes): their kerbs are the
+	# walkers' and their middles the cars', so a scene there takes an empty lot only.
+	var tc: Dictionary = life.get("traffic", {})
+	var driven: Array = tc.get("streets", ["wall", "avenue"]) if not tc.is_empty() else []
 	var used_yards := {}
 	var out: Array = []
 	var k := 0
@@ -155,8 +161,8 @@ static func plan(q: Dictionary, streets: Dictionary, life: Dictionary, homes: Ar
 					used_yards[y.i] = true
 					at_t = float(y.t)
 					break
-			# Or the street's edge.
-			if got.is_empty():
+			# Or the street's edge (not on a street with traffic).
+			if got.is_empty() and not driven.has(str(st.kind)):
 				var off := 0.0
 				while off <= window and got.is_empty():
 					for t in ([s] if off == 0.0 else [s + off, s - off]):
@@ -463,6 +469,17 @@ static func _walkers_round(streets: Dictionary, walk: Dictionary, grid: Dictiona
 			hit = true
 		if not hit:
 			continue
+		# One keeping to the kerb of a street with traffic is not moved out into
+		# its lanes: its stroll stops short of the scene instead.
+		if bool(w.get("kerb", false)):
+			var cut = _cut_short(pts, c, dir, half.x + r)
+			if cut == null:
+				return null
+			for i in range((cut as Array).size() - 1):
+				if _line_hits_grid(grid, cut[i], cut[i + 1], r):
+					return null
+			shifts[idx] = cut
+			continue
 		# Its first leg is along its own street (a turner's next legs run along an
 		# avenue across it, so moving the whole line slides them along that avenue).
 		var o := ((pts[0] as Vector2) - (w.a as Vector2)).dot(out)
@@ -480,15 +497,56 @@ static func _walkers_round(streets: Dictionary, walk: Dictionary, grid: Dictiona
 	return shifts
 
 
+## A walker's points with its first leg cut short of a scene (its middle `c`,
+## `reach` along `dir` either side of it): the longer end that is left, at least
+## 10 m (a turner keeps the end its turn hangs off). null: none is left, or the
+## scene is on a later leg.
+static func _cut_short(pts: Array, c: Vector2, dir: Vector2, reach: float):
+	var p0: Vector2 = pts[0]
+	var p1: Vector2 = pts[1]
+	var ld := (p1 - p0).normalized()
+	var L := p0.distance_to(p1)
+	var tc := (c - p0).dot(ld)
+	var span := reach / maxf(absf(ld.dot(dir)), 0.5)
+	if tc + span < 0.0 or tc - span > L:
+		return null                      # it hits on a later leg
+	var after := L - (tc + span)         # p0 moved up past it
+	var before := tc - span              # p1 moved back short of it
+	if pts.size() > 2:
+		before = -1.0
+	if maxf(after, before) < 10.0:
+		return null
+	var out: Array = pts.duplicate()
+	if after >= before:
+		out[0] = p0 + ld * (tc + span)
+	else:
+		out[1] = p0 + ld * before
+	return out
+
+
 ## Whether the line p0 -> p1 passes through a box (middle, x axis, half sizes).
 static func _line_hits_box(p0: Vector2, p1: Vector2, c: Vector2, ax: Vector2, half: Vector2) -> bool:
+	# In the box's own frame, the segment clipped to it (exact, no sampling).
 	var ay := ax.orthogonal()
-	var n := maxi(1, ceili(p0.distance_to(p1) / 0.5))
-	for j in n + 1:
-		var d: Vector2 = p0.lerp(p1, float(j) / float(n)) - c
-		if absf(d.dot(ax)) < half.x and absf(d.dot(ay)) < half.y:
-			return true
-	return false
+	var a := Vector2((p0 - c).dot(ax), (p0 - c).dot(ay))
+	var d := Vector2((p1 - c).dot(ax), (p1 - c).dot(ay)) - a
+	var t0 := 0.0
+	var t1 := 1.0
+	for k in 2:
+		var o := a.x if k == 0 else a.y
+		var v := d.x if k == 0 else d.y
+		var h := half.x if k == 0 else half.y
+		if absf(v) < 1e-9:
+			if absf(o) >= h:
+				return false
+			continue
+		var ta := (-h - o) / v
+		var tb := (h - o) / v
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+		if t0 >= t1:
+			return false
+	return true
 
 
 ## Whether the line p0 -> p1 runs within `r` of a box in the grid (a home, a
