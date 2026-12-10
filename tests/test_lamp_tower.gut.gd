@@ -61,7 +61,7 @@ func _zone(l: Dictionary) -> Dictionary:
 
 func _ours(m: Dictionary) -> bool:
 	var id := str(m.id)
-	return id in KEPT or id.begins_with("bar_seat_") or id.begins_with("patron_") or id.begins_with("cantina_dancer") or m.has("prop")
+	return id in KEPT or id.begins_with("bar_seat_") or id.begins_with("patron_") or id.begins_with("cantina_dancer") or id.begins_with("cantina_party_") or m.has("prop")
 
 
 func test_the_tide_town_s_cantina_is_the_lamp_tower_and_validates() -> void:
@@ -127,6 +127,33 @@ func test_five_dancers_and_a_duo_stand_on_walkable_tops() -> void:
 		var z := _zone(lay)
 		assert_true(float(m.pos[0]) > float(z.min[0]) and float(m.pos[0]) < float(z.max[0])
 			and float(m.pos[2]) > float(z.min[1]) and float(m.pos[2]) < float(z.max[1]), "%s on the cantina's plot" % m.id)
+
+
+## The user's ask on the PR: three to five people dancing in the gaps, in looks the
+## tide world already has, away from the dancers, the band and the seated patrons.
+func test_party_goers_dance_in_the_empty_corners() -> void:
+	var party: Array = lay.markers.filter(func(m): return str(m.id).begins_with("cantina_party_"))
+	assert_between(party.size(), 3, 5)
+	var cc = CoreScript.new()
+	cc.load_from()
+	var prof: Dictionary = cc.get_soldier("tide_local_partygoer")
+	assert_eq(str(prof.get("archetype", "")), "tide_local", "the tide locals' look, no new one")
+	assert_true(FloatDances.is_dance(str(prof.get("dance_style", ""))) or str(prof.get("dance_style", "")) == "any", "a dance we have")
+	var others: Array = lay.markers.filter(func(m):
+		return str(m.id).begins_with("cantina_dancer") or str(m.id).begins_with("patron_") or m.has("prop"))
+	var z := _zone(lay)
+	var up := 0
+	for m in party:
+		assert_eq(str(m.soldier), "tide_local_partygoer", str(m.id))
+		assert_eq(str(m.role), "ambient", str(m.id))
+		var p := Vector3(float(m.pos[0]), float(m.pos[1]), float(m.pos[2]))
+		assert_true(p.x > float(z.min[0]) and p.x < float(z.max[0]) and p.z > float(z.min[1]) and p.z < float(z.max[1]), "%s on the cantina's plot" % m.id)
+		if p.y > 1.0:
+			up += 1
+			assert_eq(_stands_on(m), "cantina_balcony", str(m.id))
+		for o in others:
+			assert_gt(p.distance_to(Vector3(float(o.pos[0]), float(o.pos[1]), float(o.pos[2]))), 2.5, "%s clear of %s" % [m.id, o.id])
+	assert_eq(up, 1, "one up on the balcony, the rest on the terrace")
 
 
 ## The baked polygon nearest `p` (within 0.6 m level and 0.6 m up or down), or -1.

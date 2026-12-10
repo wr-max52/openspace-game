@@ -64,7 +64,11 @@ than the place's cantina plot, logs an error and the box is built instead.
   gap in a round wall) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
-  `markers`: lists of `{ pos, face }`. Markers named `bar_seat_1`, `bar_seat_2`
+  `party`,
+  `markers`: lists of `{ pos, face }`. `party` is the party-goers
+  (`cantina_party_1` and up): people dancing in the plan's empty corners, in
+  the profile the place names (`cantina_build.party_soldier`, or a spot's own
+  `soldier`; a local patron if neither). Markers named `bar_seat_1`, `bar_seat_2`
   and up are where the bar's regulars stand; give them when the bar is not a
   straight counter on the ground.
 

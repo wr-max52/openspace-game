@@ -44,6 +44,11 @@ extends RefCounted
 ##             "cantina_dancer_2".. - only when the place has a dancer
 ##   band      [{ pos, face }]: the place's band players stand on these in turn
 ##             (opts "band": { players: [{ id, soldier, prop }] })
+##   party     [{ pos, face, soldier? }]: "cantina_party_1".., the party-goers:
+##             people dancing or carrying on in the plan's empty corners, away
+##             from the dancers, the band and the patrons. Their profile is the
+##             spot's "soldier", else the place's (`cantina_build.party_soldier`),
+##             else a local patron.
 ##   markers   any other marker, as town data ("pos" and "face" in the plan's frame).
 ##             "bar_seat_1".. (issue #1224) are where the bar's regulars stand
 ##             (CommunityNpc.seats), for a bar that is not a straight counter on the ground
@@ -112,6 +117,11 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 		for spot: Dictionary in plan.get("dancers", []):
 			who.call("cantina_dancer" if n == 1 else "cantina_dancer_%d" % n, spot, soldier)
 			n += 1
+	var party_soldier := str(build.get("party_soldier", "local_patron"))
+	var pn := 1
+	for spot: Dictionary in plan.get("party", []):
+		who.call("cantina_party_%d" % pn, spot, str(spot.get("soldier", party_soldier)))
+		pn += 1
 	var spots: Array = plan.get("band", [])
 	var k := 0
 	for p: Dictionary in (opts.get("band", {}) as Dictionary).get("players", []):

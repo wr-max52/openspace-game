@@ -1,0 +1,9 @@
+{
+  "id": "tide_local_partygoer",
+  "base": "rave_dancer",
+  "label": "Local",
+  "note": "Issue #1224: a tide local out dancing at the Lamp Tower (content/core/cantinas/lamp_tower.json 'party', port_tide.json cantina_build.party_soldier). A Rave Dancer's numbers (rave_dancer.json: non-combat, damageable, dances on the spot and never walks) in the tide locals' own look (content/look/characters.json 'tide_local'): no new look. Each dances one of the five low-gravity dances, picked by where they stand (dance_style 'any'), so no two of them move in step. Only what differs from rave_dancer.json is listed.",
+  "archetype": "tide_local",
+  "bpm": 100.0,
+  "dance_style": "any"
+}
