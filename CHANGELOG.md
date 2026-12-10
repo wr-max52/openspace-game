@@ -2,6 +2,16 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## Wildlife: walk cycles and ragdoll deaths (2026-12-09)
+
+- The sand pig walks one leg at a time, gallops when it bolts, and noses the
+  ground when it stops. The mountain mobs knuckle-walk, charge at a gallop,
+  throw both arms up for a swing, and breathe and look about standing still.
+- Shot or cut down, both go limp and fall onto their side away from whoever
+  killed them, legs out, instead of flipping stiffly sideways.
+- Behind it: the two models now have bones (`tools/look/rig_beast.gd`, from
+  `content/look/beast_rigs.json`); `BeastRig` drives the gait and the ragdoll.
+
 ## Asteroid field outposts: the refinery is a room (2026-12-08)
 
 - The four Remnant outposts on the asteroid field's rocks no longer hang their
