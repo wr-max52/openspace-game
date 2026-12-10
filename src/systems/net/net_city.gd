@@ -16,12 +16,31 @@ extends Node
 ##
 ## Each traffic is found by its node name (SkywayTraffic, CrownTraffic, ...), the
 ## same in every game. Lives at /root/NetLink/City (NetLink makes it).
+##
+## Issue #1173: the city's happenings (street events, the city's heat, the ramp
+## checkpoint, the skyway race) run in the host's game for whichever player they
+## pick (CityPlayers). What is that player's own reaches their game here:
+## Host -> a guest: city_fx (credits, standing, goods, a search, a line: applied
+## there), street_ui (the event's line, card and pointer).
+## Host -> guests: stolen_car (the thief's traffic car wears the mark),
+## checkpoint_at (today's checkpoint ramp), rides_snap (the chase speeders
+## the host's NPCs drive: copies there).
+## A guest -> host: wallet (their credits, the goods they hold, riding hot),
+## street_choose (a choice on the card), race_accept, heat_theft (they stole a
+## speeder: seen, the chase is on them), ride_hit (a shot on a chase speeder copy).
 
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 
+const Players := preload("res://src/systems/world/city_players.gd")
+
 var _left := 0.0
+var _wallet_t := 0.0
+var _city_t := 0.0
 var snaps_sent := 0              ## tests
 var snaps_heard := 0             ## tests
+var wallets := {}                ## host: peer -> { credits, has, hot } as that guest's game last said
+var fx_heard := 0                ## tests
+var rides := {}                  ## a guest: host's speeder key -> { node, at, quat, v, t }
 
 
 func _ready() -> void:
@@ -62,8 +81,12 @@ func _physics_process(dt: float) -> void:
 	for t in _all():
 		if is_instance_valid(t):
 			t.net = self
-	if not _mp().is_server() or _link().roster.size() < 2:
+	if not _mp().is_server():
+		_guest_city(dt)
 		return
+	if _link().roster.size() < 2:
+		return
+	_host_city(dt)
 	_left -= dt
 	if _left > 0.0:
 		return
@@ -191,11 +214,20 @@ func traffic_take(key: String, id: int, from: Vector3) -> void:
 	if t == null or t.sim == null or id < 0 or id >= t.sim.cars.size():
 		return
 	var at: Vector3 = t.sim.cars[id].pos
-	t.take(id)
+	# Issue #1173: the street thief's car: taken back by that guest (before it
+	# leaves the road, or the event reads it as wrecked).
+	var h = _heights()
+	var st = h.street if h != null and h.get("street") != null else null
+	var back: bool = st != null and is_instance_valid(st) and st.stolen != null and is_instance_valid(st.stolen) \
+			and st.stolen.traffic == t and int(st.stolen.car_id) == id
 	var scene := get_tree().current_scene
 	var hj = scene.get("hijack") if scene != null else null
+	var g: NpcBody = null
 	if hj != null and is_instance_valid(hj) and hj.has_method("lan_driver"):
-		hj.lan_driver(from if from != Vector3.INF else at, at)
+		g = hj.lan_driver(from if from != Vector3.INF else at, at)
+	if back:
+		st.on_retaken_by(_mp().get_remote_sender_id(), g)
+	t.take(id)
 
 
 func send_driver(from: Vector3, at: Vector3) -> void:
@@ -212,3 +244,245 @@ func driver_out(from: Vector3, at: Vector3) -> void:
 	var hj = scene.get("hijack") if scene != null else null
 	if hj != null and is_instance_valid(hj) and hj.has_method("lan_driver"):
 		hj.lan_driver(from, at)
+
+
+
+# ------------------------------------------------------------------ the city's happenings (#1173)
+
+func _scene() -> Node:
+	return get_tree().current_scene
+
+
+func _heights():
+	var sc := _scene()
+	var h = sc.get("heights") if sc != null else null
+	return h if h != null and is_instance_valid(h) else null
+
+
+## A guest: its wallet to the host twice a second; the chase speeders' copies.
+func _guest_city(dt: float) -> void:
+	_wallet_t -= dt
+	if _wallet_t <= 0.0:
+		_wallet_t = 0.5
+		var sc := _scene()
+		var hot := false
+		var p = sc.get("_player") if sc != null else null
+		var v = p.get("vehicle") if p != null else null
+		if v is SpeederNode and bool(p.get("piloting")) and is_instance_valid(v):
+			hot = bool(v.get_meta("hot", false))
+		wallet.rpc_id(1, WorldState.credits, Players.holding(sc), hot)
+	_drive_rides(dt)
+
+
+## The host: today's checkpoint every few seconds, and the chase speeders.
+func _host_city(dt: float) -> void:
+	_city_t -= dt
+	if _city_t > 0.0:
+		return
+	_city_t = 1.0 / maxf(1.0, NetSession.n("traffic_rate", 10.0))
+	_send_rides()
+	_round += 1
+	if _round % 40 == 0:
+		var h = _heights()
+		var kc = h.checkpoint if h != null and h.get("checkpoint") != null else null
+		if kc != null and is_instance_valid(kc):
+			checkpoint_at.rpc(_planet(), str(kc.ramp_id))
+
+
+var _round := 0
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func wallet(credits: int, has: bool, hot: bool) -> void:
+	if _mp().is_server():
+		wallets[_mp().get_remote_sender_id()] = { "credits": maxi(0, credits), "has": has, "hot": hot }
+
+
+## What happens to guest `peer` (CityPlayers.apply_fx's keys), on their game.
+func send_fx(peer: int, fx: Dictionary) -> void:
+	if _live() and _mp().is_server() and _link().roster.has(peer):
+		city_fx.rpc_id(peer, fx)
+		# Their wallet as it will be, till they next say (a second pay is checked against it).
+		if fx.has("credits") and wallets.has(peer):
+			wallets[peer]["credits"] = maxi(0, int(wallets[peer].credits) + int(fx.credits))
+
+
+@rpc("authority", "call_remote", "reliable")
+func city_fx(fx: Dictionary) -> void:
+	fx_heard += 1
+	Players.apply_fx(_scene(), fx)
+
+
+func send_street(peer: int, op: String, args: Array) -> void:
+	if _live() and _mp().is_server() and _link().roster.has(peer):
+		street_ui.rpc_id(peer, op, args)
+
+
+@rpc("authority", "call_remote", "reliable")
+func street_ui(op: String, args: Array) -> void:
+	var h = _heights()
+	var st = h.street if h != null and h.get("street") != null else null
+	if st != null and is_instance_valid(st):
+		st.hear_ui(op, args)
+
+
+func send_choose(id: String) -> void:
+	if _live() and not _mp().is_server():
+		street_choose.rpc_id(1, id)
+
+
+## A guest chose on their card: the host's event takes it if it is theirs.
+@rpc("any_peer", "call_remote", "reliable")
+func street_choose(id: String) -> void:
+	if not _mp().is_server():
+		return
+	var h = _heights()
+	var st = h.street if h != null and h.get("street") != null else null
+	if st != null and is_instance_valid(st) and int(st.peer) == _mp().get_remote_sender_id():
+		st.choose(id)
+
+
+func send_accept() -> void:
+	if _live() and not _mp().is_server():
+		race_accept.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func race_accept() -> void:
+	if not _mp().is_server():
+		return
+	var h = _heights()
+	var r = h.race if h != null and h.get("race") != null else null
+	if r != null and is_instance_valid(r) and int(r.peer) == _mp().get_remote_sender_id():
+		r.accept()
+
+
+func send_theft(at: Vector3) -> void:
+	if _live() and not _mp().is_server():
+		heat_theft.rpc_id(1, at)
+
+
+## A guest stole a speeder at `at`: the host's heat sees it or not, and comes after them.
+@rpc("any_peer", "call_remote", "reliable")
+func heat_theft(at: Vector3) -> void:
+	if not _mp().is_server():
+		return
+	var h = _heights()
+	var heat = h.heat if h != null and h.get("heat") != null else null
+	if heat != null and is_instance_valid(heat):
+		heat.on_theft_by(_mp().get_remote_sender_id(), at)
+
+
+func send_stolen(t: Node, id: int) -> void:
+	if _live() and _mp().is_server():
+		stolen_car.rpc(_planet(), str(t.name), id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func stolen_car(planet: String, key: String, id: int) -> void:
+	var t = _named(key) if planet == _planet() else null
+	if t != null and t.lan_mode() == "copy":
+		t.mark_stolen(id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func checkpoint_at(planet: String, ramp: String) -> void:
+	if planet != _planet():
+		return
+	var h = _heights()
+	var kc = h.checkpoint if h != null and h.get("checkpoint") != null else null
+	if kc != null and is_instance_valid(kc):
+		kc.hear_ramp(ramp)
+
+
+# ------------------------------------------------------------------ the chase speeders
+
+## The speeders the host's NPCs drive (the heat's, the checkpoint's): not the
+## traffic's (those ride traffic_snap), not a player's.
+func _driven() -> Array:
+	var out: Array = []
+	for s in get_tree().get_nodes_in_group(SpeederNode.GROUP):
+		if s is SpeederNode and is_instance_valid(s) and not s.has_meta("traffic") and not s.riding and s.npc_driven():
+			out.append(s)
+	return out
+
+
+func _send_rides() -> void:
+	var rows: Array = []
+	for s in _driven():
+		rows.append([s.get_instance_id(), s.model.position, s.global_basis.get_rotation_quaternion(), s.model.speed, str(s.cfg.get("id", "speeder")), str(s.paint)])
+	if not rows.is_empty() or not _rides_empty:
+		rides_snap.rpc(_planet(), rows)
+	_rides_empty = rows.is_empty()
+
+
+var _rides_empty := true
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func rides_snap(planet: String, rows: Array) -> void:
+	if planet != _planet():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var seen := {}
+	for r in rows:
+		var key := int(r[0])
+		seen[key] = true
+		var e: Dictionary = rides.get(key, {})
+		if e.is_empty() or not is_instance_valid(e.get("node")):
+			var n := _ride_copy(key, str(r[4]), str(r[5]))
+			if n == null:
+				continue
+			e = { "node": n }
+			n.global_transform = Transform3D(Basis((r[2] as Quaternion).normalized()), r[1])
+		e["at"] = r[1]
+		e["quat"] = r[2]
+		e["v"] = float(r[3])
+		e["t"] = now
+		rides[key] = e
+	for key in rides.keys():
+		if not seen.has(key):
+			var n = rides[key].get("node")
+			if n != null and is_instance_valid(n):
+				n.queue_free()
+			rides.erase(key)
+
+
+func _ride_copy(key: int, model_id: String, paint: String) -> SpeederNode:
+	var sc := _scene()
+	var mc := HoverModel.load_config(model_id)
+	if sc == null or mc.is_empty():
+		return null
+	var h = _heights()
+	var s := SpeederNode.new()
+	s.setup(sc, h.ground if h != null else null, mc, false, paint)
+	sc.add_child(s)
+	s.name = "LanRide_%d" % key
+	s.set_physics_process(false)
+	s.net_hit = func(amount: float) -> void:
+		if _live():
+			ride_hit.rpc_id(1, key, amount)
+	return s
+
+
+func _drive_rides(dt: float) -> void:
+	var k := 1.0 - exp(-NetSession.n("smooth_rate", 14.0) * dt)
+	for key in rides:
+		var e: Dictionary = rides[key]
+		var n = e.get("node")
+		if n == null or not is_instance_valid(n) or not e.has("at"):
+			continue
+		var b := Basis((e.quat as Quaternion).normalized())
+		var to: Vector3 = (e.at as Vector3) - b.z * float(e.v) * clampf(Time.get_ticks_msec() / 1000.0 - float(e.t), 0.0, 0.25)
+		var cur: Transform3D = n.global_transform
+		var at := to if cur.origin.distance_to(to) > NetSession.n("snap_m", 8.0) else cur.origin.lerp(to, k)
+		n.carry(Transform3D(Basis(cur.basis.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), k)), at), float(e.v), 0.0, dt)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func ride_hit(key: int, amount: float) -> void:
+	if not _mp().is_server():
+		return
+	var s = instance_from_id(key)
+	if s is SpeederNode and is_instance_valid(s) and _driven().has(s):
+		s.apply_damage(clampf(amount, 0.0, 1.0e6))

@@ -23,6 +23,8 @@ const COURSES := "res://content/core/racing/road_courses/"
 
 enum State { IDLE, PACING, OFFER, COUNT, RACE, AWAY }
 
+const Players := preload("res://src/systems/world/city_players.gd")
+
 ## Tests: the roll always comes up.
 static var force := false
 
@@ -32,6 +34,7 @@ var crew: Dictionary = {}
 var course: Dictionary = {}
 var rings: Array = []            ## track indices it is raced on
 var state := State.IDLE
+var peer := 0                    ## issue #1173: whose race (0 you, else a LAN guest's peer id: the host runs it for them)
 var rival := -1                  ## the rival's car id (-1: none)
 var ring := -1                   ## the track it is raced on
 var stake := 0
@@ -90,16 +93,35 @@ func _r(key: String, fallback: float) -> float:
 
 
 func _physics_process(dt: float) -> void:
-	if rings.is_empty() or demo == null or NetSession.active():
+	if demo == null:
 		return
 	var p = demo.get("_player")
-	if not (p is Node3D) or not is_instance_valid(p):
+	var key: bool = p is Node3D and is_instance_valid(p) and not bool(p.get("locked")) and InputMap.has_action("bay_land") and Input.is_action_just_pressed("bay_land")
+	if Players.guest_here(demo):
+		# A LAN guest: the host's game runs it; [Z] on its offer is sent there.
+		var c := Players._city()
+		if key and c != null:
+			c.send_accept()
 		return
-	var riding: bool = bool(p.get("piloting")) and p.get("vehicle") is SpeederNode
-	var at: Vector3 = (p.get("vehicle") as SpeederNode).model.position if riding else (p as Node3D).global_position
-	var vel: Vector3 = (p.get("vehicle") as SpeederNode).threat_velocity() if riding else Vector3.ZERO
-	step(dt, at, vel, riding)
-	if state == State.OFFER and not bool(p.get("locked")) and InputMap.has_action("bay_land") and Input.is_action_just_pressed("bay_land"):
+	if rings.is_empty():
+		return
+	# Issue #1173: idle, the offer may go to anyone riding (a LAN host's guests
+	# too, taking turns); then it is theirs till it is over.
+	if state == State.IDLE:
+		var all: Array = Players.all(demo).filter(func(t): return bool(t.riding))
+		if all.is_empty():
+			step(dt, Vector3.INF, Vector3.ZERO, false)
+			return
+		var t: Dictionary = all[int(_t / maxf(_c("check_s", 2.0), 0.1)) % all.size()]
+		peer = int(t.peer)
+		step(dt, t.at, t.vel, true)
+		return
+	var t := Players.of(demo, peer)
+	if t.is_empty():
+		step(dt, Vector3.INF, Vector3.ZERO, false)
+	else:
+		step(dt, t.at, t.vel if bool(t.riding) else Vector3.ZERO, bool(t.riding))
+	if state == State.OFFER and peer == Players.LOCAL and key:
 		accept()
 
 
@@ -250,11 +272,11 @@ func accept() -> bool:
 	if state != State.OFFER:
 		return false
 	var buy := int(crew.get("rules", {}).get("buy_in", 250))
-	if WorldState.credits < buy:
+	if Players.credits(peer) < buy:
 		_say(_line("poor"))
 		_pull_away()
 		return false
-	WorldState.credits -= buy
+	Players.apply(demo, peer, { "credits": -buy })
 	stake = buy
 	races += 1
 	_count = 0
@@ -329,9 +351,8 @@ func _end(how: String) -> void:
 	match how:
 		"win":
 			wins += 1
-			WorldState.credits += pot
+			Players.apply(demo, peer, { "credits": pot, "log": "Won a ring lap on the skyway for %d cr." % pot })
 			_say(_line("win").format({ "pot": pot }))
-			WorldState.log_event("Won a ring lap on the skyway for %d cr." % pot)
 			_best(race_t)
 		"lose":
 			losses += 1
@@ -348,6 +369,9 @@ func _end(how: String) -> void:
 func _best(seconds: float) -> void:
 	var key := "race_best_" + str(course.get("id", "skyway_ring"))
 	var ms := int(seconds * 1000.0)
+	if peer != Players.LOCAL:
+		Players.apply(demo, peer, { "best": [key, ms] })     # kept on their game if it is their best
+		return
 	var had := int(WorldState.counters.get(key, 0))
 	if had <= 0 or ms < had:
 		WorldState.counters[key] = ms
@@ -455,9 +479,7 @@ func _say(text: String) -> void:
 	said = text
 	if text == "":
 		return
-	var g = demo.get("gear") if demo != null else null
-	if g != null and g.get("hud") != null:
-		g.hud.toast_after("%s: %s" % [str(crew.get("name", "Racer")), text], 3.0)
+	Players.toast(demo, peer, "%s: %s" % [str(crew.get("name", "Racer")), text], 3.0, true)
 	var node = traffic.nodes.get(rival) if traffic != null and rival >= 0 else null
 	var voice = Engine.get_main_loop().root.get_node_or_null(^"NpcVoice") if Engine.get_main_loop() is SceneTree else null
 	if voice != null and node != null and is_instance_valid(node):
@@ -466,6 +488,4 @@ func _say(text: String) -> void:
 
 
 func _prompt(text: String) -> void:
-	var g = demo.get("gear") if demo != null else null
-	if text != "" and g != null and g.get("hud") != null:
-		g.hud.toast(text, _c("offer_s", 8.0))
+	Players.toast(demo, peer, text, _c("offer_s", 8.0))
