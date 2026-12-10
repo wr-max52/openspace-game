@@ -934,6 +934,11 @@ func _band_props(s: Dictionary) -> void:
 				props.drum_kit(at)
 			"upright_bass":
 				props.upright_bass(at)
+	# They stand under a roof: an instrument's hundred small parts in the sun's
+	# shadow pass buy nothing (render rule: budget).
+	if props != null:
+		for n: Node in props.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A warm strip of light under the cantina's roof and one real light inside.

@@ -8,7 +8,7 @@
     "dark": { "kind": "planks", "colour": "#6b6a4a" },
     "barn": { "kind": "planks", "colour": "#7a4a32", "base": "stone", "base_height": 1.2 },
     "stone": { "kind": "stone" },
-    "roof": { "kind": "painted", "colour": "#7f9a62", "rough": 0.9, "metal": 0.0 },
+    "roof": { "kind": "painted", "colour": "#5f9e5c", "rough": 0.9, "metal": 0.0 },
     "hay": { "kind": "weave", "colour": "#d8c070" },
     "lamp": { "kind": "window_glow" }
   },
