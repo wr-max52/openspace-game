@@ -35,6 +35,7 @@ extends RefCounted
 const DATA := "res://content/look/heights_city.json"
 const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const Facade := preload("res://src/systems/world/heights_facade.gd")
+const Chunks := preload("res://src/systems/world/heights_chunks.gd")
 ## How far in from a shelf's edge its rail stands.
 const EDGE_M := 1.4
 
@@ -922,6 +923,11 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 		# A block's ledges and parapet stand out from its body: a tall row keeps
 		# that much more between two of them, so none cross at a corner.
 		var pad := float(qd.get("tall_pad", 0.6)) if row < tall.size() else 0.0
+		# The lane a row's doors open on (0: the wall street, which is driven): a
+		# row facing out has it after itself, the next row faces in across it.
+		var lane_w := 0.0
+		if row > 0:
+			lane_w = lerpf(float(qd.lane_m[0]), float(qd.lane_m[1]), _h(seed, row if not facing_in else row - 1, 73))
 		for k in 4:
 			var sd: Array = sides[k]
 			var from: Vector2 = sd[0]
@@ -946,8 +952,10 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 					if _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
 						(out.yards as Array).append({ "at": from + along * at + outw * oc, "u": outw, "front": -outw if facing_in else outw,
 							"w": w, "dp": dp, "row": row })
+						_quarter_yard(kits, mats, frame, q, from + along * at + outw * oc, outw, lot, facing_in, far, only, ns, row)
 					continue
 				lot["row"] = row
+				lot["lane"] = lane_w
 				_quarter_home(kits, mats, frame, q, out, from + along * at + outw * oc, outw, lot, facing_in, far, only, ns, keep)
 			# Round the corner at the side's end: the next side's first corner.
 			var corner: Vector2 = (sides[(k + 1) % 4] as Array)[0]
@@ -983,11 +991,28 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 					if in_corner:
 						continue
 				lot["row"] = row
+				lot["lane"] = lane_w
 				_quarter_home(kits, mats, frame, q, out, corner + u * oc, u, lot, facing_in, far, only, ns, keep)
 		# Back to back, then a lane.
 		off += dmax + (back if facing_in else lerpf(float(qd.lane_m[0]), float(qd.lane_m[1]), _h(seed, row, 73)))
 		row += 1
 	return out
+
+
+## An empty lot's yard (issue #1251): a low wall round three sides in the
+## street's own wall, open to its lane, a tree in a back corner. Near only.
+static func _quarter_yard(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, p: Vector2, u: Vector2,
+		lot: Dictionary, facing_in: bool, far: bool, only: int, ns: int, row: int) -> void:
+	if far or Facade.off:
+		return
+	var sec := sector_of(p - (q.centre as Vector2), ns)
+	if only >= 0 and sec != only:
+		return
+	var kit = kits[sec if only < 0 else 0]
+	var n: int = lot.n
+	kit._xf = frame * Transform3D(Basis(Vector3.UP, -u.angle() + (PI if facing_in else 0.0)), Vector3(p.x, float(q.y), p.y))
+	Chunks.yard(kit, Chunks.paints(facade_pal(kit, mats, "stone"), n, home_mat(mats, n, (row + 1) / 2, float(q.y)), door_mat(kit, n)),
+		float(lot.w), float(lot.dp))
 
 
 ## The next lot of a row: { w, dp, gap, yard, n }.
@@ -1114,7 +1139,7 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		(out.boxes as Array).append([bx * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(dp, h, w)])
 		return
 	# Its street: the pair of rows it stands in (they face the same lane).
-	for b in home(kit, mats, dp, w, h, n, (int(lot.get("row", 0)) + 1) / 2, kind, y, far):
+	for b in home(kit, mats, dp, w, h, n, (int(lot.get("row", 0)) + 1) / 2, kind, y, far, float(lot.get("lane", 0.0))):
 		(out.boxes as Array).append([bx * (b[0] as Transform3D), b[1]])
 
 
@@ -1173,7 +1198,7 @@ static func body_shadows_only(root: Node3D) -> int:
 ## in the frame. `far`: one plain box in the same wall. What stands in the
 ## ship's ground: [[Transform3D in the home's frame, size]].
 static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: int, street: int, kind: String,
-		ground_y: float, far := false) -> Array:
+		ground_y: float, far := false, lane := 0.0) -> Array:
 	var qd: Dictionary = data().quarter
 	var out: Array = [[Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(lx, h, lz)]]
 	var mat := home_mat(mats, i, street, ground_y)
@@ -1183,25 +1208,28 @@ static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: in
 	var at: Transform3D = kit._xf
 	var front := lx * 0.5
 	var dz := clampf((_h(i, 6, 74) - 0.5) * (lz - 2.4), -lz * 0.5 + 1.2, lz * 0.5 - 1.2)
-	var win_y := minf(h * 0.58, h - 1.0)
-	var win_z := dz + (2.2 if dz < 0.0 else -2.2)
-	var window := _h(i, 7, 74) < float(qd.window_share) and absf(win_z) < lz * 0.5 - 0.8
 	if kind == "round":
+		var win_y := minf(h * 0.58, h - 1.0)
 		var r := minf(lx, lz) * 0.5
 		kit.part(kit.cyl(r * 0.97, r, h, 14), mat, Vector3(0, h * 0.5, 0))
 		kit.part(kit.ball(snappedf(r * 0.86, 0.25), snappedf(r * 0.5, 0.25), true, 12), mat, Vector3(0, h, 0))
 		kit.part(kit.cyl(0.22, 0.32, 0.35, 8), kit.trim, Vector3(0, h + snappedf(r * 0.5, 0.25) + 0.1, 0))
 		_home_door(kit, TownBuildings.on_round(r - 0.04, 0, 0.0), i)
-		if window:
+		if _h(i, 7, 74) < float(qd.window_share):
 			kit.window(TownBuildings.on_round(r - 0.02, win_y, 0.9), 0.9, 0.55)
 		out[0] = [Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(r * 1.7, h, r * 1.7)]
 		out.append([Transform3D(Basis.IDENTITY, Vector3(0, h + r * 0.2, 0)), Vector3(r * 1.2, r * 0.4, r * 1.2)])
 	else:
+		# Its box, then its chunks (issue #1251): the recipe picks them by a hash
+		# of the home, the street leans the pick (Chunks.home_plan).
 		var hb := h - 0.6 if kind == "long" else h
 		kit.part(kit.box(lx, hb, lz), mat, Vector3(0, hb * 0.5, 0))
 		out[0] = [Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(lx, hb, lz)]
-		_home_door(kit, TownBuildings.on_wall(front - 0.02, 0, dz), i)
-		kit.part(kit.box(0.8, 0.1, 2.0), door_mat(kit, i), Vector3(front + 0.25, 2.65, dz))      # the visor over the door
+		var plan := Chunks.home_plan(i, kind, street, lz, hb, dz, lane)
+		var roof_at := Transform3D(Basis.IDENTITY, Vector3(0, hb, 0))
+		var roof_w := lz
+		var roof_d := lx
+		var upper = null
 		match kind:
 			"stepped":
 				# The upper storey at the back, a terrace in front of it.
@@ -1212,14 +1240,20 @@ static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: in
 				kit.part(kit.box(ux, up, uz), mat, Vector3(cx, hb + up * 0.5, 0))
 				kit.part(kit.box(ux + 0.3, 0.18, uz + 0.3), kit.trim, Vector3(cx, hb + up + 0.09, 0))
 				kit.part(kit.box(0.22, 0.45, lz - 0.1), mat, Vector3(front - 0.16, hb + 0.225, 0))
-				kit.window(TownBuildings.on_wall(cx + ux * 0.5, hb + up * 0.55, 0), 1.0, 0.55)
+				upper = TownBuildings.on_wall(cx + ux * 0.5, hb + up * 0.55, 0)
+				# (The terrace: from the upper storey's front to the home's.)
+				roof_d = lx - ux - 0.2
+				roof_at = Transform3D(Basis.IDENTITY, Vector3(front - roof_d * 0.5, hb, 0))
 				out.append([Transform3D(Basis.IDENTITY, Vector3(cx, hb + up * 0.5, 0)), Vector3(ux, up, uz)])
 			"long":
-				# A barrel roof along the long side.
+				# A roof along the long side: a barrel, or a tiled gable.
 				var long_z := lz >= lx
 				var vr := snappedf(minf(lx, lz) * 0.46, 0.25)
 				var length := maxf(lx, lz) - 0.3
-				kit.part(kit.cyl(vr, vr, length, 10), mat, Vector3(0, hb - 0.05, 0), TownBuildings.AXIS_Z if long_z else TownBuildings.AXIS_X)
+				if not long_z:
+					roof_at = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, hb, 0))
+					roof_w = lx
+					roof_d = lz
 				out.append([Transform3D(Basis.IDENTITY, Vector3(0, hb + vr * 0.35, 0)),
 					Vector3(vr * 1.4, vr * 0.7, length) if long_z else Vector3(length, vr * 0.7, vr * 1.4)])
 			_:
@@ -1230,11 +1264,13 @@ static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: in
 				kit.part(kit.box(lx, ph, pt), mat, Vector3(0, hb + ph * 0.5, -lz * 0.5 + pt * 0.5))
 				kit.part(kit.box(pt, ph, lz - 2.0 * pt), mat, Vector3(front - pt * 0.5, hb + ph * 0.5, 0))
 				kit.part(kit.box(pt, ph, lz - 2.0 * pt), mat, Vector3(-front + pt * 0.5, hb + ph * 0.5, 0))
-				if _h(i, 8, 74) < float(qd.roof_box_share):
-					kit.part(kit.box(1.2, 0.8, 1.0), kit.trim, Vector3(-lx * 0.2, hb + 0.4, lz * 0.18))
-		if window and kind != "stepped":
-			kit.window(TownBuildings.on_wall(front, win_y, win_z), 1.0, 0.6)
-		Facade.home(kit, facade_pal(kit, mats, "stone"), lx, lz, hb, i, kind, dz, window and kind != "stepped", win_y, win_z)
+		var paints := Chunks.paints(facade_pal(kit, mats, "stone"), i, mat, door_mat(kit, i))
+		if Facade.off:
+			Chunks.hang(kit, paints, "panel", TownBuildings.on_wall(front, 0, dz))
+			if kind == "long":
+				Chunks.hang(kit, paints, "barrel", roof_at, roof_w, roof_d, hb)
+		else:
+			Chunks.home(kit, paints, plan, lx, lz, hb, lane, roof_at, roof_w, roof_d, upper)
 	for b in out:
 		kit.add_collider(at * (b[0] as Transform3D), b[1])
 	return out

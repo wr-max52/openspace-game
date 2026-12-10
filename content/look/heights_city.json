@@ -923,14 +923,6 @@
       "pilaster_share": 0.7,
       "sign_h": [6.0, 12.0]
     },
-    "home": {
-      "shutter_share": 0.7,
-      "sill_share": 0.9,
-      "planter_share": 0.45,
-      "festoon_share": 0.1,
-      "roof_share": 0.4,
-      "awning_share": 0.35
-    },
     "shack": {
       "laundry_share": 0.18,
       "tarp_share": 0.22,

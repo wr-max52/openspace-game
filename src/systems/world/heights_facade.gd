@@ -19,8 +19,7 @@ extends RefCounted
 ##          sign over the shop and one on the roof, banners with a neon edge
 ##   tower  neon runners up every section's corners (noir), pilasters and a
 ##          cornice a section (stone), a tall blade sign of glyphs (noir)
-##   home   shutters, planters at the door, a festoon along the front, something
-##          on the roof
+##   home   its chunks (HeightsChunks, issue #1251): a recipe picks them
 ##   shack  washing, a tarp on the roof, a festoon, a pot at the door
 ##
 ## No face here lies in another's plane (docs/RENDER_RULES.md 7b): each piece
@@ -457,45 +456,6 @@ static func tower_sign(kit, pal: Dictionary, s: Dictionary, x: float, y0: float,
 		if used < 2:
 			for side: float in [-1.0, 1.0]:
 				kit.part(vt, mat, Vector3(x + 0.95, gy, z + side * 0.165))
-
-
-# ---------------------------------------------------------------- a home
-
-## What a quarter home gets (HeightsCity.home, its frame): shutters by its
-## window (at z `win_z`, y `win_y`, `window` whether it has one), a pot or two at
-## its door (z `dz`), a festoon along its front under the roof, something on a
-## flat roof. `hb`: its body's height; `kind` its look.
-static func home(kit, pal: Dictionary, lx: float, lz: float, hb: float, i: int, kind: String, dz: float,
-		window: bool, win_y: float, win_z: float) -> void:
-	if off:
-		return
-	var hf: Dictionary = pal.home
-	var s := scheme(pal, i)
-	var front := lx * 0.5
-	if kind == "round":
-		return
-	if window and _h(i, 40, 0) < float(hf.shutter_share) and absf(win_z) + 1.3 < lz * 0.5:
-		for e: float in [-1.0, 1.0]:
-			kit.part(kit.box(0.05, 0.8, 0.58), s.shutter_m, Vector3(front + 0.025, win_y, win_z + e * 0.94))
-	if _h(i, 41, 0) < float(hf.planter_share):
-		var away := -1.0 if win_z > dz else 1.0
-		var pz := dz + away * 1.2
-		if absf(pz) + 0.3 < lz * 0.5:
-			pot(kit, pal, s.trim2, Vector3(front + 0.3, 0.0, pz), 1.1)
-	if _h(i, 42, 0) < float(hf.festoon_share) and lz > 4.0:
-		festoon(kit, pal, s.bulb, Vector3(front + 0.4, hb - 0.3, -lz * 0.5 + 0.3), Vector3(front + 0.4, hb - 0.3, lz * 0.5 - 0.3),
-			0.25, 0.8, 0.11)
-	if kind == "block" and _h(i, 43, 0) < float(hf.roof_share):
-		var c := Vector3(lx * 0.15, hb, -lz * 0.2)
-		if absi(hash([i, 44])) % 2 == 0:
-			kit.part(kit.box(0.9, 0.3, 0.9), pal.metal, c + Vector3(0, 0.15, 0))
-			kit.part(kit.cyl(0.42, 0.42, 0.9, 8), s.trim2, c + Vector3(0, 0.75, 0))
-		else:
-			for ez: float in [-1.0, 1.0]:
-				kit.part(kit.box(0.05, 1.4, 0.05), pal.metal, c + Vector3(0, 0.7, ez * 1.1))
-			kit.part(kit.box(0.02, 0.02, 2.2), pal.metal, c + Vector3(0, 1.35, 0))
-			for j in 3:
-				kit.part(kit.box(0.04, 0.55, 0.5), pick(pal.cloth, i + j), c + Vector3(0, 1.06, -0.65 + float(j) * 0.65))
 
 
 # ---------------------------------------------------------------- a shack
