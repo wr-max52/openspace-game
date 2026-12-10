@@ -149,6 +149,7 @@ static func pins(world: Dictionary, planet: Dictionary, town: Array = []) -> Arr
 	if not bp.is_empty():
 		out.append(bp)
 	out.append_array(settlement_pins(planet))
+	out.append_array(resort_pins(planet))
 	out.append_array(race_pins(str(world.get("id", "")), world))
 	out.append_array(place_pins(world))
 	for t in town:
@@ -180,6 +181,29 @@ static func settlement_pins(planet: Dictionary) -> Array:
 			kind = "village"
 		out.append(_pin("settlement_" + str(p.id), kind, _cap(str(p.get("name", p.id))),
 			sp.map_from_lat_lon(float(p.get("lat", 0.0)), float(p.get("lon", 0.0)))))
+	return out
+
+
+## Issue #1240: the resorts on the planet's islands (an island's "resort" block),
+## each a pin on its beach in its block's `pin` kind, named as the place is
+## (IslandResorts.place_name: the name engine's unless the block names it).
+static func resort_pins(planet: Dictionary) -> Array:
+	var out: Array = []
+	if not IslandResort.on_planet(planet):
+		return out
+	var sp := PlanetTerrain.for_planet(planet).sphere
+	if sp == null:
+		return out
+	for isl in IslandProfile.islands_of(planet, sp):
+		var r = (isl.cfg as Dictionary).get("resort")
+		if not (r is Dictionary) or (r as Dictionary).is_empty():
+			continue
+		var kind := str(r.get("pin", "village"))
+		if kind_cfg(kind).is_empty():
+			continue
+		var id := str(r.get("id", str(isl.id) + "_resort"))
+		out.append(_pin("resort_" + id, kind, _cap(IslandResorts.place_name(r, id)),
+			sp.dir_map(IslandResort.frame(r, isl, sp).origin.normalized())))
 	return out
 
 

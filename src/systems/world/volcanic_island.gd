@@ -39,6 +39,7 @@ var sea_material: Material             ## the sea's own (PlanetTerrain's), drawn
 var materials: Array[ShaderMaterial] = []   ## every island material (the scene sends them the sun)
 var mesh_count := 0                    ## ground surfaces drawn (tests)
 var palm_count := 0
+var palm_mesh: ArrayMesh               ## the palm, kept for an island's resort (IslandResorts: issue #1240)
 var built := false
 signal finished
 
@@ -262,7 +263,7 @@ static func _island_arrays(sp: PlanetSphere, isl: Dictionary, lk: Dictionary) ->
 ## On the main thread: the meshes, materials, palms and their colliders.
 func _finish(prep: Dictionary) -> void:
 	var palm_look: Dictionary = look.get("palm", {})
-	var palm_mesh := PalmTree.mesh_from(prep.palm, palm_look)
+	palm_mesh = PalmTree.mesh_from(prep.palm, palm_look)
 	var draw_m := float(look.get("draw_m", 3000.0))
 	for d in prep.islands:
 		var root := Node3D.new()

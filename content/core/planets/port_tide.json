@@ -131,6 +131,41 @@
       "id": "far_isle",
       "note": "Issue #1028: the far isle, a tropical volcanic island under the far outpost (remnant_outpost_tide_far: the landmark it stands in the frame of, +x toward that outpost's doorway). src/systems/planets/island_profile.gd: part of the ball's ground, so you walk or ride up it and the outpost stands on its summit. offset: its middle in the landmark's frame (m), so the outpost, its ship, both refineries, its two watchtowers, its three barracks round the pit and a few villagers' huts fit on the summit with the crater on its +x side. summit_m: the summit over the still sea, level out to top_r; the cone down to the beach at foot_r (never steeper than 1.5 x the fall over the run: about 33 degrees), ridges down it (count, height_m); the beach beach_m over the sea out to beach_r, then under the water by shore_r. crater: the lava pit on the summit (offset in the landmark's frame): no rim (rim_m 0), the summit slopes gently down into it from rim_r to its floor depth_m down at floor_r, the lava lava_m deep over the floor (about 130 m across), its outline lumpy (shape: wobble, seed); walk down into it and you go under as in the sea. palms: the reusable palm (src/systems/look/palm_tree.gd) at [x, z, scale, lean_deg, yaw_deg] in the island's frame, in groves on the green lower slopes (about 192 to 249 m out: content/look/islands.json green_at, sand_at) and just past their foot on the sand, none on the basalt or out on the open beach. Its look: content/look/islands.json.",
       "landmark": "remnant_outpost_tide_far",
+      "resort": {
+        "id": "far_isle_resort",
+        "note": "Issue #1240: a tiki bar and a mini resort on this island's beach (src/systems/planets/island_resort.gd lays it out, src/systems/world/island_resorts.gd builds it by sight: the mountain towns' machinery on a beach). Any island on any water world can name one. Its frame: its middle `shore_m` from the island's middle at `bearing_deg` in the island's frame (0 is +x, the crater's side here; 247 is on the half away from the crater, with every box 200 m and more from every post of the outpost on the summit: past a trooper's 200 m sight of a vehicle), +u out to sea, v along the shore, y up from the bar's deck, which stands `deck_m` over the still sea. cantina_build: the bar's plan (content/core/cantinas/tiki_bar.json), its plot's back edge at cantina_at [u, v] (its deck's middle on the frame's). dancer, band: as any plan cantina's. barkeep: who stands in the bar and sells `trade.bar` at the counter. party: who stands on the plan's party spots, each with its own groove. guests: resort guests on the plan's guest spots and on the `beach` spots ([u, v, face_u, face_v], standing on the sand). houses: casa houses (the tide town's, TownVilla) at [u, v] with their size and door side, each on its own level cut into the slope over a stucco plinth, solid, nobody in them. path: pavers lying on the ground along these [u, v] corners. loungers: [u, v, yaw_deg] on the sand; umbrellas: [u, v]; palms: [u, v, scale, lean_deg, yaw_deg], the island's palm, drawn with the resort. name_kind: the name engine's kind for its name (key resort:<id>); pin: its map kind. build_m: built once the player is this near (and could see it); draw_m: drawn within; wake_m: its people sleep past this.",
+        "bearing_deg": 247.0,
+        "shore_m": 274.0,
+        "deck_m": 1.7,
+        "name_kind": "town",
+        "pin": "cantina",
+        "build_m": 900.0,
+        "draw_m": 700.0,
+        "wake_m": 220.0,
+        "cantina_at": [-13.0, 0.0],
+        "cantina_build": { "plan": "tiki_bar" },
+        "dancer": "dancer_tide",
+        "band": { "players": [
+          { "id": "band_drums", "soldier": "band_tide_drummer", "prop": "drum_kit" },
+          { "id": "band_bass", "soldier": "band_tide_bassist", "prop": "upright_bass" }
+        ] },
+        "barkeep": "tide_barkeep",
+        "trade": { "bar": "food_stall" },
+        "folk": "port",
+        "party": { "soldier": "tide_local_patron", "groove": [0.9, 0.6, 0.75, 0.5] },
+        "guests": { "soldier": "tide_local_resident", "spots": ["guest_spot_1", "guest_spot_2"], "beach": [[-3.5, 14.2, 8.0, 15.0]] },
+        "houses": [
+          { "id": "casa_1", "at": [-25.0, 10.5], "size": [6.5, 4.2, 6.0], "look": "hut_block", "face": "-z", "villa": "casa" },
+          { "id": "casa_2", "at": [-28.0, -10.5], "size": [6.0, 4.0, 6.5], "look": "hut_long", "face": "+z", "villa": "casa" },
+          { "id": "casa_3", "at": [-36.5, 11.0], "size": [6.5, 4.4, 6.0], "look": "hut_stepped", "face": "-z", "villa": "casa" },
+          { "id": "casa_4", "at": [-40.0, -10.5], "size": [6.0, 4.2, 6.0], "look": "hut_block", "face": "+z", "villa": "casa" },
+          { "id": "casa_5", "at": [-45.5, 9.5], "size": [6.5, 4.0, 5.5], "look": "hut_long", "face": "-z", "villa": "casa" }
+        ],
+        "path": [[-14.5, 0.0], [-20.0, 0.6], [-30.0, -0.4], [-40.0, 0.5], [-48.0, 0.0]],
+        "loungers": [[-3.0, 12.0, 80.0], [-3.2, 15.6, 95.0], [-2.4, 19.2, 85.0], [-3.0, -12.5, 100.0], [-2.6, -16.0, 88.0]],
+        "umbrellas": [[-3.6, 13.8], [-3.4, -14.2]],
+        "palms": [[-9.0, 9.0, 0.9, 10, 40], [-10.5, -8.5, 1.0, 8, 200], [-19.0, 17.0, 1.05, 12, 110], [-21.0, -18.0, 0.95, 9, 300], [-33.0, 3.0, 0.85, 7, 170], [-44.0, -4.5, 1.0, 11, 20]]
+      },
       "offset": [
         88,
         -4

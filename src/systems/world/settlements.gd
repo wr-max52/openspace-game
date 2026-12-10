@@ -548,7 +548,8 @@ func _add_person(s: Dictionary, m: Dictionary) -> NpcBody:
 	var up := xf.basis.y.normalized()
 	var fw := face - here
 	fw -= up * fw.dot(up)
-	var g: NpcBody = demo.make_soldier(str(m.soldier), here, atan2(fw.x, fw.z), post, "npc:" + post)
+	# (a marker's "profile" is laid over the soldier, as a town marker's: issue #1240)
+	var g: NpcBody = demo.make_soldier(str(m.soldier), here, atan2(fw.x, fw.z), post, "npc:" + post, null, m.get("profile", {}))
 	if g == null:
 		return null
 	g.set_meta("ranch", str(s.id))
