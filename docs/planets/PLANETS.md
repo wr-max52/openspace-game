@@ -728,3 +728,15 @@ ship, cargo, credits and health are left as they are. Landed on it, the same.
 - **Remove from my game** takes the file out; the orbit is free again and the
   draft is kept. Pressed while in its scene or its sky, open space takes over
   where they are.
+
+### Send (issue #1193)
+
+**Send** on Check & send (with GitHub connected, and the file with no errors)
+opens one pull request for that planet from the player's account: the file,
+two pictures the game takes on Send (`StillShot.planet_orbit`, the ball as the
+chart draws it; `StillShot.planet_town`, the town's boxes from above the landing
+bay) and a planet sheet as the body (`CommunityPlanet.submission`, the `planet`
+row in `community.json` `kinds`, `planets.send`). Sending again while it is open
+updates it; it is listed in Settings > Community > My submissions. One planet per
+pull request, checked before it leaves the computer and again on GitHub.
+Reviewing one: `docs/ADDING_COMMUNITY_PLANETS.md`.

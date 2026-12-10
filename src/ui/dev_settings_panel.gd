@@ -2680,7 +2680,7 @@ func _fill_submissions(v: VBoxContainer) -> void:
 	var rows := CommunityMine.submissions()
 	if rows.is_empty():
 		var none := Label.new()
-		none.text = "Nothing sent yet. Make a stall keeper at a free market stall, then Send."
+		none.text = "Nothing sent yet. Make a stall keeper at a free market stall, or chart a planet at a free orbit, then Send."
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.modulate.a = 0.7
 		v.add_child(none)

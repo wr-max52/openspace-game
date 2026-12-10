@@ -1,7 +1,8 @@
 # Issue #1178: community pull requests are checked on GitHub before you read them.
 #
-# A player's pull request that adds a stall keeper gets a green tick or a red
-# cross by itself. The reviewer reads the character's text and presses merge.
+# A player's pull request that adds a stall keeper or a planet gets a green
+# tick or a red cross by itself. The reviewer reads the character's text (or
+# the planet sheet and its two pictures) and presses merge.
 # Nothing merges by itself. This is not the full gate (scripts/ci.sh stays a
 # thing you run by hand); it wakes only for community content.
 #
@@ -12,8 +13,9 @@
 #          never checks out the pull request's files. It only reads the list of
 #          changed paths from the API. It uses the copy of this file on main.
 #
-# A later kind (a planet, a town) adds its folder to KINDS, its validator test
-# to the GUT list and its label; the folder rule, the author rule and the
+# Kinds: stall keepers (npcs/) and, since issue #1193, planets (planets/). A
+# later kind (a town) adds its folder to the two scripts' KINDS, its validator
+# test to the GUT list and its label; the folder rule, the author rule and the
 # labelling stay as they are.
 
 name: Community check
@@ -99,7 +101,30 @@ jobs:
       - name: Picture rule (a PNG named by the file's id, within the size limits)
         run: |
           mapfile -t changed < "$RUNNER_TEMP/changed.txt"
-          python3 scripts/community_picture_check.py "${changed[@]}"
+          python3 scripts/community_picture_check.py --association "$ASSOCIATION" "${changed[@]}"
+
+      # Issue #1193: one planet per pull request, so each one is read and
+      # merged by itself. Counts the planet files the pull request adds or
+      # changes (taking one out is not a planet to read). Everyone, maintainers
+      # too: several planets at once is a later issue's.
+      - name: One planet per pull request
+        run: |
+          n=0
+          while IFS= read -r f; do
+            case "$f" in
+              content/community/planets/*/*) ;;
+              content/community/planets/*.json)
+                if [ -f "$f" ]; then
+                  n=$((n + 1))
+                  echo "planet: $f"
+                fi ;;
+            esac
+          done < "$RUNNER_TEMP/changed.txt"
+          if [ "$n" -gt 1 ]; then
+            echo "planet rule: FAILED -- this pull request has $n planet files. Send one planet per pull request."
+            exit 1
+          fi
+          echo "planet rule: ok ($n planet file(s))"
 
       - name: Commit messages (no franchise names)
         run: ./scripts/check_commit_messages.sh "origin/$BASE_REF"
@@ -129,15 +154,17 @@ jobs:
           godot --headless --path . --import > test_results/logs/import.log 2>&1 || true
           tail -n 5 test_results/logs/import.log
 
-      # The builder's own checks (CommunityNpc.validate) on every file, and the
+      # The builders' own checks on every file (CommunityNpc.validate for stall
+      # keepers; CommunityPlanet.validate for planets, whose test also builds
+      # each planet's town and checks it is valid, issue #1193), and the
       # franchise-name scan. A failed check prints the file, the field and the
       # builder's words for what is wrong.
-      - name: File checks and franchise-name scan
+      - name: File checks, towns and franchise-name scan
         run: |
           set -o pipefail
           rc=0
           godot --headless --path . -s res://addons/gut/gut_cmdln.gd \
-            -gtest=res://tests/test_community_npc.gut.gd,res://tests/test_ip_neutral.gut.gd \
+            -gtest=res://tests/test_community_npc.gut.gd,res://tests/test_community_planet.gut.gd,res://tests/test_ip_neutral.gut.gd \
             -gexit=true -gjunit_xml_file=res://test_results/junit.xml 2>&1 | tee test_results/logs/tests.log || rc=$?
           # A script error is a break even when Godot exits 0 (as in scripts/ci.sh).
           if grep -Eq 'SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid access' test_results/logs/tests.log; then
@@ -179,5 +206,8 @@ jobs:
           # KINDS: a path under one of these folders adds its label.
           if grep -Eq '^(content|docs)/community/npcs/' <<< "$files"; then
             labels+=(-f "labels[]=community: npc")
+          fi
+          if grep -Eq '^(content|docs)/community/planets/' <<< "$files"; then
+            labels+=(-f "labels[]=community: planet")
           fi
           gh api --method POST "repos/$REPO/issues/$PR/labels" "${labels[@]}" --jq '.[].name'

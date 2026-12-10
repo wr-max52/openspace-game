@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Issue #1178: the author rule for community pull requests.
 
-Every stall keeper file a pull request adds or changes
-(content/community/npcs/<id>.json) must name, in its "author" field, the
-GitHub account that opened the pull request (case does not matter). A file
-that was already in the repo must have been theirs too, so nobody can take
-over someone else's stall keeper by writing their own name in it. Deleting a
-file counts the same way.
+Every stall keeper or planet file a pull request adds or changes
+(content/community/npcs/<id>.json, content/community/planets/<id>.json, the
+second since issue #1193) must name, in its "author" field, the GitHub account
+that opened the pull request (case does not matter). A file that was already
+in the repo must have been theirs too, so nobody can take over someone else's
+stall keeper or planet by writing their own name in it. Deleting a file counts
+the same way.
 
 A maintainer's own pull request (author association OWNER, MEMBER or
 COLLABORATOR) may carry anyone's file, so the rule is skipped for them.
@@ -18,7 +19,8 @@ pull request. Run it by hand from the repo root:
       [--association NONE] [--base origin/main] FILE...
 
 FILE is every file the pull request changes. Files outside
-content/community/npcs/ are ignored here (the folder rule covers them).
+content/community/npcs/ and content/community/planets/ are ignored here (the
+folder rule covers them).
 --base is the commit the pull request goes into; with it, files that were
 already there are checked as they were before, too.
 Exit 0: all good. Exit 1: something failed, and each line says the file,
@@ -31,13 +33,26 @@ import os
 import subprocess
 import sys
 
-NPC_DIR = "content/community/npcs/"
+KIND_DIRS = {
+    # The folder of each kind's files -> what a file there is called.
+    "content/community/npcs/": "stall keeper",
+    "content/community/planets/": "planet",      # issue #1193
+}
 MAINTAINERS = ("OWNER", "MEMBER", "COLLABORATOR")
 
 
-def is_npc_file(path):
-    rest = path[len(NPC_DIR):] if path.startswith(NPC_DIR) else ""
-    return rest.endswith(".json") and "/" not in rest
+def kind_of(path):
+    """What the file is ("stall keeper", "planet"), or "" if it is not a community file."""
+    for folder, what in KIND_DIRS.items():
+        rest = path[len(folder):] if path.startswith(folder) else ""
+        if rest.endswith(".json") and "/" not in rest:
+            return what
+    return ""
+
+
+def is_community_file(path):
+    """A stall keeper or planet file: the files this rule covers."""
+    return kind_of(path) != ""
 
 
 def author_of(text):
@@ -71,7 +86,7 @@ def check(files, opener, association, base):
         return problems
     me = opener.strip().lower()
     for path in files:
-        if not is_npc_file(path):
+        if not is_community_file(path):
             continue
         if os.path.exists(path):
             with open(path, encoding="utf-8", errors="replace") as f:
@@ -90,8 +105,8 @@ def check(files, opener, association, base):
             if author is None or author.lower() != me:
                 what = "deletes" if not os.path.exists(path) else "changes"
                 problems.append(
-                    "%s: field 'author': this pull request %s a stall keeper made by '%s'. "
-                    "Only they (or a maintainer) can change or remove it." % (path, what, author or "nobody"))
+                    "%s: field 'author': this pull request %s a %s made by '%s'. "
+                    "Only they (or a maintainer) can change or remove it." % (path, what, kind_of(path), author or "nobody"))
     return problems
 
 
@@ -112,8 +127,8 @@ def main(argv=None):
         print("author rule: FAILED -- " + line, file=sys.stderr)
     if problems:
         return 1
-    n = sum(1 for f in a.files if is_npc_file(f))
-    print("author rule: ok (%d stall keeper file%s checked, all %s's)" % (n, "" if n == 1 else "s", a.opener))
+    n = sum(1 for f in a.files if is_community_file(f))
+    print("author rule: ok (%d community file%s checked, all %s's)" % (n, "" if n == 1 else "s", a.opener))
     return 0
 
 

@@ -572,7 +572,10 @@ static func paint_body(ci: CanvasItem, at: Vector2, r: float, b: Dictionary) -> 
 			if i % 2 == 0 and w > 0.0:
 				ci.draw_line(at + Vector2(-w, y), at + Vector2(w, y), Color(dark, 0.22), th)
 	ci.draw_circle(at + Vector2(-0.28, -0.28) * r, r * 0.55, Color(col.lightened(0.35), float(look().get("highlight", 0.28))))
-	ci.draw_arc(at, r - 0.75, PI * 0.05, PI * 1.05, 48, Color(0, 0, 0, 0.35), maxf(r * 0.35, 1.5), true)   # the night side, lower right
+	var night := maxf(r * 0.35, 1.5)
+	# The night side, lower right, kept inside the ball (issue #1193: a big
+	# picture of it showed the arc's outer half hanging off the edge).
+	ci.draw_arc(at, maxf(r - night * 0.5, night * 0.5), PI * 0.05, PI * 1.05, 48, Color(0, 0, 0, 0.35), night, true)
 	ci.draw_arc(at, r, 0.0, TAU, 64, Color(dark, 0.9), 1.5, true)
 	if not ring.is_empty():
 		for k in ring_ks:                      # the front half, over it

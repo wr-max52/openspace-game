@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## `make` fills title, commit and branch from content/core/flow/community.json
 ## "kinds"; `problems` refuses a file outside its kind's folders before anything
-## leaves the computer; `send` does the rest on GitHubClient:
+## leaves the computer (and, for a kind with 'one_file_in', a second planet);
+## `send` does the rest on GitHubClient:
 ##
 ##   1. your copy of the game   POST forks (GitHub hands back the fork you have,
 ##                              whatever you named it). A player who can push to
@@ -65,6 +66,14 @@ static func problems(sub: Dictionary) -> Array:
 				ok = true
 		if not ok:
 			out.append("%s is not somewhere this kind may write (%s)." % [p, ", ".join(PackedStringArray(folders.map(func(x): return str(x))))])
+	# Issue #1193: one planet per pull request. A kind's 'one_file_in' folder holds
+	# at most one file of a submission.
+	var one := str(k.get("one_file_in", "")).trim_suffix("/")
+	if one != "":
+		var in_it := files.filter(func(f): return str(f.get("path", "")).begins_with(one + "/"))
+		if in_it.size() > 1:
+			out.append("One at a time: a pull request holds one file in %s, and this one has %d (%s)." % [one, in_it.size(),
+				", ".join(PackedStringArray(in_it.map(func(f): return str(f.get("path", "")).get_file())))])
 	return out
 
 
