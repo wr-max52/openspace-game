@@ -26,6 +26,8 @@ const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const TownMarket := preload("res://src/systems/world/town_market.gd")
 const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const Greybox := preload("res://src/systems/world/greybox.gd")
+const TownLayout := preload("res://src/systems/world/town_layout.gd")
+const CantinaPlanLook := preload("res://src/systems/world/cantina_plan_look.gd")
 const LOOK_PATH := "res://content/look/settlements.json"
 const DRAW_FADE := 150.0
 const KEEPER_BACK := 1.3
@@ -408,6 +410,10 @@ func _colliders(s: Dictionary) -> void:
 			for p in RingWall.pieces(b):
 				_shape(body, Transform3D(p.basis, p.center), p.size)
 			continue
+		if str(b.kind) == "ramp":                 # issue #1221: a cantina plan's loft ramp and pitched roof
+			var rt: Dictionary = TownLayout.ramp_transform(b)
+			_shape(body, Transform3D(rt.basis, rt.center), rt.size)
+			continue
 		var cs := Greybox.center_size(b)
 		var tb := Greybox.turned(b)
 		_shape(body, Transform3D(tb.get("basis", Basis.IDENTITY), cs[0]), tb.get("size", cs[1]),
@@ -766,6 +772,8 @@ func _dress(s: Dictionary) -> void:
 	var trades := {}
 	var trade: Dictionary = cfg.get("trade", {})
 	for b in s.lay.boxes:
+		if b.has("plan"):
+			continue                                # issue #1221: a cantina built to a plan is CantinaPlanLook's
 		var cs := Greybox.center_size(b)
 		var c: Vector3 = cs[0]
 		var size: Vector3 = cs[1]
@@ -818,6 +826,10 @@ func _dress(s: Dictionary) -> void:
 		TownClutter.new(kit, clutter, NameEngine.fnv(str(s.id)) % 100000).dress(s.lay.boxes, s.lay.markers)
 	_fire(s, kit, mats, pal)
 	_cantina_glow(s, kit, mats)
+	if CantinaPlanLook.wanted(s.lay):               # issue #1221: its plan's shape, in the town's own stone and the kit's batches
+		for l: Dictionary in CantinaPlanLook.dress(kit, mats, s.lay, wall).lights:
+			_light(root, l.at, l.colour, l.energy, l.range)
+		_band_props(s)
 	kit.flush_merged(root, Transform3D.IDENTITY)
 	_draw_range(root)
 
@@ -898,6 +910,35 @@ func _fire(s: Dictionary, kit, mats: LookMaterials, pal: Dictionary) -> void:
 			at + Vector3(cos(a), 0, sin(a)) * 2.6 + Vector3(0, 0.22, 0), Basis(Vector3.UP, a + 0.4))
 	kit.solid = was
 	_light(s.root, at + Vector3(0, 1.0, 0), Color(str(pal.get("fire", "#ff9a4a"))), 1.6, 9.0)
+
+
+## Issue #1221: a band in a mountain cantina: each player's instrument in front
+## of them (a marker's "prop"; ClubProps, as ClubDressing stands them in a port's
+## club). They stand still up here: nothing ticks them (render rule 10).
+func _band_props(s: Dictionary) -> void:
+	var props: ClubProps = null
+	for m in s.lay.markers:
+		if not m.has("prop"):
+			continue
+		if props == null:
+			props = ClubProps.new("jazz")
+			props.set_process(false)
+			(s.root as Node3D).add_child(props)
+		var here := WorldGround._v3(m.pos)
+		var yaw := atan2(float(m.face[0]) - here.x, float(m.face[2]) - here.z) if m.has("face") else 0.0
+		var at := Transform3D(Basis(Vector3.UP, yaw), here)
+		match str(m.prop):
+			"dj_desk":
+				props.dj_desk(at)
+			"drum_kit":
+				props.drum_kit(at)
+			"upright_bass":
+				props.upright_bass(at)
+	# They stand under a roof: an instrument's hundred small parts in the sun's
+	# shadow pass buy nothing (render rule: budget).
+	if props != null:
+		for n: Node in props.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A warm strip of light under the cantina's roof and one real light inside.

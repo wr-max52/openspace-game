@@ -89,15 +89,33 @@ static func is_open(place: Dictionary, cfg: Dictionary = {}) -> bool:
 # ------------------------------------------------------------------ town
 
 static func town(place: Dictionary, cfg: Dictionary = {}) -> Dictionary:
-	var opts := { "bay": "none" }
-	if bool(place.get("dancer", false)):
-		opts["stage_dancer"] = true
+	var opts := cantina_opts(place)
+	opts["bay"] = "none"
 	var kit := kit_for(place, cfg)
 	var out := TownGen.generate(str(place.get("id", "settlement")), int(place.get("size", 6)),
 		int(place.get("seed", 1)), opts, kit)
 	_pack_houses(out, kit, place)
 	_storyteller(out, place)
 	return out
+
+
+## What a place says about its cantina, as TownGen's opts (a town's and a ring's
+## alike): "dancer" (true, or the dancers' soldier profile), "band" (TownGen._band's
+## block: { players: [{ id, soldier, prop, at, face }] }) and, issue #1221,
+## "cantina_build" ({ plan, finish? }: CantinaPlan).
+static func cantina_opts(place: Dictionary) -> Dictionary:
+	var opts := {}
+	var d = place.get("dancer", false)
+	if d is String and d != "":
+		opts["stage_dancer"] = true
+		opts["dancer_soldier"] = d
+	elif d is bool and d:
+		opts["stage_dancer"] = true
+	if place.has("band"):
+		opts["band"] = place.band
+	if place.has("cantina_build"):
+		opts["cantina"] = place.cantina_build
+	return opts
 
 
 ## Issue #878: a town with a "storyteller" gets one more person in its cantina,
@@ -266,7 +284,7 @@ static func ring(place: Dictionary, cfg: Dictionary = {}) -> Dictionary:
 	var x0 := -sqrt(maxf(pow(inner - 1.0, 2.0) - pow(cw * 0.5, 2.0), 0.0)) + 0.5
 	x0 = ceilf(x0)
 	var cantina: Dictionary = g._cantina(x0, cl, cw, float(cd.get("height", 5.5)), float(ccfg.get("door_half", 2.0)),
-		{}, true)
+		cantina_opts(place), true)
 	# Houses round the yard, doors toward the fire.
 	var fire := Vector2(float(cantina.end) + (r - float(cantina.end)) * 0.4, 0.0)
 	var n := clampi(int(place.get("houses", 4)), 3, 8)
@@ -334,7 +352,10 @@ static func ring(place: Dictionary, cfg: Dictionary = {}) -> Dictionary:
 			"soldier": "local_resident", "patrol": "yard_loop" })
 	_walks(g, [fire + Vector2(0.0, 3.6), fire + Vector2(0.0, -3.6), fire + Vector2(-3.6, 0.0), Vector2(inner - 7.0, 0.0),
 		Vector2(float(cantina.end) + 3.0, 0.0)])
-	return _finish(g, place, Rect2(-r - 3.0, -r - 3.0, 2.0 * r + 3.0 + apron, 2.0 * r + 6.0))
+	var out := _finish(g, place, Rect2(-r - 3.0, -r - 3.0, 2.0 * r + 3.0 + apron, 2.0 * r + 6.0))
+	if not g.cantina_plan.is_empty():
+		out["cantina"] = g.cantina_plan           # issue #1221: its plan, for CantinaPlanLook
+	return out
 
 
 # ------------------------------------------------------------------ ledge

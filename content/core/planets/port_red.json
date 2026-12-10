@@ -1173,6 +1173,15 @@
         "palette": "highfold",
         "folk": "highfold",
         "cantina": "small",
+        "cantina_build": { "plan": "hayloft" },
+        "dancer": true,
+        "band": {
+          "players": [
+            { "id": "band_drums", "soldier": "club_drummer", "prop": "drum_kit", "at": [-0.6, 0.6], "face": [8.0, 0.6] },
+            { "id": "band_bass", "soldier": "club_bassist", "prop": "upright_bass", "at": [-0.6, -0.6], "face": [8.0, -0.6] }
+          ]
+        },
+        "cantina_note": "Issue #1221: its cantina is the Hayloft, a ranch barn built to a plan (content/core/cantinas/hayloft.json, drawn from content/look/cantinas/hayloft.json) on the small cantina's plot: a porch, a hayloft with a drum and bass duo, a round silo snug, a dancer on the stage and three on the floor. 'dancer' may name the dancers' soldier profile (true: cantina_dancer). The band's at / face are only for the plain box (a plan has its own spots).",
         "houses": 8,
         "residents": 6,
         "stalls": 2,

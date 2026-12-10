@@ -55,8 +55,8 @@ func test_the_people_are_each_place_s_own_folk() -> void:
 	for id in sites:
 		var folk := str(sites[id].place.folk)
 		for sid in SettlementGen.soldiers(sites[id].lay):
-			if str(sid).ends_with("_dancer"):
-				continue                     # the stage's dancer is the town kit's own
+			if str(sid).ends_with("_dancer") or str(sid).begins_with("dancer_") or str(sid).begins_with("club_") or str(sid).begins_with("band_"):
+				continue                     # the dancers and the band are the town kit's own
 			assert_true(str(sid).begins_with(folk + "_"), "%s: %s is %s folk" % [id, sid, folk])
 			assert_true(FileAccess.file_exists("res://content/core/soldiers/%s.json" % sid), sid + " has a profile")
 		for m in sites[id].lay.markers:
@@ -71,7 +71,8 @@ func test_each_town_has_its_cantina_barkeep_and_stall() -> void:
 		if str(sites[id].place.kind) == "ledge":
 			assert_true(ids.has("shrine") and ids.has("watch"), id + ": a shrine and a watch tower")
 			continue
-		assert_true(ids.has("cantina_roof") and ids.has("bar_counter"), id + " has a cantina")
+		# A cantina built from a plan (issue #1221) names its roof's halves.
+		assert_true(ids.any(func(i): return str(i).begins_with("cantina_roof")) and ids.has("bar_counter"), id + " has a cantina")
 		var keep: Array = lay.markers.filter(func(m): return str(m.get("soldier", "")).ends_with("_barkeep"))
 		assert_eq(keep.size(), 1, id + " has its barkeep")
 		assert_gte(lay.boxes.filter(func(b): return str(b.get("look", "")).begins_with("hut_") or str(b.get("look", "")).begins_with("tower_")).size(), 4, id + ": homes")

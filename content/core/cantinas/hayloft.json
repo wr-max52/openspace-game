@@ -1,0 +1,61 @@
+{
+  "id": "hayloft",
+  "label": "The Hayloft",
+  "note": "Issue #1221: a ranch barn, the first cantina plan (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/hayloft.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for the small cantina's plot (14 by 12). The barn is u 0 to 11, v -2 to 6, its ridge along u over v 2: walls 4.2 to the eaves, 6.0 at the ridge (the two roof halves are ramps, so what you land on is what you see). A porch across the front (u 11 to 14) on four posts. A hayloft over the back half (u 0.5 to 5.5, 2.5 up) on two posts, reached by a ramp up the north wall; the bar is under it. A round silo snug on the south side (middle u 4, v -3.7, 2.3 out, 6.8 tall), open to the barn through a doorway in the south wall under the loft, with one table. A small round stage in the corner by the door. People: the owner behind the bar, a patron at the bar and one at the snug's table, one dancer on the stage and three on the floor, the band (drums, then bass) in the loft.",
+  "plot": [14, 12],
+  "boxes": [
+    { "id": "cantina_wall_w", "kind": "wall", "min": [0, 0, -2], "max": [0.5, 4.2, 6] },
+    { "id": "cantina_wall_n", "kind": "wall", "min": [0.5, 0, 5.5], "max": [10.5, 4.2, 6] },
+    { "id": "cantina_wall_s_w", "kind": "wall", "min": [0.5, 0, -2], "max": [3, 4.2, -1.5] },
+    { "id": "cantina_wall_s", "kind": "wall", "min": [5, 0, -2], "max": [10.5, 4.2, -1.5] },
+    { "id": "cantina_snug_lintel", "kind": "overhead", "min": [3, 2.3, -2], "max": [5, 4.2, -1.5] },
+    { "id": "cantina_wall_e_s", "kind": "wall", "min": [10.5, 0, -2], "max": [11, 4.2, 0.4] },
+    { "id": "cantina_wall_e_n", "kind": "wall", "min": [10.5, 0, 3.6], "max": [11, 4.2, 6] },
+    { "id": "cantina_door_lintel", "kind": "overhead", "min": [10.5, 3.0, 0.4], "max": [11, 4.2, 3.6] },
+    { "id": "cantina_roof_s", "kind": "ramp", "min": [0, 4.2, -2], "max": [11, 6.0, 2], "rise_toward": "+z" },
+    { "id": "cantina_roof_n", "kind": "ramp", "min": [0, 4.2, 2], "max": [11, 6.0, 6], "rise_toward": "-z" },
+    { "id": "cantina_loft", "kind": "floor", "min": [0.5, 2.3, -1.5], "max": [5.5, 2.5, 5.5] },
+    { "id": "cantina_loft_ramp", "kind": "ramp", "min": [5.5, 0, 4.3], "max": [10, 2.5, 5.5], "rise_toward": "-x" },
+    { "id": "cantina_loft_rail", "kind": "wall", "min": [5.4, 2.5, -1.5], "max": [5.5, 3.4, 4.3] },
+    { "id": "cantina_post_1", "kind": "solid", "min": [5.25, 0, -0.33], "max": [5.5, 2.3, -0.08] },
+    { "id": "cantina_post_2", "kind": "solid", "min": [5.25, 0, 4.05], "max": [5.5, 2.3, 4.3] },
+    { "id": "bar_counter", "kind": "counter", "min": [2.6, 0, 0.5], "max": [3.4, 1.1, 4.0] },
+    { "id": "cantina_stage", "kind": "cover", "min": [8.4, 0, -1.4], "max": [10.2, 0.35, 0.4], "shape": "round", "standable": true },
+    { "id": "cantina_silo", "kind": "ring", "min": [1.7, 0, -6], "max": [6.3, 6.8, -1.4], "thickness": 0.3, "hollow": true, "piece": 1.2,
+      "gaps": [{ "id": "door", "deg": 90, "half": 1.0 }] },
+    { "id": "cantina_silo_cap", "kind": "roof", "min": [1.7, 6.8, -6], "max": [6.3, 7.1, -1.4], "shape": "round" },
+    { "id": "cantina_snug_table", "kind": "cover", "min": [3.6, 0, -4.1], "max": [4.4, 0.75, -3.3], "shape": "round" },
+    { "id": "cantina_porch_post_1", "kind": "solid", "min": [13.7, 0, -1.9], "max": [13.9, 3.0, -1.7] },
+    { "id": "cantina_porch_post_2", "kind": "solid", "min": [13.7, 0, 0.1], "max": [13.9, 3.0, 0.3] },
+    { "id": "cantina_porch_post_3", "kind": "solid", "min": [13.7, 0, 3.7], "max": [13.9, 3.0, 3.9] },
+    { "id": "cantina_porch_post_4", "kind": "solid", "min": [13.7, 0, 5.7], "max": [13.9, 3.0, 5.9] }
+  ],
+  "floors": [
+    { "rect": [0.5, -1.5, 10.5, 5.5] },
+    { "rect": [10.5, 0.4, 11, 3.6] },
+    { "rect": [11, -2, 14, 6] },
+    { "rect": [3, -2, 5, -1.5] },
+    { "disc": [4, -3.7, 2.05], "lift": 0.02 }
+  ],
+  "doors": [
+    { "id": "front", "at": [11, 0, 2], "face": "+x", "half": 1.6, "height": 3.0 },
+    { "id": "snug", "at": [4, 0, -1.5], "face": "+z", "half": 1.0, "height": 2.3, "type": "portal" }
+  ],
+  "door": [15, 0, 2],
+  "owner": [1.6, 0, 2.2],
+  "bar_front": [4.6, 0, 2.2],
+  "patrons": [
+    { "pos": [4.4, 0, 3.3], "face": [3.0, 0, 3.3] },
+    { "pos": [4.0, 0, -4.8], "face": [4.0, 0, -3.7] }
+  ],
+  "dancers": [
+    { "pos": [9.3, 0.35, -0.5], "face": [6.0, 0.35, 2.0] },
+    { "pos": [6.9, 0, -0.8], "face": [12.0, 0, -0.8] },
+    { "pos": [6.9, 0, 0.3], "face": [12.0, 0, 0.3] },
+    { "pos": [6.9, 0, 1.4], "face": [12.0, 0, 1.4] }
+  ],
+  "band": [
+    { "pos": [2.2, 2.5, 3.2], "face": [8.0, 2.5, 3.2] },
+    { "pos": [2.6, 2.5, 0.4], "face": [8.0, 2.5, 0.4] }
+  ]
+}

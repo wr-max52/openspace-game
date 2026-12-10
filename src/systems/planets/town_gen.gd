@@ -31,6 +31,7 @@ const KIT_PATH := "res://content/core/planets/town_kit.json"
 const BreakerYard := preload("res://src/systems/planets/breaker_yard_layout.gd")
 const CellBlock := preload("res://src/systems/planets/cell_block.gd")
 const TownPalace := preload("res://src/systems/planets/town_palace.gd")
+const CantinaPlan := preload("res://src/systems/planets/cantina_plan.gd")
 
 var kit: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
@@ -41,6 +42,7 @@ var _zones: Array = []
 var _core: Array = []           ## Rect2s (x, z) nothing else may use (plus a lane)
 var _tower_posts: Array = []    ## sentries on the towers past the gate's own (_watchtower, _barracks)
 var _yard_posts: Array = []     ## the drill in a barracks compound's yard
+var cantina_plan: Dictionary = {}   ## issue #1221: { plan, at, finish } once a plan is stamped (CantinaPlan)
 
 
 func _init(kit_data: Dictionary = {}) -> void:
@@ -68,6 +70,10 @@ func _init(kit_data: Dictionary = {}) -> void:
 ##                                   groups of off-duty guards and patrons, dancers
 ##                                   working the room, the homes beside it as guard
 ##                                   bunks (see _guards_side)
+##   cantina                     -- issue #1221: { plan, finish? }: the cantina is that
+##                                   plan's shape (content/core/cantinas/, CantinaPlan)
+##                                   on the same plot, not the box; with a plan,
+##                                   dancer_soldier names who dances (stage_dancer on)
 ##   domes                       -- a round station with a pit only: more domes, each
 ##                                   at the end of its own tunnel out of the pit:
 ##                                   [{ id, side ("+x", "+z", "-z"), fill ("barracks",
@@ -297,9 +303,17 @@ func build(town_id: String, size: int, seed: int, opts: Dictionary = {}) -> Dict
 		"counts": { "guards": guards, "residents": residents, "roamers": roamers, "stalls": stalls, "merchants": front,
 			"bays": 1 if pit else (0 if no_bay else (_boxes.filter(func(b): return str(b.kind) == "ship").size() if pits else bays)) },
 		"club": dome.duplicate() if not opts.has("band") else (opts.band as Dictionary).get("club", {}).duplicate(),
-		"cantina": { "dim": float(gs.dim) } if gs.has("dim") else {},    # issue #1016: its own house lights down
+		"cantina": _cantina_block(gs),    # issue #1016: its own house lights down; issue #1221: its plan
 		"palace": _palace_block(pal, xi0 + margin) if palace else {},     # TownPalaceLook draws it; the cantina beside it takes its style
 	}
+
+
+## The town data's "cantina" block: the guards' side's dim lights (issue #1016) and,
+## with a plan (issue #1221), which one, where its frame stands and its finish.
+func _cantina_block(gs: Dictionary) -> Dictionary:
+	var out := { "dim": float(gs.dim) } if gs.has("dim") else {}
+	out.merge(cantina_plan)
+	return out
 
 
 ## The town data's "palace" block: the kit's, and where its back wall stands.
@@ -430,6 +444,12 @@ func _cantina(x0: float, l: float, w: float, h: float, door: float, opts: Dictio
 		_core.append(Rect2(x0, z0, l, w))
 		_zones.append({ "id": "cantina", "min": [dome.position.x, dome.position.y], "max": [dome.end.x, dome.end.y] })
 		return { "x0": x0, "end": x1, "z0": z0, "z1": z1 }
+	# Issue #1221: a cantina with a plan is that plan's boxes and markers, on the same plot.
+	var cb: Dictionary = opts.get("cantina", {})
+	if cb.has("plan"):
+		var planned: Dictionary = CantinaPlan.stamp(self, cb, x0, cz, l, w, opts, patrons)
+		if not planned.is_empty():
+			return planned
 	_layout_box("cantina_wall_w", "cantina", "wall", [x0, 0, z0], [x0 + 0.5, h, z1])
 	_layout_box("cantina_wall_n", "cantina", "wall", [x0 + 0.5, 0, z1 - 0.5], [x1 - 0.5, h, z1])
 	_layout_box("cantina_wall_s", "cantina", "wall", [x0 + 0.5, 0, z0], [x1 - 0.5, h, z0 + 0.5])
