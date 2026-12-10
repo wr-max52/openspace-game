@@ -12,6 +12,8 @@ extends RefCounted
 ##   "cantina_build": { "plan": "hayloft", "finish": { "floor": "planks" } }
 ##
 ## `finish` is optional: it lays over the look file's own (floor, wall, door).
+## `dancers` is optional too (issue #1226): soldier profiles a plan's dancer
+## spots pick from by their "cast" (0, the first, when a spot has none).
 ## No "cantina_build" is today's box, unchanged.
 ##
 ## The plan's frame: [u, y, v] metres. u runs from the plot's back wall toward
@@ -41,9 +43,12 @@ extends RefCounted
 ##   owner     where "cantina_owner" stands; bar_front: where you talk to them
 ##   patrons   [{ pos, face }]: "patron_1".. (only where the town has patrons)
 ##   dancers   [{ pos, face }]: "cantina_dancer" (the first: the stage's), then
-##             "cantina_dancer_2".. - only when the place has a dancer
+##             "cantina_dancer_2".. - only when the place has a dancer. "cast":
+##             which of the place's cantina_build.dancers this one is
 ##   band      [{ pos, face }]: the place's band players stand on these in turn
 ##             (opts "band": { players: [{ id, soldier, prop }] })
+##   party     [{ pos, face }]: "cantina_party_1".., party-goers filling the room
+##             (the place's cantina_build.party names their profile; _party)
 ##   markers   any other marker, as town data ("pos" and "face" in the plan's frame)
 
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
@@ -106,9 +111,11 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	var gs: Dictionary = opts.get("guards_side", {})
 	if bool(opts.get("stage_dancer", false)) or gs.has("stage_dancer"):
 		var soldier := str(opts.get("dancer_soldier", gs.get("stage_dancer", "cantina_dancer")))
+		var cast: Array = build.get("dancers", [])      # issue #1226: a spot's "cast" picks one of the place's profiles
 		var n := 1
 		for spot: Dictionary in plan.get("dancers", []):
-			who.call("cantina_dancer" if n == 1 else "cantina_dancer_%d" % n, spot, soldier)
+			var k := int(spot.get("cast", 0))
+			who.call("cantina_dancer" if n == 1 else "cantina_dancer_%d" % n, spot, str(cast[k]) if k < cast.size() else soldier)
 			n += 1
 	var spots: Array = plan.get("band", [])
 	var k := 0
@@ -117,6 +124,7 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 			break
 		who.call(str(p.id), spots[k], str(p.soldier), { "prop": str(p.prop) } if p.has("prop") else {})
 		k += 1
+	_party(plan, build, opts, who)
 	for m: Dictionary in plan.get("markers", []):
 		var mk := m.duplicate(true)
 		mk["pos"] = at.call(m.pos)
@@ -128,3 +136,15 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	gen._zones.append({ "id": "cantina", "min": [x0, z0], "max": [x0 + l, z0 + w] })
 	gen.cantina_plan = { "plan": id, "at": [snappedf(ox, 0.01), snappedf(cz, 0.01)], "finish": (build.get("finish", {}) as Dictionary).duplicate(true) }
 	return { "x0": x0, "end": x0 + l, "z0": z0, "z1": z0 + w, "cz": cz }
+
+
+## Issue #1220: party-goers in the parts of the cantina with nobody else in them
+## (the plan's "party": [{ pos, face }]), as "cantina_party_1" and up. Their
+## soldier profile is the place's ("cantina_build": { "party": "<profile>" }, or
+## opts "party"), else local_raver: a patron who dances where they stand.
+static func _party(plan: Dictionary, build: Dictionary, opts: Dictionary, who: Callable) -> void:
+	var soldier := str(build.get("party", opts.get("party", "local_raver")))
+	var n := 1
+	for spot: Dictionary in plan.get("party", []):
+		who.call("cantina_party_%d" % n, spot, soldier)
+		n += 1

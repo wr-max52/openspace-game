@@ -81,12 +81,13 @@ func test_four_dancers_and_a_duo_stand_on_walkable_tops() -> void:
 	assert_eq(_stands_on(lay, _marker(lay, "cantina_dancer")), "cantina_stage", "one on the stage")
 	for m in dancers:
 		assert_ne(_stands_on(lay, m), "", str(m.id))
-		assert_eq(str(m.soldier), "cantina_dancer")
+		assert_eq(str(m.soldier), "dancer_highfold", "Highfold's own dancers (issue #1226)")
 	var band: Array = lay.markers.filter(func(m): return m.has("prop"))
 	assert_eq(band.size(), 2)
 	for m in band:
 		assert_eq(_stands_on(lay, m), "cantina_loft", "%s plays in the loft" % m.id)
 		assert_true(str(m.prop) in ["drum_kit", "upright_bass"], "only the instruments there are")
+		assert_true(str(m.soldier) in ["band_highfold_drummer", "band_highfold_bassist"], "Highfold's own players (issue #1226)")
 
 
 func test_the_building_stays_on_the_plot_the_box_had() -> void:
@@ -106,7 +107,7 @@ func test_the_building_stays_on_the_plot_the_box_had() -> void:
 			if str(b.zone) != "cantina":
 				out.append(b)
 		for m in l.markers:
-			if not (str(m.id) in KEPT or str(m.id).begins_with("patron_") or str(m.id).begins_with("cantina_dancer") or m.has("prop")):
+			if not (str(m.id) in KEPT or str(m.id).begins_with("patron_") or str(m.id).begins_with("cantina_dancer") or str(m.id).begins_with("cantina_party") or m.has("prop")):
 				out.append(m)
 		return out + (l.routes as Array)
 	assert_eq(JSON.stringify(rest.call(lay)), JSON.stringify(rest.call(was)))
@@ -123,9 +124,9 @@ func test_no_plan_is_the_box_it_always_was() -> void:
 	assert_false(was.has("cantina"), "no plan block")
 	assert_eq(_marker(was, "cantina_door").pos, [-13.0, 0, 0.0], "the door where it was")
 	assert_true(_marker(was, "cantina_dancer").is_empty() and was.markers.filter(func(m): return m.has("prop")).is_empty())
-	# And every other place on the planet names no plan.
+	# And every other place on the planet names no plan (Sootwell's is the Crucible, issue #1226).
 	for p in st.places:
-		if str(p.id) != "highfold":
+		if not str(p.id) in ["highfold", "sootwell"]:
 			assert_false(SettlementGen.layout(p, st).has("cantina") and SettlementGen.layout(p, st).cantina.has("plan"), str(p.id))
 
 
@@ -164,3 +165,14 @@ func test_what_the_look_draws_shares_no_plane() -> void:
 	assert_gt(boxes.size(), 60)
 	var hits: Array = SameLevel.seen(SameLevel.find(boxes))
 	assert_eq(hits.size(), 0, str(hits.map(func(h): return "%s on %s at %s" % [h.a, h.b, h.at]).slice(0, 8)))
+
+
+## Issue #1226: four party-goers round the Hayloft, off the stage and the dancers' row.
+func test_four_party_goers_fill_the_edges() -> void:
+	var party: Array = lay.markers.filter(func(m): return str(m.id).begins_with("cantina_party_"))
+	assert_eq(party.size(), 4)
+	for m in party:
+		assert_eq(str(m.soldier), "highfold_raver")
+		assert_eq(_stands_on(lay, m), "ground", "%s on the barn floor, the porch or the yard" % m.id)
+	var fire := _marker(lay, "fire")
+	assert_true(party.any(func(m): return Vector2(float(m.pos[0]) - float(fire.pos[0]), float(m.pos[2]) - float(fire.pos[2])).length() < 3.5), "one by the fire")

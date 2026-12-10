@@ -26,8 +26,9 @@ extends RefCounted
 ## Door types (a plan door's "type", else the finish's "door"), each from parts
 ## the kit has: "arch" (today's: posts, an arch and a glowing lunette), "portal"
 ## (a stone surround), "barn" (a timber frame and two leaves swung open against
-## the wall) and "ring" (a round ring with a lit rim). Width and height are the
-## plan door's `half` and `height`.
+## the wall), "ring" (a round ring with a lit rim) and "mouth" (a furnace mouth:
+## a dark arch over a lunette lit in the look's "door_glow" finish). Width and
+## height are the plan door's `half` and `height`.
 
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const Greybox := preload("res://src/systems/world/greybox.gd")
@@ -314,6 +315,15 @@ func _door(d: Dictionary) -> void:
 				kit.part(kit.box(0.34, h, 0.36), stone, Vector3(0.05, h * 0.5, s * (half + 0.13)))
 			kit.part(kit.box(0.4, 0.4, 2.0 * half + 1.0), stone, Vector3(0.05, h + 0.17, 0.0))
 			kit.part(kit.box(0.46, 0.5, 0.4), stone, Vector3(0.05, h + 0.2, 0.0))
+		"mouth":
+			# Issue #1226: a furnace mouth: a dark surround, and over the way in an
+			# arch whose lunette glows in the look's "door_glow" finish (the embers).
+			var glow := mat(str(look.get("door_glow", "door_glow")))
+			for s: float in [-1.0, 1.0]:
+				kit.part(kit.box(0.7, h, 0.7), trim, Vector3(0.3, h * 0.5, s * (half + 0.35)))
+			kit.part(kit.box(0.7, 0.3, (half + 0.7) * 2.0), trim, Vector3(0.3, h + 0.15, 0.0))
+			kit.part(kit.arch(half, half + 0.7, 0.7), trim, Vector3(0.3, h + 0.3, 0.0))
+			kit.part(kit.arch(0.0, half - 0.15, 0.2), glow, Vector3(0.2, h + 0.3, 0.0))
 		"ring":
 			# A round ring, as wide as the gap, its inner rim lit.
 			var cy := maxf(half, h - half)
