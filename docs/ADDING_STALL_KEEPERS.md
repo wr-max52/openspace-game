@@ -74,6 +74,11 @@ points), the tools (share a rumour, hint the secret, trust, refuse, end), what
 they hear (the market) and the canned rumour lines. A file can not change any of
 it. Edit the template and every stall keeper changes with it.
 
+Issue #1180: talking to them, the chat card shows `Community Built: @<author>`
+under their name (a try-out too), and clicking it opens the author's GitHub
+page. Only there: not over their head, in the [E] prompt, on the map or in what
+they say. The wording is `community.json` `credit`.
+
 ## Reviewing a pull request
 
 A pull request that touches `content/community/` or `docs/community/` is
