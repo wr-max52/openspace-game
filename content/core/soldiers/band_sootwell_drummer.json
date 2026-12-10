@@ -1,0 +1,7 @@
+{
+  "id": "band_sootwell_drummer",
+  "base": "club_drummer",
+  "label": "Club Drummer",
+  "note": "Issue #1222: Sootwell's band's drummer, at a drum_kit. The club's club_drummer (base) in the band's own colours (characters.json band_sootwell). Only the look differs.",
+  "archetype": "band_sootwell"
+}

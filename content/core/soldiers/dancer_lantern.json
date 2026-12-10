@@ -1,0 +1,9 @@
+{
+  "id": "dancer_lantern",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: the Lantern Market's shadow dancer. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_lantern). Dances the over-the-shoulder. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_lantern",
+  "dance_style": "over_shoulder",
+  "bpm": 100.0
+}

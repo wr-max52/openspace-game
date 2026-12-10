@@ -1,0 +1,7 @@
+{
+  "id": "band_lantern_bassist",
+  "base": "club_bassist",
+  "label": "Club Bassist",
+  "note": "Issue #1222: the Lantern Market's band's bassist, on an upright_bass. The club's club_bassist (base) in the band's own colours (characters.json band_lantern). Only the look differs.",
+  "archetype": "band_lantern"
+}

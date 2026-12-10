@@ -196,11 +196,24 @@ func _start() -> void:
 		_pending.append(s)
 
 
+## Issue #1222: a place with a dancer on its cantina stage ("dancer": true,
+## TownGen's `cantina_dancer` marker) names her profile in "stage_dancer"
+## (Sootwell's ember dancer); without it she is the cantina dancer.
+static func _stage_dancer(lay: Dictionary, place: Dictionary) -> void:
+	var who := str(place.get("stage_dancer", ""))
+	if who == "":
+		return
+	for mk in lay.get("markers", []):
+		if str(mk.get("id", "")) == "cantina_dancer":
+			mk["soldier"] = who
+
+
 ## A place on its peak: its layout, the peak's frame (`rock`: RockMountain's mesh
 ## frame, y up, the top at `height`) and the town's (`xf`: the layout's own, y 0 on
 ## the top, its floors' middle over the peak's), and its way up.
 static func site(place: Dictionary, st: Dictionary, sp: PlanetSphere, m: Dictionary) -> Dictionary:
 	var lay := SettlementGen.layout(place, st)
+	_stage_dancer(lay, place)
 	var p: Dictionary = m.plan
 	var pl := RockMountain.placement(sp, m.map, p)
 	var g: Transform3D = pl.frame

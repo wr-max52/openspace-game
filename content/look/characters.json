@@ -217,6 +217,81 @@
       "base": "player_smuggler", "height": 1.84, "no_local_props": true,
       "model": { "parts": { "head": ["rave_fin"], "body": ["rave_harness"], "torso": [], "legs": [] }, "tint": { "albedo": "#ffa0b4" } }
     },
+    "dancer_crown": {
+      "note": "Issue #1222: the Crown's veil dancer (soldiers/dancer_crown.json), ruby and gilt. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the horn crest on Stage Whites under a ruby cast, what glows on her gilt.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_horn"], "body": ["rave_whites"], "torso": [], "legs": [] }, "tint": { "albedo": "#e8425a", "emission": "#ffc860" } }
+    },
+    "dancer_pilgrim": {
+      "note": "Issue #1222: the Pilgrims' Rest's lamp dancer (soldiers/dancer_pilgrim.json), pale ochre. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the frond crest on Stage Whites under a pale ochre cast.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_frond"], "body": ["rave_whites"], "torso": [], "legs": [] }, "tint": { "albedo": "#ffdc9c" } }
+    },
+    "dancer_sootwell": {
+      "note": "Issue #1222: Sootwell's ember dancer (soldiers/dancer_sootwell.json), soot and orange. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the horn crest on Neon Leather under an ember cast, what glows on her orange.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_horn"], "body": ["rave_leather"], "torso": [], "legs": [] }, "tint": { "albedo": "#ff8c50", "emission": "#ff6a1e" } }
+    },
+    "dancer_highfold": {
+      "note": "Issue #1222: Highfold's stomp dancer (soldiers/dancer_highfold.json), ranch green. Not the Rave Dancer: the cantina dancer's recipe (cantina_dancer) in Highfold's own cloth (highfold_folk): the riders' sand goggles, the olive work coat and the cantina owner's sand legs. One of the player's pieces at most (CharacterKit._wear_outfit).",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["goggles:sand"], "torso": ["player:olive"], "legs": ["cantina_owner:sand"] } }
+    },
+    "dancer_lantern": {
+      "note": "Issue #1222: the Lantern Market's shadow dancer (soldiers/dancer_lantern.json), black. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the fin crest on the Circuit Harness under a near-black cast.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_fin"], "body": ["rave_harness"], "torso": [], "legs": [] }, "tint": { "albedo": "#5c5a6a" } }
+    },
+    "dancer_tide": {
+      "note": "Issue #1222: the tide world's reef dancer (soldiers/dancer_tide.json), coral and teal. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the frond crest on the Circuit Harness under a teal cast, what glows on her coral.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_frond"], "body": ["rave_harness"], "torso": [], "legs": [] }, "tint": { "albedo": "#8cffe6", "emission": "#ff7a5c" } }
+    },
+    "dancer_ring": {
+      "note": "Issue #1222: the ring station's showgirl (soldiers/dancer_ring.json), gold and white. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the fin crest on Stage Whites under a gold cast.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_fin"], "body": ["rave_whites"], "torso": [], "legs": [] }, "tint": { "albedo": "#ffc85a", "emission": "#fff0c0" } }
+    },
+    "dancer_dark": {
+      "note": "Issue #1222: the dark station's undertow dancer (soldiers/dancer_dark.json), oxblood. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the fin crest on Neon Leather under an oxblood cast.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_fin"], "body": ["rave_leather"], "torso": [], "legs": [] }, "tint": { "albedo": "#b03440", "emission": "#ff2a3a" } }
+    },
+    "dancer_home": {
+      "note": "Issue #1222: the home port's club dancer (soldiers/dancer_home.json), black and brass. The Rave Dancer's kit (see field_dancer_violet: written on the player, a look's base being one level deep), no new render: the horn crest on the Circuit Harness under a dark brass cast, what glows on her amber.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["rave_horn"], "body": ["rave_harness"], "torso": [], "legs": [] }, "tint": { "albedo": "#b08658", "emission": "#ffb040" } }
+    },
+    "band_sootwell": {
+      "note": "Issue #1222: Sootwell's band, rust and soot: a recolour of the club's band (club_band: a guard's helmet, the player's coat, the locals' legs; one of the player's pieces at most), for soldiers/band_sootwell_dj.json, _drummer and _bassist.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["guard:oxblood"], "torso": ["player:rust"], "legs": ["local:darker"] } }
+    },
+    "band_highfold": {
+      "note": "Issue #1222: Highfold's band, ranch olive and sand: a recolour of the club's band (club_band: a guard's helmet, the player's coat, the locals' legs; one of the player's pieces at most), for soldiers/band_highfold_dj.json, _drummer and _bassist.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["guard:desert"], "torso": ["player:olive"], "legs": ["local:lighter"] } }
+    },
+    "band_tide": {
+      "note": "Issue #1222: the tide world's band, sea colours: a recolour of the club's band (club_band: a guard's helmet, the player's coat, the locals' legs; one of the player's pieces at most), for soldiers/band_tide_dj.json, _drummer and _bassist.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["guard:navy"], "torso": ["player:teal"], "legs": ["local:blue"] } }
+    },
+    "band_ring": {
+      "note": "Issue #1222: the ring station's band, white and ivory: a recolour of the club's band (club_band: a guard's helmet, the player's coat, the locals' legs; one of the player's pieces at most), for soldiers/band_ring_dj.json, _drummer and _bassist.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["guard:white"], "torso": ["player:ivory"], "legs": ["local:grey"] } }
+    },
+    "band_dark": {
+      "note": "Issue #1222: the dark station's band, void and dusk: a recolour of the club's band (club_band: a guard's helmet, the player's coat, the locals' legs; one of the player's pieces at most), for soldiers/band_dark_dj.json, _drummer and _bassist.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["guard:void"], "torso": ["player:dusk"], "legs": ["local:darker"] } }
+    },
+    "band_lantern": {
+      "note": "Issue #1222: the Lantern Market's band, black: a recolour of the club's band (club_band: a guard's helmet, the player's coat, the locals' legs; one of the player's pieces at most), for soldiers/band_lantern_dj.json, _drummer and _bassist.",
+      "base": "player_smuggler", "height": 1.84, "no_local_props": true,
+      "model": { "parts": { "head": ["guard:black"], "torso": ["player:black"], "legs": ["local:ash"] } }
+    },
     "barge_duke": {
       "note": "The party barge's boss (party_barge.json boss.look): a fat squid-cyborg, a little squid wired up in a glass tank of glowing yellow liquid on a potbelly-stove robot body in dark metal, very small hands. One rigged model (character_models.json barge_duke), the player's height. Its hips sit far lower than a person's (stubby legs), so it is fitted by height, not by the kit's pelvis.",
       "height": 1.94, "bulk": 1.0,

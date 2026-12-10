@@ -1,0 +1,8 @@
+{
+  "id": "dancer_dark",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: the dark station's undertow dancer. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_dark). Dances the low grind. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_dark",
+  "dance_style": "low_grind"
+}

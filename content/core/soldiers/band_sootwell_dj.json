@@ -1,0 +1,7 @@
+{
+  "id": "band_sootwell_dj",
+  "base": "club_dj",
+  "label": "Club DJ",
+  "note": "Issue #1222: Sootwell's band's DJ, behind a dj_desk. The club's club_dj (base) in the band's own colours (characters.json band_sootwell). Only the look differs.",
+  "archetype": "band_sootwell"
+}

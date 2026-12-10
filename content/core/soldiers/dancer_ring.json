@@ -1,0 +1,8 @@
+{
+  "id": "dancer_ring",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: the ring station's showgirl. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_ring). Dances the five low-gravity dances in turn (cycle) from her own offset. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_ring",
+  "dance_offset": 5
+}

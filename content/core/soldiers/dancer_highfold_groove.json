@@ -1,0 +1,10 @@
+{
+  "id": "dancer_highfold_groove",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: Highfold's stomp dancer off the stage. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_highfold). Stands and sways to the music (groove), as AZ-406's room dancers do at a table. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_highfold",
+  "dance_style": "",
+  "groove": 0.7,
+  "bpm": 100.0
+}

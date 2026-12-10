@@ -1,0 +1,9 @@
+{
+  "id": "dancer_sootwell_roll",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: Sootwell's second ember dancer. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_sootwell). Dances the body roll, so two on one stage never match. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_sootwell",
+  "dance_style": "body_roll",
+  "bpm": 100.0
+}
