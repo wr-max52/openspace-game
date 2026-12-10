@@ -175,6 +175,7 @@
     "note": "Who drinks in the Crown's cantina (TownGen._guards_side, the block AZ-406's guards' cantina uses; places are metres from the door wall, toward the bar negative, and across from the door's line): round tables with the Crown's squid cyborgs (`squids`: the barge bosses' kind, dealt the looks in turn) and the red locals (`patrons`) standing round them.",
     "table": { "r": 0.55, "h": 0.8 },
     "stand": 1.3,
+    "stage_dancer": "dancer_crown",
     "squids": { "soldier": "squid_patron", "prefix": "crown_squid", "looks": ["suite_boss_ruby", "suite_boss_frost", "suite_boss_gilt", "suite_boss_violet"] },
     "patrons": { "soldier": "local_patron", "prefix": "crown_patron" },
     "tables": [
@@ -1195,6 +1196,7 @@
         "folk": "soot",
         "cantina": "large",
         "dancer": true,
+        "stage_dancer": "dancer_sootwell",
         "size": 24,
         "seed": 5,
         "residents": 10,

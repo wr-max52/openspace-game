@@ -1,0 +1,7 @@
+{
+  "id": "band_highfold_drummer",
+  "base": "club_drummer",
+  "label": "Club Drummer",
+  "note": "Issue #1222: Highfold's band's drummer, at a drum_kit. The club's club_drummer (base) in the band's own colours (characters.json band_highfold). Only the look differs.",
+  "archetype": "band_highfold"
+}

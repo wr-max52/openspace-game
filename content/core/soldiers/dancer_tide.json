@@ -1,0 +1,8 @@
+{
+  "id": "dancer_tide",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: the tide world's reef dancer. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_tide). Dances the five low-gravity dances in turn (cycle) from her own offset. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_tide",
+  "dance_offset": 3
+}

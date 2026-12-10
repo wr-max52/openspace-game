@@ -1,0 +1,9 @@
+{
+  "id": "dancer_sootwell",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: Sootwell's ember dancer, on its bar's stage (port_red.json, Sootwell's stage_dancer). A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_sootwell). Dances the low grind; dancer_sootwell_roll is the same dancer on the body roll. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_sootwell",
+  "dance_style": "low_grind",
+  "bpm": 100.0
+}

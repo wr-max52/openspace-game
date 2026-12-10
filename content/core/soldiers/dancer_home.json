@@ -1,0 +1,10 @@
+{
+  "id": "dancer_home",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: the home port's club dancer. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_home). The cantina's own twenty-second dance (dance_loop; dance_style emptied) at the cantina band's beat. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_home",
+  "dance_style": "",
+  "dance_loop": true,
+  "bpm": 100.0
+}

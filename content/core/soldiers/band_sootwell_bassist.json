@@ -1,0 +1,7 @@
+{
+  "id": "band_sootwell_bassist",
+  "base": "club_bassist",
+  "label": "Club Bassist",
+  "note": "Issue #1222: Sootwell's band's bassist, on an upright_bass. The club's club_bassist (base) in the band's own colours (characters.json band_sootwell). Only the look differs.",
+  "archetype": "band_sootwell"
+}

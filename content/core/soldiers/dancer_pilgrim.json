@@ -1,0 +1,9 @@
+{
+  "id": "dancer_pilgrim",
+  "base": "rave_dancer",
+  "label": "Dancer",
+  "note": "Issue #1222: the Pilgrims' Rest's lamp dancer. A Rave Dancer (rave_dancer.json: non-combat, damageable, dances on the spot) in her own look (characters.json dancer_pilgrim). Dances the moon sway. Only what differs from rave_dancer.json is listed.",
+  "archetype": "dancer_pilgrim",
+  "dance_style": "moon_sway",
+  "bpm": 100.0
+}
