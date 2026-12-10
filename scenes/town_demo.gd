@@ -94,6 +94,7 @@ var built_markers := 0
 var nav: TownNav                      ## the walkable surface NPCs path on
 var npcs: Array = []                  ## NpcBody, one per Remnant soldier marker (the garrison)
 var stage_performers: Array = []      ## ambient NPCs (dance, do not join a combat group)
+var club_music: ClubMusic              ## issue #1242: the main town's cantina's music (null without one); its band's own "alive"
 var club_look: ClubDressing           ## issue #261: the club's room and the band's instruments (null without one)
 var garrison: Garrison                ## M15: runs every trooper in town (null with npc_brains off)
 var locals: Array = []                ## NpcBody, one per marker whose profile is in the "locals" faction
@@ -799,6 +800,8 @@ func _build_club_look(st: StagedBuild = null) -> void:
 	club_look = ClubDressing.new()
 	add_child(club_look)
 	await club_look.dress(town, self, st)
+	if club_look.props != null and club_music != null:
+		club_look.props.live_fn = club_music.is_live      # issue #1242: this club's own band, not the scene's
 
 
 func _build_shot_camera() -> void:
@@ -1020,6 +1023,8 @@ func _add_club_music() -> void:
 		if str(z.get("id", "")) == "cantina":
 			var id := str(planet.get("cfg", {}).get("club", Sound.lib().cfg.get("club", {}).get("default", "")))
 			var music := ClubMusic.new().setup(id, z, _player)
+			music.host = self              # issue #1242: the player, if this step ran before they were made
+			club_music = music
 			# Issue #392: the dome is the club: its mix plays in the hall and the pit too.
 			if not (town.data.get("club", {}) as Dictionary).is_empty() and not (town.data.get("station", {}) as Dictionary).is_empty():
 				music.also_inside(town.zones().filter(func(o): return str(o.get("id", "")) in ["hall", "landing_bay"]))
@@ -1556,7 +1561,11 @@ func make_soldier(soldier_id: String, here: Vector3, yaw: float, post_id: String
 	if bool(soldier.get("ambient", false)):
 		stage_performers.append(npc)
 		if bool(soldier.get("band", false)):
-			npc.died.connect(func(): Sound.set_club_live(false))   # issue #261: kill the band, the music stops
+			# Issue #261: kill the band, the music stops. Issue #1242: in the club they
+			# stood in, and no other (the whole scene's only where no club is near).
+			npc.died.connect(func():
+				if not ClubMusic.band_died(npc.global_position):
+					Sound.set_club_live(false))
 	elif npc.faction == "locals":
 		locals.append(npc)
 	else:
