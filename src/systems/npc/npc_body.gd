@@ -1639,6 +1639,9 @@ static func close_on_gun(kit: CharacterKit, body: Node3D, w: Node3D, free_r := t
 		_reach_seats(kit, body, seats, err)
 	skin.set_hold("r", r, 1.0)
 	var l: Dictionary = (hold.get("hands", {}) as Dictionary).get("l", {})
+	# A lowered pistol hangs from the right hand alone: the left stays open.
+	if not seats.has("l") and str(w.get_meta("carry", "rifle")) == "pistol":
+		l = {}
 	skin.set_hold("l", l, 1.0 if seats.has("l") else HALF_GRIP)
 	return true
 

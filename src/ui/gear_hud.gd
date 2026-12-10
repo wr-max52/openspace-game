@@ -11,6 +11,7 @@ var toast_label: Label
 var bar: ProgressBar             ## issue #309: a hold-to-act progress (the console hack); hidden when unused
 var boss_label: Label            ## issue #902: a boss's name over its health bar, top of the screen
 var boss_bar: ProgressBar
+var timer_label: Label           ## the range bet's clock, top of the screen (TrainingRange.clock_changed)
 var _toast_left := 0.0
 var _queued: Array = []          ## [{ text, secs }] tips waiting for the toast on screen to finish
 
@@ -61,6 +62,18 @@ func _ready() -> void:
 	RetroUI.skin(boss_bar)
 	boss_bar.add_theme_font_size_override("font_size", 4)   # no text in it: a thin bar
 	add_child(boss_bar)
+	timer_label = Label.new()
+	timer_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	timer_label.position = Vector2(-300, 110)
+	timer_label.size = Vector2(600, 28)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.add_theme_color_override("font_color", INK)
+	timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	timer_label.add_theme_constant_override("outline_size", 4)
+	timer_label.add_theme_font_size_override("font_size", 22)
+	timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	timer_label.visible = false
+	add_child(timer_label)
 
 
 func _label(from_bottom: float) -> Label:
@@ -100,6 +113,14 @@ func set_boss(title: String, frac: float) -> void:
 	boss_label.visible = frac >= 0.0
 	boss_bar.value = clampf(frac, 0.0, 1.0)
 	boss_label.text = title
+
+
+## A clock at the top of the screen (the range bet's); "" hides it.
+func set_timer(text: String) -> void:
+	if timer_label == null:
+		return
+	timer_label.text = text
+	timer_label.visible = text != ""
 
 
 func toast(text: String, secs: float = 3.0) -> void:

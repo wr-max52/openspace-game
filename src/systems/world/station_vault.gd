@@ -198,7 +198,10 @@ func _process(dt: float) -> void:
 	var kit = demo.get("player_kit")
 	var weapons: PlayerWeapons = kit.weapons if kit != null and is_instance_valid(kit) else null
 	var welder_out := weapons != null and weapons.holder.current == Welder.ITEM and weapons.holder.is_ready()
-	var clicked := not busy and InputMap.has_action("alt_fire") and Input.is_action_pressed("alt_fire") \
+	# A tap counts too (just pressed): a trackpad's two-finger click goes down and
+	# up in one frame, so it is never seen held.
+	var clicked := not busy and InputMap.has_action("alt_fire") \
+		and (Input.is_action_pressed("alt_fire") or Input.is_action_just_pressed("alt_fire")) \
 		and not (weapons != null and weapons.wheel.is_open)
 	var state := "" if busy and running < 0.0 else step(dt, held, p.global_position, welder_out, clicked)
 	if weapons != null and (state == "hacking" or _bar_up):

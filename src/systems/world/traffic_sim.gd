@@ -107,6 +107,7 @@ var _stop_m := 7.0
 var _walk_wait := 3.0
 var _edge_ms := 2.5
 var _clear_you := 1.2
+var _see_you := 2.2              ## how far off its line a person on foot is in its way
 var _cargo: Array = []           ## the cargo table's rows
 var _carriers: Array = []        ## the models that carry cargo
 var _cargo_rng := RandomNumberGenerator.new()
@@ -130,6 +131,9 @@ func _init(track_list: Array, traffic_cfg: Dictionary) -> void:
 	_walk_wait = float(cfg.get("walk_wait_s", 3.0))
 	_edge_ms = float(cfg.get("edge_ms", 2.5))
 	_clear_you = float(cfg.get("clear_of_you_m", 1.2))
+	# A street's walkers keep to the kerb beside its lane: see_person_m says how
+	# far off its line someone on foot is still in its way (else a car's width less 0.5).
+	_see_you = float(cfg.get("see_person_m", _wide - 0.5))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(cfg.get("seed", 1))
 	_cargo = cfg.get("cargo", [])
@@ -582,7 +586,7 @@ func _ahead(c: Car, tr: Dictionary, i: int, look: float, awake: Array, others: A
 	var best_j := i
 	var best_at := Vector3.ZERO
 	var w2 := _wide * _wide
-	var o2 := (_wide - 0.5) * (_wide - 0.5)    # you on the kerb do not stop the lane beside it
+	var o2 := _see_you * _see_you    # you on the kerb do not stop the lane beside it
 	for o: Car in awake:
 		if o == c or o.pos.distance_squared_to(c.pos) > reach2:
 			continue

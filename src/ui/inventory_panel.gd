@@ -590,17 +590,30 @@ func _owned_rows() -> void:
 
 ## Your speeders (WorldState "speeders_owned", one fit each in speeder_fits; a fit
 ## names its model, none = the Sand-boxer): the model's name and class, its paint
-## and parts, what Dorrin pays for it as scrap. They wait in the row outside the
-## back gate, so there is no planet to show. Call by each brings it to you (home
-## planet only).
+## and parts, what Dorrin pays for it as scrap. This planet's wait in the row
+## outside the back gate; Call by each brings it to you. Speeders are kept per
+## planet (WorldState.speeders_on): the ones on other planets follow, each with
+## its planet's name and no Call.
 func _speeder_rows() -> void:
 	speeder_call_buttons.clear()
 	var n := WorldState.count("speeders_owned")
-	if n <= 0:
+	var away: Dictionary = WorldState.speeders_elsewhere()
+	if n <= 0 and away.is_empty():
 		return
 	_heading(list, Objective.line("log_speeders"))
 	for i in n:
 		var fit: Dictionary = WorldState.speeder_fits[i] if i < WorldState.speeder_fits.size() else SpeederUpgrades.new_fit()
+		_speeder_row(fit, i)
+	for planet in away:
+		var where := PlanetGen.display_name(PlanetGen.build(str(planet)))
+		var fits: Array = away[planet]
+		for i in fits.size():
+			_speeder_row(fits[i], i, str(planet), where)
+
+
+## One speeder's row: `fit` in slot `slot`. `planet` "" is one on this planet
+## (with Call); otherwise it waits on `planet` (`where`: its name).
+func _speeder_row(fit: Dictionary, i: int, planet: String = "", where: String = "") -> void:
 		var model := SpeederUpgrades.model_of(fit)
 		if not _vehicles.has(model):
 			_vehicles[model] = HoverModel.load_config(model)
@@ -616,12 +629,15 @@ func _speeder_rows() -> void:
 			bits.append(str(SpeederUpgrades.part(str(id)).get("label", id)).get_slice(" (", 0).to_lower())
 		var detail := (", ".join(PackedStringArray(bits)) if not bits.is_empty() else Objective.line("ledger_stock"))
 		detail += "    %d cr" % SpeederUpgrades.scrap_value(fit)
+		if where != "":
+			detail += "    " + where
 		owned_rows.append("%s: %s" % [shown, detail])
 		var h := _line(list, shown, detail, INK)
 		_icon(h, str(cfg.get("icon", SPEEDER_FALLBACK)), INK)
-		if NameHooks.speeder(cfg, i) != "":
-			_name_editor(h, NameHooks.speeder_key(i))
-		if call_speeder.is_valid():
+		var key := NameHooks.speeder_key(i, planet)
+		if NameHooks.vessel(cfg, key) != "":
+			_name_editor(h, key)
+		if planet == "" and call_speeder.is_valid():
 			var slot := i
 			var st: Dictionary = speeder_call_state.call(slot) if speeder_call_state.is_valid() else { "ok": true, "text": "Call" }
 			var b := _row_button(h, str(st.get("text", "Call")), func():

@@ -13,6 +13,7 @@
     "offer_item",
     "offer_job",
     "comrade",
+    "start_tutorial",
     "trust",
     "refuse_topic",
     "end_conversation"
@@ -161,6 +162,10 @@
     "no_smuggle": [
       "One run at a time, pilot. Finish the last one first."
     ],
+    "tutorial": [
+      "The basics, then! Walk with me, pilot.",
+      "Of course, pilot. One page at a time."
+    ],
     "bye": [
       "Fly safe, pilot!",
       "Come back when you want something faster."
@@ -237,6 +242,7 @@
       "claim",
       "old"
     ],
+    "tutorial": ["tutorial", "basics", "the controls", "teach me", "show me how", "walk me through", "how do i play"],
     "bye": [
       "bye",
       "later",

@@ -4,13 +4,16 @@ extends Node3D
 ## frame that never fights:
 ##   - nothing hurts him: his body is solid (you walk round him, bolts stop on
 ##     him) but nothing on him takes damage,
-##   - the first time you play he says hello and offers the tutorial: the
-##     controls and how things work, a page at a time. The player already spawns
-##     armed; he only explains the weapons. Every game after that (the save says he
-##     has met you) he only calls out one of his "returning" lines,
-##   - [E] beside him opens his menu: Talk, "Buy or sell a ship", "Upgrade your
-##     ships" and the tutorial again (and the rebuild while your wreck waits). The
-##     two shops are submenus (Back returns). He sells every ship in
+##   - the first time you play he says hello in short lines you click past (the
+##     plasma welder handed over in a story save), then shows his menu. Every game
+##     after that (the save says he has met you) he only calls out one of his
+##     "returning" lines,
+##   - [E] beside him opens his menu: Talk, "Show me the basics" (always: the
+##     controls and how things work, a page at a time; the player already spawns
+##     armed, he only explains the weapons), "How do I fix my ship?" while your
+##     wreck waits, "The war", and "Ships and upgrades" (buy, sell back, upgrade:
+##     submenus, Back returns). With AI characters on, asking him for the basics
+##     in the chat runs the same tutorial (start_tutorial, or the Basics keyword). He sells every ship in
 ##     content/core/ships that flies in the atmosphere. A bought ship lands on the spare pad and is yours to fly
 ##     like any other parked ship (ShipPilot.add_berth); one at a time, and he buys
 ##     it back at resale_rate. WorldState.hangar keeps it across saves.
@@ -75,6 +78,8 @@ var _job: Dictionary = {}            ## issue #722: { berth, phase out|weld|back
 var _arm := 0.0                      ## issue #722: his welder, 0 down in his hand, 1 held out to the work
 var _fx: WelderFx                    ## sparks off his nozzle
 var _hull_fx: WelderFx               ## sparks off the hull he is welding
+var _steps: Array = []               ## his intro (or "how do I fix my ship?"), a line at a time
+var _step_i := 0
 
 
 func setup(p_demo, p_player: CharacterBody3D, p_gear: GearController) -> void:
@@ -124,12 +129,13 @@ func met_flag() -> String:
 	return str(cfg.get("met_flag", MET_FLAG))
 
 
+## A label or line from his own file, else T-89's (T-88 and T-99 share his menu).
 func _l(key: String) -> String:
-	return str(labels.get(key, key))
+	return str(labels.get(key, config().get("labels", {}).get(key, key)))
 
 
 func _line(key: String) -> String:
-	return str(lines.get(key, key))
+	return str(lines.get(key, config().get("lines", {}).get(key, key)))
 
 
 # ------------------------------------------------------------------ body
@@ -291,9 +297,11 @@ func _tick_focus() -> void:
 
 # ------------------------------------------------------------------ talk
 
-## The hello at startup, and the offer of the tutorial. A player he has met
-## before (the save's MET_FLAG) gets one of his returning lines instead, called
-## out across the pit: no menu, nothing in their way.
+## The hello at startup. A player he has never met gets his intro: short lines,
+## one at a time, each clicked past (Next), the plasma welder handed over in a
+## story save, then his menu (the basics, how to fix your ship, the war, ships and
+## upgrades). A player he has met before (the save's MET_FLAG) gets one of his
+## returning lines instead, called out across the pit: no menu, nothing in their way.
 func greet() -> void:
 	greeted = true
 	_greet_left = -1.0
@@ -302,12 +310,20 @@ func greet() -> void:
 		_say(returning_line())
 		return
 	WorldState.set_flag(met_flag())
-	if (cfg.get("tutorial", []) as Array).is_empty():
-		# T-99 runs no tutorial (T-89 did, down in the pit): his hello and his shop.
-		_open(str(cfg.get("greeting", "")) + _repair_line() + _story_line() + _welder_gift(), top_options(), _on_top)
-		return
-	_open(str(cfg.get("greeting", "")) + _repair_line() + _story_line() + _welder_gift() + "\n\n" + str(cfg.get("offer_tutorial", "")),
-		[{ "id": "yes", "text": _l("yes_tutorial") }, { "id": "no", "text": _l("no_tutorial") }], _on_offer)
+	var steps := []
+	for l in _greeting_lines():
+		steps.append({ "say": l })
+	for l in _story_line().split("\n", false):
+		if l.strip_edges() != "":
+			steps.append({ "say": l.strip_edges() })
+	steps.append_array(_welder_steps())
+	_run_steps(steps)
+
+
+## His hello: "greeting_lines" (each its own click), else the one "greeting".
+func _greeting_lines() -> Array:
+	var gl: Array = cfg.get("greeting_lines", [])
+	return gl if not gl.is_empty() else [str(cfg.get("greeting", ""))]
 
 
 func returning_line() -> String:
@@ -315,25 +331,23 @@ func returning_line() -> String:
 	return str(all[randi() % all.size()]) if not all.is_empty() else _line("hello_again")
 
 
-func _on_offer(id: String) -> void:
-	if id == "yes":
-		start_tutorial()
-	else:
-		_say(_line("skipped"))
-
-
 ## [E] beside him: the chat box (issue #305: talk first; his shops are on its
 ## keyword row), or his top menu with no conversation host. In the story he never
-## calls out first, so the first [E] is his hello and the tutorial offer.
+## calls out first, so the first [E] is his hello. A story save he has met but not
+## yet handed the welder (walked off mid-intro, or a save from before it) gets the
+## welder first.
 func talk() -> void:
 	if not greeted and not WorldState.has_flag(met_flag()):
 		greet()
 		return
-	var gift := _welder_gift()          # issue #722: a save from before the welder gets it now
-	if gift == "" and spot != null and chat():
+	if _welder_pending():
+		_beep()
+		_run_steps(_welder_steps())
+		return
+	if spot != null and chat():
 		return
 	_beep()
-	_open(_line("hello_again") + _repair_line() + _story_line() + gift, top_options(), _on_top)
+	_open(_line("hello_again") + _repair_line() + _story_line(), top_options(), _on_top)
 
 
 ## Issue #64: while the story starts with him, he sends you to Oda.
@@ -342,17 +356,100 @@ func _story_line() -> String:
 	return " " + str(b.say) if not b.is_empty() else ""
 
 
-## Issue #722: in a story save he hands you the plasma welder, once (his
-## "welder_gift" line, which also says what fixing your own ship costs). "" when
-## he has given it already, has none to give, or it is free roam (you start with one).
-func _welder_gift() -> String:
-	if not WorldState.story_mode() or not cfg.has("welder_gift") or WorldState.has_flag(WELDER_FLAG):
-		return ""
+# ------------------------------------------------------------------ his intro, a line at a time
+
+## Steps he says one at a time: { say, opts (default: Next), on }. `on` names
+## what a pick does before the next step ("welder", "labour", "war_ask"). After
+## the last one, his top menu ("intro_menu").
+func _run_steps(steps: Array) -> void:
+	_steps = steps
+	_step_i = 0
+	_show_step("")
+
+
+func _show_step(before: String) -> void:
+	if _step_i >= _steps.size():
+		_steps = []
+		_open((before + "\n\n" if before != "" else "") + _line("intro_menu"), top_options(), _on_top)
+		return
+	var st: Dictionary = _steps[_step_i]
+	var opts: Array = st.get("opts", [{ "id": "next", "text": _l("next") }])
+	_open((before + "\n\n" if before != "" else "") + str(st.say), opts, _on_step)
+
+
+## A pick on one of his intro lines. Esc ("") walks away: the rest is not said
+## (a welder still to give waits for your next [E]).
+func _on_step(id: String) -> void:
+	if _step_i >= _steps.size():
+		return
+	if id == "":
+		_steps = []
+		return
+	var st: Dictionary = _steps[_step_i]
+	var before := ""
+	match str(st.get("on", "")):
+		"welder":
+			_give_welder()
+		"labour":
+			if id == "rebuild":
+				rebuild()
+				before = said
+		"war_ask":
+			_steps = []
+			if id == "war":
+				start_remnant_talk()
+			else:
+				said = _line("anything_else")
+				_menu(top_options(), _on_top)
+			return
+	_step_i += 1
+	_show_step(before)
+
+
+## Issue #722: in a story save he hands you the plasma welder, once: "a spare,
+## is it yours?" and you take it without a word. Not in free roam (you start with
+## one), nor from a salesman with no welder to give (T-99).
+func _welder_pending() -> bool:
+	return WorldState.story_mode() and cfg.has("welder_hand") and not WorldState.has_flag(WELDER_FLAG)
+
+
+func _welder_steps() -> Array:
+	if not _welder_pending():
+		return []
+	var out := [{ "say": str(cfg.welder_hand),
+		"opts": [{ "id": "take", "text": _l("take_welder"), "tile": _l("take_tile"), "icon": "gear" }], "on": "welder" }]
+	if cfg.has("welder_taken"):
+		out.append({ "say": str(cfg.welder_taken) })
+	return out
+
+
+func _give_welder() -> void:
+	if WorldState.has_flag(WELDER_FLAG):
+		return
 	WorldState.set_flag(WELDER_FLAG)
 	if not Welder.owned():
 		WorldState.inventory.add(Welder.ITEM)
 	WorldState.log_event("T-89 gave the player a plasma welder.", "pit")
-	return "\n\n" + str(cfg.welder_gift) % Welder.ship_flasks()
+	if needs_rebuild():
+		Story.event("repair_quoted")      # the wreck is yours: the "Rebuild your ship" quest
+
+
+## "How do I fix my ship?": the quantonium a weld of your own takes, his labour
+## as the other way (with a Rebuild button), then whether you know of the war.
+func fix_steps() -> Array:
+	Story.event("repair_quoted")
+	var fs: Array = cfg.get("fix_ship", [])
+	var q := str(fs[0]) if fs.size() > 0 else ""
+	var labour := str(fs[1]) if fs.size() > 1 else _line("repair_quote")
+	var out := []
+	if q != "":
+		out.append({ "say": q % Welder.ship_flasks() })
+	out.append({ "say": labour % rebuild_price(), "on": "labour",
+		"opts": [{ "id": "rebuild", "text": _l("rebuild") % [ship_label(wreck_id()), rebuild_price()] },
+			{ "id": "self", "text": _l("weld_myself"), "tile": _l("weld_myself_tile"), "icon": "repair" }] })
+	out.append({ "say": _line("war_ask"), "on": "war_ask",
+		"opts": [{ "id": "war", "text": _l("war_yes") }, { "id": "later", "text": _l("war_no"), "tile": _l("war_no_tile"), "icon": "no" }] })
+	return out
 
 
 ## Issue #206: the rebuild's price, while your wreck waits (the quest goes in the log).
@@ -515,26 +612,40 @@ func ship_label(ship_id: String) -> String:
 	return str(content.get_ship(ship_id).get("label", ship_id))
 
 
-## His top menu: a chat (when he has a brain), the rebuild while your wreck waits,
-## the two shops (submenus) and the tutorial again. Upgrades only once you own a ship.
+## His top menu: a chat (when he has a brain), the patch-up while your shot-up
+## ship waits, the basics (always), how to fix your ship while your wreck waits,
+## the war, and his ships and upgrades (one submenu).
 func top_options() -> Array:
 	var out := []
 	if spot != null:
 		out.append({ "id": "chat", "text": _l("chat") })
 	if needs_repair():
 		out.append({ "id": "repair", "text": _l("repair") % [ship_label(Fleet.ship_of(Fleet.primary())), repair_fee()] })
+	if not tutorial_pages().is_empty():
+		out.append({ "id": "tutorial", "text": _l("tutorial") })
 	if needs_rebuild():
-		out.append({ "id": "rebuild", "text": _l("rebuild") % [ship_label(wreck_id()), rebuild_price()] })
-		if not WorldState.has_flag(WorldState.COMRADE):
-			out.append({ "id": "comrade", "text": _l("comrade") })
-	out.append({ "id": "group:buy", "text": _l("menu_buy") })
+		out.append({ "id": "fix", "text": _l("fix"), "tile": _l("fix_tile"), "icon": "rebuild" })
+	if not remnant_pages().is_empty():
+		out.append({ "id": "war", "text": _l("war") })
+	out.append({ "id": "group:shop", "text": _l("menu_shop"), "tile": _l("shop_tile"), "icon": "buy" })
+	return out
+
+
+## "Ships and upgrades": buy, sell back the one on your pad, upgrade the ones you
+## own. Back (Esc) is his top menu.
+func shop_options() -> Array:
+	var out := [{ "id": "group:buy", "text": _l("menu_buy") }]
 	if WorldState.hangar != "":
 		out.append({ "id": "group:sell", "text": _l("menu_sell") % [ship_label(WorldState.hangar), resale(WorldState.hangar)] })
 	if not ShipUpgrades.owned().is_empty():
 		out.append({ "id": "group:upgrades", "text": _l("menu_upgrades") })
-	if not tutorial_pages().is_empty():
-		out.append({ "id": "tutorial", "text": _l("tutorial") })
+	out.append({ "id": "back", "text": _l("back") })
 	return out
+
+
+## The shop has more than Buy in it (a ship to sell back, or ships to upgrade).
+func _shop_has_more() -> bool:
+	return shop_options().size() > 2
 
 
 ## "Buy a ship" (issue #951): every ship in stock as a card, under a type tab
@@ -608,17 +719,27 @@ func _group_options(group: String) -> Array:
 
 
 func _on_top(id: String) -> void:
-	if id.begins_with("group:"):
+	if id == "group:shop" and not _shop_has_more():
+		id = "group:buy"                  # nothing to sell or upgrade yet: straight to the lot
+	if id == "group:shop":
+		said = _line("shop_pitch")
+		_menu(shop_options(), _on_top)
+	elif id.begins_with("group:"):
 		var g := id.substr(6)
 		said = _group_line(g)
 		_menu(_group_options(g), _on_group.bind(g))
+	elif id == "back":
+		said = _line("anything_else")
+		_menu(top_options(), _on_top)
+	elif id == "fix":
+		_run_steps(fix_steps())
 	elif id == "rebuild":
 		rebuild()
 		_menu(top_options(), _on_top, true)
 	elif id == "repair":
 		repair()
 		_menu(top_options(), _on_top, true)
-	elif id == "comrade":
+	elif id in ["war", "comrade"]:
 		start_remnant_talk()
 	elif id == "tutorial":
 		start_tutorial()
@@ -631,8 +752,12 @@ func _on_top(id: String) -> void:
 ## Esc walks away.
 func _on_group(id: String, group: String) -> void:
 	if id == "back":
-		said = _line("anything_else")
-		_menu(top_options(), _on_top)
+		if _shop_has_more():
+			said = _line("shop_pitch")
+			_menu(shop_options(), _on_top)       # back to "Ships and upgrades"
+		else:
+			said = _line("anything_else")
+			_menu(top_options(), _on_top)
 		return
 	if id.begins_with("buy:"):
 		buy(id.substr(4))
@@ -950,6 +1075,11 @@ func start_remnant_talk() -> void:
 
 func _show_story_page() -> void:
 	var pages := remnant_pages()
+	if story_page >= pages.size() and WorldState.has_flag(WorldState.COMRADE):
+		story_page = -1                   # a comrade already: no question this time
+		said = _line("comrade_again") % rebuild_price() if needs_rebuild() else _line("comrade_still")
+		_menu(top_options(), _on_top)
+		return
 	if story_page >= pages.size():
 		story_page = -1
 		_open(_line("remnant_question"), [{ "id": "down", "text": _l("down_with_them") },
@@ -1059,6 +1189,7 @@ func attach_host(h: ConversationHost) -> void:
 	brain.sale_offered.connect(_on_ship_offered)
 	brain.item_offered.connect(_on_upgrade_offered)
 	brain.comrade_declared.connect(func(): comrade())
+	brain.tutorial_started.connect(_tutorial_from_chat, CONNECT_DEFERRED)
 	host.panel.sale_answered.connect(_on_ship_answer)
 
 
@@ -1067,6 +1198,8 @@ func shortcuts() -> Array:
 	var out := [{ "id": "go_ships", "label": _l("key_ships") }]
 	if not ShipUpgrades.owned().is_empty():
 		out.append({ "id": "go_upgrades", "label": _l("key_upgrades") })
+	if not tutorial_pages().is_empty():
+		out.append({ "id": "go_tutorial", "label": _l("key_tutorial") })
 	out.append({ "id": "go_menu", "label": _l("key_menu") })
 	return out
 
@@ -1079,8 +1212,18 @@ func _on_shortcut(id: String) -> void:
 	if id in ["go_ships", "go_upgrades"]:
 		var g := "buy" if id == "go_ships" else "upgrades"
 		_open(_group_line(g), _group_options(g), _on_group.bind(g))
+	elif id == "go_tutorial":
+		start_tutorial()
 	else:
 		_open(_line("anything_else"), top_options(), _on_top)
+
+
+## His chat's start_tutorial (asked for the basics): the chat closes and his
+## tutorial cards run, the same pages as his menu's "Show me the basics".
+func _tutorial_from_chat() -> void:
+	if host != null and host.is_talking():
+		host.end_talk()
+	start_tutorial()
 
 
 ## The chat's first line while your wreck waits: the rebuild's price (and the

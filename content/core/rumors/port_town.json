@@ -8,10 +8,10 @@
     { "id": "r_patrol_hunt", "text": "The Remnant are asking which ship lifted out of the pit before their patrol went quiet. They have not asked me yet.", "requires": { "flags": ["remnant_patrol_beaten"], "tier": "regular" }, "weight": 3 },
     { "id": "r_limped_home", "text": "A ship came back into the pit trailing smoke yesterday. Whoever flies it should buy a drink and count their fingers.", "requires": { "flags": ["ship_limped_home"] }, "weight": 2 },
     { "id": "r_street_shots", "text": "Someone's been letting off a blaster in the street. The Remnant noticed, and they're counting.", "requires": { "flags": ["shots_in_street"] }, "weight": 4 },
-    { "id": "r_range", "text": "The practice range down in the pit has a standing bet: knock all five targets flat in under twenty seconds.", "requires": { "not_flags": ["range_record"] }, "weight": 1 },
-    { "id": "r_range_record", "text": "Somebody finally cleared the practice range under twenty. The losers are still paying.", "requires": { "flags": ["range_record"] }, "weight": 2 },
-    { "id": "r_remote", "text": "There's a sparring drone in the pit that spits stun bolts at anyone with a blade out. Good practice, if you like being stung.", "requires": { "not_flags": ["range_remote_tamed"] }, "weight": 1 },
-    { "id": "r_remote_tame", "text": "That sparring drone in the pit is lonelier than it looks. Turn five of its bolts in a row with a blade, no misses, and it decides you're its owner and follows you home.", "requires": { "not_flags": ["range_remote_tamed"] }, "weight": 5 },
+    { "id": "r_range", "text": "The practice range down in the pit has a standing bet: knock all five targets flat in under thirty seconds.", "requires": { "not_flags": ["range_record"] }, "weight": 1 },
+    { "id": "r_range_record", "text": "Somebody finally cleared the practice range under thirty. The losers are still paying.", "requires": { "flags": ["range_record"] }, "weight": 2 },
+    { "id": "r_remote", "text": "There's a sparring drone in the pit that spits stun bolts at anyone with a blade out. Good practice, if you like being stung.", "requires": { "story": "sparring", "not_flags": ["range_remote_tamed"] }, "weight": 1 },
+    { "id": "r_remote_tame", "text": "That sparring drone in the pit is lonelier than it looks. Turn five of its bolts in a row with a blade, no misses, and it decides you're its owner and follows you home.", "requires": { "story": "sparring", "not_flags": ["range_remote_tamed"] }, "weight": 5 },
     { "id": "r_remote_gone", "text": "Somebody walked off with the sparring drone from the pit. The range is quiet without it.", "requires": { "flags": ["range_remote_tamed"] }, "weight": 2 },
     { "id": "r_droid_merchant", "text": "The droid merchant in the market sells floaters and cargo boxes for fifty, and those skinny shooters for a hundred. They buy them back cheaper, naturally.", "requires": {}, "weight": 2 },
     { "id": "r_droid_wrecks", "text": "Droids get dumped in the deep desert all the time. Find one still in one piece and ten minutes with a spanner gets you a friend for life. Well, ten seconds.", "requires": {}, "weight": 2 },
@@ -25,7 +25,7 @@
     { "id": "r_gate_fight", "text": "There was shooting at the front gate. The Remnant are walking around like someone stepped on their boots.", "requires": { "flags": ["gate_fight"] }, "weight": 5 },
     { "id": "r_gate_dead", "text": "Two gate guards came back from their shift on stretchers. Somebody's going to get blamed, and it's not going to be the stretchers.", "requires": { "flags": ["gate_guards_down"] }, "weight": 5 },
     { "id": "r_gate_bribed", "text": "Word is the gate took someone's coin last night and forgot their face. Happens more than they admit.", "requires": { "flags": ["bribed_gate"], "tier": "regular" }, "weight": 3 },
-    { "id": "r_cache", "text": "Somebody left a drop out past the front gate. Unmarked cells. The fence in the market would pay, if you could get them past the gate.", "requires": { "tier": "regular", "not_flags": ["contraband_confiscated"] }, "weight": 2 },
+    { "id": "r_cache", "text": "Somebody left a drop out past the front gate. Unmarked cells. The fence in the market would pay, if you could get them past the gate.", "requires": { "story": "smuggle_1", "tier": "regular", "not_flags": ["contraband_confiscated"] }, "weight": 2 },
     { "id": "r_confiscated", "text": "The gate took a case of cells off somebody today. The fence is in mourning.", "requires": { "flags": ["contraband_confiscated"] }, "weight": 4 },
     { "id": "r_alarm", "text": "The klaxon went off at the barracks today. Half the garrison ran to the front gate with their boots untied.", "requires": { "flags": ["gate_fight"] }, "weight": 3 },
     { "id": "r_noon", "text": "Nobody sane walks the market at noon. The sun out there has a grudge.", "requires": { "time": ["noon"] }, "weight": 1 },
@@ -45,6 +45,7 @@
    "text": "Somebody stashed a jetpack up on top of the cantina's tower and never came back for it. Take the stairs; it's still up there.",
    "requires": {
     "mode": "story",
+    "story": "jetpack",
     "not_flags": [
      "pit_jetpack_taken"
     ]

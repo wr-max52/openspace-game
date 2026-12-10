@@ -163,7 +163,8 @@ Each phase is one PR, and the game works after each one.
    and at its foot, a lit road runs down from outside the port's gate to the
    valley floor, and the valley's roads leave from a road round its foot (the
    Underway). Still to come from the first plan for this phase: shelves as town
-   floors with doors on two levels, and stairs and lifts between shelves.
+   floors with doors on two levels, and stairs between shelves (the lifts are
+   in: see "Lifts between shelves").
 5. **The skyway and merge ramps.** Done: see "The skyway" under "In the game".
    One level loop of deck 2.9 km long, 60 m over the valley floor, round the
    Crown and north between the Foundry and Lantern, on piers; three merge ramps
@@ -597,8 +598,19 @@ in now. All of it is data: the planet's `city_life` block, one entry a centre
 - **Cost, measured in the scene.** The whole red world draws 2.1 to 5.4 million
   triangles a frame in these pictures. The city's share is 0.23 to 1.4 million
   and 350 to 870 draws, shadows included; from the port it is 0.33 million.
-- **Not yet:** stairs and lifts between shelves, people in the city streets
-  and the shanty, the six new villages, homesteads.
+- **Lifts between shelves.** Glass lifts (the mountain towns' lift, its car
+  2.2 m across) from one shelf's street to the next one's up, two on each step
+  spread round the rock: 24 in all (the Crown 4, Sootwell 6, the Pilgrims'
+  Rest 6, Lantern Market 8; the villages' shelves are too narrow). Each stands
+  on the lower street where a block would be, against the wall, its door out
+  onto the street; its top door opens onto a short deck across the upper
+  shelf's rail. They keep off the rock's ramps and stairs, its columns, the
+  towers, the roads in the air and a place's gate side, and never land on a
+  top with a town or the port on it (`HeightsCity.lift_spots`, numbers in
+  heights_city.json `lift`). Built with their wedge, asleep until someone is
+  within 120 m.
+- **Not yet:** stairs between shelves, people in the city streets and the
+  shanty, the six new villages, homesteads.
 
 ### Districts
 
@@ -1084,6 +1096,46 @@ Left in each: before; right: now.
 Not done: the barracks view measured slower on some runs (noisy here; the
 physics tick with ~90 people awake is the likely cost), and the three small
 ledges have no room for homes on top.
+
+### Street scenes (issue #1157)
+
+Small scenes on the quarters' streets, about one every 50 to 60 m of street:
+a chai cart (a keeper pouring from high, patrons sipping on stools, steam), a
+smokers' corner (embers, a puff after each drag), a trash heap (a scavenger
+crouched over it, a stray dog that trots off when you walk up), a water tap
+(three queue with jars and the queue moves up), a wall shrine (flickering
+candles, offerings, incense, pennants, someone kneeling), a pocket garden in an
+empty lot (raised beds, a small tree, a water channel, a bench sitter, a
+gardener), a busker with a hand drum (three listening, one dancing, a club
+track of the planet's playing faintly from them). [E] at a chai cart buys a
+glass (credits for stamina); [E] by the busker's tin drops a coin.
+`street_scenes.gd` plans
+where (`content/core/planets/street_scenes.json`; a centre's
+`city_life.*.street_scenes` changes the mix): first an empty lot open to its
+lane (`quarter.yard_share`), then a nook on the street's edge clear of doors,
+parked speeders, squares and gates; a walker whose line ran through it walks
+round it. `street_scene.gd` builds one: boxes and cylinders from the town kit
+merged to a mesh a material, and the centre's own folk as posed looks (no
+brains), moved by `StreetMoves`. They stand on the shelves too, against a
+block's front beside its door (`plan_shelves`, from `dress_centre`'s
+`fronts`), and in the shanty belt's empty lots (`plan_lots`, from `shanty`'s
+`lots`), on every centre and village: the Lantern, Tarn Ledge, Kiln and Wren
+have no quarter, so only these, with their own folk. 712 on the planet (the
+Crown 328). One `StreetSceneLife` under the Heights builds them all by
+distance, the props in one tick and a person a tick after (about 2 ms each),
+at most 10 at once. In the Crown's streets 5 to 10 are built at once; they add
+40 to 400 draws and 0.1 to 0.9 million triangles, nearly all of it the people.
+
+| | |
+|---|---|
+| ![chai cart](street_chai.jpg) | ![smokers](street_smokers.jpg) |
+| ![trash heap](street_trash.jpg) | ![water tap](street_tap.jpg) |
+| ![a chai cart on the wall street](street_chai_city.jpg) | ![a water tap by the street](street_tap_city.jpg) |
+| ![wall shrine](street_shrine.jpg) | ![pocket garden](street_garden.jpg) |
+| ![busker](street_busker.jpg) | ![a busker on the wall street](street_busker_city.jpg) |
+| ![a garden in an empty lot](street_garden_city.jpg) | ![a chai cart on a shelf](street_shelf_chai.jpg) |
+| ![a shrine beside a shelf block's door](street_shelf_shrine.jpg) | ![a trash heap on a shelf](street_shelf_trash.jpg) |
+| ![a water tap in a shanty lot](street_lot_tap.jpg) | ![a chai cart in a shanty lot](street_lot_chai.jpg) |
 
 ## The city pieces
 

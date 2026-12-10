@@ -29,6 +29,7 @@ extends RefCounted
 
 const KIT_PATH := "res://content/core/planets/town_kit.json"
 const BreakerYard := preload("res://src/systems/planets/breaker_yard_layout.gd")
+const CellBlock := preload("res://src/systems/planets/cell_block.gd")
 const TownPalace := preload("res://src/systems/planets/town_palace.gd")
 
 var kit: Dictionary = {}
@@ -1311,6 +1312,12 @@ func _dome_wing(wd: Dictionary, d: Vector2, pit: Vector2, half: float, pring: fl
 		out["farm"] = k.farm                # issue #1014: how its crops are drawn (FarmDressing)
 	if k.has("hull"):
 		out["hull"] = k.hull                # issue #1015: the breaker yard's hull and scaffold (BreakerYard)
+	if k.has("wrecks"):
+		out["wrecks"] = k.wrecks            # the breaker yard's other wreck sections (BreakerYard.build_more)
+	if k.has("lines"):
+		out["lines"] = k.lines              # the droid works' belts and furnaces (WeldLine)
+	if k.has("cells"):
+		out["cells"] = k.cells              # the cell tiers round the wall (CellBlock)
 	return out
 
 
@@ -1331,8 +1338,14 @@ func _dome_parts(id: String, c: Vector2, g: Vector2, r: float, k: Dictionary) ->
 	# scaffold levels are floors you walk, the plating behind the decks, the arch's
 	# foot and its bulkhead are walls; people stand on them like any floor.
 	if k.has("hull"):
-		var yard := BreakerYard.layout(k.hull)
 		var more: Array = []
+		var walls: Array = []
+		var floors: Array = []
+		for hb in [k.hull] + (k.get("wrecks", []) as Array):
+			var yd := BreakerYard.layout(hb)
+			floors.append_array(yd.floors)
+			walls.append_array(yd.walls)
+		var yard := { "floors": floors, "walls": walls }
 		for f in yard.floors:
 			var top := float(f.y)
 			_dome_box("%s_%s_%d" % [id, str(f.draw), n], zone, "floor", c, g, float(f.a0), float(f.a1), float(f.b0), float(f.b1),
@@ -1357,6 +1370,23 @@ func _dome_parts(id: String, c: Vector2, g: Vector2, r: float, k: Dictionary) ->
 		_dome_box("%s_ramp_%d" % [id, n], zone, "ramp", c, g, float(rp[0]), float(rp[1]), float(rp[2]), float(rp[3]),
 			float(rp[4]), float(rp[5]), { "rise_toward": _face_of(up) })
 		n += 1
+	# The droid works ("lines"): each belt is cover you crouch behind, its furnace
+	# past the belt's gate end a solid (both drawn by WeldLine).
+	var ln: Dictionary = k.get("lines", {})
+	if not ln.is_empty():
+		var ly := float(ln.get("y", 0.0))
+		var bs: Array = ln.get("belt", [1.3, 0.95])
+		var fs: Array = ln.get("furnace", [3.0, 2.6, 3.4])
+		n = 1
+		for bt in ln.get("belts", []):
+			var a0 := float(bt[0])
+			var a1 := float(bt[1])
+			var b := float(bt[2])
+			_dome_box("%s_belt_%d" % [id, n], zone, "cover", c, g, a0, a1, b - float(bs[0]) * 0.5 - 0.06, b + float(bs[0]) * 0.5 + 0.06,
+				ly, ly + float(bs[1]), { "draw": "conveyor" })
+			_dome_box("%s_furnace_%d" % [id, n], zone, "solid", c, g, a1 + 0.2, a1 + 0.2 + float(fs[0]), b - float(fs[1]) * 0.5, b + float(fs[1]) * 0.5,
+				ly, ly + float(fs[2]), { "draw": "furnace" })
+			n += 1
 	var bzone := str(k.get("zone", ""))
 	for sd in k.get("solids", []):
 		var at: Array = sd.at
@@ -1450,6 +1480,26 @@ func _dome_parts(id: String, c: Vector2, g: Vector2, r: float, k: Dictionary) ->
 		if p.size() > 5 and str(p[5]) == "cut":
 			mk["profile"] = { "welds": true }   # TownDemo lays it over the profile
 		_markers.append(mk)
+		n += 1
+	# The cells round the wall ("cells"): an inmate in each of its "prisoners"
+	# ([degrees from the gate toward +b, tier]), standing in the cell nearest there.
+	var cc: Dictionary = k.get("cells", {})
+	n = 1
+	for pr in cc.get("prisoners", []):
+		var sp := CellBlock.spot(cc, r, float(pr[0]), int(pr[1]))
+		if sp.is_empty():
+			continue
+		var at: Vector3 = sp.at
+		var fc: Vector3 = sp.face
+		var q := _dl(c, g, at.x, at.z)
+		var f := _dl(c, g, fc.x, fc.z)
+		if at.y > 0.01:
+			# A tier's slab is the station's (CellBlock); this hidden plate under their
+			# feet is what the town knows they stand on.
+			_dome_box("%s_cell_floor_%d" % [id, n], zone, "floor", c, g, at.x - 0.5, at.x + 0.5, at.z - 0.5, at.z + 0.5,
+				at.y - 0.3, at.y, { "draw": "cell_floor" })
+		_markers.append({ "id": "%s_cell_%d" % [id, n], "pos": [snappedf(q.x, 0.1), at.y, snappedf(q.y, 0.1)], "role": "ambient",
+			"soldier": _person(people, walkers + n), "face": [snappedf(f.x, 0.1), at.y, snappedf(f.y, 0.1)] })
 		n += 1
 	var gate := _dl(c, g, r, 0.0)
 	for p in k.get("posts", []):

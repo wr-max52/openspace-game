@@ -34,6 +34,7 @@ extends RefCounted
 
 const DATA := "res://content/look/heights_city.json"
 const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
+const Facade := preload("res://src/systems/world/heights_facade.gd")
 ## How far in from a shelf's edge its rail stands.
 const EDGE_M := 1.4
 
@@ -295,6 +296,67 @@ static func neon(mats: LookMaterials, i: int, style := "noir") -> StandardMateri
 	return glow(mats, Color(str(ns[absi(i) % ns.size()])), float(d.neon_energy))
 
 
+# ---------------------------------------------------------------- the facade palette
+
+static var _pals := {}
+
+
+static func _flat(m: Material) -> Material:
+	_lies_flat[m.get_instance_id()] = true
+	return m
+
+
+## A look's facade palette (heights_city.json `facade`, HeightsFacade): its
+## numbers and one shared material a colour, made once a session. Stone's
+## trims, shutters and letters stand in where a noir look has none. Everything
+## in it lies on a body bigger than itself, so none throws a shadow of its own.
+static func facade_pal(kit, mats: LookMaterials, style: String) -> Dictionary:
+	var key := "%s/%d/%d" % [style, mats.get_instance_id(), kit.metal.get_instance_id()]
+	if _pals.has(key) and is_instance_valid((_pals[key] as Dictionary).glass):
+		return _pals[key]
+	var fd: Dictionary = data().get("facade", {})
+	var noir := is_noir(style)
+	var st: Dictionary = fd.get("stone", {})
+	var f: Dictionary = (fd.get("noir", {}) as Dictionary).duplicate() if noir else st.duplicate()
+	if noir:
+		f.merge((fd.get("districts", {}) as Dictionary).get(style, {}), true)
+	for k in ["trims", "shutters", "letters", "awnings", "cloth", "boards", "bulbs"]:
+		if not f.has(k):
+			f[k] = st.get(k)
+	var trims: Array = []
+	for t in f.trims:
+		trims.append(_flat(surface(mats, t)))
+	var shutters: Array = []
+	for t in f.shutters:
+		shutters.append(_flat(surface(mats, t)))
+	var boards: Array = []
+	for t in f.boards:
+		boards.append(_flat(surface(mats, t)))
+	# (A cloth is dyed cloth by its colour, or a surface: the market's banners
+	# are its awnings' paint, one material for both.)
+	var cloth: Array = []
+	for c in f.cloth:
+		cloth.append(_flat(surface(mats, c) if c is Array else mats.cloth(Color(str(c)))))
+	var bulbs: Array = []
+	for c in f.bulbs:
+		bulbs.append(glow(mats, Color(str(c)), float(f.get("bulb_energy", 2.6))))
+	var neons: Array = []
+	if noir:
+		for k in (look_of(style).neons as Array).size():
+			neons.append(neon(mats, k, style))
+	var p := {
+		"f": f, "line": fd.get("line", {}), "tower": fd.get("tower", {}), "home": fd.get("home", {}), "shack": fd.get("shack", {}),
+		"trims": trims if not noir else [trim_mat(kit, mats, style)], "shutters": shutters, "boards": boards, "cloth": cloth,
+		"bulbs": bulbs, "neons": neons, "awnings": f.awnings,
+		"letters": _flat(surface(mats, f.letters)),
+		"glass": _flat(mats.flat(Color(str(f.get("glass", "#1d2428"))), 0.15, 0.6)),
+		"plant": _flat(mats.flat(Color(str(f.get("plant", "#5f7a3c"))), 0.95)),
+		"metal": kit.metal, "trim": trim_mat(kit, mats, style),
+	}
+	_pals[key] = p
+	return p
+
+
 ## How high a rock stands at `p` (in its own frame): the top of the highest
 ## shelf over that spot, 0 off its foot.
 static func rock_height(plan: Dictionary, p: Vector2) -> float:
@@ -402,6 +464,10 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 			var fz := lz * 0.5 - 0.7 if _h(i, 7, 0) < 0.5 else -lz * 0.5 + 0.7
 			kit.part(kit.box(0.25, fh, 0.9), neon(mats, i, style), Vector3(lx * 0.5 + 0.6, 3.4 + fh * 0.5, fz))
 		if noir:
+			var fs := Facade.scheme(facade_pal(kit, mats, style), i)
+			if fs.runner and h > 6.0 and not Facade.off:
+				for e in [-1.0, 1.0]:
+					kit.part(kit.box(0.1, h - 3.4, 0.1), fs.neon, Vector3(lx * 0.5 + 0.05, 3.4 + (h - 3.4) * 0.5, e * (lz * 0.5 + 0.05)))
 			_district_block(kit, mats, nr, style, lx, lz, h, i, plaza, true, 0.0)
 		return
 	var every := maxi(1, int(d.block.ledge_floors))
@@ -427,28 +493,50 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 			kit.antennas(Vector3(-lx * 0.25, h, -lz * 0.2), 3.5 + _h(i, 2, 0) * 2.5, PI * 0.5)
 	var dz := clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0)
 	kit.door(TownBuildings.on_wall(lx * 0.5 - 0.02, 0, dz), 1.15)
-	# Lit windows: a pane a window on the street side, one a storey on each end.
+	# The design pass (HeightsFacade): cornice, pilasters, a shop and its sign,
+	# runners, ribs, a fire escape, banners, the roof's piece. Then every window
+	# slot: the lit pane, and round it sills, shutters, a balcony or a unit.
+	var pal := facade_pal(kit, mats, style)
+	var fs := Facade.scheme(pal, i)
+	var signed := noir and _h(i, 5, 0) < float(nr.sign_share)
+	var blade_z := 0.0
+	if signed:
+		blade_z = lz * 0.5 - 0.7 if _h(i, 7, 0) < 0.5 else -lz * 0.5 + 0.7
+	var busy := nr.has("billboard_share") and h >= float(nr.billboard_min_h) and _h(i, 25, 0) < float(nr.billboard_share)
+	var stack := nr.has("stack_share") and not plaza and _h(i, 20, 0) < float(nr.stack_share)
 	var pane: Mesh = kit.box(0.06, 0.8, 1.3)
 	var pane_end: Mesh = kit.box(1.3, 0.8, 0.06)
+	var mull_v: Mesh = kit.box(0.03, 0.8, 0.05)
 	var n := maxi(1, int(lz / 3.6))
+	var escape_col := Facade.block_front(kit, pal, fs, lx, lz, h, fl, dz, n, noir, plaza, blade_z, busy, stack,
+		noir and nr.has("awning_share"))
 	var storey := 0
 	while storey * fl + 1.6 < h - 0.6:
 		var wy := storey * fl + 1.6
 		for j in n:
 			var z := (float(j) + 0.5) / float(n) * lz - lz * 0.5
-			if (storey == 0 and absf(z - dz) < 1.7) or _h(i, storey * 16 + j, 3) < 0.28:
-				continue                                   # the door, or a dark window
-			kit.part(pane, kit.window_glow, Vector3(lx * 0.5 + 0.03, wy, z))
+			if storey == 0 and absf(z - dz) < 1.7:
+				continue                                   # the door
+			var lit := _h(i, storey * 16 + j, 3) >= 0.28
+			if lit:
+				kit.part(pane, kit.window_glow, Vector3(lx * 0.5 + 0.03, wy, z))
+				# (Its glazing bars stand on the pane, back to back with it.)
+				if not noir and not Facade.off:
+					kit.part(mull_v, fs.trim, Vector3(lx * 0.5 + 0.075, wy, z))
+			Facade.window(kit, pal, fs, lx * 0.5, wy, z, lit, storey, j, noir, escape_col)
 		for s in [-1.0, 1.0]:
 			if _h(i, storey * 2 + int(s), 4) < 0.6:
-				kit.part(pane_end, kit.window_glow, Vector3(lx * (0.2 if storey % 2 == 0 else -0.2), wy, s * (lz * 0.5 + 0.03)))
+				var ex := lx * (0.2 if storey % 2 == 0 else -0.2)
+				kit.part(pane_end, kit.window_glow, Vector3(ex, wy, s * (lz * 0.5 + 0.03)))
+				if not noir and not Facade.off:
+					kit.part(kit.box(1.62, 0.08, 0.16), fs.trim, Vector3(ex, wy - 0.47, s * (lz * 0.5 + 0.08)))
 		storey += 1
 	if not noir:
 		return
-	if _h(i, 5, 0) < float(nr.sign_share):
+	if signed:
 		# A blade sign off the front and a strip over the door.
 		var sh := snappedf(clampf(3.0 + _h(i, 6, 0) * 6.0, 3.0, maxf(3.0, h - 5.0)), 0.5)
-		var sz := lz * 0.5 - 0.7 if _h(i, 7, 0) < 0.5 else -lz * 0.5 + 0.7
+		var sz := blade_z
 		kit.part(kit.box(0.25, sh, 0.9), neon(mats, i, style), Vector3(lx * 0.5 + 0.6, 3.4 + sh * 0.5, sz))
 		for by in [3.6, 3.2 + sh]:
 			kit.part(kit.box(0.6, 0.08, 0.08), kit.metal, Vector3(lx * 0.5 + 0.3, by, sz))
@@ -552,6 +640,18 @@ static func tower(kit, mats: LookMaterials, at: Transform3D, h: float, w: float,
 	if not far:
 		kit.part(kit.box(1.6, 1.0, 1.6), trim_mat(kit, mats, style), Vector3(0, top + 0.5, 0))
 		kit.door(TownBuildings.on_wall(ww * float(prof.sections[0][1]) * 0.5 - 0.02, 0, 0), 1.3)
+	# A tall blade sign of glyphs off a noir tower's front, over its door.
+	var tf: Dictionary = data().get("facade", {}).get("tower", {})
+	if is_noir(style) and _h(i, 14, 0) < float(tf.get("sign_share", 0.0)) and not Facade.off:
+		var sw0 := snappedf(maxf(4.0, ww * float(prof.sections[0][1])), 0.5)
+		var sh0 := snappedf(h * float(prof.sections[0][0]), 0.1)
+		var sgh: Array = tf.get("sign_h", [6.0, 12.0])
+		var tall := snappedf(minf(lerpf(float(sgh[0]), float(sgh[1]), _h(i, 15, 0)), sh0 - 8.0), 0.5)
+		if tall >= 4.0:
+			var bays := maxi(1, int(sw0 / float(data().tower.bay_m)))
+			var sz := 0.0 if bays % 2 == 0 else sw0 * 0.5 - 0.8
+			kit._xf = at
+			Facade.tower_sign(kit, facade_pal(kit, mats, style), Facade.scheme(facade_pal(kit, mats, style), i), sw0 * 0.5, 6.0, tall, sz)
 	if prof.has("twin"):
 		# The lower shaft beside it, and a bridge between the two.
 		var th := snappedf(h * float(prof.twin), 0.1)
@@ -574,6 +674,8 @@ static func _shaft(kit, mats: LookMaterials, at: Transform3D, off: Transform3D, 
 	var noir := is_noir(style)
 	var wall := wall_mat(mats, style, i)
 	var trim := trim_mat(kit, mats, style)
+	var pal := facade_pal(kit, mats, style)
+	var fs := Facade.scheme(pal, i)
 	kit._xf = at * off
 	var y0 := 0.0
 	for si in secs.size():
@@ -615,6 +717,7 @@ static func _shaft(kit, mats: LookMaterials, at: Transform3D, off: Transform3D, 
 			for s in [-1.0, 1.0]:
 				kit.part(kit.box(sw + 0.7, 0.18, 0.12), ring, Vector3(0, y0 + sh + 0.35, s * (sw * 0.5 + 0.3)))
 				kit.part(kit.box(0.12, 0.18, sw + 0.7), ring, Vector3(s * (sw * 0.5 + 0.3), y0 + sh + 0.35, 0))
+		Facade.tower_section(kit, pal, fs, sw, y0, sh, si, noir, far)
 		y0 += sh
 	return y0
 
@@ -643,8 +746,13 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 	var c0: Vector2 = t0.centre
 	var fl := float(sh.floor_m)
 	var shove := float(sh.shove_m)
-	var out := { "shacks": 0, "boxes": [] }
+	var out := { "shacks": 0, "boxes": [], "lots": [] }
 	var boxes: Array = out.boxes
+	# Issue #1157: the empty lots (no shack, level enough, off the gate's side and
+	# the roads), for the street scenes (StreetScenes.plan_lots): { p, a (its
+	# angle: +X out from the rock), w (along the row), dp (across it), y }.
+	var lots: Array = out.lots
+	var lot_seat := float(sh.get("lot_seat_m", 0.3))
 	var roof: Material = _finish(mats, sh.roof)
 	var tank: Material = _finish(mats, sh.tank)
 	var rows := maxi(1, int((float(sh.out_m) - float(sh.in_m)) / float(sh.row_m)))
@@ -665,8 +773,9 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 			var r := RockMountain.wall(t0, a, 0.0) + off + dp * 0.5
 			var ac := a + w * 0.5 / r
 			a += (w + lerpf(float(sh.gap[0]), float(sh.gap[1]), _h(n, 2, 32))) / r
-			if a > end or _h(n, 3, 32) < float(sh.alley_share):
-				continue                              # an alley, an empty lot
+			if a > end:
+				continue
+			var lot := _h(n, 3, 32) < float(sh.alley_share)    # an alley, an empty lot
 			var p: Vector2 = c0 + Vector2.from_angle(ac) * r
 			if gate and p.x > 0.0 and absf(p.y) < float(sh.gate_half_m) + w * 0.5:
 				continue
@@ -701,10 +810,17 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 					var g := float(ground.call(p + ux * dp * float(cs[0]) + uz * w * float(cs[1])))
 					lo = minf(lo, g)
 					hi = maxf(hi, g)
+				if lot:
+					if hi - lo <= lot_seat:
+						lots.append({ "p": p, "a": ac, "w": w, "dp": dp, "y": (lo + hi) * 0.5 })
+					continue
 				if hi - lo > float(sh.get("seat_m", 1.5)):
 					out["unseated"] = int(out.get("unseated", 0)) + 1
 					continue
 				gy = lo
+			if lot:
+				lots.append({ "p": p, "a": ac, "w": w, "dp": dp, "y": 0.0 })
+				continue
 			out.shacks += 1
 			var kit = kits[sec if only < 0 else 0]
 			var st := 1 + int(_h(n, 4, 32) * _h(n, 5, 32) * tall * 1.6)
@@ -724,6 +840,8 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 			kit.add_collider(frame * bx * Transform3D(Basis.IDENTITY, Vector3(0, total * 0.5, 0)), Vector3(dp, total, w))
 			var jx := 0.0
 			var jz := 0.0
+			var fpal := facade_pal(kit, mats, style)
+			var has_tank := _h(n, 8, 32) < tank_share
 			for s in st:
 				if s > 0:
 					jx = snappedf((_h(n, 20 + s, 33) - 0.5) * shove, 0.3)
@@ -738,10 +856,11 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 				if _h(n, 70 + s, 33) < float(sh.window_share) * 0.5:
 					kit.part(kit.box(0.8, 0.8, 0.06), kit.window_glow,
 						Vector3(jx + (_h(n, 80 + s, 33) - 0.5) * (dp - 1.4), y + 1.5, jz + w * 0.5 + 0.03))
+				Facade.shack_floor(kit, fpal, n, s, y, dp, w, jx, jz, s == st - 1, total, has_tank, (_h(n, 7, 32) - 0.5) * (w - 1.4))
 			# The door: 2 cm prouder, deeper and taller than a window's pane, which
 			# may lie behind it (never in its plane: RENDER_RULES 7b).
 			kit.part(kit.box(0.1, 1.96, 0.9), roof, Vector3(dp * 0.5 + 0.03, 0.98, (_h(n, 7, 32) - 0.5) * (w - 1.4)))
-			if _h(n, 8, 32) < tank_share:
+			if has_tank:
 				kit.part(kit.box(1.0, 0.9, 1.0), tank, Vector3(jx - dp * 0.2, total + 0.45, jz + (_h(n, 9, 32) - 0.5) * (w - 1.4)))
 			if noir and _h(n, 10, 32) < sign_share:
 				kit.part(kit.box(0.1, 0.5, 1.6), neon(mats, n, style), Vector3(jx + dp * 0.5 + 0.12, total - 0.6, jz))
@@ -768,7 +887,7 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 	var qd: Dictionary = d.quarter
 	use_frame(frame)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
-	var out := { "homes": 0, "boxes": [] }
+	var out := { "homes": 0, "boxes": [], "yards": [] }
 	var rect: Rect2 = q.rect
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
@@ -818,10 +937,16 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 				var dp: float = lot.dp
 				var at := s + w * 0.5
 				s += w + float(lot.gap)
-				if s - float(lot.gap) + pad * 0.5 > float(sd[2]) or lot.yard:
+				if s - float(lot.gap) + pad * 0.5 > float(sd[2]):
 					continue
 				# A row's fronts stand in line on its lane; its backs wander.
 				var oc := off + dp * 0.5 if facing_in else off + dmax - dp * 0.5
+				if lot.yard:
+					# Issue #1157: an empty lot, open to its lane (StreetScenes puts a scene in some).
+					if _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
+						(out.yards as Array).append({ "at": from + along * at + outw * oc, "u": outw, "front": -outw if facing_in else outw,
+							"w": w, "dp": dp, "row": row })
+					continue
 				lot["row"] = row
 				_quarter_home(kits, mats, frame, q, out, from + along * at + outw * oc, outw, lot, facing_in, far, only, ns, keep)
 			# Round the corner at the side's end: the next side's first corner.
@@ -890,19 +1015,13 @@ static func _rect_dist(r: Rect2, p: Vector2) -> float:
 	return Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
 
 
-## One home of the quarter at `p`, its back or its door (`facing_in`) to the
-## town along `u` (out from the wall): built if it is whole inside the rim's
-## walk, off the gates' avenues, off `q.clear` and `keep`.
-static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, out: Dictionary,
-		p: Vector2, u: Vector2, lot: Dictionary, facing_in: bool, far: bool, only: int, ns: int, keep) -> void:
+## Whether a lot `dp` x `w` at `p` (its depth along `u`) is whole inside the
+## rim's walk, off the gates' avenues and off `q.clear` (and, `h` tall, `keep`).
+static func _lot_fits(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, keep, h: float) -> bool:
 	var qd: Dictionary = data().quarter
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
 	var top := float(tier.top)
-	var y := float(q.y)
-	var w: float = lot.w
-	var dp: float = lot.dp
-	var n: int = lot.n
 	var t := u.orthogonal()
 	# Inside the rim's walk: every corner of it.
 	var edge := float(qd.edge_m) + float(qd.terrace.inset_m)
@@ -910,7 +1029,7 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		for sz in [-0.5, 0.5]:
 			var pc: Vector2 = p + u * dp * sx + t * w * sz - c
 			if pc.length() + edge > RockMountain.wall(tier, pc.angle(), top):
-				return
+				return false
 	# Off the avenues out from the gates.
 	var street := float(qd.wall_street_m)
 	var ave := float(qd.avenue_m) * 0.5
@@ -920,10 +1039,26 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		var perp := gd.orthogonal()
 		var reach := absf(perp.dot(u)) * dp * 0.5 + absf(perp.dot(t)) * w * 0.5
 		if v.dot(gd) > -street and absf(v.dot(perp)) < ave + reach:
-			return
+			return false
 	for cr in q.clear:
 		if (cr as Rect2).grow(Vector2(dp, w).length() * 0.5).has_point(p):
-			return
+			return false
+	return h <= 0.0 or not in_keep(keep, p, u.angle(), Vector2(dp, w) * 0.5, float(q.y) + h)
+
+
+## One home of the quarter at `p`, its back or its door (`facing_in`) to the
+## town along `u` (out from the wall): built if it is whole inside the rim's
+## walk, off the gates' avenues, off `q.clear` and `keep`.
+static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, out: Dictionary,
+		p: Vector2, u: Vector2, lot: Dictionary, facing_in: bool, far: bool, only: int, ns: int, keep) -> void:
+	var qd: Dictionary = data().quarter
+	var c: Vector2 = q.centre
+	var y := float(q.y)
+	var w: float = lot.w
+	var dp: float = lot.dp
+	var n: int = lot.n
+	if not _lot_fits(q, p, u, dp, w, keep, 0.0):
+		return
 	var heights: Array = qd.heights
 	var kinds: Array = qd.looks
 	var kind_sum := 0.0
@@ -1099,6 +1234,7 @@ static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: in
 					kit.part(kit.box(1.2, 0.8, 1.0), kit.trim, Vector3(-lx * 0.2, hb + 0.4, lz * 0.18))
 		if window and kind != "stepped":
 			kit.window(TownBuildings.on_wall(front, win_y, win_z), 1.0, 0.6)
+		Facade.home(kit, facade_pal(kit, mats, "stone"), lx, lz, hb, i, kind, dz, window and kind != "stepped", win_y, win_z)
 	for b in out:
 		kit.add_collider(at * (b[0] as Transform3D), b[1])
 	return out
@@ -1363,16 +1499,33 @@ static func set_range(root: Node3D, box: AABB, far: bool) -> int:
 ## are a node of their own that is not drawn from up there). { blocks, walks, rails }.
 static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Transform3D, style: String,
 		noir_below_y: float, seed: int, far := false, only := -1, gate_keep := 0.0, keep = [],
-		low_kit = null, low_y := -INF, ground := Callable()) -> Dictionary:
+		low_kit = null, low_y := -INF, ground := Callable(), lifts := []) -> Dictionary:
 	var d := data()
 	var bk: Dictionary = d.block
+	# The lifts between shelves (lift_spots): no block where a tube stands, nor
+	# along the edge where its door or deck meets a street; no rail across a deck.
+	var tube_arcs := {}
+	var land_arcs := {}
+	for l in lifts:
+		if not tube_arcs.has(int(l.k)):
+			tube_arcs[int(l.k)] = []
+		if not land_arcs.has(int(l.k) + 1):
+			land_arcs[int(l.k) + 1] = []
+		(tube_arcs[int(l.k)] as Array).append([float(l.a), float(l.half)])
+		(land_arcs[int(l.k) + 1] as Array).append([float(l.a), float(l.land_half)])
 	var wk: Dictionary = d.walk
 	use_frame(frame)
 	var level := float(d.level_m)
 	var fl := float(d.floor_m)
 	var tiers: Array = plan.tiers
-	var out := { "blocks": 0, "walks": 0, "pipes": 0, "rails": 0, "boxes": [] }
+	var out := { "blocks": 0, "walks": 0, "pipes": 0, "rails": 0, "boxes": [], "fronts": [] }
 	var boxes: Array = out.boxes
+	# Issue #1157: each shelf block's street front, for the street scenes
+	# (StreetScenes.plan_shelves): { k, xf (the block's frame, +X out to the
+	# street), lx, lz, door_z, stall (an awning's stall at +Z's end), free (m of
+	# street before it), land (a lift's landing before it) }.
+	var fronts: Array = out.fronts
+	var street_w := float(d.street.width_m)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
 	var heights: Array = bk.heights
 	var edge_h: Array = bk.edge_heights
@@ -1397,7 +1550,8 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 			var room := r_out - r_in
 			var gap := lerpf(float(bk.gap[0]), float(bk.gap[1]), _h(n_id, 1, 21))
 			var cave := k < 0 and (plan.get("caves", []) as Array).any(func(ca): return absf(angle_difference(float(ca), ac)) < half + 0.12)
-			if room < float(bk.min_shelf) or cave or _in_ways(ways, ac, half + 0.05) or a + 2.0 * half > end:
+			if room < float(bk.min_shelf) or cave or _in_ways(ways, ac, half + 0.05) or a + 2.0 * half > end \
+					or _in_ways(tube_arcs.get(k, []), ac, half + 0.02):
 				a += half
 				prev = {}
 				continue
@@ -1443,14 +1597,29 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				block(kit, mats, frame * bx, depth, wz, hb, st, n_id, plaza, far)
 				boxes.append([bx * Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(depth, hb, wz)])
 			out.blocks += 1
+			var front_i := -1
+			if k >= 0:
+				front_i = fronts.size()
+				var rail_r: float = RockMountain.wall(tiers[k], ac, y) - EDGE_M
+				fronts.append(_front(k, bx, depth, wz, st, n_id, rail_r - rm - depth * 0.5, _in_ways(land_arcs.get(k, []), ac, half + 0.02)))
 			# The market: lines of lanterns from the block across its street to the rail.
+			# Lines across its street, to a pole inside the rail: lanterns in the
+			# market, a festoon of bulbs elsewhere (facade.line). Never over a
+			# shelf wide enough for a lower row along its edge: they would run
+			# through it.
 			var blk: Dictionary = look_of(st) if is_noir(st) else {}
-			if mine and not far and k >= 0 and _h(n_id, 8, 21) < float(blk.get("line_share", 0.0)):
+			var open_street := k >= 0 and (room < float(bk.second_row_shelf) or _h(n_id, 5, 21) >= 0.62)
+			if mine and not far and open_street:
 				var rail_at: Vector2 = (tiers[k].centre as Vector2) + Vector2.from_angle(ac) * (RockMountain.wall(tiers[k], ac, y) - EDGE_M)
 				var across := snappedf((rail_at - p).length() - depth * 0.5 - 0.4, 0.2)
-				if across > 3.0 and across <= float(blk.line_max_m):
-					for lz2 in ([-0.3, 0.3] if _h(n_id, 9, 21) < 0.5 else [0.12]):
-						lantern_line(kit, mats, frame * bx, depth * 0.5, across, wz * float(lz2), blk, n_id)
+				var fpal := facade_pal(kit, mats, st)
+				if _h(n_id, 8, 21) < float(blk.get("line_share", 0.0)):
+					if across > 3.0 and across <= float(blk.line_max_m):
+						for lz2 in ([-0.3, 0.3] if _h(n_id, 9, 21) < 0.5 else [0.12]):
+							lantern_line(kit, mats, frame * bx, depth * 0.5, across, wz * float(lz2), blk, n_id)
+				elif _h(n_id, 10, 21) < float(fpal.f.get("line_share", 0.0)) and across > 3.0 and across <= float(fpal.line.max_m) \
+						and _clear_front(Facade.scheme(fpal, n_id)):
+					Facade.street_line(kit, fpal, frame * bx, depth * 0.5, across, wz * (0.32 if _h(n_id, 11, 21) < 0.5 else -0.32), n_id)
 			# A footbridge to the neighbour before it, at the lower roof.
 			if not prev.is_empty():
 				var p0: Vector2 = ic + Vector2.from_angle(float(prev.a1)) * float(prev.rm)
@@ -1478,7 +1647,8 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 			# The lower row on a wide shelf, an alley behind it and its doors on the
 			# paved street along the edge.
 			if k >= 0 and room >= float(bk.second_row_shelf) and _h(n_id, 5, 21) < 0.62 \
-					and not _in_ways(tiers[k].smooth, ac, half + 0.12):
+					and not _in_ways(tiers[k].smooth, ac, half + 0.12) and not _in_ways(tube_arcs.get(k, []), ac, half + 0.02) \
+					and not _in_ways(land_arcs.get(k, []), ac, half + 0.02):
 				var d2 := 6.0
 				var oc: Vector2 = tiers[k].centre
 				var q: Vector2 = oc + Vector2.from_angle(ac) * (RockMountain.wall(tiers[k], ac, y) - EDGE_M - float(d.street.width_m) - 0.6 - d2 * 0.5)
@@ -1488,13 +1658,166 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				if mine and not kept2:
 					block(low_kit if low_kit != null and y + h2 < low_y else high, mats, frame * bx2, d2, wz, h2, st, n_id + 500, false, far)
 					boxes.append([bx2 * Transform3D(Basis.IDENTITY, Vector3(0, h2 * 0.5, 0)), Vector3(d2, h2, wz)])
+				if not kept2:
+					# (The row behind now looks onto an alley: its street is to this one's back.)
+					if front_i >= 0:
+						fronts[front_i]["free"] = (q - p).length() - d2 * 0.5 - depth * 0.5
+					fronts.append(_front(k, bx2, d2, wz, st, n_id + 500, street_w + 0.6, false))
 				out.blocks += 1
 			a += 2.0 * half + gap / maxf(r_in, 20.0)
 	for k in tiers.size():
 		var y := float(tiers[k].top)
 		out.rails += rail([low_kit] if low_kit != null and y + 8.0 < low_y else kits, mats, tiers[k], frame,
-			"noir" if y < noir_below_y - 0.5 else style, k, far, only, keep, minf(gate_keep, float(d.rail.get("gate_half_m", 4.0))))
+			"noir" if y < noir_below_y - 0.5 else style, k, far, only, keep, minf(gate_keep, float(d.rail.get("gate_half_m", 4.0))),
+			land_arcs.get(k, []))
 	return out
+
+
+## Issue #1157: a shelf block's street front (dress_centre's `fronts`): where
+## its door is (as block puts it) and whether an awning's stall stands at its
+## +Z end (block's market look).
+static func _front(k: int, bx: Transform3D, lx: float, lz: float, style: String, i: int, free: float, land: bool) -> Dictionary:
+	var nr := look_of(style)
+	return { "k": k, "xf": bx, "lx": lx, "lz": lz, "door_z": clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0),
+		"stall": nr.has("awning_share") and _h(i, 29, 0) < float(nr.awning_share), "free": free, "land": land }
+
+
+## Whether a block's front is clear at the first floor for a line to hang
+## off (no balcony, fire escape or wall unit there).
+static func _clear_front(fs: Dictionary) -> bool:
+	return not (fs.balcony or fs.escape or fs.unit)
+
+
+## Where a centre's glass lifts stand (heights_city.json `lift`): on each step
+## between two shelves, `per_step` spread round the rock, each the first spot
+## with room within `search_rad` of its own angle. A spot is { k (the lower
+## shelf's tier), a (its angle round tier k+1's middle), p (the shaft's middle,
+## the rock's frame), xf (the lift's frame there: +X out from the rock), bottom
+## and top (the car's floor at each stop), deck [x0, x1] (the top deck along the
+## frame's X, from the upper street to the tube), half and land_half (the
+## angles kept clear for the tube and for the landing, dress_centre), sector }.
+## `towers`: Heights' (xf, w in the rock's frame); `allow_top`: may the last
+## step land on the rock's top (nothing stands there).
+static func lift_spots(plan: Dictionary, seed: int, gate_keep := 0.0, keep = [], towers: Array = [], allow_top := false) -> Array:
+	var lc: Dictionary = data().get("lift", {})
+	var per := int(lc.get("per_step", 0))
+	var out: Array = []
+	if per <= 0:
+		return out
+	var tiers: Array = plan.tiers
+	var rt := float(lc.get("car_radius", 2.2)) + 0.35
+	var off := float(lc.get("off_wall_m", 1.8))
+	var need := float(lc.get("need_m", 4.0))
+	var up_need := float(lc.get("upper_street_m", 7.0))
+	var dw := float(lc.get("deck_w", 3.6))
+	var search := float(lc.get("search_rad", 0.8))
+	var over := float(lc.get("tube_height_extra_m", 3.0))
+	var ns := int(data().far.sectors)
+	var rugs: Array = []
+	for pc in plan.get("pieces", []):
+		if (pc as Dictionary).has("rug") and not (pc.rug as Dictionary).has("tier"):       # a column or a loose block, not a tier
+			rugs.append(pc.rug)
+	for k in range(0, tiers.size() - 1):
+		var top_step := k + 1 == tiers.size() - 1
+		if top_step and not allow_top:
+			continue
+		var yb := float(tiers[k].top)
+		var yt := float(tiers[k + 1].top)
+		var inner: Dictionary = tiers[k + 1]
+		var ic: Vector2 = inner.centre
+		var ways: Array = (inner.smooth as Array) + (tiers[k].smooth as Array) \
+			+ ((tiers[k + 2].smooth as Array) if k + 2 < tiers.size() else [])
+		var a0 := _h(seed, k, 30) * TAU
+		for n in per:
+			var want := a0 + TAU * float(n) / float(per)
+			var tries := int(search / 0.05)
+			for tr in tries * 2 + 1:
+				var a := want + 0.05 * float((tr + 1) / 2) * (1.0 if tr % 2 == 1 else -1.0)
+				var dir := Vector2.from_angle(a)
+				var r_in := RockMountain.wall(inner, a, yb)
+				var rs := r_in + off + rt
+				var r_out := _ray_wall(tiers[k], ic, dir, rs, yb)
+				var r_e := RockMountain.wall(inner, a, yt)
+				var r_up := _ray_wall(tiers[k + 2], ic, dir, r_e, yt) if k + 2 < tiers.size() else 0.0
+				var half := (rt + 1.2) / maxf(r_in, 20.0)
+				var land_half := (dw * 0.5 + 1.5) / maxf(r_e, 20.0)
+				var p := ic + dir * rs
+				var land := ic + dir * (r_e - EDGE_M)
+				if r_out - rs - rt < need or r_e - r_up < up_need:
+					continue
+				if _in_ways(ways, a, half + 0.04):
+					continue
+				if out.any(func(o): return int(o.k) == k and absf(angle_difference(float(o.a), a)) < half * 4.0):
+					continue
+				if gate_keep > 0.0 and (p.x > -rt or land.x > 0.0) and (absf(p.y) < gate_keep + rt + 3.0 or absf(land.y) < gate_keep + dw):
+					continue
+				var top := yt + over + 0.5
+				if in_keep(keep, p, a, Vector2.ONE * (rt + 1.0), top, true) or in_keep(keep, land, a, Vector2(2.0, dw * 0.5 + 0.5), yt + 4.0, true):
+					continue
+				if towers.any(func(t): return Vector2((t.xf as Transform3D).origin.x, (t.xf as Transform3D).origin.z).distance_to(p) < float(t.w) * 0.75 + rt + 2.0 \
+						or Vector2((t.xf as Transform3D).origin.x, (t.xf as Transform3D).origin.z).distance_to(land) < float(t.w) * 0.75 + 3.0):
+					continue
+				if rugs.any(func(rg): return (rg.c as Vector2).distance_to(p) < float((rg as Dictionary).get("size", 3.0)) + rt + 0.6 \
+						or (rg.c as Vector2).distance_to(land) < float((rg as Dictionary).get("size", 3.0)) + dw * 0.5 + 0.6):
+					continue
+				var bottom := yb + 0.05
+				var stop_top := yt + 0.12
+				out.append({ "k": k, "a": a, "p": p, "xf": Transform3D(Basis(Vector3.UP, -a), Vector3(p.x, 0.0, p.y)),
+					"bottom": bottom, "top": stop_top, "deck": [r_e - EDGE_M - 0.6 - rs, -rt],
+					"half": half, "land_half": land_half, "sector": sector_of(p, ns) })
+				break
+	return out
+
+
+## Along the ray from `c` the way `dir` points, how far out tier `t`'s wall is
+## at height `h` (its own middle may be off `c`): from a guess `r0`, a few steps.
+static func _ray_wall(t: Dictionary, c: Vector2, dir: Vector2, r0: float, h: float) -> float:
+	var r := r0
+	var tc: Vector2 = t.centre
+	for it in 5:
+		var rel := c + dir * r - tc
+		r += RockMountain.wall(t, rel.angle(), h) - rel.length()
+	return r
+
+
+## The materials of the city's lifts, one set for every lift (heights_city.json
+## `lift`): { glass, frame, glow, car }.
+static var _lift_mats := {}
+static func lift_mats(mats: LookMaterials) -> Dictionary:
+	if _lift_mats.is_empty() or not is_instance_valid(_lift_mats.glass):
+		var lc: Dictionary = data().get("lift", {})
+		var gc := Color(str(lc.get("glass", "#9fd6e8")))
+		gc.a = float(lc.get("glass_alpha", 0.28))
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = gc
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.metallic = 0.6
+		glass.roughness = 0.05
+		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_lift_mats = { "glass": glass, "frame": mats.flat(Color(str(lc.get("frame", "#3b3f44"))), 0.5, 0.6),
+			"glow": glow(mats, Color(str(lc.get("glow", "#9fe3ff"))), 2.5),
+			"car": mats.flat(Color(str(lc.get("car", "#c9c2b4"))), 0.6, 0.3) }
+	return _lift_mats
+
+
+## A lift's deck from the upper shelf's street to its top door, solid, with a
+## rail each side (`kit` in the rock's frame `frame`; null: none), and as boxes
+## for the ship's ground ([xf, size] in the rock's frame).
+static func lift_deck(kit, mats: LookMaterials, frame: Transform3D, l: Dictionary) -> Array:
+	var dw := float(data().get("lift", {}).get("deck_w", 3.6))
+	var x0 := float(l.deck[0])
+	var x1 := float(l.deck[1])
+	var len := x1 - x0
+	var y := float(l.top)
+	var xf: Transform3D = l.xf
+	var boxes: Array = [[xf * Transform3D(Basis.IDENTITY, Vector3((x0 + x1) * 0.5, y - 0.125, 0)), Vector3(len, 0.25, dw)]]
+	if kit == null:
+		return boxes
+	kit._xf = frame * xf
+	kit.solid_part(kit.box(len, 0.25, dw), floor_mat(mats, "footbridge"), Vector3((x0 + x1) * 0.5, y - 0.125, 0))
+	for sz in [-1.0, 1.0]:
+		kit.solid_part(kit.box(len, 1.0, 0.08), kit.metal, Vector3((x0 + x1) * 0.5, y + 0.5, sz * (dw * 0.5 - 0.04)))
+	return boxes
 
 
 ## A footbridge from `p0` to `p1` (in `frame`): a deck, two rails and a glow
@@ -1542,7 +1865,7 @@ static func pipes(kit, mats: LookMaterials, frame: Transform3D, p0: Vector3, p1:
 ## top bar, off the ways up; lamps along a stone street, a neon strip under the
 ## lip of a noir one (shelf `k` picks its colour). How many pieces.
 static func rail(kits: Array, mats: LookMaterials, t: Dictionary, frame: Transform3D, style: String, k: int, far := false, only := -1,
-		keep = [], gate_half := 0.0) -> int:
+		keep = [], gate_half := 0.0, open_arcs := []) -> int:
 	var d := data()
 	var rl: Dictionary = d.rail
 	var step := deg_to_rad(float(rl.step_deg))
@@ -1564,6 +1887,9 @@ static func rail(kits: Array, mats: LookMaterials, t: Dictionary, frame: Transfo
 		var a0 := float(i) * step
 		var a1 := a0 + step
 		if _in_ways(t.smooth, a0, 0.06) or _in_ways(t.smooth, a1, 0.06):
+			continue
+		# (Nor across a lift's deck: `open_arcs`, lift_spots' landings on this shelf.)
+		if _in_ways(open_arcs, a0, 0.0) or _in_ways(open_arcs, a1, 0.0) or _in_ways(open_arcs, (a0 + a1) * 0.5, 0.0):
 			continue
 		var q0: Vector2 = c + Vector2.from_angle(a0) * (RockMountain.wall(t, a0, y) - EDGE_M)
 		var q1: Vector2 = c + Vector2.from_angle(a1) * (RockMountain.wall(t, a1, y) - EDGE_M)

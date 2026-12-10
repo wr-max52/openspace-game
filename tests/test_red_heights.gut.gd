@@ -823,7 +823,7 @@ func test_t88_runs_t89_s_shop_in_the_crown_s_pit_with_his_own_story() -> void:
 		assert_eq(t88[k], t89[k], "%s as T-89's" % k)
 	assert_false(town.boxes.filter(func(b): return str(b.id) == str(t88.pad)).is_empty(), "his pad is in the town")
 	assert_eq((t88.tutorial as Array).size(), (t89.tutorial as Array).size(), "the whole tutorial")
-	assert_true(t88.has("welder_gift") and t88.has("offer_tutorial"), "the welder and the offer")
+	assert_true(t88.has("welder_hand") and t88.has("fix_ship"), "the welder and how to fix your ship")
 	for block in ["lines", "labels"]:
 		var mine: Array = (t88[block] as Dictionary).keys()
 		var his: Array = (t89[block] as Dictionary).keys()

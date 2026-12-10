@@ -160,6 +160,9 @@ func test_the_sand_boxer_seats_four_and_the_others_a_rider() -> void:
 	var racer := HoverModel.load_config("racer")
 	assert_true(racer.seats.has("rider"), "the racer's rider seat")
 	assert_true(bool(racer.get("sit_riders", false)), "who sits as its driver does")
+	assert_false(bool(racer.get("hide_riders", false)), "in sight: its cockpit is open")
+	assert_true(bool(sb.get("hide_riders", false)), "the Sand-boxer's cab has a roof: riders out of sight")
+	assert_true(bool(HoverModel.load_config("hauler").get("hide_riders", false)), "so has the box truck's")
 	assert_gt(float(racer.seats.rider[2]) - float(racer.seats.driver[2]), 0.9, "a metre behind the driver")
 
 
@@ -212,11 +215,13 @@ func test_the_crew_rides_along_and_gets_off_the_other_side() -> void:
 	sp.place(Vector3(0, 0, -40), 0.0)
 	await wait_physics_frames(2)
 	assert_lt(crew.body.global_position.distance_to(sp.model.position), 2.5, "he rides with it")
+	assert_false((crew.body.get_node("Look") as Node3D).visible, "inside the Sand-boxer's closed cab: out of sight, not stood up through the roof")
 	player.piloting = false
 	player.vehicle = null
 	crew.tick(DT)
 	assert_null(crew.seat, "you got off: so does he")
 	assert_true(crew.body.is_physics_processing(), "on his feet")
+	assert_true((crew.body.get_node("Look") as Node3D).visible, "in sight again")
 	var right := sp.model.transform().basis.x
 	assert_gt((crew.body.global_position - sp.model.position).dot(right), 1.0, "on the right (you step off on the left)")
 
