@@ -35,6 +35,8 @@ const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const Greybox := preload("res://src/systems/world/greybox.gd")
 const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const TownLayout := preload("res://src/systems/world/town_layout.gd")
+const TownVilla := preload("res://src/systems/world/town_villa.gd")
+const TownPalaceLook := preload("res://src/systems/world/town_palace_look.gd")
 const DIR := "res://content/look/cantinas/%s.json"
 const PROUD := 0.04            ## the cantina's own floor slab over the collider's floor: 2 cm over the paving (RENDER_RULES 7b)
 const ALIAS := { "tile": "checker", "woodfloor": "boards", "pavers": "paving", "marble": "glaze" }
@@ -108,6 +110,8 @@ func mat(name: String) -> Material:
 	var metal := float(f.get("metal", 0.0))
 	var m: Material
 	match kind:
+		"casa":                                # issue #1230: one of the palace's casa materials (_casa_mat)
+			m = _casa_mat(f)
 		"planks":
 			m = mats.wood(c, rough)
 		"weave":
@@ -380,6 +384,9 @@ func _shape(p: Dictionary, m: Material, at: Vector3, basis: Basis, solid: bool) 
 	var s: Array = p.get("size", [1, 1, 1])
 	var mesh: Mesh
 	match str(p.get("shape", "box")):
+		"casa":                                # issue #1230: a part the casa already has (_casa)
+			_casa(p, m, at, basis)
+			return
 		"cyl":
 			mesh = kit.cyl(float(s[0]), float(s[1]), float(s[2]), int(p.get("seg", 16)))
 		"gable":
@@ -463,3 +470,83 @@ static func beam_node(b: Dictionary) -> Node3D:
 
 static func _v3(a) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+# ------------------------------------------------------------------ the casa's parts
+
+## Issue #1230 (the Crown's Courtyard Club): the casa's own builder (TownVilla.V),
+## in the style the town's palace wears (TownVilla.cantina_cfg; the casa's own
+## colours where a town has neither).
+var _villa: TownVilla.V
+
+
+func _v() -> TownVilla.V:
+	if _villa == null:
+		_villa = TownVilla.V.new(kit, TownVilla.cantina_cfg(kit), { "id": "cantina" })
+		_villa.wall = _villa.stucco_wall()
+	return _villa
+
+
+## The "casa" finish kind: { "kind": "casa", "of": ... } is one of the materials
+## the palace and the casa cantina are drawn in: "stucco" (the wall's plaster),
+## "stone" (the trim), "lantern" (its glow), "checker" (two of its colours as
+## floor tiles `size` m across: "a" and "b" name them) or any colour of the
+## casa's (content/look/ranch_homes.json: beam, wood, iron, terracotta_dark...).
+func _casa_mat(f: Dictionary) -> Material:
+	var v := _v()
+	var of := str(f.get("of", "stucco"))
+	match of:
+		"stucco":
+			return v.stucco_wall()
+		"stone":
+			return v.stone_trim()
+		"lantern":
+			return v.lantern
+		"checker":
+			return ClubTextures.checker(v.col(str(f.get("a", "terracotta_dark"))), v.col(str(f.get("b", "patio"))), float(f.get("size", 1.2)))
+	return v._flat(of, float(f.get("rough", 0.85)))
+
+
+## A "casa" piece: a part the palace or a villa already has, by its "part":
+##   roof        a tiled gable roof over a block `size` [along u, along v] whose
+##               wall tops' middle is `at` (TownVilla._roof, with its colliders)
+##   coping      a tile cap `size` [length, wall thickness] along a wall's top
+##   arch        an arch panel hung from `at`: `size` [width, drop, depth];
+##               "along": "v" for an opening that runs along v (TownPalaceLook._panel)
+##   balustrade  a rail with balusters along the longer side of the box `size`
+##               about `at` (TownPalaceLook._balustrade)
+##   lantern     an iron lantern on a chain "drop" long hung from `at`
+##   ring        a flat ring about `at`: `size` [inner radius, outer radius, height]
+##   string      a string of lamps from `at` to "to", "count" of them, hanging
+##               "sag" in the middle, in the piece's finish, on a dark cord
+func _casa(p: Dictionary, m: Material, at: Vector3, basis: Basis) -> void:
+	var v := _v()
+	var s: Array = p.get("size", [1, 1, 1])
+	match str(p.get("part", "")):
+		"roof":
+			TownVilla._roof(v, at, float(s[0]), float(s[1]))
+		"coping":
+			TownVilla._coping(v, Transform3D(basis, at), float(s[0]), float(s[1]), false)
+		"arch":
+			TownPalaceLook._panel(v, float(s[0]), float(s[1]), float(s[2]), m, at, str(p.get("along", "u")) == "v")
+		"balustrade":
+			var half := Vector3(float(s[0]), float(s[1]), float(s[2])) * 0.5
+			TownPalaceLook._balustrade(v, at - half, at + half)
+		"lantern":
+			TownPalaceLook._lantern(v, at, float(p.get("drop", 0.9)))
+		"ring":
+			kit.part(kit.ring(float(s[0]), float(s[1]), 0.0, float(s[2]), int(p.get("seg", 40))), m, at)
+		"string":
+			var to := at + _v3(p.to) - _v3(p.get("at", [0, 0, 0]))
+			var n := maxi(2, int(p.get("count", 12)))
+			var sag := float(p.get("sag", 1.2))
+			var was := at
+			for i in n + 1:
+				var t := float(i) / float(n)
+				var q := at.lerp(to, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+				if i > 0:
+					var d := q - was
+					v.box(Vector3(0.025, 0.025, d.length()), v.iron, (q + was) * 0.5, Basis.looking_at(d, Vector3.UP))
+				if i > 0 and i < n:
+					kit.part(kit.box(0.16, 0.2, 0.16), m, q - Vector3(0, 0.12, 0))
+				was = q

@@ -14,6 +14,10 @@ walkable catwalk.
 `lamp_tower` (the tide world) is the one to copy for a tower: round
 solids, flights of ramps round them with a landing at each corner, a round floor
 on top with a ring for its rail.
+`courtyard` (the Crown's Courtyard Club, the red port town) is the one to copy
+for a yard open to the sky: only the roofed wing has a `roof` box, upper
+storeys are solid blocks with balcony floors along them, and its look wears
+the palace next door (`casa` finishes and pieces).
 
 ## Asking for one
 
@@ -103,6 +107,11 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   (another finish) to `base_height`.
 - `boxes`: box id, or the start of one, to a finish name (`none` draws
   nothing). The longest match wins; a box not listed wears its kind's finish.
+- `casa` finishes (`"kind": "casa"`, `of`: `stucco`, `stone`, `lantern`,
+  `checker`, or the name of one of the casa's flat colours) are the palace's
+  and the villas' own materials. A `casa` piece (`"shape": "casa"`, `part`:
+  `roof`, `coping`, `arch`, `balustrade`, `lantern`, `ring`, `string`) is a
+  part they already have, drawn in the plan's frame.
 - `roof`: `overhang`, `ends`, `thick` for roof ramps. `counter_top` and
   `door_trim` name finishes.
 - `pieces`: shapes that are only drawn: `box`, `cyl` (`size` is top radius,
