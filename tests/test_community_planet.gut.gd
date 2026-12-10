@@ -48,6 +48,7 @@ func test_the_example_builds_a_valid_town_with_its_own_oda() -> void:
 	var p := PlanetGen.build(EXAMPLE, cc)
 	assert_false(p.town.is_empty())
 	assert_eq(_town(p).validate().size(), 0, "V1 to V9")
+	assert_eq(float(p.world.terrain.get("sphere_radius", 0.0)), 4000.0, "a whole ball, as the red planet is")
 	var owner: Array = (p.town.markers as Array).filter(func(m): return str(m.get("id", "")) == "cantina_owner")
 	assert_eq(owner.size(), 1)
 	assert_eq(str(owner[0].get("planet", "")), EXAMPLE, "her own Oda, generated for this planet")
@@ -89,6 +90,8 @@ func test_limits_are_checked_with_the_field_named() -> void:
 	assert_has(_fields(errs), "town", "a sealed station on a red desert is refused")
 	assert_string_contains(str(errs.filter(func(e): return e.field == "town")[0].text), "asteroid")
 	f.type = "asteroid"
+	f.mountains = "none"         # issue #1190: no mountains without dune ground
+	f.places = {}                # issue #1191: no camps or posts without open ground
 	f.cantina = { "club": true, "act": "dj", "mix": "salvage_rave", "owner_look": "cantina_owner_station" }
 	assert_eq(CommunityPlanet.validate(f), [], "a station on an asteroid with a DJ is fine")
 	f = _example()

@@ -662,6 +662,30 @@ beside the manifest's planets, so everything downstream sees an ordinary planet,
 with its own Oda. Two files asking for one orbit go by id; the later takes the
 next free one. The system chart's card says "Community Built: @handle".
 
+### Camps and posts (issue #1191)
+
+A planet file's `places` block asks for places by count:
+`{ "racers_camp": 2, "droid_post": 3, "speeder_post": 1 }`. The most of each
+(3, 3, 1, and 6 in all) is in `community.json` `planets.places`.
+
+- **No file per place.** `PlanetPlaces.landmarks` (called from `PlanetGen.make`)
+  turns the counts into "location" landmarks of the template locations in
+  `content/core/planets/places.json`: the red world's three racers' camps and the
+  home world's three droid posts, one each by turn, each landmark with an id of
+  its own (`<planet>_racers_camp_1`). Nothing goes in the manifest.
+- **Where:** spread over the ball from `places_seed` (the town seed when there is
+  none), between `lat_deg`, never nearer the town than `keep_town_m`, off every
+  peak's foot, off native camps, and `apart_m` from each other. A new seed is a
+  new spread.
+- **The speeder post** stands outside the town gate (`PlanetGen.speeder_post_site`),
+  as on every planet that sells speeders: it parks the speeders you buy in the
+  town's row.
+- **Only on dune ground** (sand, red desert). A sea or station world refuses
+  places with the reason.
+- The camps are dressed by `Ranches`, the posts by `DroidMerchantOutposts` (which
+  builds each by sight), and both stand on level pads (`PlanetTerrain`).
+
+
 ### The planet builder (issue #1188)
 
 In a frontier system's open space, flying within `space.frontier.chart_reach_m`

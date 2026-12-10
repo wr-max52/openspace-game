@@ -19,7 +19,7 @@ extends RefCounted
 ## and never part of the story.
 
 const CONFIG_PATH := "res://content/core/flow/community.json"
-const KEYS := ["schema", "id", "author", "name", "system", "orbit", "type", "look", "town", "cantina", "mountains", "places"]
+const KEYS := ["schema", "id", "author", "name", "system", "orbit", "type", "look", "town", "cantina", "mountains", "mountain_seed", "places", "places_seed"]
 
 static var _cfg: Dictionary = {}
 static var _tpl: Dictionary = {}
@@ -186,13 +186,48 @@ static func validate(p: Dictionary, others: Array = [], authored: Array = []) ->
 		add.call("cantina", "Pick one of the owner's looks.")
 	if not (c.get("mountains", []) as Array).has(str(p.get("mountains", "none"))):
 		add.call("mountains", "Pick how mountainous it is.")
-	var places = p.get("places", {})
-	if not (places is Dictionary):
-		add.call("places", "Camps and posts are not readable.")
+	elif str(p.get("mountains", "none")) != "none" and not mountain_types().has(type):
+		add.call("mountains", "Mountains need dune ground: a sand or red desert world.")
+	_check_places(p, type, add)
 	var hits := CommunityNpc.ip_hits(JSON.stringify(p))
 	if not hits.is_empty():
 		add.call("name", "Uses a name from another story: %s." % ", ".join(hits))
 	return errs
+
+
+## Issue #1191: the places block: each kind a whole number up to its maximum, the
+## total up to its own, the seed in range, and only on a world with open ground.
+## An over-maximum count names its field ("places.racers_camp").
+static func _check_places(p: Dictionary, type: String, add: Callable) -> void:
+	var places = p.get("places", {})
+	if not (places is Dictionary):
+		add.call("places", "Camps and posts are not readable.")
+		return
+	var lim: Dictionary = config().get("places", {})
+	var most: Dictionary = lim.get("max", {})
+	var total := 0
+	for k in places:
+		var n = places[k]
+		var label := str(PlanetPlaces.cfg().get("kinds", {}).get(k, {}).get("label", k))
+		if not most.has(k):
+			add.call("places", "'%s' is not a kind of place the builder offers." % str(k))
+		elif not (n is float or n is int) or float(n) != floorf(float(n)) or int(n) < 0:
+			add.call("places." + str(k), "%s: a whole number from 0 to %d." % [label, int(most[k])])
+		elif int(n) > int(most[k]):
+			add.call("places." + str(k), "%s: at most %d." % [label, int(most[k])])
+		else:
+			total += int(n)
+	if total > int(lim.get("total_max", 6)):
+		add.call("places", "At most %d camps and posts in all." % int(lim.get("total_max", 6)))
+	if total > 0:
+		var why := PlanetPlaces.type_problem(type)
+		if why != "":
+			add.call("places", why)
+	if p.has("places_seed"):
+		var seed_lim: Dictionary = config().get("seed", {})
+		var sd = p.places_seed
+		if not (sd is float or sd is int) or int(sd) < int(seed_lim.get("min", 0)) or int(sd) > int(seed_lim.get("max", 99999)):
+			add.call("places_seed", "The places seed: a whole number from %d to %d." % [int(seed_lim.get("min", 0)), int(seed_lim.get("max", 99999))])
 
 
 ## Which orbit each file gets: { id: orbit }, files sorted by id. A file takes the
@@ -232,6 +267,9 @@ static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
 	cfg["name"] = str(p.get("name", "")).strip_edges()
 	cfg["author"] = str(p.get("author", ""))
 	cfg["type"] = str(p.get("type", "sand"))
+	var sr := float(t.get("sphere_radius", {}).get(cfg.type, 0.0))
+	if sr > 0.0:
+		cfg["sphere_radius"] = sr              # a whole ball, not a flat dune world
 	cfg["system"] = str(p.get("system", ""))
 	cfg["orbit"] = orbit if orbit > 0 else int(p.get("orbit", 1))
 	var town: Dictionary = p.get("town", {})
@@ -265,8 +303,45 @@ static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
 			if not ["label", "kinds", "why"].has(k):
 				cfg[k] = (act[k] as Variant) if not (act[k] is Dictionary or act[k] is Array) else act[k].duplicate(true)
 	cfg["mountains"] = str(p.get("mountains", "none"))
+	if mountain_types().has(cfg.type):
+		cfg["landforms"] = landforms(cfg.mountains, int(p.get("mountain_seed", cfg.seed)))
 	cfg["places"] = (p.get("places", {}) as Dictionary).duplicate(true) if p.get("places") is Dictionary else {}
+	cfg["places_seed"] = int(p.get("places_seed", cfg.seed))      # issue #1191: the builder's Reroll changes it
 	return cfg
+
+
+## Issue #1190: the worlds that can have mountains (dune ground).
+static func mountain_types() -> Array:
+	return template().get("mountains", {}).get("types", ["sand", "red_desert"])
+
+
+## Issue #1190: a dune world's landforms block (DesertLandforms.load_for) for
+## mountains setting `level`: none of the home world's mountains, race towers or
+## tunnel ranges; `clusters` pockets of peaks whose middles are spread from `seed`,
+## the town kept clear (keep_town_m), the whole planet capped at max_peaks.
+static func landforms(level: String, seed: int) -> Dictionary:
+	var m: Dictionary = template().get("mountains", {})
+	var lv: Dictionary = m.get("levels", {}).get(level, {})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed * 7919 + 1190
+	var lat: Array = m.get("lat_deg", [-60.0, 45.0])
+	var budget := int(m.get("max_peaks", 40))
+	var clusters: Array = []
+	var lon0 := rng.randf_range(-180.0, 180.0)
+	var n := int(lv.get("clusters", 0))
+	for i in n:
+		var count := mini(int(lv.get("count", 0)), budget)
+		if count <= 0:
+			break
+		budget -= count
+		# Spread round the ball: each middle a share of the way round, nudged.
+		var lon := wrapf(lon0 + 360.0 * i / maxf(n, 1) + rng.randf_range(-20.0, 20.0), -180.0, 180.0)
+		clusters.append({ "id": "pocket_%d" % (i + 1), "lat": snappedf(rng.randf_range(float(lat[0]), float(lat[1])), 0.1),
+			"lon": snappedf(lon, 0.1), "spread_deg": float(lv.get("spread_deg", 10.0)), "count": count,
+			"gap_m": float(lv.get("gap_m", 60.0)), "versions": [i % 3, (i + 1) % 3, (i + 2) % 3], "seed": seed + i })
+	return { "note": "Issue #1190: made by CommunityPlanet.landforms from the mountains setting.",
+		"planet_mountains": [], "course_mountains": [], "hoodoos": [],
+		"mountain_clusters": clusters, "keep_town_m": float(m.get("keep_town_m", 1400.0)) }
 
 
 ## Every valid planet file, as planet configs added to `planets` (the manifest's,

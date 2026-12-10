@@ -111,5 +111,47 @@
       },
       "stage_dancer": true
     }
+  },
+  "sphere_radius": {
+    "note": "A world with dune ground is a whole ball of this radius (metres), as the red planet is (its sphere_radius); without it a generated dune world is flat.",
+    "sand": 4500.0,
+    "red_desert": 4000.0
+  },
+  "mountains": {
+    "note": "Issue #1190: how mountainous a player's dune world is, as numbers (CommunityPlanet.landforms). Each setting is 'clusters' mountain pockets of 'count' peaks spread 'spread_deg' round their middle, with 'gap_m' of open ground between two peaks' feet (a speeder fits). Middles are spread from the planet's mountain seed between lat_deg, never nearer the town (lat 90) than keep_town_m along the ground. max_peaks caps the whole planet so riding across it stays smooth. Only on worlds with dune ground (sand, red desert); anything else has none.",
+    "types": [
+      "sand",
+      "red_desert"
+    ],
+    "keep_town_m": 1400.0,
+    "lat_deg": [
+      -60.0,
+      45.0
+    ],
+    "max_peaks": 40,
+    "levels": {
+      "none": {
+        "clusters": 0,
+        "count": 0
+      },
+      "some": {
+        "clusters": 2,
+        "count": 5,
+        "spread_deg": 9.0,
+        "gap_m": 60.0
+      },
+      "many": {
+        "clusters": 4,
+        "count": 6,
+        "spread_deg": 10.0,
+        "gap_m": 60.0
+      },
+      "country": {
+        "clusters": 6,
+        "count": 7,
+        "spread_deg": 11.0,
+        "gap_m": 55.0
+      }
+    }
   }
 }
