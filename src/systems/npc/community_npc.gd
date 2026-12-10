@@ -547,18 +547,68 @@ static func repo_path(npc: Dictionary) -> String:
 
 
 ## Issue #1176: the file as a submission the game sends for the player
-## (CommunitySubmission): kind "npc", one file at repo_path.
-static func submission(npc: Dictionary) -> Dictionary:
+## (CommunitySubmission): kind "npc", the file at repo_path and, with #1177, their
+## still at still_path, with the character sheet as the body.
+## `still`: their picture as PNG bytes (issue #1177), empty for none.
+static func submission(npc: Dictionary, still: PackedByteArray = PackedByteArray()) -> Dictionary:
 	var who := display_name(npc)
 	var label := str(npc.get("label", ""))
 	var title := who if label == "" or who.ends_with(label) else "%s, %s" % [who, label]
-	return CommunitySubmission.make("npc", str(npc.get("id", "")), title, [{ "path": repo_path(npc), "text": to_json(npc) }], pr_body(npc))
+	var files: Array = [{ "path": repo_path(npc), "text": to_json(npc) }]
+	if not still.is_empty():
+		files.append({ "path": still_path(npc), "bytes": still })
+	return CommunitySubmission.make("npc", str(npc.get("id", "")), title, files, pr_body(npc, not still.is_empty()))
 
 
-## The pull request's body: who made them and where they stand.
-static func pr_body(npc: Dictionary) -> String:
-	return "%s, a stall keeper made in the game's NPC builder by @%s.\n\nThe file: `%s`.\n\n🤖 Sent from the game's NPC builder" % [
-		display_name(npc), str(npc.get("author", "")), repo_path(npc)]
+## Issue #1177: the pull request's body, a character sheet the reviewer reads
+## without opening the file: content/core/flow/community_npc_sheet.md filled from
+## it. `picture`: the still is in the pull request (its link is filled in once the
+## commit is made: CommunitySubmission's {fork} and {commit}).
+static func pr_body(npc: Dictionary, picture: bool = false) -> String:
+	var t := template()
+	var temps: Dictionary = t.get("temperaments", {})
+	var sides: Dictionary = t.get("sides", {})
+	var wares = t.get("wares", {})
+	var g: Dictionary = npc.get("greetings", {})
+	var lines: Dictionary = npc.get("lines", {})
+	var known := knowable()
+	var knows: Array = []
+	for id in (npc.get("knows", {}) as Dictionary):
+		knows.append("%s: %s" % [str(known.get(id, id)), str(npc.knows[id])])
+	var l: Dictionary = npc.get("look", {})
+	var n := str(npc.get("stall", "")).get_slice("_", 1)
+	var ctx := {
+		"identity": str(npc.get("identity", "")), "who": display_name(npc), "author": str(npc.get("author", "")),
+		"stall": ("stall %s in the market" % n) if n != "" else "a market stall", "town": str(npc.get("town", "")),
+		"wares": str((wares as Dictionary).get(str(npc.get("wares", "")), npc.get("wares", ""))) if wares is Dictionary else str(npc.get("wares", "")),
+		"picture": ("![%s](https://raw.githubusercontent.com/{fork}/{commit}/%s)" % [display_name(npc), still_path(npc)]) if picture else "_No picture: the game could not take one._",
+		"name": _or_none(npc.get("name", ""), "none (they go by their label)"), "label": str(npc.get("label", "")),
+		"temperament": str(temps.get(str(npc.get("temperament", "")), {}).get("label", npc.get("temperament", ""))),
+		"side": str(sides.get(str(npc.get("side", "")), {}).get("label", npc.get("side", ""))),
+		"sentences": str(int(npc.get("sentences", 1))), "voice": str(npc.get("voice", "")),
+		"look": "head %s, body %s, legs %s, %.2f m, build %.2f" % [str(l.get("head", "")), str(l.get("torso", "")), str(l.get("legs", "")), height(npc), build(npc)],
+		"backstory": _or_none(npc.get("backstory", ""), "none given"), "secret": _or_none(npc.get("secret", ""), "none"),
+		"speech": _bullets(npc.get("speech", [])), "knows": _bullets(knows),
+		"greetings_stranger": _bullets(g.get("stranger", [])), "greetings_regular": _bullets(g.get("regular", [])),
+		"small_talk": _bullets(lines.get("small_talk", [])), "bye": _bullets(lines.get("bye", [])) }
+	var sheet := FileAccess.get_file_as_string(str(config().get("sheet", "res://content/core/flow/community_npc_sheet.md")))
+	return fill(sheet, ctx)
+
+
+static func _or_none(v, none: String) -> String:
+	return str(v) if str(v).strip_edges() != "" else none
+
+
+static func _bullets(a) -> String:
+	var out: PackedStringArray = []
+	for x in _lines(a):
+		out.append("* " + str(x))
+	return "\n".join(out) if not out.is_empty() else "* (none)"
+
+
+## Where their still goes in the repo (issue #1177).
+static func still_path(npc: Dictionary) -> String:
+	return "%s/%s.png" % [str(config().get("still_folder", "docs/community/npcs")), str(npc.get("id", ""))]
 
 
 ## GitHub's new-file page with the path and the file filled in: { url, full }.

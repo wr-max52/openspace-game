@@ -546,7 +546,9 @@ func _send() -> void:
 	_sending = true
 	sent_row.visible = false
 	_sync_send()
-	var res: Dictionary = await CommunitySubmission.send(connect_box.client, CommunityNpc.submission(npc), func(t: String): status.text = t)
+	status.text = "Taking their picture..."
+	var still: PackedByteArray = await StillShot.npc(self, npc)      # issue #1177: in the pull request with the file
+	var res: Dictionary = await CommunitySubmission.send(connect_box.client, CommunityNpc.submission(npc, still), func(t: String): status.text = t)
 	_sending = false
 	if bool(res.get("ok", false)):
 		_sent_url = str(res.url)

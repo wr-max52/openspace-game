@@ -33,6 +33,9 @@ sell nothing and pour no drinks.
    and opens the pull request from your account, with edits from maintainers
    allowed. Sending again while it is open updates the same pull request; after
    it is merged or closed, sending again opens a new one.
+   The pull request carries a picture of them (taken by the game on Send,
+   `docs/community/npcs/<id>.png`) and a character sheet as its body: who they
+   are, where they stand, their look and every line they can say (issue #1177).
    **Send without connecting** is the old route: it opens GitHub's new-file page
    with the path and the file filled in. Sign in, click **Propose new file**, then **Create pull
    request**. Without write access GitHub forks the repo for you first; the pull
@@ -85,6 +88,10 @@ page. Only there: not over their head, in the [E] prompt, on the map or in what
 they say. The wording is `community.json` `credit`.
 
 ## Reviewing a pull request
+
+A pull request sent from the game opens with the character sheet
+(`content/core/flow/community_npc_sheet.md`, filled from the file) and their
+picture, so you can read them without opening the file or starting the game.
 
 A pull request that touches `content/community/` or `docs/community/` is
 checked on GitHub by itself (`.github/workflows/community.yml`, issue #1178).

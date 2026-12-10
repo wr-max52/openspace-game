@@ -167,15 +167,17 @@ static func send(client: GitHubClient, sub: Dictionary, step: Callable = Callabl
 
 	# 5. The pull request.
 	say.call("Opening the pull request...")
+	# The body may link files of this commit (issue #1177's still): {fork} and {commit}.
+	var body := str(sub.get("body", "")).replace("{fork}", fork).replace("{commit}", commit)
 	if not open_pr.is_empty():
 		var n := int(open_pr.get("number", 0))
-		r = await client.api("PATCH", "/repos/%s/pulls/%d" % [up, n], { "title": str(sub.get("title", "")), "body": str(sub.get("body", "")) })
+		r = await client.api("PATCH", "/repos/%s/pulls/%d" % [up, n], { "title": str(sub.get("title", "")), "body": body })
 		if int(r.get("code", 0)) != 200:
 			return _from(r)
 		return { "ok": true, "url": str(r.json.get("html_url", open_pr.get("html_url", ""))), "number": n, "updated": true, "text": "" }
 	var head := branch if fork == up else "%s:%s" % [owner, branch]
 	r = await client.api("POST", "/repos/%s/pulls" % up, { "title": str(sub.get("title", "")), "head": head, "base": base,
-		"body": str(sub.get("body", "")), "maintainer_can_modify": fork != up })
+		"body": body, "maintainer_can_modify": fork != up })
 	if int(r.get("code", 0)) != 201:
 		return _from(r)
 	return { "ok": true, "url": str(r.json.get("html_url", "")), "number": int(r.json.get("number", 0)), "updated": false, "text": "", "login": login }
