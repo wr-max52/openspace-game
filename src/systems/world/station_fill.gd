@@ -2787,6 +2787,8 @@ func _top(t: Dictionary, f: Dictionary, fc: Dictionary) -> void:
 						_q.append(_in.bind(at, _undertow_pit.bind(ut)))
 						_q.append(_in.bind(at, _undertow_bar.bind(ut)))
 						_q.append(_in.bind(at, _undertow_rooms.bind(ut, half)))
+						_q.append(_in.bind(at, _undertow_room_signs.bind(ut, half)))
+						_q.append(_in.bind(at, _undertow_room_decor.bind(ut, half)))
 						_q.append(_in.bind(at, _undertow_balcony.bind(ut, r1, half)))
 						_q.append(_in.bind(at, _undertow_floor.bind(ut, r0, r1, half, side)))
 						_count(StationHull.LAYOUT_UNDERTOW)
@@ -3407,8 +3409,135 @@ func _undertow_rooms(ut: Dictionary, half: float) -> void:
 			_p(kit.box(bed.x - 0.06, bed.z - 0.3, bed.y - 0.06), red, Vector3(uc, (bed.z + 0.3) * 0.5, bz))
 			_p(kit.box(0.45, 0.1, bed.y - 0.3), red, Vector3(uc - bed.x * 0.5 + 0.35, bed.z + 0.05, bz))
 			_p(kit.box(1.4, 0.06, 0.04), soft, Vector3(uc, 2.6, inn * 0.03))
-			if (ut.taken as Array).has([ri, k]):
-				_p(kit.box(0.5, 0.08, 0.04), lit, Vector3(uc, door_h + 0.4, inn * (rd + 0.115)))
+	kit._xf = was
+
+
+## A number in lit strokes (seven segments a digit, `h` high) on a wall of the
+## wall's frame, its middle at `at`, read along +x times `dir`.
+const _SEGS := { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" }
+func _number(n: int, at: Vector3, h: float, dir: float, ink: Material) -> void:
+	var w := h * 0.5
+	var t := h * 0.14
+	var txt := str(n)
+	var spots := { "a": [0.0, h * 0.5, true], "g": [0.0, 0.0, true], "d": [0.0, -h * 0.5, true],
+		"f": [-w * 0.5, h * 0.25, false], "b": [w * 0.5, h * 0.25, false],
+		"e": [-w * 0.5, -h * 0.25, false], "c": [w * 0.5, -h * 0.25, false] }
+	for i in txt.length():
+		var cx := (i - (txt.length() - 1) * 0.5) * (w + t * 2.2)
+		for seg in str(_SEGS.get(int(txt[i]), "")):
+			var sp: Array = spots[seg]
+			var size := kit.box(w - t, t, 0.03) if bool(sp[2]) else kit.box(t, h * 0.5 - t, 0.03)
+			_p(size, ink, at + Vector3(dir * (cx + float(sp[0])), float(sp[1]), 0.0))
+
+
+## What tells you the rooms are rooms, on their front wall: each door's number in
+## lit strokes over it, a tube of light up both jambs and across the head (red on
+## a taken room, the row's own neons on a free one), a lamp on every pier between
+## two doors, a lit kerb along the row's foot and a standing sign at its door end.
+func _undertow_room_signs(ut: Dictionary, half: float) -> void:
+	var gun := _t("plate", _dc("plate_dark", "#5a6068"))
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var lit := _glow(_dc("undertow_red", "#ff2a3a"), 3.0)
+	var warm := _glow(_dc("candle", "#ffd27a"), 2.0)
+	var rw := float(ut.room_w)
+	var rd := float(ut.room_deep)
+	var door_h := 2.2
+	var gap := 0.7                           # half the doorway
+	var was := kit._xf
+	var rows: Array = ut.rows
+	var num := 0
+	for ri in rows.size():
+		var row: Dictionary = rows[ri]
+		var w := float(row.side)
+		var inn := -w
+		var n := int(row.n)
+		var u0 := float(row.u0)
+		var face := inn * (rd + 0.075)       # the piers' front
+		var head := inn * (rd + 0.095)       # the band's over the doors
+		kit._xf = was * _wall_xf(w, half, float(ut.row_x))
+		for k in n:
+			num += 1
+			var uc := u0 + (k + 0.5) * rw
+			var taken := (ut.taken as Array).has([ri, k])
+			var tube: Material = lit if taken else _neon(num)
+			_number(num, Vector3(uc, door_h + 0.48, head + inn * 0.015), 0.4, -w, warm)
+			_p(kit.box(gap * 2.0 + 0.16, 0.05, 0.04), tube, Vector3(uc, door_h + 0.12, head + inn * 0.02))
+			for e: float in [-1.0, 1.0]:
+				_p(kit.box(0.05, door_h - 0.1, 0.04), tube, Vector3(uc + e * (gap + 0.055), (door_h - 0.1) * 0.5 + 0.1, face + inn * 0.02))
+		for k in range(1, n):
+			var u := u0 + k * rw
+			_p(kit.box(0.2, 0.06, 0.2), gun, Vector3(u, 1.62, face + inn * 0.1))
+			_p(kit.box(0.14, 0.3, 0.14), warm, Vector3(u, 1.8, face + inn * 0.1))
+			_p(kit.box(0.2, 0.04, 0.2), gun, Vector3(u, 1.97, face + inn * 0.1))
+		_p(kit.box(n * rw, 0.04, 0.06), _glow(_dc("undertow_red", "#ff2a3a"), 1.2), Vector3(u0 + n * rw * 0.5, 0.02, inn * (rd + 0.3)))
+		# The sign at the row's door end: a black slab on a foot, three lit bars down it.
+		var su := u0 - 0.5
+		var sz := inn * (rd + 0.2)
+		_p(kit.box(0.5, 0.12, 0.5), black, Vector3(su, 0.06, sz))
+		_p(kit.box(0.16, 2.3, 0.4), black, Vector3(su, 1.27, sz), true)
+		for j in 3:
+			_p(kit.box(0.03, 0.5, 0.26), _neon(j + ri), Vector3(su - 0.095, 1.9 - j * 0.62, sz))
+	kit._xf = was
+
+
+## What is in each room: a rug, a velvet headboard up the wall with a tube of
+## light over it, a second pillow on the bed, a night table with a
+## lamp, a picture on one partition and a mirror on the other, a stool, a low
+## table with a candle, and curtains tied back either side of the doorway. Which
+## side the table and the picture take, and the colours, go by the room's number.
+## None of it is solid (the room's colliders stay the walls and the bed).
+func _undertow_room_decor(ut: Dictionary, half: float) -> void:
+	var black := _t("marble", _dc("marble_black", "#1b1a1f"))
+	var red := _t("velvet", _dc("velvet_red", "#5a1e1a"))
+	var gold := _t("brass", _dc("gold", "#c9a64a"))
+	var glass := _t("brass", _dc("undertow_chrome", "#c0c0c8"))
+	var warm := _glow(_dc("candle", "#ffd27a"), 2.0)
+	var velvets: Array = _dl("velvets", "#4a1214", 2)
+	var rugs: Array = [_dc("rug_rust", "#7a3a22"), _dc("rug_navy", "#2a1e22"), _dc("rug_sand", "#a0784a")]
+	var tints: Array = _dl("art_tints", "#c0603a", 2)
+	var rw := float(ut.room_w)
+	var rd := float(ut.room_deep)
+	var bed: Vector3 = ut.bed
+	var door_h := 2.2
+	var was := kit._xf
+	var rows: Array = ut.rows
+	var num := 0
+	for ri in rows.size():
+		var row: Dictionary = rows[ri]
+		var w := float(row.side)
+		var inn := -w
+		kit._xf = was * _wall_xf(w, half, float(ut.row_x))
+		for k in int(row.n):
+			num += 1
+			var uc := float(row.u0) + (k + 0.5) * rw
+			var e := 1.0 if num % 2 == 0 else -1.0      # the night table's side
+			var vel := _t("velvet", velvets[num % velvets.size()] as Color)
+			var bz := inn * (0.15 + bed.y * 0.5)
+			_p(kit.box(rw - 0.9, 0.035, rd - 1.9), _t("carpet", rugs[num % rugs.size()] as Color), Vector3(uc, 0.0175, inn * (rd * 0.5 + 0.55)))
+			# The headboard and the light over it.
+			_p(kit.box(bed.x + 0.5, 1.5, 0.1), vel, Vector3(uc, 1.05, inn * 0.085))
+			_p(kit.box(bed.x + 0.6, 0.06, 0.13), gold, Vector3(uc, 1.83, inn * 0.085))
+			_p(kit.box(bed.x * 0.7, 0.05, 0.04), _neon(num), Vector3(uc, 2.2, inn * 0.05))
+			# The bed's second pillow.
+			_p(kit.box(0.45, 0.1, bed.y - 0.3), vel, Vector3(uc + bed.x * 0.5 - 0.35, bed.z + 0.05, bz))
+			# The night table and its lamp.
+			var nu := uc + e * (bed.x * 0.5 + 0.42)
+			_p(kit.box(0.5, 0.5, 0.5), black, Vector3(nu, 0.25, inn * 0.42))
+			_p(kit.cyl(0.03, 0.05, 0.22, 6), gold, Vector3(nu, 0.61, inn * 0.42))
+			_p(kit.cyl(0.08, 0.13, 0.2, 8), warm, Vector3(nu, 0.82, inn * 0.42))
+			# A picture on the table's partition, a mirror on the other.
+			_p(kit.box(0.05, 0.9, 1.2), _t("art", tints[num % tints.size()] as Color), Vector3(uc + e * (rw * 0.5 - 0.085), 1.65, inn * 2.5))
+			_p(kit.box(0.04, 1.5, 0.7), gold, Vector3(uc - e * (rw * 0.5 - 0.08), 1.25, inn * 2.7))
+			_p(kit.box(0.04, 1.38, 0.58), glass, Vector3(uc - e * (rw * 0.5 - 0.09), 1.25, inn * 2.7))
+			# A stool and a low table with a candle by the mirror.
+			var tu := uc - e * (rw * 0.5 - 0.55)
+			_p(kit.cyl(0.3, 0.3, 0.05, 10), black, Vector3(tu, 0.5, inn * 1.75))
+			_p(kit.cyl(0.05, 0.16, 0.48, 6), gold, Vector3(tu, 0.24, inn * 1.75))
+			_p(kit.cyl(0.035, 0.035, 0.1, 6), warm, Vector3(tu, 0.575, inn * 1.75))
+			_p(kit.cyl(0.2, 0.2, 0.42, 10), vel, Vector3(tu, 0.21, inn * 3.4))
+			# The curtains, tied back either side of the doorway.
+			for c: float in [-1.0, 1.0]:
+				_p(kit.box(0.3, door_h - 0.06, 0.06), red, Vector3(uc + c * 0.52, (door_h - 0.06) * 0.5, inn * (rd - 0.12)))
 	kit._xf = was
 
 
