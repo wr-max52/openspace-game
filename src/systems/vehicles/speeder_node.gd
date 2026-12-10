@@ -95,6 +95,7 @@ var _lift_held := false              ## a bot's lift last frame (its lift is a b
 ## Issue #609: NPC riders.
 var brain: SpeederBrain              ## drives while an NPC sits in the driver's seat (its owner sets the mode)
 var npc_seats: Dictionary = {}       ## seat ("driver" | "rider") -> NpcBody sitting there
+var hijack_brake := 0.0              ## Hijack: someone walks up to pull its NPC driver out: it pulls up (m/s², 0 = off)
 var _boarding: Dictionary = {}       ## NpcBody walking to a seat -> { seat, t, free_walk }
 var _npc_cmd: Dictionary = {}        ## what the NPC driver did this frame (the lean reads it)
 var gear: SpeederGear                ## issue #616: seekers, mines, deflector (the parts fitted)
@@ -765,6 +766,11 @@ func _hijack_claims() -> bool:
 	return h != null and is_instance_valid(h) and h.claims_e()
 
 
+## Its body's size (width, height, length), from the model or the stand-in.
+func body_size() -> Vector3:
+	return _size
+
+
 ## Someone may take it from you now: you ride it, it is whole, on the ground.
 func can_be_hijacked() -> bool:
 	return riding and model.alive() and not model.airborne
@@ -992,6 +998,10 @@ func _npc_drive(dt: float) -> void:
 		_npc_cmd = brain.update(dt)
 	else:
 		_npc_cmd = _external
+	if hijack_brake > 0.0:
+		# Someone is walking up to pull the driver out: off the throttle, pulling up.
+		_npc_cmd = { "throttle": 0.0, "steer": 0.0, "boost": false, "fire": false }
+		model.speed = move_toward(model.speed, 0.0, hijack_brake * dt)
 	model.set_command(float(_npc_cmd.get("throttle", 0.0)), float(_npc_cmd.get("steer", 0.0)),
 		bool(_npc_cmd.get("boost", false)), float(_npc_cmd.get("surge", 0.0)))
 	_bot_lift(bool(_npc_cmd.get("lift", false)))
