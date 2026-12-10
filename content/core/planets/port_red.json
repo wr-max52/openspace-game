@@ -917,9 +917,7 @@
     "max": 14,
     "circuits": [
       { "id": "ring_with", "kind": "ring", "dir": 1, "count": 16 },
-      { "id": "ring_against", "kind": "ring", "dir": -1, "count": 16 },
-      { "id": "west_east", "kind": "shuttle", "ramps": ["west", "east"], "count": 9 },
-      { "id": "west_market", "kind": "shuttle", "ramps": ["west", "north"], "count": 9 }
+      { "id": "ring_against", "kind": "ring", "dir": -1, "count": 16 }
     ],
     "models": [
       { "id": "speeder", "weight": 5, "pace": 1.0, "paints": ["steel", "tide", "crimson"] },
@@ -944,7 +942,7 @@
   "skyway_checkpoint": {
     "note": "Issue #1107 (src/systems/world/ramp_checkpoint.gd): some visits the Remnant put a checkpoint at the foot of one of the skyway's ramps. Each visit rolls chance; if it stands, which of ramps is rolled too. A barrier across the lane coming down (at_m along the ramp from its foot, back up it), a booth, an officer and two troopers, a parked Remnant speeder. Every car coming down stops at the barrier (stop_r_m: how near a traffic line must pass) for hold_s and is waved on, so there is a short queue. You: within halt_m on the way down the officer halts you; stop within talk_m (slower than stop_ms) and the talk opens (the officer's card, talk.card). He lets you go (let_go) or has you searched (search: contraband taken, standing.search_found, or search_clean when there was nothing). With AI characters off his lines are written ones and after talk.turns_offline of them the game gives talk.default; talk.search_after insults (each standing.insult) and he searches you. Cleared, you drive on; past clear_m away you are a stranger again. Run the barrier (cross it on the way down without being cleared) and the troopers fire (the garrison's alarm) and the speeder comes after you with chase.crew aboard, a driver and a gunner, until you are escape_m off for give_up_s. One chase a visit. Shoot them and it is what killing Remnant troopers always is. Off in a LAN game.",
     "chance": 0.33,
-    "ramps": ["west", "east", "north"],
+    "ramps": ["east", "north"],
     "at_m": 3.0,
     "stop_r_m": 9.0,
     "hold_s": [3.0, 5.0],

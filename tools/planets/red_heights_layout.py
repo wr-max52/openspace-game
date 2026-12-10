@@ -291,11 +291,29 @@ SKY_GAME = {
     # leaves; `dir` 1 with the loop's own direction or -1 against it; `side` 1
     # left of the loop's direction or -1 right; `turns` of the spiral.
     "ramps": [
-        {"id": "west", "label": "the West ramp", "at": ("ring", 170.0), "dir": 1, "side": 1, "turns": 2.32},
         {"id": "east", "label": "the East ramp", "at": ("ring", 10.0), "dir": -1, "side": 1, "turns": 2.32},
         {"id": "north", "label": "the Market ramp", "at": (243.0, -432.0), "dir": -1, "side": -1, "turns": 2.05},
     ],
     "lane_m": 42.0, "run_m": 30.0, "helix_r": 38.0, "helix_step_deg": 10.0,
+    # The Low Loop: a second deck on the loop's own line, low_drop_m under it.
+    "low_drop_m": 20.0,
+    # A zone: where the two decks and a valley road are joined. Four arc ramps,
+    # one way each, arc_width_m wide, beside the decks and following their curve:
+    # outside the loop for the traffic on its outer half (which goes against the
+    # loop's points), inside for the inner half. An off ramp is a lane beside the
+    # skyway (arc_off[0] pieces), a slope (arc_off[1]) and a lane beside the Low
+    # Loop (arc_off[2]) that ends at the zone's node; an on ramp starts there and
+    # is the same the other way up (arc_on: low lane, slope, top lane). The two
+    # low lanes are one lane through the node. `ground`: a two-way ramp,
+    # ground_width_m wide, from the outer low lane's edge at the node down to the
+    # valley road: its way (map points), level for ground_level_m, on the ground
+    # ground_run_m before its end.
+    "arc_width_m": 10.0, "arc_off": (5, 14, 4), "arc_on": (3, 14, 6), "arc_ease": 0.16,
+    "ground_width_m": 12.0, "ground_level_m": 14.0, "ground_run_m": 60.0, "ground_step_m": 10.0,
+    "zones": [
+        {"id": "west", "label": "the West ramp", "at": ("ring", 180.0),
+         "ground": [(-428, 0), (-442, 6), (-476, 38), (-516, 66), (-555, 85), (-594, 91), (-637, 89), (-690, 90), (-760, 96), (-836, 114), (-934, 156)]},
+    ],
 }
 
 
@@ -381,7 +399,71 @@ def game_skyway():
                       "pts": [[round(x, 1), round(z, 1), round(t, 4)] for x, z, t in pts],
                       "helix": {"x": round(cx, 1), "z": round(cz, 1), "r": R, "turns": rc["turns"]},
                       "heading": [round(hx, 3), round(hz, 3)]})
-    return {"pts": loop, "ramps": ramps}
+    arcs, grounds = [], []
+    for z in g["zones"]:
+        at = ring(g["ring_r"], z["at"][1]) if z["at"][0] == "ring" else z["at"]
+        iw = nearest_index(loop, at)
+        for side, way, flank in ((1, -1, "out"), (-1, 1, "in")):
+            arcs.append(arc_ramp(loop, "%s_%s_off" % (z["id"], flank), iw - way * sum(g["arc_off"]), way, side, g["arc_off"], True, 0))
+            arcs.append(arc_ramp(loop, "%s_%s_on" % (z["id"], flank), iw, way, side, g["arc_on"], False, 1 if side > 0 else 0))
+        # The ground ramp leaves square off the outer low lane's first piece past
+        # the node (the outer on ramp's first: piece iw - 1 of the deck), which is
+        # as long as the ramp is wide.
+        a, b = loop[(iw - 1) % n], loop[iw]
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        ox, oz = (b[1] - a[1]) / seg, -(b[0] - a[0]) / seg                  # left of the loop's direction: out
+        edge = SKY_HALF + g["arc_width_m"]
+        start = ((a[0] + b[0]) / 2 + ox * edge, (a[1] + b[1]) / 2 + oz * edge)
+        way_in = [start, (start[0] + ox * g["ground_level_m"], start[1] + oz * g["ground_level_m"])] + list(z["ground"])[2:]
+        way_pts = resample(catmull(way_in, False, 10), g["ground_step_m"], False)
+        total = length(way_pts)
+        acc, pts = 0.0, []
+        for i, q in enumerate(way_pts):
+            if i:
+                acc += math.hypot(q[0] - way_pts[i - 1][0], q[1] - way_pts[i - 1][1])
+            f = (acc - g["ground_level_m"]) / (total - g["ground_level_m"] - g["ground_run_m"])
+            pts.append([round(q[0], 1), round(q[1], 1), round(ease(min(1.0, max(0.0, f)), g["arc_ease"]), 4)])
+        grounds.append({"id": z["id"], "label": z["label"], "node": iw, "mouth": (iw - 1) % n, "pts": pts})
+    return {"pts": loop, "ramps": ramps, "arcs": arcs, "grounds": grounds}
+
+
+def ease(f, e):
+    """0 to 1 as f goes 0 to 1: a steady slope eased in and out over `e` of the way."""
+    k = 1.0 / (1.0 - e)
+    if f < e:
+        return k * f * f / (2 * e)
+    if f > 1.0 - e:
+        return 1.0 - k * (1.0 - f) ** 2 / (2 * e)
+    return k * (f - e / 2)
+
+
+def arc_ramp(loop, rid, i0, way, side, parts, off, mouth):
+    """One arc ramp beside the loop: from point i0, `way` (1 with the loop's
+    points, -1 against) for sum(parts) pieces, on `side` (1 left of the loop's
+    direction). pts: [x, z, t], t 0 at the skyway's height and 1 at the Low
+    Loop's. lane / low_lane: the deck's pieces beside its level ends [first,
+    last]. mouth: how many pieces at its low end have no outer kerb (the
+    ground ramp joins there)."""
+    g = SKY_GAME
+    n = len(loop)
+    half = SKY_HALF + g["arc_width_m"] * 0.5
+    a, m, b = parts
+    total = a + m + b
+    pts = []
+    for k in range(total + 1):
+        j = (i0 + way * k) % n
+        p0, p1 = loop[(j - 1) % n], loop[(j + 1) % n]
+        seg = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        tx, tz = (p1[0] - p0[0]) / seg, (p1[1] - p0[1]) / seg
+        f = ease(min(1.0, max(0.0, (k - a) / m)), g["arc_ease"])
+        pts.append([round(loop[j][0] + tz * side * half, 1), round(loop[j][1] - tx * side * half, 1), round(f if off else 1.0 - f, 4)])
+
+    def pieces(k0, k1):                # the deck's pieces beside this ramp's pieces k0 .. k1 - 1
+        js = [(i0 + way * k) % n for k in (k0, k1)]
+        return [js[0], (js[1] - 1) % n] if way > 0 else [js[1], (js[0] - 1) % n]
+
+    top, low = (pieces(0, a), pieces(a + m, total)) if off else (pieces(a + m, total), pieces(0, a))
+    return {"id": rid, "side": side, "way": way, "lane": top, "low_lane": low, "mouth": mouth, "pts": pts}
 
 
 def main():
@@ -656,6 +738,15 @@ def main():
     for r in gsky["ramps"]:
         line = [(q[0], q[1]) for q in r["pts"]]
         in_sky |= {p["id"] for p in peaks if poly_dist((p["x"], p["z"]), line) < p["r"] + RAMP_HALF + 3.0}
+    # Nor under the Low Loop and the arc ramps (20 m lower: a shorter peak reaches
+    # them), nor anywhere in a ground ramp's way.
+    in_sky |= {p["id"] for p in peaks if p["h"] >= 40.0 - SKY_GAME["low_drop_m"] and poly_dist((p["x"], p["z"]), loop_closed) < p["r"] + SKY_HALF + 2.0}
+    for r in gsky["arcs"]:
+        line = [(q[0], q[1]) for q in r["pts"]]
+        in_sky |= {p["id"] for p in peaks if p["h"] >= 40.0 - SKY_GAME["low_drop_m"] and poly_dist((p["x"], p["z"]), line) < p["r"] + SKY_GAME["arc_width_m"] * 0.5 + 2.0}
+    for r in gsky["grounds"]:
+        line = [(q[0], q[1]) for q in r["pts"]]
+        in_sky |= {p["id"] for p in peaks if poly_dist((p["x"], p["z"]), line) < p["r"] + SKY_GAME["ground_width_m"] * 0.5 + 3.0}
     gone |= in_sky
     # Nor where a village's front ramp stands in the game: its two lanes of
     # switchbacks out past its foot, to one side of its gate.
@@ -722,6 +813,8 @@ def main():
         "skyway": {"level": SKYWAY_LEVEL, "y_m": SKYWAY_LEVEL * LEVEL_M, "width_m": SKY_HALF * 2, "pts": pts_out(loop_closed)},
         "merge_ramps": [{"id": r["id"], "label": r["label"], "to_level": 0, "width_m": RAMP_HALF * 2, "side": r["side"],
                          "lane": r["lane"], "pts": r["pts"], "helix": r["helix"]} for r in gsky["ramps"]],
+        "low_loop": {"drop_m": SKY_GAME["low_drop_m"]},
+        "arc_ramps": gsky["arcs"], "ground_ramps": gsky["grounds"],
         "valley_roads": [{"id": v["id"], "label": v["label"], "width_m": VALLEY_HALF * 2, "pts": pts_out(v["pts"]), "note": v["note"]} for v in valley],
         "centres": CENTRES, "terraces": terraces, "towers": towers,
         "places": places, "front_ramps": fronts, "bridges": bridges, "homesteads": homesteads,
@@ -778,7 +871,14 @@ SKY_NOTE = ("The skyway (heights.gd): one closed loop of deck, width_m wide, lev
             "wide: a lane beside the deck's pieces lane[0] to lane[1] on `side` (1 left of the loop's direction, -1 "
             "right), then a spiral (helix: its middle, radius and turns) down to the ground and a run out; its pts "
             "are [m east, m south, how far down: 0 the deck, 1 the ground]. slip: where the port's road down passes "
-            "the deck's height beside it the two are joined for len_m.")
+            "the deck's height beside it the two are joined for len_m. low: the Low Loop, a second deck on the same "
+            "pts drop_m under the skyway. arcs: one-way arc ramps between the two decks, arc_width_m wide, each "
+            "beside the loop on `side` and driven `way` (1 with the loop's points, -1 against): pts [m east, m "
+            "south, t] with t 0 at the skyway's height and 1 at the Low Loop's; lane and low_lane are the pieces "
+            "of each deck its level ends run beside (no kerb between), mouth how many pieces at its low end have "
+            "no outer kerb. grounds: two-way ramps, ground_width_m wide, from the outer low lane at piece `node` "
+            "(the lane's kerb is open beside the deck's piece `mouth`) down to a valley road: pts t 0 at the Low Loop's height, "
+            "1 on the ground.")
 SKY_SLIP = {"centre": "crown", "len_m": 18.0}
 
 
@@ -938,7 +1038,9 @@ def write_game(L, byid):
     sk = L["skyway"]
     skyway = {"note": SKY_NOTE, "alt_m": SKY_GAME["alt_m"], "alt_at_m": SKY_GAME["ring_r"], "width_m": sk["width_m"], "ramp_width_m": RAMP_HALF * 2,
               "slip": SKY_SLIP, "pts": sk["pts"][:-1],
-              "ramps": [{k: r[k] for k in ("id", "label", "side", "lane", "helix", "pts")} for r in L["merge_ramps"]]}
+              "ramps": [{k: r[k] for k in ("id", "label", "side", "lane", "helix", "pts")} for r in L["merge_ramps"]],
+              "low": L["low_loop"], "arc_width_m": SKY_GAME["arc_width_m"], "arcs": L["arc_ramps"],
+              "ground_width_m": SKY_GAME["ground_width_m"], "grounds": L["ground_ramps"]}
     out += ["  ],", '  "places": ' + row(places) + ",", '  "outposts": ' + row(outposts) + ",", '  "outpost_tops": ' + row(tops) + ",",
             '  "skyway": ' + row(skyway) + ",",
             '  "junctions": ' + row(junctions) + ",", '  "roads": [']
@@ -1232,6 +1334,10 @@ def map_svg(L, byid):
         line = [(q[0], q[1]) for q in r["pts"]]
         o.append('<polyline points="%s" fill="none" stroke="#2a1d18" stroke-width="%.1f" stroke-linecap="round"/>' % (poly(line), 9 * S + 2))
         o.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="1.3"/>' % (poly(line), "#7fe0a0" if up else "#ffb04a"))
+    for r in L["arc_ramps"] + L["ground_ramps"]:
+        line = [(q[0], q[1]) for q in r["pts"]]
+        o.append('<polyline points="%s" fill="none" stroke="#2a1d18" stroke-width="%.1f" stroke-linecap="round"/>' % (poly(line), 10 * S + 2))
+        o.append('<polyline points="%s" fill="none" stroke="#ffb04a" stroke-width="1.3"/>' % poly(line))
     sk = L["skyway"]["pts"]
     o.append('<polyline points="%s" fill="none" stroke="#141014" stroke-width="%.1f" stroke-linejoin="round"/>' % (poly(sk), 16 * S + 4))
     o.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="1.2" stroke-dasharray="2 4" filter="url(#glow)"/>' % (poly(sk), NEON_CYAN))
