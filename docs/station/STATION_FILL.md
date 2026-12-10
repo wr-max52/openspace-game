@@ -204,6 +204,7 @@ of the way in, the whole room in front of you:
 | the Undertow, room alone, from the door | 326 | 2.03 M |
 | the Undertow, room alone, walking in | 362 | 2.36 M |
 | the Undertow, room alone, by the pit | 329 | 2.18 M |
+| the Undertow, room alone, walking in, with the rooms' signs and decor | 379 | 2.36 M |
 | walking in, + its eighteen people (and the floor's crowd) | 612 | 3.95 M |
 | walking in, + the DJ's desk and the bass | 726 | 3.95 M |
 
