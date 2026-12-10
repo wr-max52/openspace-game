@@ -1401,7 +1401,16 @@
         "seed": 9,
         "apron": 9,
         "cantina": "tower",
-        "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer" },
+        "cantina_build": { "plan": "paper_moon", "party": "red_local_partygoer",
+          "drinks": [
+            { "id": "lantern_gin", "name": "lantern gin", "price": 5, "heal": 6, "line": "Clear as the window and twice as cold." },
+            { "id": "smoke_sour", "name": "smoke sour", "price": 7, "heal": 8, "line": "Lit with a taper, drunk in the dark." },
+            { "id": "paper_moon_rye", "name": "Paper Moon rye", "price": 9, "heal": 9, "line": "The house pour. Nobody asks what's in it." },
+            { "id": "night_tea", "name": "night tea", "price": 3, "heal": 5, "line": "For the ones still working." }
+          ],
+          "interaction": { "kind": "grudge", "self_start": true, "event": "grudge", "crowd": ["cantina_party", "patron"],
+            "odds": 0.3, "roll_s": 30, "first_s": 60, "cooldown_s": 360,
+            "note": "Issue #1245: a grudge comes to you here, as in the Hayloft and the Crucible (src/systems/world/cantina_kinds/grudge.gd): no regular, no spot; someone on the plan's party or patron spots walks up with the street's grudge and a push is a fist fight." } },
         "club": "dust_lounge", "club_note": "Issue #1242: the bar plays the port's lounge mix (the planet's own; named here so it stays the lounge if the planet's changes).",
         "cantina_note": "The Paper Moon is built to a plan (content/core/cantinas/paper_moon.json, drawn from content/look/cantinas/paper_moon.json): a narrow dark-brick tower between two blocks, the long bar room below, three solid floors of flats above. The plan places the barkeep, two patrons, four dancers (`dancer`'s profile: one on the small stage, three behind the paper screen), the band on the mezzanine (band.players in order) and five party-goers (cantina_build.party).",
         "dancer": "dancer_lantern",
