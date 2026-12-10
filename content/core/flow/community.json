@@ -1,5 +1,5 @@
 {
-  "note": "Issue #147: the NPC builder. Player-made stall keepers live one file each in 'folder' (CommunityNpc). 'repo' and 'branch' are where 'Open pull request' sends the file: GitHub's new-file page with the path and the file filled in ('new_file_url'); a player without write access is offered a fork and a pull request from their own account. A file bigger than 'max_url_chars' once in the link goes as a blank page with the path only, and the file is on the clipboard to paste. 'drafts' is where the builder keeps what you are making (one file each, kept between sessions). 'export_dir': 'desktop' or a user:// folder for 'Export file'. 'merchant_profile': a marker with this soldier profile and no vendor of its own is a free stall a player can claim. 'towns': the towns (planet town_id) with stalls to claim; V1 is the port only, since the town briefing (world_briefing.json) describes the port. 'limits': the checks every file must pass (the builder shows them, tests/test_community_npc.gut.gd runs them on every file). 'look': the kit pieces a stall keeper may wear (CharacterKit, the player's builder's catalog) and the height and build sliders. 'base_height': the local body's height, metres (content/look/characters.json 'local'). 'sheet' (issue #1177): the pull request's body, a character sheet filled from the file (CommunityNpc.pr_body). 'still': the picture the game takes on Send (StillShot), its size and the most bytes it may be (the check on GitHub reads the same numbers); it goes in 'still_folder' as <id>.png.",
+  "note": "Issue #147: the NPC builder. Player-made stall keepers live one file each in 'folder' (CommunityNpc). 'repo' and 'branch' are where 'Open pull request' sends the file: GitHub's new-file page with the path and the file filled in ('new_file_url'); a player without write access is offered a fork and a pull request from their own account. A file bigger than 'max_url_chars' once in the link goes as a blank page with the path only, and the file is on the clipboard to paste. 'drafts' is where the builder keeps what you are making (one file each, kept between sessions). 'export_dir': 'desktop' or a user:// folder for 'Export file'. 'merchant_profile': a marker with this soldier profile and no vendor of its own is a free stall a player can claim. 'towns': the towns (planet town_id) with stalls to claim; V1 is the port only, since the town briefing (world_briefing.json) describes the port. 'limits': the checks every file must pass (the builder shows them, tests/test_community_npc.gut.gd runs them on every file). 'look': the kit pieces a stall keeper may wear (CharacterKit, the player's builder's catalog) and the height and build sliders. 'base_height': the local body's height, metres (content/look/characters.json 'local'). Issue #1180: 'credit' is the line under a player-made character's name on the chat card, and only there (not over their head, in the [E] prompt, on the map or in what they say), with the file's 'author' for %s; 'credit_url' is where clicking it goes. The game's own characters have no author and show no line. 'sheet' (issue #1177): the pull request's body, a character sheet filled from the file (CommunityNpc.pr_body). 'still': the picture the game takes on Send (StillShot), its size and the most bytes it may be (scripts/community_picture_check.py holds every pull request to the same numbers, issue #1178); it goes in 'still_folder' as <id>.png.",
   "folder": "res://content/community/npcs",
   "repo": "wr-max52/openspace-game",
   "branch": "main",
@@ -54,7 +54,7 @@
   },
   "github": {
     "note": "Issue #1175: connecting a GitHub account in the game with GitHub's device sign-in (GitHubAuth, GitHubClient). 'client_id' is the repo owner's GitHub OAuth App with device flow switched on: an id, not a secret, so it is safe in the build. Empty means sign-in is not set up in this build, and the builder keeps the browser route. 'scope' public_repo lets the game fork this repo to the player's account and open pull requests from it. 'account' is where the token and handle are kept on this computer (encrypted, outside every save). 'slow_down_s': how much longer to wait when GitHub says slow down; 'max_polls': how many times to ask before giving up; 'timeout_s': one request.",
-    "client_id": "",
+    "client_id": "Ov23liHB5Z6e4zx6TLse",
     "scope": "public_repo",
     "device_code_url": "https://github.com/login/device/code",
     "token_url": "https://github.com/login/oauth/access_token",
@@ -68,5 +68,7 @@
     "timeout_s": 30,
     "fork_wait_tries": 20,
     "fork_wait_s": 3
-  }
+  },
+  "credit": "Community Built: @%s",
+  "credit_url": "https://github.com/%s"
 }

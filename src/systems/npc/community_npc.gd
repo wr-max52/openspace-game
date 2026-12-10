@@ -267,6 +267,21 @@ static func display_name(npc: Dictionary) -> String:
 	return n if n != "" else "The " + str(npc.get("label", "stall keeper")).strip_edges()
 
 
+## Issue #1180: who made them, the line under their name on the chat card only
+## (community.json "credit": "Community Built: @<author>"). "" with no author: the
+## game's own characters' cards have none, and neither does a draft left blank.
+static func credit(npc: Dictionary) -> String:
+	var who := str(npc.get("author", "")).strip_edges()
+	return str(config().get("credit", "Community Built: @%s")) % who if who != "" else ""
+
+
+## Issue #1180: where clicking the credit goes, the author's GitHub page
+## (community.json "credit_url"). "" with no author.
+static func credit_url(npc: Dictionary) -> String:
+	var who := str(npc.get("author", "")).strip_edges()
+	return str(config().get("credit_url", "https://github.com/%s")) % who.uri_encode() if who != "" else ""
+
+
 ## The full NpcBrain card. `draft`: a try-out in the builder (its own id).
 static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
 	var t := template()
