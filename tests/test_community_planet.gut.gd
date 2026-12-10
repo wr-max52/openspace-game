@@ -44,6 +44,30 @@ func test_the_example_passes_and_is_an_ordinary_planet() -> void:
 	assert_eq(str(cc.planets[EXAMPLE].get("encounter", "x")), "", "no fights: never part of the story")
 
 
+## Issue #1193: the GitHub check runs this. Every file in the folder passes every
+## check and builds a valid town; a bad one fails it, naming the file, each field
+## and the builder's words.
+func test_every_file_in_the_folder_is_valid_and_builds_a_valid_town() -> void:
+	var files := CommunityPlanet.load_files()
+	assert_gt(files.size(), 0, "the folder has at least the example")
+	var authored := CommunityPlanet.authored(cc)
+	var seen: Array = []
+	for e in files:
+		var d: Dictionary = e.data
+		assert_eq(str(d.get("id", "")) + ".json", str(e.file), "%s is named by its id" % e.file)
+		var errs := CommunityPlanet.validate(d, seen, authored)
+		var why := PackedStringArray(errs.map(func(x): return "field '%s': %s" % [x.field, x.text]))
+		assert_true(errs.is_empty(), "%s passes every check%s" % [e.file, "" if why.is_empty() else " -- " + "; ".join(why)])
+		seen.append(d)
+		if not errs.is_empty():
+			continue
+		var p := PlanetGen.make(CommunityPlanet.planet(d), cc)
+		assert_false((p.get("town", {}) as Dictionary).is_empty(), "%s builds a town" % e.file)
+		if not (p.get("town", {}) as Dictionary).is_empty():
+			var bad: Array = _town(p).validate()
+			assert_eq(bad.size(), 0, "%s: its town is valid (V1 to V9)%s" % [e.file, "" if bad.is_empty() else " -- " + str(bad)])
+
+
 func test_the_example_builds_a_valid_town_with_its_own_oda() -> void:
 	var p := PlanetGen.build(EXAMPLE, cc)
 	assert_false(p.town.is_empty())
