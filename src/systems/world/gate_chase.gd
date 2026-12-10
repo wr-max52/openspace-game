@@ -306,6 +306,22 @@ func _give_up() -> void:
 		_keep_stolen()
 
 
+## Issue #1245: called off (a guard bought a drink in the cantina): if they are
+## after you, they ride home and park, as when they lose you, without the toast
+## or the prize. Riders already on foot are the garrison's (forgive_player stands
+## them down). True if a chase was running.
+func call_off() -> bool:
+	if state != State.CHASE and state != State.PULL_UP:
+		return false
+	_far_t = 0.0
+	if chaser != null and is_instance_valid(chaser) and chaser.brain != null:
+		chaser.brain.park(home.origin, _yaw())
+		state = State.RETURN
+	else:
+		state = State.IDLE
+	return true
+
+
 func _keep_stolen() -> void:
 	var post = demo.get("speeder_post")
 	var s := stolen
