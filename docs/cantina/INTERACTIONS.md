@@ -55,6 +55,9 @@ takes the credits from `WorldState.credits`, heals `player.health` by `heal`, re
 - `kind`: the file `src/systems/world/cantina_kinds/<kind>.gd` (a `CantinaKind`). No registry.
 - `soldier`: a soldier profile that exists; `look`: an archetype laid over it (optional).
   No `soldier`: whoever already stands on the spot is the regular (the Undertow's bouncer).
+- `talker: true` (with no `soldier`): that person already talks (their own TalkSpot, an AI
+  card), so the kind's choices join their talk's keyword row instead of a second spot; their
+  greeting and topics stay theirs (the Lamp House's storyteller, kind `story`).
 - `at`: `{ "marker": id }` (a marker of the cantina; a station's `cantina_owner`, `bar_front`
   or a `cantina_people` id), `{ "role": r }` (a station layout's crowd role; elsewhere the
   first marker whose id starts with `r`), or `{ "pos": [x,y,z], "face": [x,y,z] }` in the

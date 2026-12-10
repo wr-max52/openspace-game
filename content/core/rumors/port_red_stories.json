@@ -1,0 +1,56 @@
+{
+  "note": "Issue #1245: Grandfather Ossel's paid stories in the Lamp House (the Pilgrims' Rest on the red world). Pay him (the place's cantina_build.interaction, kind 'story') and he tells one, and its 'place' goes on your map as the waypoint: a pin id the F11 map knows on 'planet' (GlobeMap.pins: settlement_<place>, the Remnant's and the racers' outposts, the native camps, the barge). Stories you have not heard come first; each one told is a WorldState flag ('story_told:<id>'). The key is 'stories', not 'rumors', so the cantina owners' rumour pool (WorldState.all_rumors) never reads this file. Draft content: the product owner edits freely.",
+  "planet": "port_red",
+  "stories": [
+    {
+      "id": "st_shaft_nine",
+      "place": "settlement_sootwell",
+      "text": "Down in Sootwell they sealed the number nine shaft with a hundred tons of stone, because the miners heard chewing in the rock below them. Go and put your ear to the seal, young one, and tell me you hear nothing."
+    },
+    {
+      "id": "st_ring_wall",
+      "place": "remnant_outpost_red_gorge",
+      "text": "Highfold's round wall was not built against raiders, whatever the ranchers say. It was built against what comes up out of the sand. The soldiers sit up there now, and they don't know what the wall is for."
+    },
+    {
+      "id": "st_drowned_lanterns",
+      "place": "remnant_outpost_red_dunes",
+      "text": "Out where the dunes start, past the soldiers' post, that's where the caravan drowned the year I was young. On still nights you see their lanterns swinging, looking for the road. Don't follow them."
+    },
+    {
+      "id": "st_walk_backwards",
+      "place": "remnant_outpost_red_flats",
+      "text": "On the flats the pilgrims walk the last mile backwards, because the worm only follows faces. The soldiers out there laugh at them. The soldiers out there are not the first ones to be posted there, either."
+    },
+    {
+      "id": "st_tarn_well",
+      "place": "settlement_ledge_north",
+      "text": "Tarn Ledge has a well that never runs dry, and nobody remembers digging it. The old ones leave a cup at its lip for the dead of the dunes. In the morning it's always empty."
+    },
+    {
+      "id": "st_kiln_fire",
+      "place": "settlement_ledge_south_east",
+      "text": "On Kiln Ledge they keep one fire burning that has not gone out in three lifetimes. The night it goes out, they say, the sand will come up the rock. So they feed it, young one, every night."
+    },
+    {
+      "id": "st_wren_singer",
+      "place": "settlement_ledge_south_west",
+      "text": "Wren Ledge is where the shrine song came from: a girl sang it on the cliff the night the dunes went quiet. I sang it walking home that night with my eyes shut. Maybe that's why I'm still here."
+    },
+    {
+      "id": "st_scree_bones",
+      "place": "remnant_outpost_red_spur",
+      "text": "Under Scree Ledge the stones are full of bones as long as a speeder, rings of them, like a spine. The soldiers built their post right on top. I would not sleep there."
+    },
+    {
+      "id": "st_cinder_lounge",
+      "place": "barge",
+      "text": "There's a barge out on the sand where the young ones dance all night with the music loud enough to wake the dead. Music that loud carries through the sand, traveller. Something always listens."
+    },
+    {
+      "id": "st_dune_camp",
+      "place": "camp_port_red_pack_1",
+      "text": "The dune folk camp out where no pilgrim goes, and the worm leaves them be. They know a trick I don't. Bring them water, not guns, and maybe they'll tell you."
+    }
+  ]
+}

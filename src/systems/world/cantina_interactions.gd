@@ -300,6 +300,9 @@ func _stand(s: Dictionary) -> void:
 			n.align_to_ground()
 	s.placed = true
 	s.regular = n
+	if bool(s.data.get("talker", false)):
+		s.placed = _join_talk(s, n)              # their own talk is not on the host yet: try again
+		return
 	_talk_spot(s, n)
 
 
@@ -333,6 +336,36 @@ func _talk_spot(s: Dictionary, n: Node3D) -> void:
 		choose(s, id)
 	host.add_spot(spot)
 	s.spot = spot
+
+
+## "talker": true (the Lamp House's storyteller, who has his own AI card): the
+## regular already talks (a TalkSpot on the host whose body is `n`), so the
+## kind's choices go on that talk's keyword row instead of a second spot; their
+## greeting and their own topics stay theirs. False while that spot is not there.
+func _join_talk(s: Dictionary, n: Node3D) -> bool:
+	var host = demo.get("bar")
+	if host == null:
+		return false
+	for spot in host.spots:
+		if spot.body != n:
+			continue
+		var keys: Callable = spot.shortcuts
+		var pick: Callable = spot.on_shortcut
+		spot.shortcuts = func() -> Array:
+			var out: Array = keys.call() if keys.is_valid() else []
+			offer_for(s)
+			for c in s.choices:
+				out.append({ "id": str(c.id), "label": str(c.get("label", c.id)) })
+			return out
+		spot.on_shortcut = func(id: String) -> void:
+			if (s.choices as Array).any(func(c): return str(c.id) == id):
+				host.end_talk()
+				choose(s, id)
+			elif pick.is_valid():
+				pick.call(id)
+		s.spot = spot
+		return true
+	return false
 
 
 ## Where slot `s`'s regular stands: { pos, face, up }, {} while not built.
