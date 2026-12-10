@@ -23,6 +23,8 @@ var shortcuts := Callable()        ## issue #305: valid: () -> [{ id, label }], 
 var on_shortcut := Callable()      ## issue #305: (id) a keyword was picked: the character puts up a price card, or ends the talk and opens their menu
 var opener := Callable()           ## valid: asked as the talk opens for { say, sale } (Skrugs's ship offer): "say" replaces the greeting, "sale" goes up on the chat box at once; {} = greet as usual
 var available := Callable()        ## issue #147: valid: () -> bool, false hides their prompt (a stall keeper who is dead or whose locals are fighting)
+var credit := ""                   ## issue #1180: who made a player-made character, under their name on the chat card only ("Community Built: @handle"); "" for the game's own
+var credit_url := ""               ## issue #1180: clicking the credit opens this (their GitHub page)
 var remember := true              ## issue #147: false: what they think of the player is never loaded from or written to the save (a stall keeper tried out in the NPC builder)
 
 

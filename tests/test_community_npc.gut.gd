@@ -45,7 +45,10 @@ func test_every_file_is_valid_and_named_by_its_id() -> void:
 		assert_false(d.is_empty(), "%s parses as a JSON object" % e.file)
 		assert_eq(str(d.get("id", "")) + ".json", str(e.file), "%s is named by its id" % e.file)
 		var errs := CommunityNpc.validate(d, seen)
-		assert_eq(errs, [], "%s passes every check" % e.file)
+		# Each problem in full, field and the builder's words (issue #1178: the
+		# GitHub log says what failed).
+		var why := PackedStringArray(errs.map(func(x): return "field '%s': %s" % [x.field, x.text]))
+		assert_true(errs.is_empty(), "%s passes every check%s" % [e.file, "" if why.is_empty() else " -- " + "; ".join(why)])
 		seen.append(d)
 
 
@@ -192,7 +195,111 @@ func test_a_long_file_goes_as_a_blank_page() -> void:
 func test_the_file_reads_back_the_same() -> void:
 	var n := _good()
 	var text := CommunityNpc.to_json(n)
-	assert_string_starts_with(text, "{\n  \"schema\": 1,")
+	assert_string_starts_with(text, "{\n  \"schema\": 2,\n  \"spot\": \"stall\",")
 	var back = JSON.parse_string(text)
 	assert_eq(CommunityNpc.validate(back), [])
 	assert_eq(CommunityNpc.to_json(back), text, "stable: the same file every time")
+
+
+# ------------------------------------------------------------------ credit (issue #1180)
+
+func test_a_community_file_is_credited_to_its_author() -> void:
+	var marla: Dictionary = {}
+	for e in CommunityNpc.load_files():
+		if str(e.data.get("id", "")) == "marla_teague":
+			marla = e.data
+	assert_false(marla.is_empty(), "the sample stall keeper is in the folder")
+	var line := CommunityNpc.credit(marla)
+	assert_eq(line, str(CommunityNpc.config().credit) % str(marla.author), "the wording is community.json's")
+	assert_string_contains(line, "@" + str(marla.author))
+	assert_eq(CommunityNpc.credit_url(marla), "https://github.com/" + str(marla.author))
+	var brain := NpcBrain.new(null, CommunityNpc.card(marla))
+	assert_false(str(brain.builder.persona_message().content).contains(line), "they do not know who made them")
+
+
+func test_the_games_own_characters_have_no_credit() -> void:
+	var owner := CommunityNpc._read("res://content/core/npcs/cantina_owner_card.json")
+	assert_false(owner.is_empty(), "the cantina owner's card reads")
+	assert_eq(CommunityNpc.credit(owner), "")
+	assert_eq(CommunityNpc.credit_url(owner), "")
+	assert_eq(TalkSpot.new().credit, "", "a talk spot has no credit unless one is set")
+	assert_eq(CommunityNpc.credit(CommunityNpc.blank("port_town", "vendor_5", "")), "", "a draft with no handle yet")
+
+
+func test_the_chat_card_shows_the_credit_only_when_set() -> void:
+	var panel := DialoguePanel.new()
+	add_child_autofree(panel)
+	panel.open("Marla Teague", "Pots?")
+	assert_false(panel.credit_shown(), "no line on a fresh card")
+	panel.set_credit("Community Built: @someone", "https://github.com/someone")
+	assert_true(panel.credit_shown())
+	assert_eq(panel.credit(), "Community Built: @someone")
+	panel.open("Oda Vell", "What'll it be?")
+	assert_false(panel.credit_shown(), "a new talk starts with none: the host sets it")
+	assert_eq(panel.credit(), "")
+
+
+# ------------------------------------------------------------------ issue #1181: every planet
+
+class LayoutTown:
+	var t
+	func _init(d: Dictionary) -> void:
+		t = load("res://src/systems/world/town_layout.gd").new()
+		t.load_from_dict(d)
+	func markers() -> Array:
+		return t.markers()
+
+
+func test_every_planet_town_takes_part_and_open_space_does_not() -> void:
+	var towns := CommunityNpc.towns()
+	for t in ["port_town", "port_red_town", "port_tide_town", "grit_station_town", "cinder_station_town"]:
+		assert_has(towns, t)
+	assert_does_not_have(towns, "open_space_town")
+
+
+func test_other_planets_have_free_market_stalls() -> void:
+	var cc = CoreContent.shared()
+	for pid in ["port_red", "port_tide", "scatter_field"]:
+		var p := PlanetGen.build(pid, cc)
+		var free := CommunityNpc.free_stalls(LayoutTown.new(p.town), str(p.town_id), cc)
+		assert_false(free.is_empty(), "%s has free stalls" % pid)
+		for v in cc.vendors_in(str(p.town_id)):
+			assert_does_not_have(free, str(v.marker), "%s: a vendor's stall is not free" % pid)
+		for m in free:
+			assert_true(str(m).begins_with("vendor_"), "%s: only the market's own stalls" % pid)
+	# The stations' one market stall is the fence's; their other merchants work the
+	# club's rave stalls. A bare station gives none away.
+	for pid in ["grit_station", "cinder_station"]:
+		var p := PlanetGen.build(pid, cc)
+		assert_eq(CommunityNpc.free_stalls(LayoutTown.new(p.town), str(p.town_id), cc), [], pid)
+
+
+func test_a_keeper_off_the_home_planet_knows_their_own_town() -> void:
+	var n := _good()
+	n["town"] = "port_red_town"
+	n["stall"] = "vendor_2"
+	var owner := CommunityNpc.owner_name("port_red")
+	assert_eq(CommunityNpc.knowable("port_red_town"), { "cantina_owner": owner })
+	n["knows"] = { "fence": "Cheats everyone." }
+	assert_has(_fields(CommunityNpc.validate(n)), "knows", "the port's fence is not on the red planet")
+	n["knows"] = { "cantina_owner": "Runs a tight bar." }
+	assert_eq(CommunityNpc.validate(n), [])
+	var c := CommunityNpc.card(n)
+	assert_string_contains(str(c.get("people", "")), owner)
+	assert_false(str(c.identity).contains("desert spaceport"), "not the home port")
+	assert_true(c.has("world_text"), "their own town's briefing")
+	assert_false(str(c.world_text.get("town", "")).contains("Skrugs"), "none of the home port's people")
+
+
+func test_the_port_is_unchanged() -> void:
+	var m: Dictionary = CommunityNpc.load_files().filter(func(f): return str(f.data.id) == "marla_teague")[0].data
+	var c := CommunityNpc.card(m)
+	assert_false(c.has("world_text"), "the port's keepers keep the port's briefing")
+	assert_string_contains(str(c.identity), "frontier desert spaceport")
+	assert_eq(CommunityNpc.knowable("port_town").size(), CommunityNpc.knowable().size())
+
+
+func test_a_town_that_does_not_exist_is_refused() -> void:
+	var n := _good()
+	n["town"] = "nowhere_town"
+	assert_has(_fields(CommunityNpc.validate(n)), "town")
