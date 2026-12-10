@@ -1,0 +1,84 @@
+{
+  "id": "courtyard",
+  "label": "The Courtyard Club",
+  "note": "Issue #1230: the Crown's cantina, the courtyard plan: a U of two-storey wings round a courtyard open to the sky (CantinaPlan stamps it, CantinaPlanLook draws it from content/look/cantinas/courtyard.json). Frame: [u, y, v] metres; u from the plot's back wall toward its door side, v across from the plot's middle line, y up. Drawn for the full cantina's plot (32 by 28). The back wing (u 0 to 8.4) has the bar under it; the south wing (v -14 to -7.6) runs to the front, the north wing (v 7.6 to 14) to the corner tower (u 26 to 32, 13 m tall). Each wing: a ground-storey outer wall 4.6 m tall, a row of round stucco pillars on the courtyard side, a solid block of flats over it (y 4.6 to 8.2; nobody goes in) and a balcony 1.8 m deep along its courtyard face, its top 4.6 m up. The front is a low gate wall (4.2 m) with the gate in its middle (4.4 m wide, 3.6 m tall, under a taller lintel). In the courtyard's middle (u 20, v 0) the round bandstand stands 0.7 m up inside a fountain ring (a low round kerb: a ring, hollow, so the stage may stand in it); a dancer's plinth either side of it toward the gate. Only the bar's wing has a 'roof' box: under it you are indoors (the day moves on, a storm does not reach you: TownDemo.under_cantina_roof); the courtyard and the side arcades are under the sky. People: the owner behind the bar and two patrons at it, the regulars' three places (bar_seat_1..3), the band on the bandstand facing the gate (DJ in front, drums and bass behind), six dancers (the first two on the plinths, four on the side wings' balconies), five party-goers where nobody else is (two south of the fountain, one north of it, one on the south balcony by the gate, one under the north arcade). The fixer's table is the booth at the bar's far end under the south arcade (the fixer herself is the planet's: port_red.json 'fixer', 21.5 m in from the door and 10.8 m south of it). The squid cyborgs' tables are the planet's too (cantina_crowd), in the courtyard's four corners.",
+  "plot": [32, 28],
+  "boxes": [
+    { "id": "cantina_wall_w", "kind": "wall", "min": [0, 0, -14], "max": [0.5, 4.6, 14] },
+    { "id": "cantina_wall_s", "kind": "wall", "min": [0.5, 0, -14], "max": [32, 4.6, -13.5] },
+    { "id": "cantina_wall_n", "kind": "wall", "min": [0.5, 0, 13.5], "max": [26, 4.6, 14] },
+    { "id": "cantina_wall_e_s", "kind": "wall", "min": [31.5, 0, -13.5], "max": [32, 4.6, -9.4] },
+    { "id": "cantina_gate_s", "kind": "wall", "min": [31.5, 0, -9.4], "max": [32, 4.2, -2.2] },
+    { "id": "cantina_gate_n", "kind": "wall", "min": [31.5, 0, 2.2], "max": [32, 4.2, 8] },
+    { "id": "cantina_door_lintel", "kind": "overhead", "min": [31.5, 3.6, -2.2], "max": [32, 5.0, 2.2] },
+    { "id": "cantina_tower", "kind": "solid", "min": [26, 0, 8], "max": [32, 13, 14] },
+
+    { "id": "cantina_flat_w", "kind": "solid", "min": [0, 4.6, -14], "max": [6.6, 8.2, 14] },
+    { "id": "cantina_flat_s", "kind": "solid", "min": [6.6, 4.6, -14], "max": [32, 8.2, -9.4] },
+    { "id": "cantina_flat_n", "kind": "solid", "min": [6.6, 4.6, 9.4], "max": [26, 8.2, 14] },
+    { "id": "cantina_roof_bar", "kind": "roof", "min": [0, 8.2, -14], "max": [6.6, 8.4, 14] },
+    { "id": "cantina_balcony_w", "kind": "floor", "min": [6.6, 4.4, -9.4], "max": [8.4, 4.6, 9.4] },
+    { "id": "cantina_balcony_s", "kind": "floor", "min": [8.4, 4.4, -9.4], "max": [32, 4.6, -7.6] },
+    { "id": "cantina_balcony_n", "kind": "floor", "min": [8.4, 4.4, 7.6], "max": [26, 4.6, 9.4] },
+
+    { "id": "cantina_pillar_w_1", "kind": "solid", "min": [7.8, 0, -8.2], "max": [8.4, 4.4, -7.6], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_w_2", "kind": "solid", "min": [7.8, 0, -2.93], "max": [8.4, 4.4, -2.33], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_w_3", "kind": "solid", "min": [7.8, 0, 2.33], "max": [8.4, 4.4, 2.93], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_w_4", "kind": "solid", "min": [7.8, 0, 7.6], "max": [8.4, 4.4, 8.2], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_s_1", "kind": "solid", "min": [11.8, 0, -8.2], "max": [12.4, 4.4, -7.6], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_s_2", "kind": "solid", "min": [15.8, 0, -8.2], "max": [16.4, 4.4, -7.6], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_s_3", "kind": "solid", "min": [19.8, 0, -8.2], "max": [20.4, 4.4, -7.6], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_s_4", "kind": "solid", "min": [23.8, 0, -8.2], "max": [24.4, 4.4, -7.6], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_s_5", "kind": "solid", "min": [27.8, 0, -8.2], "max": [28.4, 4.4, -7.6], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_n_1", "kind": "solid", "min": [12.28, 0, 7.6], "max": [12.88, 4.4, 8.2], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_n_2", "kind": "solid", "min": [16.75, 0, 7.6], "max": [17.35, 4.4, 8.2], "shape": "round", "under_roof": true },
+    { "id": "cantina_pillar_n_3", "kind": "solid", "min": [21.23, 0, 7.6], "max": [21.83, 4.4, 8.2], "shape": "round", "under_roof": true },
+
+    { "id": "cantina_stage", "kind": "cover", "min": [16.5, 0, -3.5], "max": [23.5, 0.7, 3.5], "shape": "round", "standable": true },
+    { "id": "cantina_fountain", "kind": "ring", "min": [15.3, 0, -4.7], "max": [24.7, 0.45, 4.7], "thickness": 1.1, "hollow": true, "piece": 1.2, "gaps": [] },
+    { "id": "cantina_plinth_s", "kind": "solid", "min": [23.65, 0, -5.55], "max": [25.15, 0.9, -4.05], "shape": "round" },
+    { "id": "cantina_plinth_n", "kind": "solid", "min": [23.65, 0, 4.05], "max": [25.15, 0.9, 5.55], "shape": "round" },
+
+    { "id": "bar_counter", "kind": "counter", "min": [3.4, 0, -9], "max": [4.2, 1.1, 5] },
+    { "id": "fixer_table", "kind": "cover", "min": [12.6, 0, -11.3], "max": [13.6, 0.8, -10.3], "shape": "round" }
+  ],
+  "floors": [
+    { "rect": [0.5, -13.5, 31.5, 13.5] },
+    { "rect": [31.5, -2.2, 32.9, 2.2], "lift": 0.02 }
+  ],
+  "doors": [
+    { "id": "gate", "at": [32, 0, 0], "face": "+x", "half": 2.2, "height": 3.6, "type": "portal" }
+  ],
+  "door": [33, 0, 0],
+  "owner": [2.2, 0, -2.0],
+  "bar_front": [5.2, 0, -2.0],
+  "patrons": [
+    { "pos": [5.1, 0, 2.4], "face": [3.8, 0, 2.4] },
+    { "pos": [5.1, 0, -7.2], "face": [3.8, 0, -7.2] }
+  ],
+  "dancers": [
+    { "pos": [24.4, 0.9, -4.8], "face": [32, 0.9, -3.0], "note": "the two on the plinths by the fountain (the first is the stage dancer the cantina had)" },
+    { "pos": [24.4, 0.9, 4.8], "face": [32, 0.9, 3.0] },
+    { "pos": [14.0, 4.6, -8.45], "face": [14.0, 4.6, 0], "note": "two on the south wing's balcony" },
+    { "pos": [24.0, 4.6, -8.45], "face": [24.0, 4.6, 0] },
+    { "pos": [14.0, 4.6, 8.45], "face": [14.0, 4.6, 0], "note": "two on the north wing's" },
+    { "pos": [22.0, 4.6, 8.45], "face": [22.0, 4.6, 0] }
+  ],
+  "band": [
+    { "pos": [21.2, 0.7, 0], "face": [32, 0.7, 0], "note": "the DJ in front, toward the gate" },
+    { "pos": [19.1, 0.7, 1.6], "face": [32, 0.7, 3.2] },
+    { "pos": [19.1, 0.7, -1.6], "face": [32, 0.7, -3.2] }
+  ],
+  "party": [
+    { "pos": [19.2, 0, -6.3], "face": [20.8, 0, -6.3], "note": "a pair south of the fountain" },
+    { "pos": [20.8, 0, -6.3], "face": [19.2, 0, -6.3] },
+    { "pos": [20.0, 0, 6.3], "face": [20.0, 0, 0], "note": "one north of it, watching the band" },
+    { "pos": [29.0, 4.6, -8.5], "face": [24.0, 4.6, 0], "note": "one on the south balcony by the gate" },
+    { "pos": [22.5, 0, 11.0], "face": [20.0, 0, 0], "note": "one under the north arcade" }
+  ],
+  "markers": [
+    { "id": "bar_seat_1", "role": "waypoint", "pos": [5.0, 0, -4.2], "face": [3.8, 0, -4.2] },
+    { "id": "bar_seat_2", "role": "waypoint", "pos": [5.0, 0, 0.2], "face": [3.8, 0, 0.2] },
+    { "id": "bar_seat_3", "role": "waypoint", "pos": [5.0, 0, 4.2], "face": [3.8, 0, 4.2] }
+  ]
+}

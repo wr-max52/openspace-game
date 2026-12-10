@@ -1,0 +1,9 @@
+{
+  "id": "patron_dark_seated",
+  "base": "rave_dancer",
+  "label": "Patron",
+  "note": "Issue #1227: someone sat on the bed in one of the Undertow's private rooms on the dark station, watching the room's dancer (dark_station.json cantina 'crowd' 'patron'). A red local (characters.json red_local) on the Rave Dancer's numbers (rave_dancer.json: non-combat, damageable, never walks), sat down ('perform' 'sit': BodyAnimator.sit_rest_pose) instead of dancing. Only what differs from rave_dancer.json is listed.",
+  "archetype": "red_local",
+  "dance_style": "",
+  "perform": "sit"
+}

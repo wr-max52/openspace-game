@@ -18,7 +18,8 @@ extends RefCounted
 ##                               velvet, brushed
 ##   the town's                  stone, stucco (its wall), metal (its hull),
 ##                               paving, trim
-##   plain                       flat, glow, window_glow, door_glow
+##   plain                       flat, glow, window_glow, door_glow, haze (the
+##                               club's light beam: glass with a lamp behind it)
 ## The station's room finishes are its own shader's, which a town has not
 ## compiled (render rule 4), so their names stand for the nearest of the above:
 ## tile is checker, woodfloor is boards, pavers is paving, marble is glaze.
@@ -34,6 +35,8 @@ const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const Greybox := preload("res://src/systems/world/greybox.gd")
 const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const TownLayout := preload("res://src/systems/world/town_layout.gd")
+const TownVilla := preload("res://src/systems/world/town_villa.gd")
+const TownPalaceLook := preload("res://src/systems/world/town_palace_look.gd")
 const DIR := "res://content/look/cantinas/%s.json"
 const PROUD := 0.04            ## the cantina's own floor slab over the collider's floor: 2 cm over the paving (RENDER_RULES 7b)
 const ALIAS := { "tile": "checker", "woodfloor": "boards", "pavers": "paving", "marble": "glaze" }
@@ -89,7 +92,7 @@ func _dress(lay: Dictionary) -> Dictionary:
 	for l: Dictionary in look.get("lights", []):
 		lights.append({ "at": origin + _v3(l.at), "colour": Color(str(l.get("colour", "#ffb46a"))),
 			"energy": float(l.get("energy", 1.2)), "range": float(l.get("range", 8.0)) })
-	return { "lights": lights }
+	return { "lights": lights, "beams": _beams() }
 
 
 # ------------------------------------------------------------------ finishes
@@ -107,6 +110,8 @@ func mat(name: String) -> Material:
 	var metal := float(f.get("metal", 0.0))
 	var m: Material
 	match kind:
+		"casa":                                # issue #1230: one of the palace's casa materials (_casa_mat)
+			m = _casa_mat(f)
 		"planks":
 			m = mats.wood(c, rough)
 		"weave":
@@ -151,6 +156,10 @@ func mat(name: String) -> Material:
 			m = kit.window_glow
 		"door_glow":
 			m = kit.door_glow
+		"haze":                                # issue #1224: lit glass, a lamp's beam (the club's beam material)
+			m = ClubTextures.beam(c, float(f.get("alpha", 0.1)))
+		"glass":                               # issue #1225: one see-through pane (a cockpit's canopy)
+			m = _glass(c, float(f.get("alpha", 0.2)))
 		"glow":
 			m = mats.glow(c)
 			(m as StandardMaterial3D).emission_energy_multiplier = float(f.get("energy", 2.0))
@@ -200,6 +209,8 @@ func _box(b: Dictionary) -> void:
 		_ramp(b, m)
 	elif str(b.id) == "cantina_stage":
 		_stage(c, size, m)
+	elif str(b.id).begins_with("cantina_disc"):
+		_disc(c, size, m)
 	elif kind == "counter":
 		kit.part(kit.box(size.x, size.y, size.z), m, c)
 		kit.part(kit.box(size.x + 0.15, 0.08, size.z + 0.15), mat(str(look.get("counter_top", "trim"))), Vector3(c.x, float(b.max[1]) + 0.04, c.z))
@@ -266,6 +277,48 @@ func _stage(c: Vector3, size: Vector3, m: Material) -> void:
 	kit.part(kit.cyl(r - 0.04, r - 0.04, 0.06, 28), mat(str(look.get("counter_top", "trim"))), Vector3(c.x, y0 + size.y - 0.03, c.z))
 
 
+## Issue #1225: a float disc (a room dancer's stop): a thin disc at the box's
+## top with a lit rim, on a tether to the floor. The look file's "disc":
+## { thick, rim, tether } (finish names).
+func _disc(c: Vector3, size: Vector3, m: Material) -> void:
+	var d: Dictionary = look.get("disc", {})
+	var r := minf(size.x, size.z) * 0.5
+	var thick := minf(float(d.get("thick", 0.1)), size.y)
+	var top := c.y + size.y * 0.5
+	kit.part(kit.cyl(r, r, thick, 24), m, Vector3(c.x, top - thick * 0.5, c.z))
+	kit.part(kit.cyl(r + 0.04, r + 0.04, thick * 0.4, 24), mat(str(d.get("rim", "door_glow"))), Vector3(c.x, top - thick * 0.5, c.z))
+	if size.y - thick > 0.02:
+		kit.part(kit.cyl(0.03, 0.03, size.y - thick, 6), mat(str(d.get("tether", "trim"))), Vector3(c.x, c.y - thick * 0.5, c.z))
+
+
+## Issue #1225: the "glass" finish: a tinted pane seen from both sides.
+func _glass(c: Color, alpha: float) -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(c.r, c.g, c.b, alpha)
+	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	g.cull_mode = BaseMaterial3D.CULL_DISABLED
+	g.roughness = 0.1
+	g.metallic = 0.2
+	return g
+
+
+## Issue #1225: an "arc" piece's mesh: a curved plate, a rib or a whole ring
+## (size [inner radius, outer radius, depth], span [from, to] in degrees from
+## straight up), standing across `axis`: "v" a hoop round a hull lying along v
+## (positive degrees lean toward +u), "u" a ring in a wall facing u (toward +v).
+func _arc(p: Dictionary) -> Mesh:
+	var s: Array = p.get("size", [1, 1.2, 0.3])
+	var span: Array = p.get("span", [-90, 90])
+	var seg := int(p.get("seg", 16))
+	var along_u := str(p.get("axis", "v")) == "u"
+	var key := "arc%s_%.3f_%.3f_%.3f_%.2f_%.2f_%d" % ["u" if along_u else "v", float(s[0]), float(s[1]), float(s[2]), float(span[0]), float(span[1]), seg]
+	if not kit._meshes.has(key):
+		var turn := Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK) if along_u else Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
+		kit._meshes[key] = LookMeshKit.ring_segment(float(s[0]), float(s[1]), -float(s[2]) * 0.5, float(s[2]) * 0.5,
+			deg_to_rad(float(span[0])), deg_to_rad(float(span[1])), seg, Transform3D(turn, Vector3.ZERO))
+	return kit._meshes[key]
+
+
 ## The cantina's own floor: one slab a `floors` entry, PROUD over the collider's
 ## floor (2 cm over the paving), a lifted one 2 cm more so where two lap they do
 ## not share a plane.
@@ -324,6 +377,8 @@ func _door(d: Dictionary) -> void:
 			kit.part(kit.box(0.7, 0.3, (half + 0.7) * 2.0), trim, Vector3(0.3, h + 0.15, 0.0))
 			kit.part(kit.arch(half, half + 0.7, 0.7), trim, Vector3(0.3, h + 0.3, 0.0))
 			kit.part(kit.arch(0.0, half - 0.15, 0.2), glow, Vector3(0.2, h + 0.3, 0.0))
+		"round_arch":
+			_round_arch(half, h)
 		"ring":
 			# A round ring, as wide as the gap, its inner rim lit.
 			var cy := maxf(half, h - half)
@@ -377,11 +432,23 @@ func _shape(p: Dictionary, m: Material, at: Vector3, basis: Basis, solid: bool) 
 	var s: Array = p.get("size", [1, 1, 1])
 	var mesh: Mesh
 	match str(p.get("shape", "box")):
+		"casa":                                # issue #1230: a part the casa already has (_casa)
+			_casa(p, m, at, basis)
+			return
 		"cyl":
 			mesh = kit.cyl(float(s[0]), float(s[1]), float(s[2]), int(p.get("seg", 16)))
 		"gable":
 			_gable(p, m, at)
 			return
+		"dome":
+			_dome(s, m, at, int(p.get("seg", 20)), solid)
+			return
+		"arc":                                 # issue #1225: a curved plate, a rib, a ring
+			mesh = _arc(p)
+		"ball":                                # issue #1225: a ball or a half one, squashed by "scale"
+			mesh = kit.ball(float(s[0]), float(s[1]), bool(p.get("hemi", false)), int(p.get("seg", 16)))
+			var sc: Array = p.get("scale", [1, 1, 1])
+			basis = basis * Basis.from_scale(Vector3(float(sc[0]), float(sc[1]), float(sc[2])))
 		_:
 			mesh = kit.box(float(s[0]), float(s[1]), float(s[2]))
 	if solid:
@@ -414,5 +481,157 @@ func _gable(p: Dictionary, m: Material, at: Vector3) -> void:
 		kit.part(kit.box(slope, deep, thick), m, at + (eave + ridge) * 0.5 + inward * (deep * 0.5 + under), basis)
 
 
+## Issue #1229: an open round arch in a square opening (door type "round_arch"),
+## plain stone: an arch ring inside the wall's thickness, springing from the
+## jambs `half` under the opening's top and wide enough to fill the corners over
+## it (what reaches past the opening is inside the wall). Called in the door's
+## frame: +x out of the wall's face, the wall behind it.
+func _round_arch(half: float, h: float) -> void:
+	kit.part(kit.arch(half, half * 1.45, 0.3), mat("stone"), Vector3(-0.2, h - half, 0.0))
+
+
+## Issue #1229: a dome (piece shape "dome"; `size`: its radius and its height),
+## standing on `at`: six slices of cone, each a cylinder of the kit's (a sphere
+## mesh comes out of the merged batch at half its height, which the round huts'
+## low caps are drawn for). `solid` gives it the huts' collider too, a cylinder a
+## little inside it.
+func _dome(s: Array, m: Material, at: Vector3, seg: int, solid: bool) -> void:
+	var r := float(s[0])
+	var h := float(s[1])
+	var n := 6
+	for k in n:
+		var a0 := PI * 0.5 * k / n
+		var a1 := PI * 0.5 * (k + 1) / n
+		var y0 := h * sin(a0)
+		var y1 := h * sin(a1)
+		kit.part(kit.cyl(maxf(r * cos(a1), 0.02), r * cos(a0), y1 - y0, seg), m, at + Vector3(0.0, (y0 + y1) * 0.5, 0.0))
+	if solid:
+		kit.solid_dome(r * 0.8, h * 0.8, at)
+
+
+# ------------------------------------------------------------------ the beam
+
+## Issue #1224: the look file's "beam" (a lighthouse lamp's), for the caller to
+## stand with beam_node: { at (the lamp, in the layout's frame), length, radius
+## [at the lamp, at the far end], colour, alpha, turn_s }. None: [].
+func _beams() -> Array:
+	var out: Array = []
+	if look.has("beam"):
+		var b: Dictionary = (look.beam as Dictionary).duplicate()
+		b["at"] = origin + _v3(b.at)
+		out.append(b)
+	return out
+
+
+## One beam of `_beams()`: a cone of haze (ClubTextures.beam) lying level from the
+## lamp, turned slowly about it by a looping tween (no script, nothing per frame
+## of ours). One node and one draw: it moves, so it is not in the kit's batches.
+static func beam_node(b: Dictionary) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = "LampBeam"
+	pivot.position = b.at
+	var r: Array = b.get("radius", [0.4, 1.6])
+	var length := float(b.get("length", 24.0))
+	var cone := CylinderMesh.new()
+	cone.top_radius = float(r[1])
+	cone.bottom_radius = float(r[0])
+	cone.height = length
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var mi := MeshInstance3D.new()
+	mi.mesh = cone
+	mi.material_override = ClubTextures.beam(Color(str(b.get("colour", "#fff0c0"))), float(b.get("alpha", 0.07)))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(length * 0.5, 0.0, 0.0))     # its axis along +x, the narrow end at the lamp
+	pivot.add_child(mi)
+	var turn := float(b.get("turn_s", 0.0))
+	if turn > 0.0:
+		pivot.ready.connect(func() -> void:
+			pivot.create_tween().set_loops().tween_property(pivot, "rotation:y", TAU, turn).as_relative())
+	return pivot
+
+
 static func _v3(a) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+# ------------------------------------------------------------------ the casa's parts
+
+## Issue #1230 (the Crown's Courtyard Club): the casa's own builder (TownVilla.V),
+## in the style the town's palace wears (TownVilla.cantina_cfg; the casa's own
+## colours where a town has neither).
+var _villa: TownVilla.V
+
+
+func _v() -> TownVilla.V:
+	if _villa == null:
+		_villa = TownVilla.V.new(kit, TownVilla.cantina_cfg(kit), { "id": "cantina" })
+		_villa.wall = _villa.stucco_wall()
+	return _villa
+
+
+## The "casa" finish kind: { "kind": "casa", "of": ... } is one of the materials
+## the palace and the casa cantina are drawn in: "stucco" (the wall's plaster),
+## "stone" (the trim), "lantern" (its glow), "checker" (two of its colours as
+## floor tiles `size` m across: "a" and "b" name them) or any colour of the
+## casa's (content/look/ranch_homes.json: beam, wood, iron, terracotta_dark...).
+func _casa_mat(f: Dictionary) -> Material:
+	var v := _v()
+	var of := str(f.get("of", "stucco"))
+	match of:
+		"stucco":
+			return v.stucco_wall()
+		"stone":
+			return v.stone_trim()
+		"lantern":
+			return v.lantern
+		"checker":
+			return ClubTextures.checker(v.col(str(f.get("a", "terracotta_dark"))), v.col(str(f.get("b", "patio"))), float(f.get("size", 1.2)))
+	return v._flat(of, float(f.get("rough", 0.85)))
+
+
+## A "casa" piece: a part the palace or a villa already has, by its "part":
+##   roof        a tiled gable roof over a block `size` [along u, along v] whose
+##               wall tops' middle is `at` (TownVilla._roof, with its colliders)
+##   coping      a tile cap `size` [length, wall thickness] along a wall's top
+##   arch        an arch panel hung from `at`: `size` [width, drop, depth];
+##               "along": "v" for an opening that runs along v (TownPalaceLook._panel)
+##   balustrade  a rail with balusters along the longer side of the box `size`
+##               about `at` (TownPalaceLook._balustrade)
+##   lantern     an iron lantern on a chain "drop" long hung from `at`
+##   ring        a flat ring about `at`: `size` [inner radius, outer radius, height]
+##   string      a string of lamps from `at` to "to", "count" of them, hanging
+##               "sag" in the middle, in the piece's finish, on a dark cord
+func _casa(p: Dictionary, m: Material, at: Vector3, basis: Basis) -> void:
+	var v := _v()
+	var s: Array = p.get("size", [1, 1, 1])
+	match str(p.get("part", "")):
+		"roof":
+			TownVilla._roof(v, at, float(s[0]), float(s[1]))
+		"coping":
+			TownVilla._coping(v, Transform3D(basis, at), float(s[0]), float(s[1]), false)
+		"arch":
+			TownPalaceLook._panel(v, float(s[0]), float(s[1]), float(s[2]), m, at, str(p.get("along", "u")) == "v")
+		"balustrade":
+			var half := Vector3(float(s[0]), float(s[1]), float(s[2])) * 0.5
+			TownPalaceLook._balustrade(v, at - half, at + half)
+		"lantern":
+			TownPalaceLook._lantern(v, at, float(p.get("drop", 0.9)))
+		"ring":
+			kit.part(kit.ring(float(s[0]), float(s[1]), 0.0, float(s[2]), int(p.get("seg", 40))), m, at)
+		"string":
+			var to := at + _v3(p.to) - _v3(p.get("at", [0, 0, 0]))
+			var n := maxi(2, int(p.get("count", 12)))
+			var sag := float(p.get("sag", 1.2))
+			var was := at
+			for i in n + 1:
+				var t := float(i) / float(n)
+				var q := at.lerp(to, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+				if i > 0:
+					var d := q - was
+					v.box(Vector3(0.025, 0.025, d.length()), v.iron, (q + was) * 0.5, Basis.looking_at(d, Vector3.UP))
+				if i > 0 and i < n:
+					kit.part(kit.box(0.16, 0.2, 0.16), m, q - Vector3(0, 0.12, 0))
+				was = q

@@ -2245,7 +2245,8 @@ func under_cantina_roof(p: Vector3) -> bool:
 				continue
 			var zr := Rect2(float(z.min[0]), float(z.min[1]), float(z.max[0]) - float(z.min[0]), float(z.max[1]) - float(z.min[1]))
 			for b in town.boxes():
-				if str(b.get("kind", "")) != "roof":
+				var hull_ramp: bool = str(b.get("kind", "")) == "ramp" and b.has("plan") and str(b.get("id", "")).begins_with("cantina_roof")
+				if str(b.get("kind", "")) != "roof" and not hull_ramp:      # issue #1225: a plan's roof ramps (the Wreck Room's hull) are roof too
 					continue
 				var r := Rect2(float(b.min[0]), float(b.min[2]), float(b.max[0]) - float(b.min[0]), float(b.max[2]) - float(b.min[2]))
 				if r.intersects(zr):

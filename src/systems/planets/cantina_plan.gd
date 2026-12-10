@@ -49,7 +49,9 @@ extends RefCounted
 ##             (opts "band": { players: [{ id, soldier, prop }] })
 ##   party     [{ pos, face }]: "cantina_party_1".., party-goers filling the room
 ##             (the place's cantina_build.party names their profile; _party)
-##   markers   any other marker, as town data ("pos" and "face" in the plan's frame)
+##   markers   any other marker, as town data ("pos" and "face" in the plan's frame).
+##             "bar_seat_1".. (issue #1224) are where the bar's regulars stand
+##             (CommunityNpc.seats), for a bar that is not a straight counter on the ground
 
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const DIR := "res://content/core/cantinas/%s.json"
@@ -88,6 +90,9 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 			if not KEPT.has(k):
 				extra[k] = b[k]
 		extra["plan"] = id
+		if extra.has("room_v"):                  # issue #1225: a bar off the plot's middle line (CantinaDressing.bar_frame's room_z)
+			extra["room_z"] = snappedf(cz + float(extra.room_v), 0.01)
+			extra.erase("room_v")
 		gen._layout_box(str(b.id), "cantina", str(b.kind), at.call(b.min), at.call(b.max), extra)
 	# The three every cantina has: the way in, the owner and the spot at the bar.
 	gen._marker("cantina_door", at.call(plan.door), "waypoint")
@@ -135,6 +140,8 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	gen._core.append(Rect2(x0, z0, l, w))
 	gen._zones.append({ "id": "cantina", "min": [x0, z0], "max": [x0 + l, z0 + w] })
 	gen.cantina_plan = { "plan": id, "at": [snappedf(ox, 0.01), snappedf(cz, 0.01)], "finish": (build.get("finish", {}) as Dictionary).duplicate(true) }
+	if bool(plan.get("box_bar", false)):       # issue #1225: a straight bar on the ground keeps the box's back bar, lamps and stage light (CantinaDressing)
+		gen.cantina_plan["box_bar"] = true
 	return { "x0": x0, "end": x0 + l, "z0": z0, "z1": z0 + w, "cz": cz }
 
 
@@ -146,5 +153,6 @@ static func _party(plan: Dictionary, build: Dictionary, opts: Dictionary, who: C
 	var soldier := str(build.get("party", opts.get("party", "local_raver")))
 	var n := 1
 	for spot: Dictionary in plan.get("party", []):
-		who.call("cantina_party_%d" % n, spot, soldier)
+		# Issue #1225: a spot may name its own soldier and what it changes in the profile (TownDemo lays "profile" over it).
+		who.call("cantina_party_%d" % n, spot, str(spot.get("soldier", soldier)), { "profile": (spot.profile as Dictionary).duplicate(true) } if spot.has("profile") else {})
 		n += 1

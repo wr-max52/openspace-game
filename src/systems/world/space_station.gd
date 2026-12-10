@@ -56,6 +56,7 @@ var falls := 0                         ## times you were pulled back aboard (tra
 var rides := 0                         ## elevator stops reached with you aboard the car (traces)
 var fill: StationFill                  ## issue #315: what is in the floors (with the look layer only)
 var fill_floors: Array = []            ## { tower, i, c, y, r, node, built }: one per dressed floor
+var _performers_made := false         ## issue #1227: the cantina's people stood by the station itself (_stand_performers)
 var band_props: ClubProps             ## issue #1223: the cantina band's instruments (null: no layout with a band, or no look)
 var _fill_ladders := 0                 ## fill.ladders already noted in the Ladders registry
 var fill_ms := 0.0                     ## the longest tick spent building the fill, ms (review)
@@ -525,6 +526,33 @@ func _build_band() -> void:
 				band_props.upright_bass(at)
 
 
+## Issue #1227: a station hung over a planet's own town (the dark station over the
+## red port) is not that planet's town, so no town marker makes its cantina's
+## dancers and band: they are made here, once, when the cantina floor's fill is
+## solid under them (the camera is near by then). A station that is the town
+## (the ring station) has them as markers already, and none is made twice.
+func _stand_performers(cp: Dictionary) -> void:
+	if _performers_made or not demo.has_method("make_soldier") or not bool(demo.get("with_npcs")) or bool(demo.get("lan_shared")):
+		return
+	_performers_made = true
+	for p in (cp.dancers as Array) + (cp.band as Array) + (cp.crowd as Array):
+		if _town_stands(p):
+			continue
+		var to: Vector3 = frame.basis * ((p.face as Vector3) - (p.at as Vector3))
+		var n: NpcBody = demo.make_soldier(str(p.soldier), to_world(p.at) + frame.basis.y * 0.05, atan2(to.x, to.z),
+			"%s/%s" % [hull.id, str(p.id)], "npc:%s/%s" % [hull.id, str(p.id)])
+		if n != null:
+			n.align_to_ground()            # the deck's up, not the world's
+
+
+## Whether the town has a marker for cantina person `p` on its spot aboard (the
+## station is the town). A marker of the same id somewhere else is another
+## cantina's: the red port's own band, under the dark station.
+func _town_stands(p: Dictionary) -> bool:
+	return not (demo.town.get_marker(str(p.id)) as Dictionary).is_empty() \
+		and (demo.town.marker_pos(str(p.id)) as Vector3).distance_to(to_world(p.at)) < 2.0
+
+
 ## Issue #1223: the cantina's dancers and band back on their spots once floor
 ## `ff`'s fill (the stage, the plinths, the cages they stand on) is solid: one
 ## built before it had only the floor's plate under them and dropped onto it.
@@ -532,9 +560,11 @@ func _seat_performers(ff: Dictionary) -> void:
 	if demo == null or str((ff.tower.floors as Array)[int(ff.i)].id) != str((cfg.get("cantina", {}) as Dictionary).get("floor", "top")):
 		return
 	var cp := hull.cantina_people()
+	_stand_performers(cp)
 	var spots := {}
-	for p in (cp.dancers as Array) + (cp.band as Array):
-		spots[str(p.id)] = to_world(p.at)
+	for p in (cp.dancers as Array) + (cp.band as Array) + (cp.crowd as Array):
+		if _town_stands(p):                # the town's own: one the station stood (_stand_performers) is on its spot already
+			spots[str(p.id)] = to_world(p.at)
 	for n in demo.stage_performers:
 		if not is_instance_valid(n) or n.dead or not spots.has(str(n.post_id)):
 			continue

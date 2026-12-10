@@ -2,7 +2,7 @@
   "id": "pilgrim_storyteller",
   "base": "pilgrim_patron",
   "archetype": "pilgrim_elder",
-  "note": "Issue #878: Grandfather Ossel, the old storyteller on his stool in the Pilgrims' Rest's cantina (the place's 'storyteller' block in content/core/planets/port_red.json seats him on the cantina's first patron's spot, and content/core/npcs/storyteller_card.json makes him talk). A pilgrim_patron who never leaves his stool, in the elder's look ('pilgrim_elder'). Shares the town's brain, so he fights back with the rest if you hurt one.",
+  "note": "Issue #878: Grandfather Ossel, the old storyteller on his stool in the Pilgrims' Rest's cantina (the place's 'storyteller' block in content/core/planets/port_red.json stands him in the cantina: on the plan's 'storyteller_seat' marker, by the fire in the Lamp House's round story room (content/core/cantinas/lamp_house.json), or in the corner across from the bar where a cantina has no such marker; SettlementGen._storyteller. And content/core/npcs/storyteller_card.json makes him talk). A pilgrim_patron who never leaves his stool, in the elder's look ('pilgrim_elder'). Shares the town's brain, so he fights back with the rest if you hurt one.",
   "walk_speed": 0.9,
   "patrol": {
     "pause_s": 60.0,

@@ -1,0 +1,9 @@
+{
+  "id": "bouncer_dark",
+  "base": "rave_dancer",
+  "label": "Bouncer",
+  "note": "Issue #1227: the bouncer in the Undertow's waiting room on the dark station, standing by the way in (content/core/stations/dark_station.json cantina 'crowd' 'bouncer'). The rave's bouncer's look (characters.json barge_guard) on the Rave Dancer's numbers (rave_dancer.json: non-combat, damageable, never walks), since a deck that is not a town has no town brain for rave_bouncer.json; he does not dance. Only what differs from rave_dancer.json is listed.",
+  "archetype": "barge_guard",
+  "hp": 90,
+  "dance_style": ""
+}

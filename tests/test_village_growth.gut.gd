@@ -47,8 +47,10 @@ func _houses(lay: Dictionary) -> int:
 	return lay.boxes.filter(func(b): return str(b.get("look", "")).begins_with("hut_") or str(b.get("look", "")).begins_with("tower_")).size()
 
 
+## The town's people. A cantina plan's dancers, party-goers and band (issue #1220)
+## are the cantina's own, counted in its issue, not here.
 func _people(lay: Dictionary) -> int:
-	return lay.markers.filter(func(m): return m.has("soldier")).size()
+	return lay.markers.filter(func(m): return m.has("soldier") and not (str(m.id).begins_with("cantina_dancer") or str(m.id).begins_with("cantina_party_") or m.has("prop"))).size()
 
 
 func test_every_village_has_at_least_twice_the_houses() -> void:

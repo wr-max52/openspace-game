@@ -124,9 +124,10 @@ func test_no_plan_is_the_box_it_always_was() -> void:
 	assert_false(was.has("cantina"), "no plan block")
 	assert_eq(_marker(was, "cantina_door").pos, [-13.0, 0, 0.0], "the door where it was")
 	assert_true(_marker(was, "cantina_dancer").is_empty() and was.markers.filter(func(m): return m.has("prop")).is_empty())
-	# And every other place on the planet names no plan (Sootwell's is the Crucible, issue #1226).
+	# And every other place on the planet names no plan (Sootwell's is the Crucible, issue #1226;
+	# the Pilgrims' Rest's the Lamp House, issue #1229).
 	for p in st.places:
-		if not str(p.id) in ["highfold", "sootwell"]:
+		if not str(p.id) in ["highfold", "sootwell", "pilgrims_rest"]:
 			assert_false(SettlementGen.layout(p, st).has("cantina") and SettlementGen.layout(p, st).cantina.has("plan"), str(p.id))
 
 

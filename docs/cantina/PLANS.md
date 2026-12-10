@@ -11,6 +11,16 @@ no code:
 The first one is `hayloft` (Highfold, `content/core/planets/port_red.json`).
 Copy it. `crucible` (Sootwell, the same file) is the round one: a drum with a
 walkable catwalk.
+`lamp_tower` (the tide world) is the one to copy for a tower: round
+solids, flights of ramps round them with a landing at each corner, a round floor
+on top with a ring for its rail. A port town's is `wreck_room` (AZ-406, `scatter_field.json`): a hull
+lying on its side, so it also shows curved plates, a glass end and float discs.
+`lamp_house` (the Pilgrims' Rest) is two joined rooms: a hall and a round domed
+room through an open arch, with a roof you can walk on.
+`courtyard` (the Crown's Courtyard Club, the red port town) is the one to copy
+for a yard open to the sky: only the roofed wing has a `roof` box, upper
+storeys are solid blocks with balcony floors along them, and its look wears
+the palace next door (`casa` finishes and pieces).
 
 ## Asking for one
 
@@ -40,6 +50,11 @@ In a place (a planet's own port town takes `cantina_build` at its top level):
   one of `dj_desk`, `drum_kit`, `upright_bass`. `at` and `face` are only used
   by the box.
 
+A planet's own port town (the Lamp Tower, `content/core/planets/port_tide.json`)
+asks at its top level, with the keys a planet already had: `cantina_build`,
+`"stage_dancer": true` or a soldier profile's name, and `cantina_band` for the
+band.
+
 ## The frame
 
 `[u, y, v]` in metres. `u` runs from the plot's back wall to its door side,
@@ -56,7 +71,12 @@ than the place's cantina plot, logs an error and the box is built instead.
   `"standable": true` lets people stand on it. They become ordinary town boxes
   in the `cantina` zone, so the town validator's rules hold: inside the plot,
   no two overlapping, every marker on a walkable top with 0.6 m of clearance.
-  A pitched roof is two ramps, so what you land on is what you see.
+  A pitched roof is two ramps, so what you land on is what you see. A curved
+  hull is the same idea in more steps (the Wreck Room: a wall, two ramps and a
+  cap each side, the look's arcs drawn round them). A ramp named
+  `cantina_roof...` counts as the room's roof (dimmed house lights, "indoors").
+  `bar_counter` may carry `room_v`: the middle of the back bar's shelves, when
+  the bar is not on the plot's middle line.
 - A round hall is a `ring` with a `gap` at each way in and a straight
   `overhead` box across each gap (a ring's gap is cut its whole height). A
   catwalk is a second `ring` inside it, a thin one (`min` and `max` y 0.2 m
@@ -69,10 +89,20 @@ than the place's cantina plot, logs an error and the box is built instead.
 - `doors`: `at`, `face`, `half` (half its width), `height`, and `type`: `barn`
   (a wide timber opening), `portal` (stone jambs and a lintel), `ring` (the
   gap in a round wall), `mouth` (a furnace mouth: a dark arch over a lunette
-  lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
+  lit in the look's `door_glow` finish), `round_arch` (a plain stone arch in
+  the opening, for a way between two rooms) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
+- `box_bar`: `true` keeps the box cantina's dressing (back bar and bottles,
+  hanging lamps, stage light, table lamps) for a plan with a straight
+  `bar_counter` on the ground and a `cantina_wall_w` behind it. Without it a
+  plan draws all of that itself. The Wreck Room sets it.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
-  `party`, `markers`: lists of `{ pos, face }`.
+  `party`, `markers`: lists of `{ pos, face }`. A `party` spot may name its
+  own `soldier` and a `profile` laid over it (an `archetype`, a `groove`): the
+  Wreck Room's are two squid patrons and a trooper. Each person costs about
+  0.15 M primitives, from outside too. Markers named `bar_seat_1`, `bar_seat_2`
+  and up are where the bar's regulars stand; give them when the bar is not a
+  straight counter on the ground.
 
 Ids the rest of the game looks for, which a plan must keep: boxes
 `bar_counter` and `cantina_stage`; markers `cantina_door`, `bar_front` and
@@ -88,18 +118,38 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   already has: `planks`, `boards`, `weave`, `tin`, `mottle`, `canvas`,
   `painted`, `glaze`, `rug`, `checker`, `panels`, `plate`, `rust`, `leather`,
   `velvet`, `brushed`, `metal`, `paving`, `flat`, `trim`, `stone`, `stucco`,
-  `window_glow`, `door_glow`, `glow`. A wall finish may stand on a `base`
+  `window_glow`, `door_glow`, `glow`, `haze` (the club's light beam: lit glass,
+  with an `alpha`). A wall finish may stand on a `base`
   (another finish) to `base_height`.
 - `boxes`: box id, or the start of one, to a finish name (`none` draws
   nothing). The longest match wins; a box not listed wears its kind's finish.
+- `casa` finishes (`"kind": "casa"`, `of`: `stucco`, `stone`, `lantern`,
+  `checker`, or the name of one of the casa's flat colours) are the palace's
+  and the villas' own materials. A `casa` piece (`"shape": "casa"`, `part`:
+  `roof`, `coping`, `arch`, `balustrade`, `lantern`, `ring`, `string`) is a
+  part they already have, drawn in the plan's frame.
 - `roof`: `overhang`, `ends`, `thick` for roof ramps. `counter_top` and
   `door_trim` name finishes.
 - `pieces`: shapes that are only drawn: `box`, `cyl` (`size` is top radius,
-  bottom radius, height) and `gable`. `at` is in the plan's frame, or about a
+  bottom radius, height), `dome` (`size` is radius, height; six slices of
+  cone, and a room under one wants a ceiling piece), `gable`, `arc` (a curved plate, a rib or a ring:
+  `size` is inner radius, outer radius, depth; `span` degrees from straight up;
+  `axis` `v` for a hoop round a hull lying along v, `u` for a ring in a wall)
+  and `ball` (`size` radius and height, `hemi`, `scale`). The `glass` finish is
+  one see-through pane. `at` is in the plan's frame, or about a
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
 - `lights`: real lights, without shadows. One a room is the budget (the
   Crucible has two rooms).
+- `beam`: a lighthouse lamp's beam (`at`, `length`, `radius` at the lamp and at
+  the far end, `colour`, `alpha`, `turn_s` for one turn). One node, one draw. A
+  port town stands it; a ring village does not yet.
+- `disc`: how a float disc is drawn (`thick`, `rim`, `tether`). The discs are
+  a place's own: `guards_side.room_dancers.disc` (`r`, `h`, `ramp` run and
+  width) makes every stop on the dancers' loop a round floor `h` up with a
+  gangplank. Keep the gangplank under 20 degrees and 2 m wide: the navmesh
+  steps 0.1 m a 0.25 m cell and shrinks every edge by 0.5 m, so a steeper or
+  narrower one leaves the dancers standing beside the disc.
 
 ## Rules
 
@@ -109,6 +159,12 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   2 cm. `tests/test_cantina_plan.gut.gd` runs the check on the Hayloft; add
   your plan's place to it.
 - Upper floors are solid blocks with a ramp, not rooms over rooms.
+- A second room off the first (the Lamp House's story room) is a `ring` or
+  more walls with its own light, its own floor as a piece (the `floors` all
+  wear one finish) and, if someone special sits there, a marker in `markers`
+  (a place's storyteller takes `storyteller_seat`).
+- A roof to walk on is a `roof` box with `"standable": true`, a `ramp` up the
+  outside and a `floor` landing 2 cm proud of it.
 - Measure draw calls and primitives from inside and from 60 m out, before and
   after. People and instruments are most of the cost: a kit body is about 15
   draws, a drum kit about 150.
