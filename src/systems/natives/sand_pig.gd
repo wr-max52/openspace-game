@@ -4,7 +4,8 @@ extends CharacterBody3D
 ## pig is the first). It roams alone round its home spot, bolts when hurt or when
 ## you come close at a run, and dies to bolts or a blade like anything else
 ## (apply_damage). Dead, it is a carcass: [E] beside it (NativesDirector asks
-## butcher()) cuts food from it, once.
+## butcher()) cuts food from it, once, and leaves its bones (BeastBones: skull,
+## tusks, ribs and scraps of hide, drawn in code).
 ##
 ## It rides the ground (WorldGround: the ball's or the flat world's), moved here
 ## rather than by physics, so it never needs a collider under it far out in the
@@ -24,6 +25,9 @@ var _rest := 0.0
 var _flee := 0.0
 var _rng := RandomNumberGenerator.new()
 var _look: Node3D
+var _bones: MeshInstance3D        ## what is left once it is butchered
+var _size := Vector3.ONE
+var _pick := 0                    ## which of the bone piles this one leaves
 var _t := 0.0
 var _heading := Vector3.FORWARD
 ## Far from the player and calm, it moves once every `lod_stride` ticks with the
@@ -51,6 +55,9 @@ func setup(fauna_cfg: Dictionary, world_ground: WorldGround, at: Vector3, rng_se
 	name = "SandPig"
 	var sz: Array = cfg.get("size", [0.9, 0.7, 1.5])
 	var size := Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
+	_size = size
+	_pick = absi(rng_seed)
+	BeastBones.prepare(cfg, size)      # on a worker, so butchering does not wait for it
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
@@ -287,6 +294,9 @@ func butcher() -> Dictionary:
 		return {}
 	butchered = true
 	var f: Dictionary = cfg.get("food", { "item": "food", "count": 2 })
+	# The meat is gone: the body gives way to its bones, lying where it lay.
 	if _look != null:
-		_look.scale = Vector3(1, 0.4, 1)
+		_look.visible = false
+	_bones = BeastBones.node(cfg, _size, _pick)
+	add_child(_bones)
 	return { "item": str(f.get("item", "food")), "count": int(f.get("count", 2)) }

@@ -2,7 +2,7 @@
   "id": "sand_pig",
   "kind": "animal",
   "label": "sand pig",
-  "note": "IP-neutral. Issue #96: a solitary animal that roams the desert alone. Shoot or cut one down and butcher it ([E] at the carcass) for food: another way to feed a pack. Read by src/systems/natives/sand_pig.gd (any animal with this shape of data).",
+  "note": "IP-neutral. Issue #96: a solitary animal that roams the desert alone. Shoot or cut one down and butcher it ([E] at the carcass) for food: another way to feed a pack. Read by src/systems/natives/sand_pig.gd (any animal with this shape of data). bones: what a butchered one leaves (src/systems/natives/beast_bones.gd draws the pile in code: skull, tusks, ribs, legs, scraps of hide in the look's hide and dark): the colours of clean bone, its yellowed ends, the tusks, the eye sockets and the sand's dust on what lies low; variants: how many different piles (each animal leaves one by its seed).",
   "hp": 30,
   "walk_speed": 1.4,
   "run_speed": 6.5,
@@ -11,5 +11,6 @@
   "flee_s": 6.0,
   "food": { "item": "food", "count": 2 },
   "size": [0.85, 1.1, 1.5],
+  "bones": { "bone": "#e2d6ba", "stain": "#b39a74", "tusk": "#efe6cc", "socket": "#2b2019", "dust": "#c8a878", "variants": 3 },
   "look": { "scene": "res://assets/characters/sand_pig/sand_pig.glb", "yaw_deg": 180.0, "hide": "#b08a62", "belly": "#d2b48c", "snout": "#7a4e3a", "dark": "#3a2a20" }
 }
