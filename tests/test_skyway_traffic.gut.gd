@@ -666,7 +666,7 @@ func test_a_racer_pulls_alongside_races_one_lap_of_the_ring_and_pays_out() -> vo
 	traffic.sim = Sim.new(tracks, cfg)
 	var race = SkywayRace.new()
 	race.setup(null, traffic)
-	assert_eq(race.rings.size(), 2, "raced on the two rings")
+	assert_eq(race.rings.size(), 6, "raced on the two rings and the four loops")
 	var t := _by_id("ring_with")
 	var sim = traffic.sim
 	var lane := 0.0          # the cruise lane: it comes up the passing lane beside you
@@ -738,6 +738,86 @@ func test_a_racer_pulls_alongside_races_one_lap_of_the_ring_and_pays_out() -> vo
 	race.free()
 	traffic.free()
 	WorldState.counters.erase("race_best_skyway_ring")
+
+
+## The race loops (circuits of kind course): closed lines over the ring and the
+## skyways out to the boroughs, on a deck all the way, driven by racers only.
+func test_the_race_loops_run_over_the_ring_and_the_skyways_out() -> void:
+	var want := { "east_loop": [2400.0, 3300.0], "west_loop": [2400.0, 3400.0], "north_loop": [3700.0, 4700.0], "grand_tour": [6800.0, 8200.0] }
+	var lines: Array = [[sky.path, float(sky.width) * 0.5, true]]
+	for b in sky.branches:
+		lines.append([b.path, float(b.half), false])
+	# (Lanes with no kerb between them and the deck beside: the links, and the
+	# Sootwell road's lane across Soot Climb's mouth.)
+	for l in sky.links:
+		lines.append([l.path, float(l.half) + 2.6, false])
+	for g in sky.gates:
+		lines.append([g.path, float(g.half) + 2.6, false])
+	var sim = Sim.new(tracks, cfg)
+	for id: String in want:
+		var t := _by_id(id)
+		assert_false(t.is_empty(), "%s: a line to race" % id)
+		if t.is_empty():
+			continue
+		assert_between(float(t.len), float(want[id][0]), float(want[id][1]), "%s: its length" % id)
+		var off := 0
+		var slow := INF
+		for i in range(0, int(t.n), 6):
+			slow = minf(slow, float(t.lim[i]))
+			var q: Vector3 = t.pts[i]
+			var on := false
+			for ln in lines:
+				var path: PackedVector3Array = ln[0]
+				var m := path.size()
+				for j in (m if bool(ln[2]) else m - 1):
+					var a := path[j]
+					var d := path[(j + 1) % m] - a
+					var u := clampf((q - a).dot(d) / d.length_squared(), 0.0, 1.0)
+					if (a + d * u).distance_to(q) < float(ln[1]) - 0.6:
+						on = true
+						break
+				if on:
+					break
+			if not on:
+				off += 1
+		assert_eq(off, 0, "%s: on a deck all the way round, inside the kerb" % id)
+		assert_gt(slow, 5.0, "%s: no corner a racer has to crawl round (%.1f m/s)" % [id, slow])
+		var ti := tracks.find(t)
+		var racers := 0
+		for c in sim.cars:
+			if c.track == ti:
+				racers += 1
+				assert_eq(c.model, "racer", "%s: only racers lap it" % id)
+		assert_eq(racers, int(t.count), "%s: its racers" % id)
+
+
+## A racer on the East Loop calls you there, and the lap raced is that loop's.
+func test_a_racer_on_a_loop_races_you_round_that_loop() -> void:
+	var traffic = Traffic.new()
+	traffic.cfg = cfg
+	traffic.tracks = tracks
+	traffic.sim = Sim.new(tracks, cfg)
+	var race = SkywayRace.new()
+	race.setup(null, traffic)
+	var t := _by_id("east_loop")
+	var ti := tracks.find(t)
+	var sim = traffic.sim
+	var dt := 1.0 / 30.0
+	SkywayRace.force = true
+	# Out on Gorge Run, where only the loop's own racers are.
+	var s := float(t.len) * 0.5
+	var waited := 0.0
+	while waited < 40.0 and race.state != SkywayRace.State.OFFER:
+		s += 16.5 * dt
+		waited += dt
+		_ride(race, sim, t, s, 0.0, 16.5, dt)
+	SkywayRace.force = false
+	assert_eq(race.state, SkywayRace.State.OFFER, "a racer alongside on the loop (%.1f s)" % waited)
+	assert_eq(race.ring, ti, "raced on the loop's own line")
+	assert_eq(str(race.course.id), "east_loop")
+	assert_string_contains(race._line("challenge"), "the East Loop")
+	race.free()
+	traffic.free()
 
 
 func test_the_racer_laps_the_ring_through_traffic_without_touching_a_car() -> void:

@@ -1,0 +1,34 @@
+{
+  "id": "north_loop",
+  "label": "the North Loop",
+  "lap": "the North Loop",
+  "world": "port_red",
+  "note": "A road course like skyway_ring.json (read that file's note for the numbers; src/systems/world/skyway_race.gd), raced on the traffic line of the same id (port_red.json skyway_traffic.circuits, kind course): Soot Climb, Tarn Rise, North Arc with its three switchbacks out on the flats, and back down Market Climb. The racers who drive that line are the rivals. off_deck_side_m is wider than the ring's: a skyway to a borough is 24 m across and its line keeps right.",
+  "circuits": [
+    "north_loop"
+  ],
+  "challenge": {
+    "chance": 0.12,
+    "check_s": 2.0,
+    "gap_s": 240.0,
+    "min_ms": 16.0,
+    "find_m": 1200.0,
+    "drop_in_m": 45.0,
+    "alongside_m": 10.0,
+    "alongside_s": 1.5,
+    "offer_s": 8.0,
+    "pull_away_s": 8.0
+  },
+  "race": {
+    "pace_ms": 33.0,
+    "limit_x": 1.22,
+    "count_s": 1.0,
+    "lap_m": 0.0,
+    "off_deck_up_m": 3.0,
+    "off_deck_side_m": 19.0,
+    "off_deck_s": 1.2,
+    "stop_ms": 4.0,
+    "stop_s": 3.0,
+    "chatter_s": 11.0
+  }
+}

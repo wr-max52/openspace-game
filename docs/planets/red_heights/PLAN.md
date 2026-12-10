@@ -857,6 +857,64 @@ valley road or another deck is under its middle, on a leg at each edge.
   not banked, and the forks are a square mouth with links, not a full
   interchange: that and the three later skyways are step 6.
 
+### The later skyways, banking and the race loops
+
+![North Arc's three switchbacks out on the flats](game_sky_switchbacks.jpg)
+
+| | |
+|---|---|
+| ![Gorge Run ending on Kiln Straight's edge](game_sky_gorge_tee.jpg) | ![a banked bend on Gorge Run](game_sky_gorge_bank.jpg) |
+| ![West Wall winding between the western rocks](game_sky_west_wall.jpg) | |
+
+Three more skyways join the first five into loops. None of them starts at the
+ring: each leaves another skyway's edge or ends on one, square on, a **T** (the
+host deck has no kerb across the mouth; `from.deck` / `to` in
+`skyway.branches`). A left or right turn there is made in the mouth.
+
+| Skyway | From | To | Length |
+|---|---|---|---|
+| Gorge Run | Market Climb, on east | Kiln Straight, by Kiln Stair | 1.4 km |
+| North Arc | Tarn Rise, on north | Gorge Run, under Highfold | 2.3 km |
+| West Wall | Wren Reach, 260 m out | Tarn Rise, 300 m up | 1.6 km |
+
+- **Gorge Run** is Market Climb's own deck carried on: east between the Highfold
+  mesa and the giant south of it, then south through the eastern rocks to Kiln
+  Straight. The Highfold road now leaves from a lane beside the deck, as the
+  Scree road does.
+- **North Arc** is Tarn Rise's deck carried on (the Tarn road leaves from a lane
+  too): north past the Tooth, out over the flats, **three switchbacks** 28 m
+  round with 110 m legs, then back south between the northern rocks.
+- **West Wall** winds north and west from Wren Reach round the western giants
+  and back east under the Scree road to Tarn Rise.
+- **Banking** (`skyway.bank`). A bend tighter than 150 m leans into the turn, 8
+  degrees at 60 m and under. The lean comes on before the bend and goes off
+  after it by 0.6 degrees a piece, and a deck is flat at both ends and beside
+  every open kerb (a mouth, a lane, a link). The whole piece rolls about its
+  middle line, kerbs with it.
+- **Kerbs through a bend** (every road `lane_piece` builds). The road faces of
+  the kerbs meet end to end: on the inside of a bend a kerb stops short at the
+  corner, on the outside it runs on to close it, and the floor's outside edge
+  runs on to the same corner and no further. Before, each ran on twice that
+  far: a kerb's end stood out into the road on the inside of the bend, and the
+  floor showed as teeth past the kerb on the outside.
+
+**The race loops** (`skyway_traffic.circuits`, kind `course`; a course file each
+in `content/core/racing/road_courses/`). Each is a closed line that keeps right
+over the ring and the skyways, through a link lane where there is one, and has
+its own racers lapping it for ever; one of them calls you, as on the ring, and
+the lap raced is the loop you are both on.
+
+| Loop | Round | Length |
+|---|---|---|
+| the ring | today's race | 2.9 km |
+| East Loop | ring, Market Climb, Gorge Run, Kiln Straight | 2.8 km |
+| West Loop | ring, Wren Reach, West Wall, Soot Climb | 2.8 km |
+| North Loop | ring, Soot Climb, Tarn Rise, North Arc, Market Climb | 4.0 km |
+| Grand Tour | ring's south side, Kiln Straight, Gorge Run, North Arc, West Wall, Wren Reach | 7.7 km |
+
+A loop's racer coming on to the ring holds back in the skyway's mouth or its
+link lane until the ring's lane has a gap (`joins` on its track, TrafficSim).
+
 ### Traffic on the skyway
 
 ![a speeder passing a hauler on the deck](game_traffic_pass.jpg)

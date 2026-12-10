@@ -155,6 +155,12 @@ func _init(track_list: Array, traffic_cfg: Dictionary) -> void:
 				if pick <= 0.0:
 					mc = m
 					break
+			# A track with its own `models` (a race course): one of those, in turn.
+			var only: Array = tr.get("models", [])
+			if not only.is_empty():
+				for m in models:
+					if str(m.get("id", "")) == str(only[i % only.size()]):
+						mc = m
 			c.model = str(mc.get("id", "speeder"))
 			var paints: Array = mc.get("paints", [])
 			c.paint = str(paints[rng.randi() % paints.size()]) if not paints.is_empty() else ""
@@ -381,6 +387,12 @@ func _settle(c: Car, awake: Array) -> void:
 	c.goal = c.v
 
 
+## How far short of a join (a course's track coming onto the ring's lane) a car
+## waits for its gap: still in the skyway's mouth, clear of the lane (the join
+## is where its rounded corner is back in that lane, four pieces on).
+const JOIN_HOLD_M := 46.0
+
+
 func _think(c: Car, awake: Array, others: Array, dt: float) -> void:
 	var tr: Dictionary = tracks[c.track]
 	var n := int(tr.n)
@@ -421,6 +433,34 @@ func _think(c: Car, awake: Array, others: Array, dt: float) -> void:
 			var safe := minf(sqrt(lead_v * lead_v + 2.0 * _brake * room), lead_v + room / _gap_s)
 			goal = minf(goal, safe)
 			hard = c.v > sqrt(lead_v * lead_v + 2.0 * _hard * 0.6 * room) + 0.5
+	# Coming onto another road's lane (its track's `joins`): it holds back short
+	# of the join while something on another line is coming up to that place.
+	# (One coming on from the same mouth is on its own line, and is followed.)
+	for j: Array in tr.get("joins", []):
+		var d := fposmod(float(j[0]) - c.s, float(tr.len))
+		if d > JOIN_HOLD_M + 120.0 or d < JOIN_HOLD_M - 6.0:
+			continue
+		var at: Vector3 = j[1]
+		var way: Vector3 = (tr.tans as PackedVector3Array)[_at(tr, float(j[0]))]
+		var slow := float((tr.lim as PackedFloat32Array)[_at(tr, fposmod(float(j[0]) - 12.0, float(tr.len)))])
+		for o: Car in awake:
+			if o == c or o.track == c.track or (tracks[o.track] as Dictionary).has("joins"):
+				continue
+			var rel := at - o.pos
+			# How far short of the join it is (- past it): as the crow flies, the
+			# ring bends too little in that far to matter.
+			var u := rel.length() * signf(rel.dot(o.fwd))
+			if absf(u) > 220.0 or o.fwd.dot(way) < 0.5:
+				continue                   # far off, or going the other way on the deck's far half
+			# Where it will be when this one gets there: just past the join,
+			# at it, or coming up behind.
+			# (This one gets there between flat out from here and at well under
+			# the pace of the corner it comes round: it slows into it first.)
+			var soon := u - o.v * (sqrt(c.v * c.v + 2.0 * _accel * d) - c.v) / _accel
+			var late := u - o.v * d / clampf(minf(c.v, slow) * 0.6, 3.0, 40.0)
+			if late < 20.0 + o.v * 2.0 and soon > -24.0:
+				goal = minf(goal, sqrt(2.0 * _brake * maxf(0.0, d - JOIN_HOLD_M)))
+				break
 	# Someone on foot on its line: it has stopped short of them. After a few
 	# seconds it edges round, where the road has room and nothing is coming.
 	if person:
@@ -727,7 +767,10 @@ func _zone_clear(c: Car, z: Dictionary, d_in: float, awake: Array, others: Array
 					return false
 				continue
 			if bool(b.same):
-				if room < maxf(0.0, o.v - _weave) * float(t1[k]) + 10.0:
+				# (One on a course has just come round a corner onto the ring: it
+				# is taken at the pace it is getting back up to.)
+				var ov := maxf(o.v, o.cruise) if tr.has("joins") else o.v
+				if room < maxf(0.0, ov - _weave) * float(t1[k]) + 10.0:
 					return false           # coming up behind, and on it before it is up to speed
 			else:
 				var ov := maxf(o.v, 2.0)

@@ -583,7 +583,7 @@ static func level_at(sp: PlanetSphere, lv: Dictionary, m: Vector2) -> Vector3:
 ## two never have a top, an underside or a side in one plane, which would flash
 ## (RENDER_RULES 7b); sloped ones that lap already tilt apart on top.
 static func lane_piece(out: Array, sp: PlanetSphere, id: String, a: Vector3, b: Vector3, w: float, thick: float, kerb: float,
-		left: bool, right: bool, over: Vector2, drop := 0.0) -> void:
+		left: bool, right: bool, over: Vector4, drop := 0.0, bank := 0.0) -> void:
 	var mid := (a + b) * 0.5
 	var up := sp.up_at(mid)
 	var d := b - a
@@ -595,6 +595,10 @@ static func lane_piece(out: Array, sp: PlanetSphere, id: String, a: Vector3, b: 
 	var flat := d - up * rise
 	var x := flat.normalized()
 	var xf := Transform3D(Basis(x, up, x.cross(up)), mid)
+	# Banked (`bank`, radians: + its right side down, as it runs from a to b):
+	# rolled about its middle line, kerbs and all.
+	if bank != 0.0:
+		xf.basis = xf.basis.rotated(x, bank if fwd else -bank)
 	var half := flat.length() * 0.5
 	w -= drop
 	var x0 := -half - (over.x if fwd else over.y)
@@ -613,17 +617,35 @@ static func lane_piece(out: Array, sp: PlanetSphere, id: String, a: Vector3, b: 
 			continue
 		# +z is the right of +x, and +x runs back along the road where it drops.
 		var zs := (-1.0 if side == 0 else 1.0) * (1.0 if fwd else -1.0)
+		# Through a bend the kerbs' road faces meet end to end, one unbroken wall
+		# to slide along: on the inside of the bend a kerb stops short at the
+		# corner (run on like the floor, its end would stand out into the road,
+		# a face square on to whatever rides the kerb), on the outside it runs
+		# on to close the corner. (over.z, over.w: the bend at each end, the
+		# tangent of half its turn, + to the left.)
+		var ends := [over.x, over.y]
+		for e in 2:
+			var t: float = over.z if e == 0 else over.w
+			if t == 0.0:
+				continue
+			var inside := (t > 0.0) == (side == 0)
+			ends[e] = -(w * 0.5 - 0.4) * absf(t) if inside else w * 0.5 * absf(t) + 0.02
+		var k0 := -half - float(ends[0] if fwd else ends[1])
+		var k1 := half + float(ends[1] if fwd else ends[0])
+		var ky0 := y0 if level else rise * 0.5 * k0 / half
+		var ky1 := y1 if level else rise * 0.5 * k1 / half
 		out.append({ "id": "%s_kerb_%s" % [id, "l" if side == 0 else "r"], "kind": "wall",
-			"min": Vector3(x0, y0, minf(zs * w * 0.5, zs * (w * 0.5 - 0.4))),
-			"max": Vector3(x1, y1 + kerb, maxf(zs * w * 0.5, zs * (w * 0.5 - 0.4))), "xf": xf })
+			"min": Vector3(k0, ky0, minf(zs * w * 0.5, zs * (w * 0.5 - 0.4))),
+			"max": Vector3(k1, ky1 + kerb, maxf(zs * w * 0.5, zs * (w * 0.5 - 0.4))), "xf": xf })
 
 
 ## How far a piece of a line of points runs on past its first point and past its
 ## second (x, y): nothing where the line runs straight on (the pieces butt), and
-## at a bend enough to close its outside corner.
-static func _over(pts: PackedVector3Array, i: int, w: float, closed: bool) -> Vector2:
+## at a bend enough to close its outside corner; and (z, w) the bend itself at
+## each end, the tangent of half its turn, + to the left (lane_piece's kerbs).
+static func _over(pts: PackedVector3Array, i: int, w: float, closed: bool) -> Vector4:
 	var n := pts.size()
-	var out := Vector2.ZERO
+	var out := Vector4.ZERO
 	for e in 2:
 		var j := i + e
 		var a := j - 1
@@ -633,9 +655,13 @@ static func _over(pts: PackedVector3Array, i: int, w: float, closed: bool) -> Ve
 			c = posmod(c, n)
 		elif a < 0 or c >= n:
 			continue
-		var turn := (pts[posmod(j, n)] - pts[a]).angle_to(pts[c] - pts[posmod(j, n)])
+		var p := pts[posmod(j, n)]
+		var turn := (p - pts[a]).angle_to(pts[c] - p)
 		if turn > 0.0005:
-			out[e] = 0.05 + w * 0.5 * turn
+			out[e] = 0.05 + w * 0.5 * tan(turn * 0.5)       # (its outside edge runs on to the corner, no further)
+			# (+ a turn to the left. The Heights sit near the top of the ball, the
+			# port's: up is within a few degrees of +y all over them.)
+			out[e + 2] = tan(turn * 0.5) * signf((p - pts[a]).cross(pts[c] - p).y)
 	return out
 
 
@@ -699,8 +725,14 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 	var open_b := {}
 	for b in sc.get("branches", []):
 		open_b[str(b.id)] = {}
-		if (b.from as Dictionary).has("mouth"):
+		if (b.from as Dictionary).has("mouth") and not (b.from as Dictionary).has("deck"):
 			_open(open, b.from.mouth, 1, n)
+	# One that leaves another's edge or ends on it (a T): no kerb across its mouth.
+	for b in sc.get("branches", []):
+		for key in ["from", "to"]:
+			var t: Dictionary = b.get(key, {})
+			if t.has("deck"):
+				_open(open_b[str(t.deck)], t.mouth, int(t.side), 0)
 	for l in sc.get("links", []):
 		_open(open, l.ring_lane, 1, n)
 		_open(open_b[str(l.deck)], l.deck_lane, -1 if str(l.kind) == "exit" else 1, 0)
@@ -767,7 +799,7 @@ static func skyway_of(data: Dictionary, sp: PlanetSphere, mountains: Array, road
 		for r in sc.get("gates", []):
 			if str(r.get("on", "")) == str(b.id) and int(r.get("lane_pieces", 0)) == 0:
 				gate_at_end = true
-		_branch(out, sp, lv, b, bk, open_b[str(b.id)], float(sc.get("gate_width_m", 12.0)) if gate_at_end else 0.0)
+		_branch(out, sp, lv, b, bk, open_b[str(b.id)], float(sc.get("gate_width_m", 12.0)) if gate_at_end else 0.0, sc.get("bank", {}))
 		bk += 1
 	bk = 0
 	for l in sc.get("links", []):
@@ -991,7 +1023,8 @@ static func _beside(sp: PlanetSphere, path: PackedVector3Array, j: int, off: flo
 ## but for `gate_w` in its middle where a gate road goes on from it. A pier is
 ## asked for every few pieces (_stands). Into sky.branches: { id, label, names:
 ## [[id, label, first piece]], path, half }.
-static func _branch(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, b: Dictionary, k: int, open: Dictionary, gate_w: float) -> void:
+static func _branch(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, b: Dictionary, k: int, open: Dictionary, gate_w: float,
+		bank_cfg: Dictionary = {}) -> void:
 	var w := float(b.get("width_m", 24.0))
 	var kerb := float(sky.kerb_h)
 	var pts := PackedVector3Array()
@@ -999,28 +1032,97 @@ static func _branch(sky: Dictionary, sp: PlanetSphere, lv: Dictionary, b: Dictio
 		pts.append(level_at(sp, lv, Vector2(float(q[0]), float(q[1]))))
 	var m := pts.size() - 1
 	var pieces: Array = sky.pieces
+	var ends_on := (b.get("to", {}) as Dictionary).has("deck")
+	var bank := banks(pts, sp, open, bank_cfg)
 	for i in m:
 		var over := _over(pts, i, w, false)
 		# Its first piece laps under the edge it leaves (the ring bulges a hand's
 		# width past the straight line across its mouth), lower than either
-		# neighbour there (RENDER_RULES 7b).
+		# neighbour there (RENDER_RULES 7b); so does its last, where it ends on
+		# another skyway's edge.
+		var lap := i == 0 or (ends_on and i == m - 1)
 		if i == 0:
 			over.x = 0.3
+		elif lap:
+			over.y = 0.3
 		lane_piece(pieces, sp, "road_b%d_%03d" % [k, i], pts[i], pts[i + 1], w, float(sky.thick), kerb,
-			not open.has(i * 2), not open.has(i * 2 + 1), over, 0.08 if i == 0 else _turn_drop(i + 1, 0))
+			not open.has(i * 2), not open.has(i * 2 + 1), over, 0.08 if lap else _turn_drop(i + 1, 0), bank[i])
 		if i % 3 == 1:
 			(sky.stands as Array).append([pts[i], pts[i + 1], "road_b%d_" % k, w])
 	var up := sp.up_at(pts[m])
 	var x := pts[m] - pts[m - 1]
 	x = (x - up * x.dot(up)).normalized()
 	var xf := Transform3D(Basis(x, up, x.cross(up)), pts[m])
-	if gate_w <= 0.0:
+	if ends_on:
+		pass
+	elif gate_w <= 0.0:
 		pieces.append({ "id": "road_b%d_0_kerb_end" % k, "kind": "wall", "min": Vector3(-0.4, 0.0, -w * 0.5 + 0.4), "max": Vector3(0.0, kerb, w * 0.5 - 0.4), "xf": xf })
 	else:
 		pieces.append({ "id": "road_b%d_0_kerb_end" % k, "kind": "wall", "min": Vector3(-0.4, 0.0, -w * 0.5 + 0.4), "max": Vector3(0.0, kerb, -gate_w * 0.5), "xf": xf })
 		pieces.append({ "id": "road_b%d_1_kerb_end" % k, "kind": "wall", "min": Vector3(-0.4, 0.0, gate_w * 0.5), "max": Vector3(0.0, kerb, w * 0.5 - 0.4), "xf": xf })
 	var names: Array = b.get("names", [[str(b.id), str(b.get("label", b.id)), 0]])
-	(sky.branches as Array).append({ "id": str(b.id), "label": str(b.get("label", b.id)), "names": names, "path": pts, "half": w * 0.5, "from": int(b.from.piece) })
+	(sky.branches as Array).append({ "id": str(b.id), "label": str(b.get("label", b.id)), "names": names, "path": pts, "half": w * 0.5,
+		"from": int((b.from as Dictionary).get("piece", -1)), "from_deck": str((b.from as Dictionary).get("deck", "")),
+		"to_deck": str((b.get("to", {}) as Dictionary).get("deck", "")), "bank": bank })
+
+
+## How far each piece of an open skyway's line leans into its bend (radians, +
+## its right side down), from the heights file's `skyway.bank`: a bend tighter
+## than under_m leans, max_deg at tight_m and under; flat at both ends and
+## wherever a kerb is open (`open`: a mouth, a lane, a link). It comes on before
+## the bend and goes off after it by step_deg a piece (twice that between two
+## bends that turn opposite ways), so no piece stands far proud of the next at
+## its kerb.
+static func banks(pts: PackedVector3Array, sp: PlanetSphere, open: Dictionary, cfg: Dictionary) -> PackedFloat32Array:
+	var m := pts.size() - 1
+	var out := PackedFloat32Array()
+	out.resize(m)
+	var top := deg_to_rad(float(cfg.get("max_deg", 0.0)))
+	if top <= 0.0 or m < 12:
+		return out
+	var under := float(cfg.get("under_m", 150.0))
+	var tight := float(cfg.get("tight_m", 60.0))
+	var step := deg_to_rad(float(cfg.get("step_deg", 0.5)))
+	var flat_ends := int(cfg.get("flat_ends", 4))
+	# What each piece would like: by the bend at its two ends.
+	var want := PackedFloat32Array()
+	want.resize(m)
+	var cap := PackedFloat32Array()        # how far it may lean at all: flat at the ends and by an open kerb
+	cap.resize(m)
+	for i in m:
+		cap[i] = top
+		if i < flat_ends or i >= m - flat_ends or open.has(i * 2) or open.has(i * 2 + 1):
+			cap[i] = 0.0
+			continue
+		var a := pts[i] - pts[i - 1]
+		var c := pts[i + 2] - pts[i + 1]
+		var d := pts[i + 1] - pts[i]
+		var up := sp.up_at(pts[i])
+		var turn := a.angle_to(c)
+		if turn < 0.0005:
+			continue
+		var r := (a.length() + c.length() + d.length() * 2.0) * 0.5 / turn
+		var lean := top * clampf((under - r) / maxf(under - tight, 1.0), 0.0, 1.0)
+		# (to the right: where the line ahead swings to the right of this piece)
+		want[i] = lean * signf(c.dot(d.cross(up)) - a.dot(d.cross(up)))
+	for i in range(1, m):
+		cap[i] = minf(cap[i], cap[i - 1] + step)
+	for i in range(m - 2, -1, -1):
+		cap[i] = minf(cap[i], cap[i + 1] + step)
+	# Eased: each way round on its own, coming on before the bend and going
+	# off after it by a step a piece.
+	for sgn: float in [1.0, -1.0]:
+		var v := PackedFloat32Array()
+		v.resize(m)
+		for i in m:
+			v[i] = maxf(want[i] * sgn, 0.0)
+		for i in range(1, m):
+			v[i] = maxf(v[i], v[i - 1] - step)
+		for i in range(m - 2, -1, -1):
+			v[i] = maxf(v[i], v[i + 1] - step)
+		for i in m:
+			out[i] += minf(v[i], cap[i]) * sgn
+	return out
 
 
 ## A link into `sky` (the heights file's `links`): a one-way lane, `rw` wide,
