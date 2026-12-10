@@ -899,6 +899,22 @@ func land() -> bool:
 
 # ------------------------------------------------------------------ Z: land in the bay (issue #75)
 
+## Issue #1188: Z by a free orbit's beacon (a frontier system's open space)
+## opens the planet builder on that orbit. False when no orbit is in reach.
+func chart_here() -> bool:
+	var o: Dictionary = travel.chart_orbit() if travel != null else {}
+	if o.is_empty():
+		# Issue #1189: by your own planet, Z goes back to the builder on it.
+		var mine := travel.mine_in_reach() if travel != null else ""
+		if mine == "":
+			return false
+		_throttle = 0.0
+		return travel.open_mine(mine)
+	_throttle = 0.0
+	travel.chart(o)
+	return true
+
+
 ## Close enough to your bay (across the ground, below space) for Z to bring you in.
 func near_bay() -> bool:
 	if not piloting or _fight_flying() or atmo.state != AtmoFlight.State.FLYING:
@@ -1685,6 +1701,8 @@ func _read_keys(dt: float) -> void:
 		if bay_landing or docking:
 			bay_landing = false          # Z again: take her back
 			docking = false
+		elif chart_here():
+			pass                         # issue #1188: by a free orbit's beacon, Z opens the planet builder (#1189: or by yours)
 		elif not dock():
 			bay_land()
 	if bay_landing or docking:
@@ -2255,8 +2273,11 @@ func _update_hud(agl_now: float) -> void:
 			elif docking:
 				tip = GameFlow.label("bay_heading") % _dock_to
 			else:
+				var chart := travel.chart_prompt() if travel != null else ""    # issue #1188: a free orbit in reach
 				var z := dock_place()       # the cruiser, your ranch or your bay; "" when none
-				if z != "":
+				if chart != "":
+					tip = (tip + "    " if tip != "" else "") + chart
+				elif z != "":
 					tip = (tip + "    " if tip != "" else "") + GameFlow.label("bay_land") % z
 		AtmoFlight.State.LANDING:
 			tip = GameFlow.label("landing")

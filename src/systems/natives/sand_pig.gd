@@ -43,6 +43,12 @@ var net_copy := false
 var net_hit: Callable
 var _net_at := Vector3.INF
 var _net_run := false
+## The model's bones (BeastRig): the walk, the gallop, nosing the ground at rest,
+## and the ragdoll when it dies. Null for the blocky stand-in (it slumps instead).
+var rig: BeastRig
+var _last_pos := Vector3.INF
+var _speed := 0.0                 ## m/s over the ground, measured (so a LAN copy walks too)
+var _hit_from := Vector3.INF      ## where the last blow came from (the ragdoll falls away from it)
 
 
 func setup(fauna_cfg: Dictionary, world_ground: WorldGround, at: Vector3, rng_seed: int, mats: LookMaterials = null) -> void:
@@ -66,6 +72,7 @@ func setup(fauna_cfg: Dictionary, world_ground: WorldGround, at: Vector3, rng_se
 	add_child(cs)
 	_look = _build_look(size, mats)
 	add_child(_look)
+	rig = BeastRig.find(_look)
 	_place(at)
 
 
@@ -140,10 +147,19 @@ static func _mat(mats: LookMaterials, c: Color) -> Material:
 func _physics_process(dt: float) -> void:
 	_t += dt
 	if dead:
+		if rig != null and rig.rag_on and not butchered:
+			rig.ragdoll_step(dt)
 		return
 	if net_copy:
 		_net_step(dt)
+		_animate(dt)
 		return
+	if _brain(dt):
+		_animate(dt)
+
+
+## One step of its wandering and fleeing. False when the far-off stride skipped it.
+func _brain(dt: float) -> bool:
 	var speed := float(cfg.get("walk_speed", 1.4))
 	if target != null and is_instance_valid(target) and not bool(target.get("piloting")):
 		var d := target.global_position.distance_to(global_position)
@@ -154,7 +170,7 @@ func _physics_process(dt: float) -> void:
 			_lod_dt += dt
 			_lod_n += 1
 			if (_lod_n + _lod_slot) % lod_stride != 0:
-				return
+				return false
 			dt = _lod_dt
 			_lod_dt = 0.0
 		else:
@@ -166,19 +182,37 @@ func _physics_process(dt: float) -> void:
 		speed = float(cfg.get("run_speed", 6.5))
 	elif _rest > 0.0:
 		_rest -= dt
-		return
+		return true
 	if _goal == Vector3.INF or global_position.distance_to(_goal) < 1.0:
 		if _flee <= 0.0:
 			_rest = _rng.randf_range(1.0, 5.0)
 		_goal = _wander_point()
-		return
+		return true
 	var up := ground.up_at(global_position) if ground != null else Vector3.UP
 	var to := _goal - global_position
 	to -= up * to.dot(up)
 	if to.length() < 0.01:
-		return
+		return true
 	_heading = _heading.lerp(to.normalized(), minf(1.0, dt * 4.0)).normalized()
 	_place(global_position + _heading * speed * dt)
+	return true
+
+
+## The bones follow how fast it really went (out past anim_m from the player
+## they hold still: nobody sees the legs from there).
+func _animate(dt: float) -> void:
+	if rig == null or dt <= 0.0:
+		return
+	var at := global_position
+	var moved := at.distance_to(_last_pos) / dt if _last_pos != Vector3.INF else 0.0
+	_last_pos = at
+	if moved > float(cfg.get("run_speed", 6.5)) * 3.0:
+		moved = 0.0                   # a jump (placed, or a LAN snap), not a stride
+	_speed = lerpf(_speed, moved, minf(1.0, dt * 8.0))
+	if target != null and is_instance_valid(target) \
+			and target.global_position.distance_to(at) > float(cfg.get("anim_m", 90.0)):
+		return
+	rig.animate(dt, _speed, _flee > 0.0)
 
 
 ## Put it on the ground at (about) `at`, standing along up, facing its heading.
@@ -191,7 +225,7 @@ func _place(at: Vector3) -> void:
 	if fwd.length() < 0.01:
 		fwd = up.cross(Vector3.RIGHT)
 	global_transform = Transform3D(Basis.looking_at(fwd.normalized(), up), p)
-	if _look != null:
+	if _look != null and rig == null:
 		_look.position.y = 0.03 * absf(sin(_t * 9.0)) if _flee > 0.0 else 0.0
 
 
@@ -254,11 +288,22 @@ func net_die(count: bool) -> void:
 		return
 	hp = 0
 	dead = true
+	_fall()
+	if count:
+		killed.emit(self)
+
+
+## Dead: the ragdoll (rolled away from the last blow), or the stand-in's slump.
+func _fall() -> void:
+	if rig != null:
+		var push := Vector3.ZERO
+		if _hit_from != Vector3.INF:
+			push = (global_position - _hit_from).normalized() * 4.0
+		rig.ragdoll_start(push, _heading * _speed, ground)
+		return
 	if _look != null:
 		_look.rotation.z = PI * 0.5
 		_look.position.y = 0.35
-	if count:
-		killed.emit(self)
 
 
 # ------------------------------------------------------------------ hurt, dead, food
@@ -268,6 +313,8 @@ func apply_damage_from(amount: float, shooter: Node) -> void:
 		if not dead:
 			net_hit.call(amount, shooter)
 		return
+	if shooter is Node3D:
+		_hit_from = (shooter as Node3D).global_position
 	apply_damage(amount)
 	if not dead and shooter is Node3D:
 		_spook((shooter as Node3D).global_position)
@@ -282,9 +329,7 @@ func apply_damage(amount: float) -> void:
 	hp -= int(ceil(amount))
 	if hp <= 0:
 		dead = true
-		if _look != null:
-			_look.rotation.z = PI * 0.5
-			_look.position.y = 0.35
+		_fall()
 		killed.emit(self)
 
 

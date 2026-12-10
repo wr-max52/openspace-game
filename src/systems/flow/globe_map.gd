@@ -905,6 +905,15 @@ static var _system: Dictionary = {}     ## issue #874: system id -> its bodies
 ## Map page's system view (SystemView): [{ id, label, kind, centre, port, radius,
 ## cloud_radius, color, dark, bands, ring, near }], centre and port in metres;
 ## the home planet first, the rest by how far out they hang. Once a session.
+## Issue #1186: a frontier system's free orbits for the chart: [{ index, centre,
+## radius }] (radius: the biggest bubble a player's planet there could have).
+static func free_orbits(sys := "") -> Array:
+	if sys == "":
+		sys = PlanetGen.current_system()
+	var r := PlanetGen.frontier_bubble(PlanetGen._content())
+	return PlanetGen.free_orbits(sys).map(func(o): return { "index": int(o.index), "centre": o.centre, "radius": r })
+
+
 static func system(sys := "") -> Array:
 	if sys == "":
 		sys = PlanetGen.current_system()     # issue #874: one star system at a time
@@ -922,8 +931,15 @@ static func system(sys := "") -> Array:
 		var cfg: Dictionary = cfgs[id]
 		var n := PlanetGen._neighbour(cfg, c, cc)
 		var built := PlanetGen.build(str(id), cc)
+		var kind := str(built.get("type_cfg", {}).get("label", ""))
+		if str(cfg.get("author", "")) != "" and bool(cfg.get("community", false)):
+			kind += "  ·  " + line("community_built") % str(cfg.author)     # issue #1187: only here
+		if bool(cfg.get("mine", false)):
+			kind += "  ·  " + line("mine_planet")                          # issue #1189: Try it, yours
+			if int(cfg.get("asked_orbit", 0)) > 0 and int(cfg.asked_orbit) != int(cfg.get("orbit", 0)):
+				kind += "  ·  " + line("mine_moved") % [int(cfg.asked_orbit), int(cfg.orbit)]
 		out.append({ "id": str(id), "label": planet_name(str(id)),
-			"kind": str(built.get("type_cfg", {}).get("label", "")),
+			"kind": kind,
 			"centre": c, "port": c + Vector3(0, float(n.radius), 0), "radius": float(n.radius),
 			"cloud_radius": float(n.cloud_radius), "color": n.color, "dark": n.dark,
 			"bands": float(n.bands), "ring": n.ring, "near": str(cfg.get("near", "")),

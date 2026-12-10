@@ -15,6 +15,24 @@ Plain English, newest on top. One entry per milestone.
   leaves one of them.
 - Drawn in code, no new model: one mesh and one material a pile, made on a
   worker when the first pig of a place appears.
+## Wildlife: walk cycles and ragdoll deaths (2026-12-09)
+
+- The sand pig walks one leg at a time, gallops when it bolts, and noses the
+  ground when it stops. The mountain mobs knuckle-walk, charge at a gallop,
+  throw both arms up for a swing, and breathe and look about standing still.
+- Shot or cut down, both go limp and fall onto their side away from whoever
+  killed them, legs out, instead of flipping stiffly sideways.
+- Behind it: the two models now have bones (`tools/look/rig_beast.gd`, from
+  `content/look/beast_rigs.json`); `BeastRig` drives the gait and the ragdoll.
+## Hijacking speeders: walk up, on every planet (2026-12-09)
+
+- Hijacking a speeder no longer jumps you onto its roof. You walk round to
+  the driver's side (round the nose or tail if you were in front or behind),
+  climb in, and the driver is thrown out on your side. Ships are still hopped
+  onto.
+- Any speeder an NPC is driving can be hijacked now, on every planet, not
+  only the Red Heights' traffic: racers, chasers, bounty runners. It pulls up
+  while you walk over, and the driver gets back on their feet beside it.
 
 ## Asteroid field outposts: the refinery is a room (2026-12-08)
 

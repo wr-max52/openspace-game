@@ -1,0 +1,38 @@
+{
+  "note": "Issue #1191: a planet's `places` block ({ \"racers_camp\": 2, \"droid_post\": 3, \"speeder_post\": 1 }) made into the landmarks the game already knows (src/systems/planets/planet_places.gd, from PlanetGen.make). Each kind is built from its template locations (content/core/locations/, one each by turn, so two places never share a location id), at a spot spread from the planet's `places_seed` (its town seed when it has none): between lat_deg (latitude, the town at 90), never nearer the town than keep_town_m along the ground (or its walls plus town_margin_m), never within a peak's foot plus peak_clear_m, nor a native camp's native_clear_m, and apart_m from every other place (a ride apart). Only on the types listed (dune ground: no lava, no water); any other type says its `why`. The speeder post is `at_town`: it stands outside the town's front gate (PlanetGen.speeder_post_site), as on every planet that sells speeders, since the post parks the speeders you buy in the town's row and is built in the town's frame. The maximums the builder allows are in content/core/flow/community.json planets.places.",
+  "types": ["sand", "red_desert"],
+  "why": {
+    "water_ball": "Camps and posts need open ground: a sea world has none.",
+    "asteroid": "Camps and posts need open ground: a sealed station's world has none.",
+    "lava_moon": "Camps and posts need open ground: a sealed station's world has none.",
+    "gas_ball": "Camps and posts need open ground: a gas world has none."
+  },
+  "why_default": "Camps and posts need open dune ground: a sand or red desert world.",
+  "lat_deg": [-40.0, 70.0],
+  "keep_town_m": 1000.0,
+  "town_margin_m": 150.0,
+  "apart_m": 800.0,
+  "peak_clear_m": 120.0,
+  "native_clear_m": 150.0,
+  "yaw_jitter_deg": 25.0,
+  "tries": 400,
+  "kinds": {
+    "racers_camp": {
+      "label": "Racers' camps",
+      "locations": ["racers_camp_red_scorch", "racers_camp_red_ember", "racers_camp_red_dust"],
+      "half_m": 62.0,
+      "clear": 60
+    },
+    "droid_post": {
+      "label": "Droid merchant posts",
+      "locations": ["droid_post_basin", "droid_post_ridge", "droid_post_wash"],
+      "half_m": 18.0,
+      "pad_half": 10.0,
+      "pad_blend": 8.0
+    },
+    "speeder_post": {
+      "label": "A speeder post",
+      "at_town": true
+    }
+  }
+}

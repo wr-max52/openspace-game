@@ -1,0 +1,61 @@
+{
+  "note": "The wildlife's skeletons (tools/look/rig_beast.gd). A Hyper3D animal comes as one rigid mesh; the tool gives it a Skeleton3D and skin weights worked out from these bones, and saves the rigged scene next to the model (out). Bones are in the model's own space (metres, its snout down +Z, as downloaded): at is where the bone pivots, to is the other end of the segment its weights hang off (a bone with no children gets an end bone '<name>_tip' there, which the ragdoll uses). region limits which vertices a bone may own: y / z are [min, max], ax is [min, max] of |x - mid_x|, side -1 or 1 keeps it to one side of mid_x. Weights fall off as 1/d^power from the segment, are smoothed over the welded mesh `smooth` times, and keep the 4 strongest. roles (kept on the saved model) name the bones the gait and the ragdoll drive (src/systems/anim/beast_rig.gd), idle is how it stands (root: noses the ground; breathe: breathes and looks about), rag the ragdoll: body_r and head_r how round the body and head are (model metres), kick how hard the killing blow kicks its feet out (m/s), fall_s and lie_deg how long it takes to topple and how far over it ends (degrees about its length), max_s the longest it falls before it sleeps. The animal's own data (a fauna file, mobs.json) points its look.scene at the rigged scene and says how far off its bones stop moving (anim_m, 90 m by default).",
+  "sand_pig": {
+    "source": "res://assets/characters/sand_pig/sand_pig.glb",
+    "out": "res://assets/characters/sand_pig/sand_pig_rig.scn",
+    "mid_x": -0.03,
+    "power": 6.0,
+    "smooth": 4,
+    "bones": [
+      { "name": "hips", "parent": "", "at": [-0.03, 0.0, -0.45], "to": [-0.03, 0.0, -0.1] },
+      { "name": "chest", "parent": "hips", "at": [-0.03, 0.0, -0.1], "to": [-0.03, 0.05, 0.3] },
+      { "name": "head", "parent": "chest", "at": [-0.03, 0.12, 0.34], "to": [-0.03, -0.05, 0.95], "region": { "z": [0.18, 2.0] } },
+      { "name": "tail", "parent": "hips", "at": [-0.06, 0.05, -0.8], "to": [-0.07, -0.3, -0.86], "region": { "z": [-2.0, -0.74] } },
+      { "name": "tail2", "parent": "tail", "at": [-0.07, -0.3, -0.86], "to": [-0.09, -0.7, -0.9], "region": { "z": [-2.0, -0.74] } },
+      { "name": "leg_fl", "parent": "chest", "at": [-0.28, -0.12, 0.13], "to": [-0.29, -0.46, 0.1], "region": { "y": [-2.0, -0.12], "side": -1, "z": [-0.2, 0.45] } },
+      { "name": "shin_fl", "parent": "leg_fl", "at": [-0.29, -0.46, 0.1], "to": [-0.29, -0.71, 0.18], "region": { "y": [-2.0, -0.3], "side": -1, "z": [-0.2, 0.45] } },
+      { "name": "leg_fr", "parent": "chest", "at": [0.21, -0.12, 0.13], "to": [0.2, -0.46, 0.1], "region": { "y": [-2.0, -0.12], "side": 1, "z": [-0.2, 0.45] } },
+      { "name": "shin_fr", "parent": "leg_fr", "at": [0.2, -0.46, 0.1], "to": [0.22, -0.71, 0.18], "region": { "y": [-2.0, -0.3], "side": 1, "z": [-0.2, 0.45] } },
+      { "name": "leg_bl", "parent": "hips", "at": [-0.24, -0.08, -0.52], "to": [-0.21, -0.46, -0.62], "region": { "y": [-2.0, -0.1], "side": -1, "z": [-0.76, -0.25] } },
+      { "name": "shin_bl", "parent": "leg_bl", "at": [-0.21, -0.46, -0.62], "to": [-0.22, -0.71, -0.53], "region": { "y": [-2.0, -0.3], "side": -1, "z": [-0.76, -0.25] } },
+      { "name": "leg_br", "parent": "hips", "at": [0.19, -0.08, -0.52], "to": [0.18, -0.46, -0.62], "region": { "y": [-2.0, -0.1], "side": 1, "z": [-0.76, -0.25] } },
+      { "name": "shin_br", "parent": "leg_br", "at": [0.18, -0.46, -0.62], "to": [0.18, -0.71, -0.53], "region": { "y": [-2.0, -0.3], "side": 1, "z": [-0.76, -0.25] } }
+    ],
+    "roles": {
+      "hips": "hips", "chest": "chest", "head": "head", "tail": ["tail", "tail2"],
+      "front": [["leg_fl", "shin_fl"], ["leg_fr", "shin_fr"]],
+      "hind": [["leg_bl", "shin_bl"], ["leg_br", "shin_br"]],
+      "idle": "root",
+      "rag": { "body_r": 0.4, "head_r": 0.22, "kick": 0.8, "fall_s": 0.7, "lie_deg": 84.0, "max_s": 5.0 }
+    }
+  },
+  "sand_dog": {
+    "source": "res://assets/characters/sand_dog/sand_dog.glb",
+    "out": "res://assets/characters/sand_dog/sand_dog_rig.scn",
+    "mid_x": 0.0,
+    "power": 6.0,
+    "smooth": 4,
+    "bones": [
+      { "name": "hips", "parent": "", "at": [0.0, -0.3, -0.35], "to": [0.0, 0.0, -0.15] },
+      { "name": "chest", "parent": "hips", "at": [0.0, 0.0, -0.15], "to": [0.0, 0.45, 0.15] },
+      { "name": "head", "parent": "chest", "at": [0.0, 0.5, 0.3], "to": [0.0, 0.38, 0.78], "region": { "z": [0.2, 2.0], "y": [0.12, 2.0], "ax": [0.0, 0.36] } },
+      { "name": "arm_l", "parent": "chest", "at": [-0.52, 0.42, 0.15], "to": [-0.68, -0.08, 0.05], "region": { "ax": [0.4, 2.0], "side": -1 } },
+      { "name": "fore_l", "parent": "arm_l", "at": [-0.68, -0.08, 0.05], "to": [-0.6, -0.8, 0.18], "region": { "ax": [0.4, 2.0], "y": [-2.0, 0.2], "side": -1 } },
+      { "name": "arm_r", "parent": "chest", "at": [0.52, 0.42, 0.15], "to": [0.68, -0.08, 0.05], "region": { "ax": [0.4, 2.0], "side": 1 } },
+      { "name": "fore_r", "parent": "arm_r", "at": [0.68, -0.08, 0.05], "to": [0.6, -0.8, 0.18], "region": { "ax": [0.4, 2.0], "y": [-2.0, 0.2], "side": 1 } },
+      { "name": "leg_l", "parent": "hips", "at": [-0.26, -0.36, -0.4], "to": [-0.3, -0.62, -0.38], "region": { "y": [-2.0, -0.3], "z": [-2.0, -0.05], "ax": [0.0, 0.62], "side": -1 } },
+      { "name": "shin_l", "parent": "leg_l", "at": [-0.3, -0.62, -0.38], "to": [-0.4, -0.8, -0.4], "region": { "y": [-2.0, -0.5], "z": [-2.0, -0.05], "ax": [0.0, 0.62], "side": -1 } },
+      { "name": "foot_l", "parent": "shin_l", "at": [-0.4, -0.8, -0.4], "to": [-0.44, -0.86, 0.02], "region": { "y": [-2.0, -0.66], "z": [-2.0, 0.08], "ax": [0.0, 0.66], "side": -1 } },
+      { "name": "leg_r", "parent": "hips", "at": [0.26, -0.36, -0.4], "to": [0.3, -0.62, -0.38], "region": { "y": [-2.0, -0.3], "z": [-2.0, -0.05], "ax": [0.0, 0.62], "side": 1 } },
+      { "name": "shin_r", "parent": "leg_r", "at": [0.3, -0.62, -0.38], "to": [0.4, -0.8, -0.4], "region": { "y": [-2.0, -0.5], "z": [-2.0, -0.05], "ax": [0.0, 0.62], "side": 1 } },
+      { "name": "foot_r", "parent": "shin_r", "at": [0.4, -0.8, -0.4], "to": [0.44, -0.86, 0.02], "region": { "y": [-2.0, -0.66], "z": [-2.0, 0.08], "ax": [0.0, 0.66], "side": 1 } }
+    ],
+    "roles": {
+      "hips": "hips", "chest": "chest", "head": "head", "tail": [],
+      "front": [["arm_l", "fore_l"], ["arm_r", "fore_r"]],
+      "hind": [["leg_l", "shin_l"], ["leg_r", "shin_r"]],
+      "idle": "breathe",
+      "rag": { "body_r": 0.42, "head_r": 0.2, "kick": 0.9, "fall_s": 0.8, "lie_deg": 80.0, "max_s": 5.0 }
+    }
+  }
+}

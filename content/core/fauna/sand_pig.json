@@ -9,8 +9,9 @@
   "wander_radius": 40.0,
   "flee_range": 18.0,
   "flee_s": 6.0,
+  "anim_m": 90.0,
   "food": { "item": "food", "count": 2 },
   "size": [0.85, 1.1, 1.5],
   "bones": { "bone": "#e2d6ba", "stain": "#b39a74", "tusk": "#efe6cc", "socket": "#2b2019", "dust": "#c8a878", "variants": 3 },
-  "look": { "scene": "res://assets/characters/sand_pig/sand_pig.glb", "yaw_deg": 180.0, "hide": "#b08a62", "belly": "#d2b48c", "snout": "#7a4e3a", "dark": "#3a2a20" }
+  "look": { "scene": "res://assets/characters/sand_pig/sand_pig_rig.scn", "yaw_deg": 180.0, "hide": "#b08a62", "belly": "#d2b48c", "snout": "#7a4e3a", "dark": "#3a2a20" }
 }
