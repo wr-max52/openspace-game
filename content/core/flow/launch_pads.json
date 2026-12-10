@@ -83,6 +83,7 @@
     "free_orbit": "Free orbit %d",
     "chart_planet": "[Z]  Chart a planet here",
     "chart_planet_draft": "[Z]  Carry on with your planet here",
+    "back_to_builder": "[Z]  Back to the builder",
     "dive_to_land": "Dive toward the planet to go back down.",
     "sector_clear_dive": "Sector clear. Dive toward the planet to land.",
     "contact": "Contact! Raiders inbound.  [LMB]/[Space]  Guns    [RMB]/[X]  Seeker    [T]  Next target",

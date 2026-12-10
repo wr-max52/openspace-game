@@ -14,8 +14,9 @@ extends CommunityBuilderPanel
 ##                   mix, the owner's look (she is a new owner made for it)
 ##   Name            your handle and the planet's name (empty: the name engine's)
 ##   Check & send    every check (CommunityPlanet.validate) in plain words, the
-##                   file as it will go in, Try it and Send (later issues: #1189,
-##                   #1193), Export file and Copy file
+##                   file as it will go in, Try it (#1189: in your game at once,
+##                   and you in orbit over it), Remove from my game, Send (#1193),
+##                   Export file and Copy file
 ##
 ## Every change is kept as the orbit's draft (CommunityPlanet.save_draft), so
 ## coming back to the orbit carries on. The game is paused while it is open. The
@@ -24,11 +25,15 @@ extends CommunityBuilderPanel
 
 const MAP_WAIT := 0.15               ## seconds after the last change before the town map is rebuilt
 
+signal tried(planet: Dictionary)     ## issue #1189: Try it was pressed (the builder is closed): PlanetTry.go
+signal removed(planet: Dictionary)   ## issue #1189: Remove from my game was pressed (the file goes right after)
+
 var planet: Dictionary = {}          ## the file being made
 var others: Array = []               ## the planet files already in (their ids are taken)
 var authored: Array = []             ## the manifest's planet ids
 var _files: Array = []               ## the planet files in the folder, read when it opens
 var try_button: Button
+var remove_button: Button            ## issue #1189: shown while this orbit's planet is in your game
 var send_button: Button
 var ball: Control                    ## the World page's preview
 var town_map: Control                ## the Town page's map
@@ -39,6 +44,7 @@ var _act_why: Label
 var _name_check: Label
 var _seed_label: Label
 var _map_due := -1.0                 ## when the town map is next rebuilt (-1: it is up to date)
+var _off: Label                      ## why Send (and in a LAN world Try it) is greyed out
 
 
 func _builder_name() -> String:
@@ -65,7 +71,10 @@ func open(system: String, orbit: int) -> void:
 ## Open on a file (a draft, or CommunityPlanet.blank).
 func open_on(data: Dictionary) -> void:
 	planet = data.duplicate(true)
-	_files = CommunityPlanet.load_files()
+	# Issue #1189: the shipped files and your own planets in other orbits (their
+	# ids are taken too); this orbit's own file is the planet being made.
+	_files = CommunityPlanet.load_files() + CommunityPlanet.load_files(PlanetTry.dir()).filter(func(e):
+		return not (str(e.data.get("system", "")) == str(planet.get("system", "")) and int(e.data.get("orbit", 0)) == int(planet.get("orbit", 0))))
 	others = CommunityPlanet.others_of(planet, _files)
 	authored = CommunityPlanet.authored()
 	_fit()
@@ -322,9 +331,16 @@ func _send_page() -> Control:
 	var h := _send_frame(page, L("file"))
 	try_button = Button.new()
 	try_button.text = L("try")
-	try_button.disabled = true          # issue #1189
-	try_button.tooltip_text = L("try_off")
+	try_button.disabled = true          # until the file has no errors (_checked)
+	try_button.tooltip_text = L("try_tip")
+	try_button.pressed.connect(try_it)
 	h.add_child(try_button)
+	remove_button = Button.new()
+	remove_button.text = L("remove")
+	remove_button.tooltip_text = L("remove_tip")
+	remove_button.visible = false
+	remove_button.pressed.connect(remove_it)
+	h.add_child(remove_button)
 	send_button = Button.new()
 	send_button.text = L("send")
 	send_button.disabled = true         # issue #1193
@@ -341,10 +357,10 @@ func _send_page() -> Control:
 		DisplayServer.clipboard_set(CommunityPlanet.to_json(planet))
 		status.text = L("copied"))
 	h.add_child(copy)
-	# Why Try it and Send are greyed out, where a pad player can read it.
-	var off := _dim(L("try_off") + "  " + L("send_off"))
-	page.add_child(off)
-	page.move_child(off, h.get_index() + 1)
+	# Why Send is greyed out (and Try it, in a LAN world), where a pad player can read it.
+	_off = _dim(L("send_off"))
+	page.add_child(_off)
+	page.move_child(_off, h.get_index() + 1)
 	return scroll
 
 
@@ -591,7 +607,46 @@ func _validate() -> Array:
 
 
 func _where_text() -> String:
-	return L("where") % [PlanetGen.system_label(str(planet.get("system", ""))), int(planet.get("orbit", 0)), CommunityPlanet.repo_path(planet)]
+	var out: String = L("where") % [PlanetGen.system_label(str(planet.get("system", ""))), int(planet.get("orbit", 0)), CommunityPlanet.repo_path(planet)]
+	if PlanetTry.in_game(planet):
+		out += "\n" + L("in_game")
+		var now := PlanetTry.orbit_now(planet)
+		if now > 0 and now != int(planet.get("orbit", 0)):
+			out += "  " + L("moved") % [int(planet.get("orbit", 0)), now]
+	return out
+
+
+## Issue #1189: Try it is there once the file has no errors (never in a LAN world);
+## Remove from my game while this orbit's planet is in your game.
+func _checked() -> void:
+	var why := PlanetTry.why_not()
+	try_button.disabled = not errors.is_empty() or why != ""
+	try_button.tooltip_text = why if why != "" else L("try_tip")
+	remove_button.visible = PlanetTry.in_game(planet)
+	_off.text = (why + "  " if why != "" else "") + L("send_off")
+
+
+## Try it: keep the draft, close, and hand the file to whoever opened the builder
+## (SpaceTravel: PlanetTry.go, the planet in your game and you in orbit over it).
+func try_it() -> void:
+	_pull()
+	errors = _validate()
+	if not errors.is_empty() or PlanetTry.why_not() != "":
+		_refresh_checks()
+		return
+	var data := planet.duplicate(true)
+	close()
+	tried.emit(data)
+
+
+## Remove from my game: the file goes, the orbit is free again, the draft stays.
+func remove_it() -> void:
+	_pull()
+	var data := planet.duplicate(true)
+	removed.emit(data)               # first: the host may need where it was (PlanetTry.leave_plan)
+	PlanetTry.remove(data)
+	status.text = L("removed")
+	_refresh_checks()
 
 
 func _file_text() -> String:

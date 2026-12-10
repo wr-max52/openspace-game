@@ -96,6 +96,7 @@ var _map_you: Button
 var _map_home: Button
 var _off_planet: Array = []            ## GlobeMap.off_planet, last refresh
 var _off_box: VBoxContainer
+var _mine_button: Button                ## issue #1189: Back to the builder, when the planet shown is yours
 var _off_head: Label                   ## the off-planet list's heading, hidden with no cruiser or station in the system
 var _map_note: Label
 var _no_globe: Label
@@ -697,6 +698,13 @@ func _map_tab() -> Control:
 	_off_head = _heading(side, GlobeMap.line("off_planet"))
 	_off_box = VBoxContainer.new()
 	side.add_child(_off_box)
+	# Issue #1189: your own planet (Try it) shown: back to the builder on it, from
+	# anywhere, landed on it too.
+	_mine_button = Button.new()
+	_mine_button.text = GlobeMap.line("back_to_builder")
+	_mine_button.visible = false
+	_mine_button.pressed.connect(func(): back_to_builder(_map_planet()))
+	side.add_child(_mine_button)
 	# The legend in its groups (map.json "legend_groups": you and the vehicles,
 	# settlements, places to explore, merchants). Every row is a button: the next
 	# place of its kind, centred, as the waypoint.
@@ -944,6 +952,22 @@ func show_on_map(key: String) -> void:
 	var pin := _pin_for(str(s.place))
 	if not pin.is_empty():
 		_globe_show(pin)
+
+
+## Issue #1189: the scene's SpaceTravel, which opens the planet builder, or null.
+func _builder_host():
+	var pilot = demo.get("pilot") if demo != null and is_instance_valid(demo) else null
+	return pilot.travel if pilot != null and pilot.get("travel") != null else null
+
+
+## Issue #1189: the Map page's Back to the builder: this panel closes and the
+## builder opens on your planet `id`; Try it from there puts you in orbit over it.
+func back_to_builder(id: String) -> void:
+	var host = _builder_host()
+	if host == null:
+		return
+	close()
+	host.open_mine(id)
 
 
 ## A system's chart (this one's or another's), the whole of it, so it reads as
@@ -1294,6 +1318,7 @@ func _refresh_map(centre := false) -> void:
 		row.add_child(b)
 		_off_box.add_child(row)
 	_off_head.visible = not _off_planet.is_empty()
+	_mine_button.visible = not on_galaxy and _builder_host() != null and PlanetTry.is_mine(shown)
 	_legend_texts()
 	var now := Objective.current()
 	_map_note.text = (GlobeMap.line("waypoint") % str(now.text) if now.get("key", "") != "map" else str(now.text)) \

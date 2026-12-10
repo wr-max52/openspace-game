@@ -928,6 +928,10 @@ static func system(sys := "") -> Array:
 		var kind := str(built.get("type_cfg", {}).get("label", ""))
 		if str(cfg.get("author", "")) != "" and bool(cfg.get("community", false)):
 			kind += "  ·  " + line("community_built") % str(cfg.author)     # issue #1187: only here
+		if bool(cfg.get("mine", false)):
+			kind += "  ·  " + line("mine_planet")                          # issue #1189: Try it, yours
+			if int(cfg.get("asked_orbit", 0)) > 0 and int(cfg.asked_orbit) != int(cfg.get("orbit", 0)):
+				kind += "  ·  " + line("mine_moved") % [int(cfg.asked_orbit), int(cfg.orbit)]
 		out.append({ "id": str(id), "label": planet_name(str(id)),
 			"kind": kind,
 			"centre": c, "port": c + Vector3(0, float(n.radius), 0), "radius": float(n.radius),

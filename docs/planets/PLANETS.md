@@ -677,3 +677,30 @@ map are drawn once per change: the ball as the system chart draws it
 (`SystemView.paint_body`), the town as the map draws a town
 (`GlobeMap.town_details`). The frame, the checks list and the send page's layout
 are `CommunityBuilderPanel`'s, which the stall keeper's builder sits on too.
+
+### Try it (issue #1189)
+
+**Try it** on the builder's Check & send page (there once the file has no
+errors) writes the draft to this player's own folder,
+`user://community/mine/planets/<id>.json` (`CommunityMine.dir("planets")`, #1179's
+"mine" folder), closes the builder and puts them in their ship in the planet's
+own scene: inside its bubble, high over the town, nose on it (`PlanetTry.arrival`,
+a handoff like a warp arrival's; `community.json` `planets.builder.try`). Their
+ship, cargo, credits and health are left as they are. Landed on it, the same.
+
+- `CoreContent` reads the mine folder after the shipped one
+  (`CommunityPlanet.add_to(..., mine = true)`): a shipped file with the same id
+  wins and the local copy steps aside; an orbit a shipped planet has moves theirs
+  to the next free one, and the builder and the system chart say so. None are
+  read in a LAN world, and Try it is greyed out there.
+- It stays until removed: every start reads the folder again.
+- **[Z] Back to the builder** shows near it in space (within `chart_reach_m` of
+  its bubble in open space, or above the edge of space in its own scene); the Map
+  page has a **Back to the builder** button when the planet shown is theirs,
+  landed on it too. Try it again rebuilds it (`PlanetTry.forget` clears the
+  cached content, `PlanetGen`, the map's chart, the sky's balls, the landforms
+  and the terrain sites) and puts them back in orbit. A new name is a new id:
+  the orbit's older file goes.
+- **Remove from my game** takes the file out; the orbit is free again and the
+  draft is kept. Pressed while in its scene or its sky, open space takes over
+  where they are.

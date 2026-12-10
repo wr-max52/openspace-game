@@ -94,7 +94,7 @@ func test_opening_on_a_free_orbit_gives_a_blank_for_it() -> void:
 	assert_eq(str(p.town.kind), "generated")
 	assert_eq(str(p.name), "", "no name: the name engine names it")
 	assert_eq(panel.tabs.get_tab_count(), 5, "World, Town, Cantina, Name, Check & send")
-	assert_true(panel.try_button.disabled, "Try it is #1189's")
+	assert_eq(panel.try_button.disabled, not panel.errors.is_empty(), "Try it waits for a file with no errors (#1189)")
 	assert_true(panel.send_button.disabled, "Send is #1193's")
 	panel.close()
 	assert_false(get_tree().paused, "closing lets the game go on")

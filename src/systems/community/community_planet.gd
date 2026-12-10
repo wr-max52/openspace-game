@@ -272,7 +272,13 @@ static func planet(p: Dictionary, orbit: int = -1) -> Dictionary:
 ## Every valid planet file, as planet configs added to `planets` (the manifest's,
 ## by id). A broken file is skipped with a warning; a file whose orbit is full
 ## waits. Returns the ids added.
-static func add_to(planets: Dictionary, dir: String = "") -> Array:
+## Issue #1189: `mine`: this player's own folder (CommunityMine "planets", read
+## after the shipped one). Never in a LAN world; a file whose id is already in
+## (a shipped planet's) steps aside quietly; each is marked "mine", with the
+## orbit it asked for in "asked_orbit" (a shipped planet may have taken it).
+static func add_to(planets: Dictionary, dir: String = "", mine := false) -> Array:
+	if mine and NetSession.active():
+		return []
 	var authored := planets.keys()
 	var taken := {}
 	for pid in planets:
@@ -283,6 +289,8 @@ static func add_to(planets: Dictionary, dir: String = "") -> Array:
 			taken[str(c.system)] = l
 	var good: Array = []
 	for e in load_files(dir):
+		if mine and planets.has(str(e.data.get("id", ""))):
+			continue                     # theirs shipped: the shipped one is used
 		var errs := validate(e.data, good, authored)
 		if not errs.is_empty():
 			push_warning("CommunityPlanet: %s skipped: %s" % [e.file, errs[0].text])
@@ -296,6 +304,9 @@ static func add_to(planets: Dictionary, dir: String = "") -> Array:
 			push_warning("CommunityPlanet: %s waits: no free orbit in %s" % [id, str(p.system)])
 			continue
 		planets[id] = planet(p, int(orbits[id]))
+		if mine:
+			planets[id]["mine"] = true
+			planets[id]["asked_orbit"] = int(p.get("orbit", 0))
 		added.append(id)
 	return added
 

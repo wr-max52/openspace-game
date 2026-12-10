@@ -904,7 +904,12 @@ func land() -> bool:
 func chart_here() -> bool:
 	var o: Dictionary = travel.chart_orbit() if travel != null else {}
 	if o.is_empty():
-		return false
+		# Issue #1189: by your own planet, Z goes back to the builder on it.
+		var mine := travel.mine_in_reach() if travel != null else ""
+		if mine == "":
+			return false
+		_throttle = 0.0
+		return travel.open_mine(mine)
 	_throttle = 0.0
 	travel.chart(o)
 	return true
@@ -1697,7 +1702,7 @@ func _read_keys(dt: float) -> void:
 			bay_landing = false          # Z again: take her back
 			docking = false
 		elif chart_here():
-			pass                         # issue #1188: by a free orbit's beacon, Z opens the planet builder
+			pass                         # issue #1188: by a free orbit's beacon, Z opens the planet builder (#1189: or by yours)
 		elif not dock():
 			bay_land()
 	if bay_landing or docking:
