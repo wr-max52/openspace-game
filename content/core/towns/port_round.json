@@ -9065,6 +9065,21 @@
    "note": "A local on a bar stool, facing the cantina owner. A live local_patron like the club crowd: solid, with a drink, and fights back with the rest of the town."
   },
   {
+   "id": "round_regular",
+   "pos": [
+    -104.25,
+    0,
+    -3.6
+   ],
+   "role": "waypoint",
+   "face": [
+    -109.0,
+    0,
+    0.0
+   ],
+   "note": "Issue #1245: the regular who will buy the room a round, on the stool between patron_1 and the bar front, facing the owner. A waypoint, so the town puts nobody here: CantinaInteractions stands the club's interaction regular on it (the 'round' kind)."
+  },
+  {
    "id": "patron_2",
    "pos": [
     -104.25,

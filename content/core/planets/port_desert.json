@@ -26,7 +26,28 @@
       { "id": "ration_gin", "name": "ration gin", "price": 3, "heal": 4, "line": "Distilled from Remnant rations. Tastes like regret." },
       { "id": "old_reserve", "name": "old reserve", "price": 25, "heal": 15, "line": "I keep it for people I like. Today that's you." },
       { "id": "water", "name": "water", "price": 2, "heal": 4, "line": "Costs more than the ale some weeks." }
-    ]
+    ],
+    "interaction": {
+      "note": "Issue #1245: buy the room a round (cantina_kinds/round.gd). A local_patron on the stool by the bar front (town marker round_regular, in both town layouts). Pay 'price': Oda pours, and the regular tells you one rumour from content/core/rumors/port_town.json at 'tier', one you have not heard first (marked known as the WorldState flag rumor_heard_<id>). 'cooldown_s' between rounds.",
+      "kind": "round",
+      "soldier": "local_patron",
+      "name": "a regular",
+      "at": { "marker": "round_regular" },
+      "price": 40,
+      "tier": "regular",
+      "cooldown_s": 300,
+      "lines": {
+        "offer": "Quiet night. Buy the whole room a round and I'll tell you what the room's been saying.",
+        "choice": "Buy the room a round",
+        "yes": "To the house! Now, since you're buying...",
+        "rumor": "%s",
+        "no_rumor": "Funny thing: nobody's saying anything worth the drink. Cheers anyway.",
+        "no": "Suit yourself. The room stays thirsty.",
+        "poor": "Forty credits for the room, friend. Come back when your pockets clink.",
+        "busy": "Not now. Something's going on.",
+        "later": "The room's still drinking the last one you bought. Give it a while."
+      }
+    }
   },
   "features": [
     "training_range",
