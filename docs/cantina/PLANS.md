@@ -9,7 +9,11 @@ no code:
 | `content/look/cantinas/<plan>.json` | The look: which finish each box wears, and the pieces that are only drawn (gables, rails, lamps, yard dressing). |
 
 The first one is `hayloft` (Highfold, `content/core/planets/port_red.json`).
-Copy it.
+Copy it. `crucible` (Sootwell, the same file) is the round one: a drum with a
+walkable catwalk.
+`lamp_tower` (the tide world) is the one to copy for a tower: round
+solids, flights of ramps round them with a landing at each corner, a round floor
+on top with a ring for its rail.
 
 ## Asking for one
 
@@ -29,9 +33,20 @@ In a place (a planet's own port town takes `cantina_build` at its top level):
   finishes; it lays over the look file's own `finish` block.
 - `dancer`: `true` (the `cantina_dancer` profile) or a soldier profile's name.
   The plan says how many and where.
+- `cantina_build.dancers`: optional, two or more profiles; a plan's dancer spot
+  picks one with `"cast": 1` (no `cast` is the first). Sootwell mixes its two
+  ember dancers this way.
+- `cantina_build.party`: optional, the soldier profile of the party-goers on
+  the plan's `party` spots (`local_raver` without it). Give a town its own:
+  `soot_raver` is `local_raver` in Sootwell's look.
 - `band`: players in order; each takes the plan's next `band` spot. `prop` is
   one of `dj_desk`, `drum_kit`, `upright_bass`. `at` and `face` are only used
   by the box.
+
+A planet's own port town (the Lamp Tower, `content/core/planets/port_tide.json`)
+asks at its top level, with the keys a planet already had: `cantina_build`,
+`"stage_dancer": true` or a soldier profile's name, and `cantina_band` for the
+band.
 
 ## The frame
 
@@ -50,14 +65,24 @@ than the place's cantina plot, logs an error and the box is built instead.
   in the `cantina` zone, so the town validator's rules hold: inside the plot,
   no two overlapping, every marker on a walkable top with 0.6 m of clearance.
   A pitched roof is two ramps, so what you land on is what you see.
+- A round hall is a `ring` with a `gap` at each way in and a straight
+  `overhead` box across each gap (a ring's gap is cut its whole height). A
+  catwalk is a second `ring` inside it, a thin one (`min` and `max` y 0.2 m
+  apart) with `"standable": true`, cut open with a `gap` over the top half of
+  its ramp. Anything standing on the catwalk's edge (a deck, a platform) is a
+  `floor` 2 cm proud of it, so the two tops never share a plane. The Crucible
+  is the example.
 - `floors`: `rect` `[u0, v0, u1, v1]` or `disc` `[u, v, r]`. One slab, proud of
   the paving, in the floor finish.
 - `doors`: `at`, `face`, `half` (half its width), `height`, and `type`: `barn`
   (a wide timber opening), `portal` (stone jambs and a lintel), `ring` (the
-  gap in a round wall) or `arch`. The box above a door is an `overhead` box of
+  gap in a round wall), `mouth` (a furnace mouth: a dark arch over a lunette
+  lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `door`, `owner`, `bar_front`: one spot each. `patrons`, `dancers`, `band`,
-  `markers`: lists of `{ pos, face }`.
+  `party`, `markers`: lists of `{ pos, face }`. Markers named `bar_seat_1`, `bar_seat_2`
+  and up are where the bar's regulars stand; give them when the bar is not a
+  straight counter on the ground.
 
 Ids the rest of the game looks for, which a plan must keep: boxes
 `bar_counter` and `cantina_stage`; markers `cantina_door`, `bar_front` and
@@ -73,7 +98,8 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   already has: `planks`, `boards`, `weave`, `tin`, `mottle`, `canvas`,
   `painted`, `glaze`, `rug`, `checker`, `panels`, `plate`, `rust`, `leather`,
   `velvet`, `brushed`, `metal`, `paving`, `flat`, `trim`, `stone`, `stucco`,
-  `window_glow`, `door_glow`, `glow`. A wall finish may stand on a `base`
+  `window_glow`, `door_glow`, `glow`, `haze` (the club's light beam: lit glass,
+  with an `alpha`). A wall finish may stand on a `base`
   (another finish) to `base_height`.
 - `boxes`: box id, or the start of one, to a finish name (`none` draws
   nothing). The longest match wins; a box not listed wears its kind's finish.
@@ -83,7 +109,11 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   bottom radius, height) and `gable`. `at` is in the plan's frame, or about a
   `marker`. `rot` in degrees, `around` and `repeat` for rings and rows,
   `"solid": true` to give one a collider.
-- `lights`: real lights. One is the budget.
+- `lights`: real lights, without shadows. One a room is the budget (the
+  Crucible has two rooms).
+- `beam`: a lighthouse lamp's beam (`at`, `length`, `radius` at the lamp and at
+  the far end, `colour`, `alpha`, `turn_s` for one turn). One node, one draw. A
+  port town stands it; a ring village does not yet.
 
 ## Rules
 

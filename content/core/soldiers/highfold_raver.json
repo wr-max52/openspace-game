@@ -1,0 +1,7 @@
+{
+  "id": "highfold_raver",
+  "base": "local_raver",
+  "archetype": "highfold_folk",
+  "bpm": 100.0,
+  "note": "Issue #1226: a party-goer at Highfold's Hayloft, in Highfold's look ('highfold_folk'): a local_raver (a patron who dances where they stand, bottle in hand) at the cantina's tempo. Stands on the plan's 'party' spots (content/core/cantinas/hayloft.json; the place's cantina_build.party names this profile)."
+}

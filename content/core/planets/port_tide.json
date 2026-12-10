@@ -108,6 +108,19 @@
       }
     ]
   },
+  "cantina_build": {
+    "note": "Issue #1224: the cantina is the Lamp Tower (content/core/cantinas/lamp_tower.json, content/look/cantinas/lamp_tower.json): a lighthouse on the cantina's own plot, the bar in its lamp room, a plank terrace at its foot.",
+    "plan": "lamp_tower",
+    "party": "tide_local_partygoer"
+  },
+  "stage_dancer": "dancer_tide",
+  "cantina_band": {
+    "note": "Issue #1224: a drums and upright bass duo on the terrace (the plan's band spots, in order; `at` and `face` are only the box's).",
+    "players": [
+      { "id": "band_drums", "soldier": "band_tide_drummer", "prop": "drum_kit", "at": [0.3, 0.6], "face": [1, 0.6] },
+      { "id": "band_bass", "soldier": "band_tide_bassist", "prop": "upright_bass", "at": [0.3, -0.6], "face": [1, -0.6] }
+    ]
+  },
   "locals": {
     "note": "Issue #879: the town's people in the tide locals' look (content/look/characters.json 'tide_local').",
     "local_resident": "tide_local_resident",
