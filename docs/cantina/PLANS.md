@@ -15,6 +15,8 @@ walkable catwalk.
 solids, flights of ramps round them with a landing at each corner, a round floor
 on top with a ring for its rail. A port town's is `wreck_room` (AZ-406, `scatter_field.json`): a hull
 lying on its side, so it also shows curved plates, a glass end and float discs.
+`lamp_house` (the Pilgrims' Rest) is two joined rooms: a hall and a round domed
+room through an open arch, with a roof you can walk on.
 
 ## Asking for one
 
@@ -83,7 +85,8 @@ than the place's cantina plot, logs an error and the box is built instead.
 - `doors`: `at`, `face`, `half` (half its width), `height`, and `type`: `barn`
   (a wide timber opening), `portal` (stone jambs and a lintel), `ring` (the
   gap in a round wall), `mouth` (a furnace mouth: a dark arch over a lunette
-  lit in the look's `door_glow` finish) or `arch`. The box above a door is an `overhead` box of
+  lit in the look's `door_glow` finish), `round_arch` (a plain stone arch in
+  the opening, for a way between two rooms) or `arch`. The box above a door is an `overhead` box of
   the plan's own.
 - `box_bar`: `true` keeps the box cantina's dressing (back bar and bottles,
   hanging lamps, stage light, table lamps) for a plan with a straight
@@ -119,7 +122,8 @@ and up; a band player keeps the id its place gave it. Wall boxes start
 - `roof`: `overhang`, `ends`, `thick` for roof ramps. `counter_top` and
   `door_trim` name finishes.
 - `pieces`: shapes that are only drawn: `box`, `cyl` (`size` is top radius,
-  bottom radius, height), `gable`, `arc` (a curved plate, a rib or a ring:
+  bottom radius, height), `dome` (`size` is radius, height; six slices of
+  cone, and a room under one wants a ceiling piece), `gable`, `arc` (a curved plate, a rib or a ring:
   `size` is inner radius, outer radius, depth; `span` degrees from straight up;
   `axis` `v` for a hoop round a hull lying along v, `u` for a ring in a wall)
   and `ball` (`size` radius and height, `hemi`, `scale`). The `glass` finish is
@@ -146,6 +150,12 @@ and up; a band player keeps the id its place gave it. Wall boxes start
   2 cm. `tests/test_cantina_plan.gut.gd` runs the check on the Hayloft; add
   your plan's place to it.
 - Upper floors are solid blocks with a ramp, not rooms over rooms.
+- A second room off the first (the Lamp House's story room) is a `ring` or
+  more walls with its own light, its own floor as a piece (the `floors` all
+  wear one finish) and, if someone special sits there, a marker in `markers`
+  (a place's storyteller takes `storyteller_seat`).
+- A roof to walk on is a `roof` box with `"standable": true`, a `ramp` up the
+  outside and a `floor` landing 2 cm proud of it.
 - Measure draw calls and primitives from inside and from 60 m out, before and
   after. People and instruments are most of the cost: a kit body is about 15
   draws, a drum kit about 150.

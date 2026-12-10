@@ -1,0 +1,8 @@
+{
+  "id": "pilgrim_raver",
+  "base": "local_raver",
+  "archetype": "pilgrim_folk",
+  "bpm": 100.0,
+  "groove": 0.35,
+  "note": "Issue #1229: a party-goer at the Pilgrims' Rest's Lamp House, in the town's look ('pilgrim_folk'): a local_raver (a patron who dances where they stand, bottle in hand) swaying quietly at the lamp dancers' tempo ('groove' well down: nearer a nod than a bounce). Stands on the plan's 'party' spots (content/core/cantinas/lamp_house.json; the place's cantina_build.party names this profile)."
+}
