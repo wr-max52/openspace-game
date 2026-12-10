@@ -7,18 +7,20 @@ extends CantinaKind
 ## offer, count and lap run, the stake not taken again. Not on the deck within
 ## `expire_s` (or the call waved off) and `refund` of the stake comes back.
 ##
-## interaction keys: price (the stake; 0 or none: the skyway crew's buy_in),
-## expire_s, refund (0..1), cooldown_s (after a race before the next offer),
-## name (who says it), title, lines { offer, yes, no, poor, busy, no_skyway }
-## ({stake}, {pot}, {mins} in any).
+## interaction keys (besides the shared ones, cantina_kind.gd): price (the
+## stake; 0 or none: the skyway crew's buy_in), expire_s, refund (0..1), title,
+## lines { offer, yes, no, poor, busy, no_skyway } ({stake}, {pot}, {mins} in
+## any). cooldown_s (after a race) is the director's.
 
 const SkywayRace := preload("res://src/systems/world/skyway_race.gd")
 
 var _booked := false       ## this cantina's racer booked the race now on (or waiting)
-var _next_ms := 0          ## no offer before this (Time.get_ticks_msec)
 
 
 static func check(interaction: Dictionary, _cantina: Dictionary) -> String:
+	var why := CantinaKind.check_common(interaction)
+	if why != "":
+		return why
 	if int(interaction.get("price", 0)) < 0:
 		return "race: price below zero"
 	if float(interaction.get("expire_s", 600.0)) <= 0.0:
@@ -53,12 +55,12 @@ func _line(key: String, r) -> String:
 
 
 func _who() -> String:
-	return str(data.get("name", "Racer"))
+	return director.regular_name()
 
 
 func offer() -> Dictionary:
 	var r = _race()
-	if r == null or r.rings.is_empty() or running() or Time.get_ticks_msec() < _next_ms:
+	if r == null or r.rings.is_empty() or running():
 		return {}
 	if r.booked or r.state != SkywayRace.State.IDLE:
 		return {}
@@ -103,7 +105,6 @@ func running() -> bool:
 	if r != null and (r.booked or r.state != SkywayRace.State.IDLE):
 		return true
 	_booked = false
-	_next_ms = Time.get_ticks_msec() + int(float(data.get("cooldown_s", 0.0)) * 1000.0)
 	return false
 
 
