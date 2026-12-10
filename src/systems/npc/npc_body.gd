@@ -54,6 +54,7 @@ var target_crouched: Callable  ## -> bool
 ## seen, warned and shot on the same standing as the player. The directors turn
 ## it on (Garrison, Townsfolk); target_armed / target_crouched stay the player's.
 var watches_guests := false
+var held_on: Node3D = null            ## issue #1173: a LAN guest this guard halted (MarketRunStreet): watched, whoever is nearer
 var home_target: Node3D        ## this game's player (set on the first pick)
 var _pick_left := 0.0
 ## Issue #55: a garrison trooper also watches the target's speeder or ship while
@@ -969,6 +970,11 @@ func _pick_target(dt: float) -> void:
 		return
 	if home_target == null:
 		home_target = target
+	if held_on != null and is_instance_valid(held_on) and _guest_up(held_on):
+		if target != held_on:
+			target = held_on
+			perception.force_ray()
+		return
 	_pick_left -= dt
 	if _pick_left > 0.0 and (target == home_target or guest_target() != null):
 		return

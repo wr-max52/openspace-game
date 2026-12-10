@@ -16,6 +16,11 @@ extends RefCounted
 ##   search     a city guard's street search (comply, or a bluff that fails):
 ##              WorldState.search_player, and found, standing with the port's holder
 ##
+## LAN (#1173): the run is everyone's (NetJobs' book carries WorldState.smuggle).
+## Whoever picks it up holds it (`by`, their peer id): only the holder's game checks
+## the goods are still on them and hands them over; the host's guards halt a guest
+## who holds it (MarketRunStreet).
+##
 ## Pure and static over WorldState.smuggle, like Objective: the street side (the
 ## [E] prompts, the guards who halt you) is MarketRunStreet. Every number and
 ## line: content/core/flow/market_run.json.
@@ -59,6 +64,25 @@ static func on() -> bool:
 ## The goods are in hand (picked up from the first keeper).
 static func picked() -> bool:
 	return on() and bool(_s().get("picked", false))
+
+
+## This game's peer id in a LAN game, 0 alone.
+static func me() -> int:
+	if not NetSession.active():
+		return 0
+	var t := Engine.get_main_loop() as SceneTree
+	return t.get_multiplayer().get_unique_id() if t != null else 0
+
+
+## The goods are (or are to be) this game's player's: alone always; in a LAN game,
+## whoever picked them up.
+static func mine() -> bool:
+	return not NetSession.active() or int(_s().get("by", me())) == me()
+
+
+## You hold the run's goods here (picked up by you, on you).
+static func held_here() -> bool:
+	return picked() and mine() and goods_on_you() > 0
 
 
 ## The keeper the run wants now: { post, label, ... } (the first before the pick
@@ -140,6 +164,7 @@ static func pick_up() -> bool:
 		return false
 	WorldState.inventory.add(str(s.item), int(s.count))
 	s["picked"] = true
+	s["by"] = me()
 	WorldState.log_event(line("log_picked") % [WorldState.smuggle_goods_text(), str(s.from.get("label", ""))])
 	QuestNews.push("cargo_found", WorldState.smuggle_goods_text())
 	return true
@@ -210,7 +235,7 @@ static func search(holder: String) -> Array:
 ## goods not on you any more lose the run. `droid_far`: a cargo droid holding them
 ## is past keep_m (MarketRunStreet measures it). The line key of a loss, else "".
 static func check(droid_far := false) -> String:
-	if not picked():
+	if not picked() or not mine():
 		return ""
 	if goods_on_you() < int(_s().count):
 		lose("lost_gone")

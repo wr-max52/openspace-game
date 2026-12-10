@@ -27,12 +27,22 @@ extends Node3D
 ##            it walks off and is gone; any gang speeder still riding drives off.
 ##
 ## Barks on the way, when the gang shows up, when it is hit, when it arrives.
+##
+## Issue #1173, LAN: the job is everyone's (NetJobs' book) and the host's game runs
+## it. The courtier joins whichever player comes within greet_m (`peer`); for a
+## guest it rides their speeder as the host hears it (carried, `_lan_seat`), the
+## gang rides after them, a ram lands on their speeder, and the pay is theirs. The
+## guests' games make no courtier of their own: they show the host's (a copy, set
+## on their own speeder while they carry it) and its pointer (NetCity).
 ## EscortRun.goal (static) is the pointer's place (Objective "escort").
 ## The headless test drives tick() with its own player node.
 
 enum Phase { NONE, WAIT, GO, DONE }
 
+const Players := preload("res://src/systems/world/city_players.gd")
+
 static var goal := {}                 ## { text, at } for the pointer, or {}
+static var lan_seated := false        ## a LAN guest: the host says the courtier rides with you
 
 var demo                              ## town_demo.gd (or a test's stand-in)
 var player: Node3D
@@ -62,6 +72,9 @@ var _leaving := 0.0
 var _free_walk_left := 0.0
 var _fails_seen := 0
 var _gang_n := 0
+var peer := 0                         ## issue #1173: whose escort (0 you, else the LAN guest it joined)
+var _lan_seat := false                ## riding a LAN guest's speeder (carried where the host hears it)
+var _goal_t := 0.0
 
 
 func setup(p_demo, p_player: Node3D, p_gear = null) -> void:
@@ -99,6 +112,9 @@ func _exit_tree() -> void:
 func tick(dt: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
+	if Players.guest_here(demo):
+		return                           # a LAN guest: the host's courtier (NetCity sends its pointer)
+	_send_goal(dt)
 	_tick_gang(dt)
 	if not Escort.on():
 		_wind_down(dt)
@@ -118,11 +134,18 @@ func tick(dt: float) -> void:
 	_bark_cd -= dt
 	if phase == Phase.WAIT:
 		goal = { "text": Escort.line("pointer_wait"), "at": body.global_position }
-		if body.global_position.distance_to(player.global_position) <= c("greet_m", 7.0):
-			_join()
+		# Whoever comes up to it first (a LAN host's guests too).
+		for t in Players.all(demo):
+			if body.global_position.distance_to(t.at) <= c("greet_m", 7.0):
+				peer = int(t.peer)
+				_join()
+				break
 		return
 	goal = { "text": Escort.line("pointer_go") % Escort.dest_label(Escort.dest()), "at": dest_point() }
-	_tick_ride_hits()
+	if peer != Players.LOCAL:
+		_tick_lan_ride_hits()
+	else:
+		_tick_ride_hits()
 	if _arrived():
 		_pay()
 		return
@@ -142,6 +165,8 @@ func _begin() -> void:
 	_job = Escort.active_id()
 	_run = WorldState.count("escorts_taken")
 	phase = Phase.WAIT
+	peer = Players.LOCAL
+	_lan_seat = false
 	ride_s = 0.0
 	ganged = false
 	hits = 0
@@ -178,6 +203,8 @@ func _spawn() -> void:
 		return
 	body.set_meta("escort", true)
 	body.show_bar = true
+	if NetSession.is_host() and demo.get("locals") is Array:
+		(demo.locals as Array).append(body)   # issue #1173: shared with the guests as one of the town's people
 	body.died.connect(_on_died)
 	body.hit_by.connect(_on_hit)
 	if player.is_inside_tree() and body.is_inside_tree():
@@ -227,8 +254,60 @@ func _bark(kind: String, now := false) -> bool:
 
 
 func _toast(text: String) -> void:
-	if text != "" and gear != null and gear.get("hud") != null:
+	if peer != Players.LOCAL:
+		Players.toast(demo, peer, text, 5.0)
+	elif text != "" and gear != null and gear.get("hud") != null:
 		gear.hud.toast(text, 5.0)
+
+
+# ------------------------------------------------------------------ whose escort (#1173)
+
+## Where they are (their speeder riding), INF gone.
+func _you_at() -> Vector3:
+	if peer == Players.LOCAL:
+		return player.global_position
+	var t := Players.guest(peer)
+	return t.at if not t.is_empty() else Vector3.INF
+
+
+## Their body: yours, or the LAN guest's here (null gone).
+func _you_node() -> Node3D:
+	return player if peer == Players.LOCAL else Players.body(demo, peer)
+
+
+## The speeder they ride: { at, fwd, up, speed, node }, {} on foot. A LAN guest's
+## is their speeder as the host hears it (node null).
+func _ride() -> Dictionary:
+	if peer == Players.LOCAL:
+		var veh := _riding()
+		if veh == null:
+			return {}
+		return { "at": veh.model.position, "fwd": veh.model.forward(), "up": veh.model.up(), "speed": veh.model.speed, "node": veh }
+	var r = NetSession.link.ride_bodies.get(peer) if NetSession.active() else null
+	if not (r is Node3D) or not is_instance_valid(r) or not (r as Node3D).visible:
+		return {}
+	var b: Basis = (r as Node3D).global_basis
+	var v = r.get("_vel")
+	return { "at": (r as Node3D).global_position, "fwd": -b.z, "up": b.y, "speed": (v as Vector3).length() if v is Vector3 else 0.0, "node": null }
+
+
+## Hull of the speeder a LAN guest rides, as their game last said (-1: none).
+func _guest_hull() -> float:
+	var c := Players._city()
+	return float(c.wallets.get(peer, {}).get("ride_hp", -1.0)) if c != null else -1.0
+
+
+## A LAN host: the pointer (and whether it rides with that guest) to every guest's game.
+func _send_goal(dt: float) -> void:
+	if not NetSession.is_host():
+		return
+	_goal_t -= dt
+	if _goal_t > 0.0:
+		return
+	_goal_t = 0.5
+	var c := Players._city()
+	if c != null:
+		c.send_escort(goal, peer if _lan_seat else 0)
 
 
 # ------------------------------------------------------------------ riding along (as the heist crew)
@@ -240,6 +319,8 @@ func _riding() -> SpeederNode:
 
 ## Climb on with you, ride, get off when you do. True while it is aboard.
 func _ride_along() -> bool:
+	if peer != Players.LOCAL:
+		return _lan_ride_along()
 	var veh := _riding()
 	if seat != null:
 		if not is_instance_valid(seat) or not alive() or not seat.npc_seats.values().has(body):
@@ -263,6 +344,53 @@ func _ride_along() -> bool:
 	return false
 
 
+## Issue #1173: riding a LAN guest's speeder: carried on its seat where the host
+## hears it (their game sets their copy of it on their own speeder); off when they get off.
+func _lan_ride_along() -> bool:
+	var r := _ride()
+	if _lan_seat:
+		if r.is_empty() or not alive():
+			_lan_off()
+			return false
+		var at: Vector3 = (r.at as Vector3) + (r.up as Vector3) * 0.6 - (r.fwd as Vector3) * 0.9
+		body.global_position = at
+		body.velocity = (r.fwd as Vector3) * float(r.speed)
+		return true
+	if not r.is_empty() and alive() and body.global_position.distance_to(r.at) <= c("board_m", 15.0):
+		_lan_seat = true
+		body.stop()
+		body.set_physics_process(false)
+		_seat_hp = _guest_hull()
+		rides += 1
+		_bark("ride", true)
+		return true
+	return false
+
+
+func _lan_off() -> void:
+	if not _lan_seat:
+		return
+	_lan_seat = false
+	_seat_hp = -1.0
+	if body != null and is_instance_valid(body):
+		body.set_physics_process(true)
+		var n := _you_node()
+		if n != null:
+			body.global_position = n.global_position + n.global_basis.x * 1.4
+
+
+func _tick_lan_ride_hits() -> void:
+	if not _lan_seat or not alive():
+		return
+	var hp := _guest_hull()
+	if _seat_hp >= 0.0 and hp >= 0.0 and hp < _seat_hp:
+		var share := (_seat_hp - hp) * c("ride_hit_share", 0.5)
+		if share >= 0.5:
+			body.apply_damage(share)
+			_hurt()
+	_seat_hp = hp
+
+
 ## While it rides, a share of each hit your speeder takes lands on it too.
 func _tick_ride_hits() -> void:
 	if seat == null or not is_instance_valid(seat) or not alive():
@@ -279,7 +407,9 @@ func _tick_ride_hits() -> void:
 ## On foot: a few steps behind you, running once you get ahead.
 func _follow(dt: float) -> void:
 	_walk_mode(dt)
-	var d := body.global_position.distance_to(player.global_position)
+	if _you_at() == Vector3.INF:
+		return
+	var d := body.global_position.distance_to(_you_at())
 	var follow := c("follow_m", 3.0)
 	body.clear_face()
 	if d > follow + 1.0:
@@ -292,7 +422,7 @@ func _follow(dt: float) -> void:
 
 ## Left too far behind for too long: lost.
 func _check_left(dt: float) -> void:
-	var d := body.global_position.distance_to(player.global_position)
+	var d := body.global_position.distance_to(_you_at()) if _you_at() != Vector3.INF else INF
 	if d <= c("leave_m", 140.0):
 		_away_t = 0.0
 		_warned = false
@@ -325,13 +455,16 @@ func _walk_mode(dt: float) -> void:
 
 ## A point `back` metres behind you (you face +Z), pulled in short of a wall.
 func _behind(back: float) -> Vector3:
-	var fwd := player.global_transform.basis.z
+	var who := _you_node()
+	if who == null:
+		return _you_at()
+	var fwd := who.global_transform.basis.z
 	fwd.y = 0.0
 	if fwd.length() < 0.01:
 		fwd = Vector3.BACK
-	var from: Vector3 = player.global_position
+	var from: Vector3 = who.global_position
 	var at: Vector3 = from - fwd.normalized() * back
-	if player.is_inside_tree():
+	if who == player and player.is_inside_tree():
 		var lift := Vector3(0, 0.5, 0)
 		var q := PhysicsRayQueryParameters3D.create(from + lift, at + lift, 1)
 		if player is CollisionObject3D:
@@ -384,7 +517,30 @@ func _arrived() -> bool:
 	if to == Vector3.INF:
 		return false
 	var here: Vector3 = seat.model.position if seat != null and is_instance_valid(seat) else body.global_position
+	if _lan_seat:
+		var r := _ride()
+		if not r.is_empty():
+			here = r.at                  # on a LAN guest's speeder: where it is now
 	return here.distance_to(to) <= c("arrive_m", 30.0)
+
+
+## Issue #1173: the escort was a LAN guest's: the pay, and the fixer's standing,
+## are theirs (Escort.finish pays this game: put back here, sent to theirs).
+func _finish_for(who: int, clean: bool) -> int:
+	if who == Players.LOCAL:
+		return Escort.finish(clean)
+	var cr := WorldState.credits
+	var st := WorldState.standing.duplicate()
+	var got := Escort.finish(clean)
+	WorldState.credits = cr
+	var moved: Array = []
+	for f in WorldState.standing:
+		var d := int(WorldState.standing[f]) - int(st.get(f, 0))
+		if d != 0:
+			moved.append([str(f), d])
+	WorldState.standing = st
+	Players.apply(demo, who, { "credits": got, "standing": moved, "log": "Finished an escort for %d cr." % got })
+	return got
 
 
 # ------------------------------------------------------------------ the end
@@ -393,8 +549,9 @@ func _pay() -> void:
 	if seat != null and is_instance_valid(seat):
 		seat.step_off(body, true)
 	seat = null
+	_lan_off()
 	_bark("arrive", true)
-	paid = Escort.finish(hits == 0)
+	paid = _finish_for(peer, hits == 0)
 	outcome = "paid"
 	_toast(Escort.line("paid") % paid)
 	_end()
@@ -408,6 +565,7 @@ func _lose(why: String) -> void:
 	if seat != null and is_instance_valid(seat) and alive():
 		seat.step_off(body, true)
 	seat = null
+	_lan_off()
 	_bark("lost", true)
 	_end()
 
@@ -435,9 +593,11 @@ func _wind_down(dt: float) -> void:
 		if is_instance_valid(seat) and alive() and seat.npc_seats.values().has(body):
 			seat.step_off(body, true)
 		seat = null
+	_lan_off()
 	if _leaving <= 0.0 and not body.dead:
 		_leaving = c("walk_off_s", 8.0)
-		var away: Vector3 = body.global_position - player.global_position
+		var from := _you_at() if _you_at() != Vector3.INF else player.global_position
+		var away: Vector3 = body.global_position - from
 		away.y = 0.0
 		body.go_to(body.global_position + (away.normalized() if away.length() > 0.1 else Vector3.BACK) * 40.0)
 		return
@@ -447,6 +607,8 @@ func _wind_down(dt: float) -> void:
 
 
 func _drop_body() -> void:
+	if body != null and demo != null and demo.get("locals") is Array:
+		(demo.locals as Array).erase(body)
 	if body != null and is_instance_valid(body):
 		if seat != null and is_instance_valid(seat) and seat.npc_seats.values().has(body):
 			seat.step_off(body, true)
@@ -461,12 +623,13 @@ func _drop_body() -> void:
 ## Partway along (gang.at_frac of the way from where it joined you, or gang.after_s
 ## riding): the gang comes, once an escort.
 func _maybe_gang() -> void:
-	if ganged or seat == null:
+	var r := _ride()
+	if ganged or (seat == null and not _lan_seat) or r.is_empty():
 		return
 	var to := dest_point()
 	var frac := 0.0
 	if to != Vector3.INF and start_at != Vector3.INF:
-		frac = 1.0 - seat.model.position.distance_to(to) / maxf(start_at.distance_to(to), 1.0)
+		frac = 1.0 - (r.at as Vector3).distance_to(to) / maxf(start_at.distance_to(to), 1.0)
 	if frac >= g("at_frac", 0.35) or ride_s >= g("after_s", 45.0):
 		send_gang()
 
@@ -476,23 +639,23 @@ func _maybe_gang() -> void:
 func send_gang() -> int:
 	if ganged or demo == null or not demo.has_method("make_soldier"):
 		return 0
-	var mine := _riding()
-	if mine == null:
+	var mine := _ride()
+	if mine.is_empty():
 		return 0
 	ganged = true
 	var gc := Escort.gang_cfg()
 	var span: Array = gc.get("count", [2, 3])
 	var n := int(span[0]) + posmod(_run, int(span[-1]) - int(span[0]) + 1)
 	var riders: Array = gc.get("riders", [1, 2])
-	var up := mine.model.up()
-	var back := -mine.model.forward()
+	var up: Vector3 = mine.up
+	var back: Vector3 = -(mine.fwd as Vector3)
 	var side := back.cross(up).normalized()
 	var made := 0
 	for i in n:
-		var at: Vector3 = mine.model.position + back * g("spawn_m", 380.0) + side * (float(i) - float(n - 1) * 0.5) * g("spread_m", 24.0)
+		var at: Vector3 = (mine.at as Vector3) + back * g("spawn_m", 380.0) + side * (float(i) - float(n - 1) * 0.5) * g("spread_m", 24.0)
 		if ground != null:
 			at = ground.surface_below(at + up * 80.0)
-		var sp := _speeder(str(gc.get("paint", "crimson")), at, mine.model.position)
+		var sp := _speeder(str(gc.get("paint", "crimson")), at, mine.at)
 		var seats: Array = ["driver"] + sp.seat_names().filter(func(sn): return str(sn) != "driver")
 		var count := mini(int(riders[0]) + (i % (int(riders[-1]) - int(riders[0]) + 1)), seats.size())
 		var crew: Array = []
@@ -547,8 +710,10 @@ func bandits() -> Array:
 func _tick_gang(dt: float) -> void:
 	if gang.is_empty():
 		return
-	var veh := _riding()
-	var target: Vector3 = veh.model.position if veh != null else player.global_position
+	var r := _ride()
+	var veh: SpeederNode = r.get("node") if not r.is_empty() else null
+	var riding := not r.is_empty()
+	var target: Vector3 = r.at if riding else (_you_at() if _you_at() != Vector3.INF else player.global_position)
 	for e in gang:
 		var sp = e.sp
 		if str(e.state) in ["off", "gone"]:
@@ -561,7 +726,7 @@ func _tick_gang(dt: float) -> void:
 				if not sp.npc_driven() or sp.brain == null:
 					_riders_off(e)
 					continue
-				if veh == null:
+				if not riding:
 					# You got off: pull up near you, then off and fight on foot.
 					sp.brain.shoot_at = Vector3.INF
 					sp.brain.park(sp.pull_up_spot(target, g("pull_up_m", 16.0)), sp.model.yaw)
@@ -569,10 +734,13 @@ func _tick_gang(dt: float) -> void:
 					e.t = 0.0
 					continue
 				sp.brain.target_pos = target
-				sp.brain.target_vel = veh.model.forward() * veh.model.speed
+				sp.brain.target_vel = (r.fwd as Vector3) * float(r.speed)
 				if sp.brain.rammed_now:
 					var block := SpeederBrain.skill_block(str(Escort.gang_cfg().get("skill", "getaway")))
-					veh.bump(float(block.get("ram_slow", 0.55)), float(block.get("ram_damage", 8.0)))
+					if veh != null:
+						veh.bump(float(block.get("ram_slow", 0.55)), float(block.get("ram_damage", 8.0)))
+					else:
+						Players.apply(demo, peer, { "bump": [float(block.get("ram_slow", 0.55)), float(block.get("ram_damage", 8.0))] })
 				if sp.model.position.distance_to(target) > g("give_up_m", 600.0):
 					e.far_t = float(e.far_t) + dt
 					if float(e.far_t) >= g("give_up_s", 8.0):
@@ -580,7 +748,7 @@ func _tick_gang(dt: float) -> void:
 				else:
 					e.far_t = 0.0
 			"pull":
-				if veh != null and sp.brain != null:
+				if riding and sp.brain != null:
 					e.state = "chase"
 					sp.brain.harass()
 					continue
@@ -622,7 +790,7 @@ func _give_up(e: Dictionary) -> void:
 	if not (sp is SpeederNode) or not is_instance_valid(sp) or sp.brain == null:
 		return
 	e.state = "flee"
-	sp.brain.target_pos = player.global_position
+	sp.brain.target_pos = _you_at() if _you_at() != Vector3.INF else player.global_position
 	sp.brain.shoot_at = Vector3.INF
 	sp.brain.pace = 0.7
 	sp.brain.flee()
@@ -648,3 +816,29 @@ func _speeder(paint: String, at: Vector3, face: Vector3) -> SpeederNode:
 	var to := face - at
 	sp.place(at, atan2(-to.x, -to.z))      # the hover faces (-sin yaw, -cos yaw)
 	return sp
+
+
+
+# ------------------------------------------------------------------ a LAN guest's courtier (#1173)
+
+## A LAN guest carrying the host's courtier: its copy here sits on your speeder
+## (drawn there each frame, after the host's word has moved it).
+func _process(_dt: float) -> void:
+	if not lan_seated or not Players.guest_here(demo) or player == null or not is_instance_valid(player):
+		return
+	var veh := _riding()
+	var copy := _lan_copy()
+	if veh == null or copy == null:
+		return
+	copy.global_position = veh.model.position + veh.model.up() * 0.6 - veh.model.forward() * 0.9
+	copy.global_basis = Basis.looking_at(veh.model.forward(), veh.model.up())
+
+
+func _lan_copy() -> NpcBody:
+	var sc = demo
+	for list in [sc.get("npcs"), sc.get("locals")]:
+		if list is Array:
+			for n in list:
+				if n is NpcBody and is_instance_valid(n) and str(n.soldier_id) == str(Escort.cfg().get("soldier", "escort_squid")):
+					return n
+	return null
