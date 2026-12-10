@@ -33,6 +33,7 @@ static var _tpl: Dictionary = {}
 static var _block: Dictionary = {}
 static var _voices: Array = []
 static var _known: Dictionary = {}      ## knowable id -> their name ("Oda Vell")
+static var _towns: Dictionary = {}      ## issue #1181: town id -> planet id
 static var _core_names: Array = []
 
 
@@ -63,13 +64,52 @@ static func voices() -> Array:
 
 
 ## Who they can say they know: { id: name }, the names from those characters' own cards.
-static func knowable() -> Dictionary:
+## Issue #1181: off the home planet (`town` another planet's), only that planet's own
+## cantina owner, by her own name.
+static func knowable(town: String = "") -> Dictionary:
+	var pid := planet_of_town(town)
+	if pid != "" and pid != PlanetGen.home_id():
+		return { "cantina_owner": owner_name(pid) }
 	if _known.is_empty():
 		var k: Dictionary = template().get("knowable", {})
 		for id in k:
 			var c := _read(CORE + str(k[id]))
 			_known[id] = str(c.get("name", c.get("label", id)))
 	return _known
+
+
+## Issue #1181: the name of `planet_id`'s own cantina owner (PlanetOwner's: her
+## first name and the surname the name book gives that planet).
+static func owner_name(planet_id: String) -> String:
+	var first := str(_read(PlanetOwner.CFG).get("first_name", "Oda"))
+	return "%s %s" % [first, PlanetOwner.surname_for(planet_id, WorldState.names, str(_read(PlanetOwner.CFG).get("name_kind", "person_drift")))]
+
+
+## Issue #1181: { town id: planet id } for every planet with a town (not open space
+## or a sun): the planet file's "town", else "<id>_town", as PlanetGen names it.
+static func town_map() -> Dictionary:
+	if _towns.is_empty():
+		var cc = load("res://src/systems/dataload/core_content.gd").shared()
+		for id in cc.planets:
+			var cfg: Dictionary = cc.planets[id]
+			if PlanetGen.is_open_space(str(id)) or str(cfg.get("type", "")) == "sun":
+				continue
+			_towns[str(cfg.get("town", str(id) + "_town"))] = str(id)
+	return _towns
+
+
+static func planet_of_town(town: String) -> String:
+	return str(town_map().get(town, "")) if town != "" else ""
+
+
+## The towns with stalls to claim: community.json "towns", where "*" is every
+## planet's town (a new planet joins by default), less "towns_except".
+static func towns() -> Array:
+	var list: Array = config().get("towns", [])
+	if not list.has("*"):
+		return list
+	var except: Array = config().get("towns_except", [])
+	return town_map().keys().filter(func(t): return not except.has(t))
 
 
 ## Every authored character's name, which no stall keeper may take.
@@ -206,9 +246,12 @@ static func keep_mine(npc: Dictionary, url: String, number: int = 0) -> void:
 ## merchant profile that no vendor of `location` (or the droid merchant) uses.
 ## None in a town not in community.json "towns".
 static func free_stalls(town, location: String, content = null) -> Array:
-	if not (config().get("towns", []) as Array).has(location):
+	if not towns().has(location):
 		return []
 	var profile := str(config().get("merchant_profile", "local_merchant"))
+	# Issue #1181: each planet has its own merchant (red_local_merchant...), and only
+	# the market's own stalls (vendor_N), not a club's or a dome's stall.
+	var marker_re := RegEx.create_from_string(str(config().get("stall_markers", "^vendor_[0-9]+$")))
 	var used := {}
 	if content != null:
 		for v in content.vendors_in(location):
@@ -219,7 +262,8 @@ static func free_stalls(town, location: String, content = null) -> Array:
 			used[str(dv.get("marker", ""))] = true
 	var out: Array = []
 	for m in town.markers():
-		if str(m.get("soldier", "")) == profile and not used.has(str(m.id)):
+		var so := str(m.get("soldier", ""))
+		if (so == profile or so.ends_with("_" + profile)) and marker_re.search(str(m.id)) != null and not used.has(str(m.id)):
 			out.append(str(m.id))
 	return out
 
@@ -274,7 +318,14 @@ static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
 	var label := str(npc.get("label", "")).strip_edges()
 	var wares := str(t.get("wares", {}).get(str(npc.get("wares", "")), "goods"))
 	var sentences := str(t.get("sentences", {}).get(str(clampi(int(npc.get("sentences", 2)), 1, 3)), "two sentences"))
-	var ctx := { "name": name, "label": label, "wares": wares, "sentences": sentences }
+	# Issue #1181: where they are. Off the home planet, a town on that kind of world.
+	var pid := planet_of_town(str(npc.get("town", "")))
+	var away := pid != "" and pid != PlanetGen.home_id()
+	var where := str(t.get("where_home", "a frontier desert spaceport"))
+	if away:
+		var kind := str(PlanetGen.types().get("types", {}).get(str(load("res://src/systems/dataload/core_content.gd").shared().planets.get(pid, {}).get("type", "")), {}).get("label", "world"))
+		where = str(t.get("where_away", "a frontier town on a {kind}")).replace("{kind}", kind.to_lower())
+	var ctx := { "name": name, "label": label, "wares": wares, "sentences": sentences, "where": where }
 	var temper: Dictionary = t.get("temperaments", {}).get(str(npc.get("temperament", "")), {})
 	var voice: Array = []
 	for l in npc.get("speech", []):
@@ -289,7 +340,7 @@ static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
 		rules.append(fill(str(r), ctx))
 	rules.insert(rules.size() - 1, fill(str(t.get("stall_rule", "")), ctx))
 	var people: PackedStringArray = []
-	var known := knowable()
+	var known := knowable(str(npc.get("town", "")))
 	var knows: Dictionary = npc.get("knows", {})
 	for id in known:
 		if knows.has(id) and str(knows[id]).strip_edges() != "":
@@ -339,6 +390,12 @@ static func card(npc: Dictionary, draft: bool = false) -> Dictionary:
 	}
 	if not people.is_empty():
 		c["people"] = ". ".join(people) + "."
+	if away:
+		# Issue #1181: their own planet's town in the briefing (its owner's THE TOWN,
+		# as she has it), none of the home port's landmarks, flags or weather.
+		var planet := PlanetGen.build(pid)
+		if not planet.is_empty():
+			c["world_text"] = (PlanetOwner.card(planet).get("world_text", {}) as Dictionary).duplicate(true)
 	return c
 
 
@@ -434,6 +491,8 @@ static func validate(npc: Dictionary, others: Array = []) -> Array:
 		add.call("author", "Your handle: letters, digits and - only (your GitHub name).")
 	if str(npc.get("town", "")) == "":
 		add.call("town", "No town.")
+	elif not towns().has(str(npc.town)):
+		add.call("town", "Stall keepers can not stand in %s." % str(npc.town))
 	if str(npc.get("stall", "")) == "":
 		add.call("stall", "No stall.")
 	if not t.get("wares", {}).has(str(npc.get("wares", ""))):
@@ -477,10 +536,10 @@ static func validate(npc: Dictionary, others: Array = []) -> Array:
 		add.call("knows", "Who they know is broken.")
 	else:
 		for k in knows:
-			if not knowable().has(k):
+			if not knowable(str(npc.get("town", ""))).has(k):
 				add.call("knows", "They can not know '%s'." % k)
 			elif str(knows[k]).length() > int(limit("knows").get("max", 140)):
-				add.call("knows", "What they think of %s is too long." % knowable()[k])
+				add.call("knows", "What they think of %s is too long." % knowable(str(npc.get("town", "")))[k])
 	if str(npc.get("secret", "")).length() > int(limit("secret").get("max", 240)):
 		add.call("secret", "The secret is too long.")
 	var g: Dictionary = npc.get("greetings", {}) if npc.get("greetings", {}) is Dictionary else {}
@@ -609,7 +668,7 @@ static func pr_body(npc: Dictionary, picture: bool = false) -> String:
 	var wares = t.get("wares", {})
 	var g: Dictionary = npc.get("greetings", {})
 	var lines: Dictionary = npc.get("lines", {})
-	var known := knowable()
+	var known := knowable(str(npc.get("town", "")))
 	var knows: Array = []
 	for id in (npc.get("knows", {}) as Dictionary):
 		knows.append("%s: %s" % [str(known.get(id, id)), str(npc.knows[id])])
