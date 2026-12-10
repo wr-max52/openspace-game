@@ -738,8 +738,8 @@ static func _supply_job(j: Dictionary) -> Dictionary:
 
 ## The drop lying in the world, as a pickup entry, or {} when there is none.
 static func smuggle_drop() -> Dictionary:
-	if not bool(smuggle.get("out", false)):
-		return {}
+	if not bool(smuggle.get("out", false)) or MarketRun.is_run(smuggle):
+		return {}                # issue #1171: a market run's goods come from a keeper, not the sand
 	var id := "smuggle_%d" % int(smuggle.run)
 	if inventory.is_taken(id) or bool(smuggle.get("taken", false)):
 		return {}                # "taken": in a LAN game, another player picked it up (NetJobs)
@@ -755,7 +755,7 @@ static func smuggle_drop() -> Dictionary:
 ## Can a new drop be lined up? Not while one is lying out there, and not while
 ## the player still has contraband to get rid of.
 static func smuggle_ready() -> bool:
-	return smuggle_drop().is_empty() and not carrying_contraband()
+	return smuggle_drop().is_empty() and not carrying_contraband() and not MarketRun.on()
 
 
 ## Who takes the goods of the last drop put out: "fence" or "general" (issue #251).
@@ -784,6 +784,8 @@ static func _smuggle_job(j: Dictionary) -> Dictionary:
 	var s := _smuggle_for(j)
 	if s.is_empty():
 		return {}
+	if MarketRun.is_run(j):
+		return MarketRun.job_view(j, s)    # issue #1171: keeper to keeper, a flat pay
 	var out := j.duplicate()
 	out["text"] = str(j.get("text", "%s %s")) % [smuggle_goods_text(j, s), str(s.hint)]
 	out["pays"] = roundi(float(j.get("pay_mult", 1.0)) * int(s.count) * maxi(0, Inventory.sell_price(_item(str(s.item)), _fence(sold_at(s)))))
@@ -855,6 +857,8 @@ static func smuggle_goods_text(j: Dictionary = {}, s: Dictionary = {}) -> String
 ## is still a search).
 ## {} when it has nothing to offer.
 static func _roll_smuggle(j: Dictionary) -> Dictionary:
+	if MarketRun.is_run(j):
+		return MarketRun.roll(j)           # issue #1171: two keepers, not a hiding place
 	var goods: Array = j.get("goods", [])
 	var d = CoreContent.parse_json(PICKUP_DIR + "/" + str(j.get("location", "")) + ".json")
 	var areas: Array = d.get("drops", {}).get("areas", []) if d is Dictionary else []
