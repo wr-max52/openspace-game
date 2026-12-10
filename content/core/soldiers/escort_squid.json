@@ -1,0 +1,10 @@
+{
+  "id": "escort_squid",
+  "base": "squid_courtier",
+  "label": "Courtier",
+  "role": "escort",
+  "note": "Issue #1170: the Crown's squid courtier you escort across the city for the red port's fixer (board job j_red_escort, src/systems/world/escort_run.gd runs it: follows you, rides in your speeder's rider seat, never shoots). Made when you take the job, in no garrison and no townsfolk, dealt one of the suite_boss_* looks in turn (content/core/flow/escort.json 'looks'). Tougher than a courtier and quicker on its feet, so it can keep up between speeders. Only what differs from squid_courtier.json is listed.",
+  "hp": 160,
+  "walk_speed": 1.8,
+  "sprint_speed": 5.6
+}

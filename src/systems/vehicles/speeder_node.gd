@@ -53,6 +53,7 @@ var paint := ""                       ## issue #82: a look.paints name ("" = loo
 var aim_error_deg := 0.0              ## issue #883: an NPC driver's lasers stray up to this far (the getaway chaser's bad shots)
 var riding := false
 var hull: StaticBody3D
+var net_hit: Callable            ## issue #1172: set on a LAN guest's copy of a traffic car: (amount) sent to the host instead of landing here
 var visual: Node3D
 var chase = ChaseCamera.new()
 var gun: WeaponActor
@@ -341,6 +342,9 @@ func threat_velocity() -> Vector3:
 
 ## Bolts land here (the hull's parent). Riding or parked, the hull takes it.
 func apply_damage(amount: float) -> void:
+	if net_hit.is_valid():
+		net_hit.call(amount)             # issue #1172: a copy of the host's traffic car: the hit is the host's to land
+		return
 	if repair_left > 0.0:
 		return                           # crashed out and being patched up: nothing more to break
 	if gear != null and model.alive() and gear.absorb():
