@@ -244,6 +244,23 @@
       "rail_pipes": true,
       "pipe_bridge_share": 0.7,
       "shanty_tank_share": 0.3,
+      "recipe": "works",
+      "gantry": {
+        "note": "Issue #1257: a gantry walk (HeightsWorks.gantry_plan) along the fronts of `blocks` [least, most] neighbouring blocks at the first floor, on the centre's widest shelf that has room: a deck `width` wide standing `off` m off the wall and `lift` m over the floor line, a span over each gap between two blocks (no longer than link_max, link_step lower so no two decks share a plane), a rail `rail` high along the open side with a post every post_m, and a stair stair_w wide down to the street beside one end block, at stair_pitch_deg from a landing `landing` long. The street in front keeps pass_m. It keeps off a lift's landing, a way up, a road in the air and a tower.",
+        "blocks": [4, 5],
+        "width": 1.8,
+        "off": 0.24,
+        "lift": 0.05,
+        "thick": 0.2,
+        "link_max": 7.0,
+        "link_step": 0.02,
+        "rail": 1.0,
+        "post_m": 2.6,
+        "stair_w": 1.2,
+        "stair_pitch_deg": 32.0,
+        "landing": 1.2,
+        "pass_m": 1.6
+      },
       "base": [
         "plate",
         "#221f1e"

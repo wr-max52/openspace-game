@@ -36,7 +36,8 @@ func test_the_list_has_the_block_out_sheets_chunks_and_every_piece_names_a_paint
 		assert_has(names, nm)
 	var slots := ["door", "over", "window", "wall", "ground", "foot", "roof", "lane", "yard"]
 	var paints := ["wall", "foot", "trim", "trim2", "shutter", "board", "door", "cloth", "cloth2", "bulb", "lit", "glow", "glass",
-		"plant", "metal", "letters", "tile"]
+		"plant", "metal", "letters", "tile",
+		"hazard", "base", "hot", "band"]            # (the works' own, issue #1257: HeightsCity.works_paints)
 	for nm in names:
 		var c := Chunks.chunk(nm)
 		assert_has(slots, str(c.get("slot", "")), "%s hangs in a slot" % nm)

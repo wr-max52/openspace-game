@@ -1676,7 +1676,7 @@ func _far(e: Dictionary) -> void:
 		kits.append(Kit.new(mats, _look()))
 	var rock: Transform3D = e.rock
 	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("lifts", []))
+		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("lifts", []), e.get("towers", []))
 	var all: Array = st.boxes
 	# Each lift's tube in the ship's ground and, far off, a plain glass shaft
 	# with its cap (its panes, doors and car come with the wedge's full version).
@@ -2072,7 +2072,7 @@ func _near(e: Dictionary, j: int) -> void:
 	var rock: Transform3D = e.rock
 	var low = Kit.new(mats, _look()) if e.has("hide") else null
 	City.dress_centre([kit], mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, false, j, GATE_KEEP_M if e.gate else 0.0,
-		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("lifts", []))
+		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("lifts", []), e.get("towers", []))
 	for l in e.get("lifts", []):
 		if int(l.sector) == j:
 			_lift(e, l, low if low != null and float(l.top) + 6.0 < float(e.hide.low_y) else kit)

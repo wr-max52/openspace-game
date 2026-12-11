@@ -37,6 +37,7 @@ const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const Facade := preload("res://src/systems/world/heights_facade.gd")
 const Chunks := preload("res://src/systems/world/heights_chunks.gd")
 const Plans := preload("res://src/systems/world/heights_plans.gd")
+const Works := preload("res://src/systems/world/heights_works.gd")
 ## How far in from a shelf's edge its rail stands.
 const EDGE_M := 1.4
 
@@ -445,8 +446,12 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var trim := trim_mat(kit, mats, style)
 	kit._xf = at
 	var base := part_mat(mats, style, "base")
+	# Issue #1257: a works block's own ground floor (HeightsWorks): {} for every other look.
+	var wk: Dictionary = Works.plan(nr, lx, lz, h, fl, i, plaza) if noir and not far and room.is_empty() else {}
 	if far:
 		kit.part(kit.box(lx, h, lz), wall, Vector3(0, h * 0.5, 0))
+	elif wk.has("bay"):
+		Works.body(kit, at, wk, base if base != null else wall, wall, lx, lz, h, fl)
 	elif not room.is_empty():
 		kit.part(kit.box(lx, h - fl, lz), wall, Vector3(0, fl + (h - fl) * 0.5, 0))
 		kit.add_collider(at * Transform3D(Basis.IDENTITY, Vector3(0, fl + (h - fl) * 0.5, 0)), Vector3(lx, h - fl, lz))
@@ -502,13 +507,17 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var dz := clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0)
 	if not room.is_empty():
 		dz = -float(room.s) * float(room.len) * 0.5        # its own door: on the ground floor it has left
-	kit.door(TownBuildings.on_wall(lx * 0.5 - 0.02, 0, dz), 1.15)
+	if wk.is_empty():
+		kit.door(TownBuildings.on_wall(lx * 0.5 - 0.02, 0, dz), 1.15)
+	else:
+		dz = float(wk.dz)                                  # its own doors (HeightsWorks.dress)
 	# The design pass (HeightsFacade): cornice, pilasters, a shop and its sign,
 	# runners, ribs, a fire escape, banners, the roof's piece. Then every window
 	# slot: the lit pane, and round it sills, shutters, a balcony or a unit.
 	var pal := facade_pal(kit, mats, style)
 	var fs := Facade.scheme(pal, i)
 	var signed := noir and _h(i, 5, 0) < float(nr.sign_share)
+	var wc: Dictionary = works_paints(kit, mats, nr, style, i, base if base != null else wall, accent) if not wk.is_empty() else {}
 	var blade_z := 0.0
 	if signed:
 		blade_z = lz * 0.5 - 0.7 if _h(i, 7, 0) < 0.5 else -lz * 0.5 + 0.7
@@ -525,8 +534,8 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		var wy := storey * fl + 1.6
 		for j in n:
 			var z := (float(j) + 0.5) / float(n) * lz - lz * 0.5
-			if storey == 0 and absf(z - dz) < 1.7:
-				continue                                   # the door
+			if storey == 0 and (absf(z - dz) < 1.7 or not wk.is_empty()):
+				continue                                   # the door (the works: a ground floor of its own)
 			var lit := _h(i, storey * 16 + j, 3) >= 0.28
 			if lit:
 				kit.part(pane, kit.window_glow, Vector3(lx * 0.5 + 0.03, wy, z))
@@ -534,6 +543,8 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 				if not noir and not Facade.off:
 					kit.part(mull_v, fs.trim, Vector3(lx * 0.5 + 0.075, wy, z))
 			Facade.window(kit, pal, fs, lx * 0.5, wy, z, lit, storey, j, noir, escape_col)
+			if storey > 0 and j != escape_col and not wk.is_empty():
+				Works.window(kit, wc, wk, lx * 0.5, wy, z, storey, j)
 		for s in [-1.0, 1.0]:
 			if storey == 0 and not room.is_empty() and s == float(room.s):
 				continue                                   # that end wall is the room's open front
@@ -552,7 +563,8 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		kit.part(kit.box(0.25, sh, 0.9), neon(mats, i, style), Vector3(lx * 0.5 + 0.6, 3.4 + sh * 0.5, sz))
 		for by in [3.6, 3.2 + sh]:
 			kit.part(kit.box(0.6, 0.08, 0.08), kit.metal, Vector3(lx * 0.5 + 0.3, by, sz))
-		kit.part(kit.box(0.12, 0.45, minf(lz * 0.5, 4.0)), neon(mats, i + 1, style), Vector3(lx * 0.5 + 0.08, 2.95, dz))
+		if wk.is_empty():
+			kit.part(kit.box(0.12, 0.45, minf(lz * 0.5, 4.0)), neon(mats, i + 1, style), Vector3(lx * 0.5 + 0.08, 2.95, dz))
 	if _h(i, 8, 0) < float(nr.pipe_share):
 		var side := 1.0 if _h(i, 9, 0) < 0.5 else -1.0
 		kit.part(kit.cyl(0.22, 0.22, h - 0.6, 8), kit.metal, Vector3(-lx * 0.3, (h - 0.6) * 0.5, side * (lz * 0.5 + 0.26)))
@@ -567,6 +579,21 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		kit.part(kit.box(1.4, 1.0, 0.6), trim, Vector3(lx * 0.1, vy, vs * (lz * 0.5 + 0.3)))
 		kit.part(kit.box(1.0, 0.6, 0.06), kit.metal, Vector3(lx * 0.1, vy, vs * (lz * 0.5 + 0.63)))
 	_district_block(kit, mats, nr, style, lx, lz, h, i, plaza, false, dz)
+	if not wk.is_empty():
+		Works.dress(kit, wc, wk, lx, lz, h, fl, not (fs.roof_sign and not plaza and not stack and lz >= 7.0))
+
+
+## Issue #1257: what a works block's chunks are painted with (HeightsWorks): the
+## look's palette (Chunks.paints, its wall being the ground floor's plate) and
+## four paints of the block's own by name, all materials the works has already:
+## the ledge's hazard stripes, the base plate, the furnace's glow, the stack's
+## lit band (and the footbridges' deck for a bay's floor).
+static func works_paints(kit, mats: LookMaterials, nr: Dictionary, style: String, i: int, base: Material, accent: Material) -> Dictionary:
+	var c := Chunks.paints(facade_pal(kit, mats, style), i, base, kit.metal)
+	c["own"] = { "hazard": accent if accent != null else trim_mat(kit, mats, style), "base": base,
+		"hot": glow(mats, Color(str(nr.get("furnace", "#ff5a1a"))), float(nr.get("furnace_energy", 3.0))),
+		"band": neon(mats, i + 2, style), "deck": floor_mat(mats, "footbridge") }
+	return c
 
 
 ## What a district adds to a block (`nr`: look_of its style): see the top of
@@ -1561,7 +1588,7 @@ static func set_range(root: Node3D, box: AABB, far: bool) -> int:
 ## are a node of their own that is not drawn from up there). { blocks, walks, rails }.
 static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Transform3D, style: String,
 		noir_below_y: float, seed: int, far := false, only := -1, gate_keep := 0.0, keep = [],
-		low_kit = null, low_y := -INF, ground := Callable(), lifts := []) -> Dictionary:
+		low_kit = null, low_y := -INF, ground := Callable(), lifts := [], towers: Array = []) -> Dictionary:
 	var d := data()
 	var bk: Dictionary = d.block
 	# The lifts between shelves (lift_spots): no block where a tube stands, nor
@@ -1655,15 +1682,28 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				base_y = floorf(lo * 10.0) / 10.0
 				hb = hgt - base_y
 			var bx := Transform3D(Basis(Vector3.UP, -ac), Vector3(p.x, base_y, p.y))
+			# Issue #1257: a works block's ground floor (HeightsWorks.plan: {} for
+			# every other look). `site`: its shelf and the street before it (the
+			# alley, where a lower row may stand along the edge).
+			var free0 := 99.0
+			if k >= 0:
+				free0 = RockMountain.wall(tiers[k], ac, y) - EDGE_M - rm - depth * 0.5
+				if room >= float(bk.second_row_shelf) and _h(n_id, 5, 21) < 0.62:
+					free0 = minf(free0, room - EDGE_M - street_w - 0.6 - 6.0 - depth)
+			Works.site = { "k": k, "free": free0 }
+			var wks: Dictionary = Works.plan(look_of(st), depth, wz, hb, fl, n_id, plaza) if is_noir(st) else {}
 			if mine:
 				block(kit, mats, frame * bx, depth, wz, hb, st, n_id, plaza, far)
 				boxes.append([bx * Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(depth, hb, wz)])
+				Works.hollow(boxes, wks, bx, depth, wz, hb, fl)        # (an open bay is hollow to the ship's ground too)
 			out.blocks += 1
 			var front_i := -1
 			if k >= 0:
 				front_i = fronts.size()
 				var rail_r: float = RockMountain.wall(tiers[k], ac, y) - EDGE_M
 				fronts.append(_front(k, bx, depth, wz, st, n_id, rail_r - rm - depth * 0.5, _in_ways(land_arcs.get(k, []), ac, half + 0.02)))
+				Works.note_front(fronts[front_i], wks, { "row": 0, "a": ac, "half": half, "room": room, "h": hgt, "style": st, "i": n_id,
+					"joined": not prev.is_empty(), "gap": _in_ways(tiers[k].smooth, ac, half + 0.05) })
 			# The market: lines of lanterns from the block across its street to the rail.
 			# Lines across its street, to a pole inside the rail: lanterns in the
 			# market, a festoon of bulbs elsewhere (facade.line). Never over a
@@ -1704,8 +1744,12 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				elif span > 1.0 and span <= float(wk.max_span) and _h(n_id, 7, 21) < float(lk.get("pipe_bridge_share", 0.0)):
 					if mine:
 						pipes(wkit, mats, frame, Vector3(p0.x, wy, p0.y), Vector3(p1.x, wy, p1.y), st, far)
+						# Issue #1257: each block's header comes down its end wall to the bridge.
+						if not far and not wks.is_empty() and minf(hb, float(prev.hb)) >= fl * 2.0 - 0.01:
+							Works.drop(wkit, frame * bx, wz, hb, wy - 0.5 - base_y, -1.0)
+							Works.drop(wkit, frame * (prev.bx as Transform3D), float(prev.wz), float(prev.hb), wy - 0.5 - float(prev.by), 1.0)
 					out.pipes += 1
-			prev = { "a1": a + 2.0 * half, "rm": rm, "h": hgt }
+			prev = { "a1": a + 2.0 * half, "rm": rm, "h": hgt, "bx": bx, "wz": wz, "hb": hb, "by": base_y }
 			# The lower row on a wide shelf, an alley behind it and its doors on the
 			# paved street along the edge.
 			if k >= 0 and room >= float(bk.second_row_shelf) and _h(n_id, 5, 21) < 0.62 \
@@ -1717,16 +1761,29 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				var h2 := float(edge_h[absi(hash([n_id, 6])) % edge_h.size()])
 				var bx2 := Transform3D(Basis(Vector3.UP, -ac), Vector3(q.x, y, q.y))
 				var kept2 := in_keep(keep, q, ac, Vector2(d2, wz) * 0.5, y + h2, true)
+				Works.site = { "k": k, "free": street_w + 0.6 }
+				var wk2: Dictionary = Works.plan(look_of(st), d2, wz, h2, fl, n_id + 500) if is_noir(st) else {}
 				if mine and not kept2:
 					block(low_kit if low_kit != null and y + h2 < low_y else high, mats, frame * bx2, d2, wz, h2, st, n_id + 500, false, far)
 					boxes.append([bx2 * Transform3D(Basis.IDENTITY, Vector3(0, h2 * 0.5, 0)), Vector3(d2, h2, wz)])
+					Works.hollow(boxes, wk2, bx2, d2, wz, h2, fl)
 				if not kept2:
 					# (The row behind now looks onto an alley: its street is to this one's back.)
 					if front_i >= 0:
 						fronts[front_i]["free"] = (q - p).length() - d2 * 0.5 - depth * 0.5
 					fronts.append(_front(k, bx2, d2, wz, st, n_id + 500, street_w + 0.6, false))
+					Works.note_front(fronts[fronts.size() - 1], wk2, { "row": 1, "h": h2, "style": st, "i": n_id + 500 })
 				out.blocks += 1
 			a += 2.0 * half + gap / maxf(r_in, 20.0)
+	# Issue #1257: the works' gantry walk (HeightsWorks), one a centre, and its
+	# open bays (for the tests: a front with a `bay`).
+	var kit_at := func(p2: Vector2):
+		var sec := sector_of(p2, ns)
+		return kits[sec if only < 0 else 0] if only < 0 or sec == only else null
+	out["gantries"] = Works.gantry_plan(tiers, fronts, keep, towers, fl)
+	for g: Dictionary in out.gantries:
+		Works.gantry_build(kit_at, mats, frame, g, far)
+	out["bays"] = fronts.filter(func(f): return (f as Dictionary).has("bay"))
 	for k in tiers.size():
 		var y := float(tiers[k].top)
 		out.rails += rail([low_kit] if low_kit != null and y + 8.0 < low_y else kits, mats, tiers[k], frame,
