@@ -292,7 +292,11 @@ func _removed(p: Dictionary) -> void:
 	if not change:
 		last_handoff = plan.extra
 		return
-	GameFlow.flown_key = pilot.berth_key() if pilot != null else ""
+	if pilot != null:
+		pilot.note_flown()
+	else:
+		GameFlow.flown_key = ""
+		GameFlow.flown_taken = {}
 	GameFlow.travel(get_tree(), PlanetGen.open_space_id(), pilot.ship_id if pilot != null else "", "", plan.extra)   # the scene swaps next frame, after the file is gone
 
 
@@ -537,7 +541,7 @@ func handoff(id: String) -> void:
 		return
 	_finish_own()
 	_pool_leaving()            # issue #573: the next scene draws what this one built
-	GameFlow.flown_key = pilot.berth_key()        # issue #368: which of your ships it is
+	pilot.note_flown()        # issue #368: which of your ships it is (stolen: still stolen)
 	GameFlow.travel(get_tree() if is_inside_tree() else null, id, pilot.ship_id, str(b.name), extra)
 
 
@@ -600,7 +604,7 @@ func go(id: String) -> void:
 	travel_started.emit(id)
 	if not change:
 		return
-	GameFlow.flown_key = pilot.berth_key()        # issue #368: which of your ships it is
+	pilot.note_flown()        # issue #368: which of your ships it is (stolen: still stolen)
 	if not is_inside_tree():
 		GameFlow.travel(null, id, pilot.ship_id, str(b.name))
 		return

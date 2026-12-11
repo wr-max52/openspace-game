@@ -255,7 +255,7 @@ func _leave() -> void:
 	if not change:
 		return
 	WorldState.system = sys
-	GameFlow.flown_key = pilot.berth_key()
+	pilot.note_flown()
 	GameFlow.travel(get_tree() if is_inside_tree() else null, PlanetGen.open_space_id(), pilot.ship_id, "", extra)
 
 

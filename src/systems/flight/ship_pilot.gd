@@ -327,6 +327,8 @@ func _gather_berths() -> void:
 		var bi := add_berth(v, id, box_id, pit_key if i == 0 else "")
 		if i > 0 and bool(demo.town.get_box(box_id).get("free", false)):
 			berths[bi]["free"] = true        # issue #316: the station's frigate, anyone's to fly
+		if i == 0 and pit_key == "" and GameFlow.flown_ship != "":
+			berths[bi].merge(GameFlow.flown_taken, true)    # flown in stolen: still stolen, not the pad's own
 
 
 ## Issue #693: what a no-fade handoff's first frame left out of the world round
@@ -2654,6 +2656,31 @@ func _wreck_berth(i: int, boom: bool, sold: bool = false) -> void:
 
 
 # ------------------------------------------------------------------ your ships (issue #368)
+
+## Leaving this scene in berth `i` (-1: the one you fly): which of your ships it is
+## (GameFlow.flown_key) and, stolen or borrowed, its marks (GameFlow.flown_taken), so
+## it lands still stolen. Without them it came down as the pad's own nobody's ship:
+## free to fly, never lost, beside your own in the pit while its outpost had it back.
+func note_flown(i: int = -1) -> void:
+	GameFlow.flown_key = berth_key(i)
+	GameFlow.flown_taken = taken_marks(i)
+
+
+## Berth `i`'s stolen (or borrowed) marks, {} when it is neither. -1: the one you fly.
+func taken_marks(i: int = -1) -> Dictionary:
+	if i < 0:
+		i = berth
+	if i >= berths.size():
+		return {}
+	var b: Dictionary = berths[i]
+	if not bool(b.get("stolen", false)) and not bool(b.get("borrowed", false)):
+		return {}
+	var out := {}
+	for k in ["stolen", "borrowed", "outpost", "where", "town_alarm"]:
+		if b.has(k):
+			out[k] = b[k]
+	return out
+
 
 ## Berth `i`'s owner (a Fleet key), "" = nobody's. -1: the berth you fly.
 func berth_key(i: int = -1) -> String:

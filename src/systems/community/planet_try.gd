@@ -189,6 +189,7 @@ static func go(p: Dictionary, pilot = null, tree: SceneTree = null) -> Dictionar
 		# Your own ship, wherever you are (on foot: the one you came in).
 		var b: int = pilot.berth_of(str(pilot.pit_key)) if "pit_key" in pilot else -1
 		GameFlow.flown_key = pilot.berth_key(b) if b >= 0 else pilot.berth_key()
+		GameFlow.flown_taken = pilot.taken_marks(b) if pilot.has_method("taken_marks") else {}
 		if b >= 0:
 			pl["ship"] = str(pilot.berths[b].get("ship_id", pl.ship))
 	GameFlow.travel(tree, id, str(pl.ship), PlanetGen.display_name(PlanetGen.build(id)), pl.extra)
