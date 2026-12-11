@@ -898,7 +898,7 @@
         { "id": "north_lanes_market", "kind": "market", "side": "north", "at_m": 40.0, "ring": 2, "width_m": 16.0, "patrons": 2,
           "stalls": [{ "wares": "produce" }, { "wares": "pottery" }, { "vendor": "food_stall", "wares": "food" }] },
         { "id": "south_lanes_market", "kind": "market", "side": "south", "at_m": -40.0, "ring": 2, "width_m": 16.0, "patrons": 2,
-          "stalls": [{ "wares": "spice" }, { "wares": "fabric", "shop": "cloth_shop" }, { "vendor": "food_stall", "wares": "food" }] },
+          "stalls": [{ "wares": "spice" }, { "wares": "fabric", "shop": "gear_shop" }, { "vendor": "food_stall", "wares": "food" }] },
         { "id": "gate_lot", "kind": "speeder_seller", "side": "east", "at_m": -62.0, "ring": 0, "width_m": 26.0, "shop": "brask",
           "display": [["racer", "gold"], ["hauler", "rust"], ["speeder", "tide"]] },
         { "id": "south_lot", "kind": "speeder_seller", "side": "south", "at_m": -45.0, "ring": 0, "width_m": 26.0, "shop": "kolvane",

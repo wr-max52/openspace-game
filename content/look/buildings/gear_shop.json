@@ -1,6 +1,6 @@
 {
   "id": "gear_shop",
-  "note": "Issue #1253: the gear shop's look (content/core/buildings/gear_shop.json). Walls in its host's own stone; a board of tools behind the counter, crates under the rack.",
+  "note": "Issue #1253: the gear shop's look (content/core/buildings/gear_shop.json). Walls in its host's own stone; a board of tools behind the counter, pegs on the rack. No finish of its own.",
   "finish": {
     "floor": "boards",
     "wall": "stone",
@@ -25,12 +25,6 @@
     "awning": {
       "kind": "canvas",
       "colour": "#c9772b"
-    },
-    "tool": {
-      "kind": "painted",
-      "colour": "#5d6468",
-      "rough": 0.55,
-      "metal": 0.6
     }
   },
   "boxes": {
@@ -91,7 +85,7 @@
         1.17,
         -2.0
       ],
-      "finish": "tool",
+      "finish": "iron",
       "repeat": {
         "count": 7,
         "step": [
@@ -113,7 +107,7 @@
         1.73,
         -1.8
       ],
-      "finish": "tool",
+      "finish": "iron",
       "repeat": {
         "count": 5,
         "step": [
@@ -158,7 +152,7 @@
         1.05,
         2.3
       ],
-      "finish": "tool",
+      "finish": "iron",
       "repeat": {
         "count": 4,
         "step": [

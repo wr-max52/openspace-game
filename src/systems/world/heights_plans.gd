@@ -88,7 +88,9 @@ static func room_for(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float,
 ## Issue #1253: one lot a stall. The quarter walks its lots once with nothing
 ## built (HeightsCity.quarter's scout pass) and offers each one here: `best`
 ## keeps, a stall that asks for a shop, the nearest lot on that stall's side of
-## its square, in its row, that the plan fits ({ "<square>/<stall>": { n, gap } }).
+## its square, in its row, that the plan fits ({ "<square>/<stall>": { n, gap } }),
+## and the nearest lot of any kind ("near/<square>/<stall>": gap): a shop is
+## the lot on the square, never one behind a neighbour.
 ## `h`: the lot's height as a shop house (a home's lot is raised to a block).
 static func scout(best: Dictionary, q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, h: float, row: int, fl: float, n: int) -> void:
 	if off:
@@ -110,9 +112,14 @@ static func scout(best: Dictionary, q: Dictionary, p: Vector2, u: Vector2, dp: f
 				continue
 			var sgn := -1.0 if i % 2 == 0 else 1.0
 			var gap := sgn * rel.dot(sq.along as Vector2) - float(sq.width) * 0.5 - w * 0.5
-			if gap < 0.0 or gap > reach or _unfit(BuildingPlan.read(id), id, dp, w, h, fl) != "":
+			if gap < 0.0 or gap > reach:
 				continue
 			var key := "%s/%d" % [str(sq.id), i]
+			# The nearest lot of any kind: a shop behind a neighbour would open onto its wall.
+			if not best.has("near/" + key) or gap < float(best["near/" + key]):
+				best["near/" + key] = gap
+			if _unfit(BuildingPlan.read(id), id, dp, w, h, fl) != "":
+				continue
 			if not best.has(key) or gap < float(best[key].gap):
 				best[key] = { "n": n, "gap": gap }
 
@@ -123,7 +130,7 @@ static func scout(best: Dictionary, q: Dictionary, p: Vector2, u: Vector2, dp: f
 static func picked(best: Dictionary, q: Dictionary) -> Dictionary:
 	var out := {}
 	var taken := {}
-	var keys := best.keys()
+	var keys := best.keys().filter(func(k): return not str(k).begins_with("near/") and float(best[k].gap) <= float(best["near/" + str(k)]) + 0.01)
 	keys.sort_custom(func(a, b): return float(best[a].gap) < float(best[b].gap) or (float(best[a].gap) == float(best[b].gap) and str(a) < str(b)))
 	for key: String in keys:
 		var n := int(best[key].n)
@@ -141,7 +148,7 @@ static func picked(best: Dictionary, q: Dictionary) -> Dictionary:
 			var id := str((list[i] as Dictionary).get("shop", ""))
 			if id != "" and not out.has(key) and not _refused.has(key):
 				_refused[key] = true
-				push_error("HeightsPlans: %s stall %d keeps its stall: no lot beside the square takes plan '%s'" % [str(sq.id), i + 1, id])
+				push_error("HeightsPlans: %s stall %d keeps its stall: the lot beside the square does not take plan '%s'" % [str(sq.id), i + 1, id])
 	return out
 
 

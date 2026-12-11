@@ -1,6 +1,6 @@
 {
   "id": "food_shop",
-  "note": "Issue #1253: the food shop's look (content/core/buildings/food_shop.json). Walls in its host's own stone; boards, planks and the corner shop's jars; sacks stand by the rack and the shelves.",
+  "note": "Issue #1253: the food shop's look (content/core/buildings/food_shop.json). Walls in its host's own stone; boards, planks and the corner shop's jars; big jars stand by the rack and the shelves. No finish of its own: a wedge of the city gains no material from it.",
   "finish": {
     "floor": "boards",
     "wall": "stone",
@@ -29,10 +29,6 @@
     "jar": {
       "kind": "glaze",
       "colour": "#b0643c"
-    },
-    "sack": {
-      "kind": "canvas",
-      "colour": "#b99a6a"
     }
   },
   "boxes": {
@@ -105,7 +101,7 @@
       }
     },
     {
-      "note": "sacks",
+      "note": "big jars on the floor",
       "shape": "cyl",
       "size": [
         0.2,
@@ -118,7 +114,7 @@
         0.3,
         -2.6
       ],
-      "finish": "sack"
+      "finish": "jar"
     },
     {
       "shape": "cyl",
@@ -133,7 +129,7 @@
         0.3,
         -2.45
       ],
-      "finish": "sack",
+      "finish": "jar",
       "repeat": {
         "count": 2,
         "step": [
