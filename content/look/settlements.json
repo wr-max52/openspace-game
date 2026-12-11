@@ -66,6 +66,7 @@
   },
   "palettes": {
     "pilgrim": {
+      "recipe": "pilgrim",
       "note": "Pale ochre plaster, faded cloth, sun-bleached stone.",
       "walls": "#d8c08e",
       "band": "#b9925a",
@@ -81,6 +82,7 @@
       "fire": "#ffb35c"
     },
     "highfold": {
+      "recipe": "farm",
       "note": "Grey stone and weathered timber, ranchers' green.",
       "walls": "#a69a88",
       "band": "#6f6656",
@@ -95,6 +97,7 @@
       "fire": "#ff9a4a"
     },
     "soot": {
+      "recipe": "miners",
       "note": "Rust-stained plaster, soot-black bands, oxidised iron.",
       "walls": "#8c5a40",
       "band": "#2e2622",
@@ -121,6 +124,48 @@
       ],
       "trim": "#2a2022",
       "fire": "#ff5a8a"
+    }
+  },
+  "recipes": {
+    "note": "Issue #1262: a place's way of building (SettlementRecipes, src/systems/world/settlement_recipes.gd). A palette names its recipe (`recipe`; a place in port_red.json may name its own), and a recipe says which chunks of the city's chunk kit (content/look/heights_chunks.json) a house takes: lists are [chunk, weight], `none` hangs nothing. step: on the ground in front of the door; over: over the door; upper: higher up the front wall (not on a tower); front: in the front wall's widest bare stretch; side, side2: on a side wall each (side2 also the back), only where the ground beside it is free; roof: on a flat roof; pairs: what a side pick brings to a roof the roof list left bare; once: a chunk one house of the place takes instead of its side pick; line: a chunk strung from roof to roof between line_share of the houses line_reach m apart (least, most), line_lift m over the lower roof; stall: the porch every stall stands under. lookout: a ledge's look-out (its box is the layout's, SettlementGen.ledge). shapes: what the recipe has to know of the town kit's house looks (TownBuildings._look_*): lean (how far a wall leans in over its height), door and window (where they stand along the front, a share of its width), roof flat (a roof a chunk can stand on, roof_in: its share of the box), round, flat (a round house's wall as a flat face, a share of its width), front (how wide its front counts, in radii) and front_at (where a front chunk hangs, radians round from the door), band (its wall's band height where that is not 0.5 m under the top), tall (a tower).",
+    "shapes": {
+      "hut_block": { "lean": 0.08, "door": -0.2, "window": 0.28, "roof": "flat", "roof_in": 0.9 },
+      "hut_stepped": { "lean": 0.06, "door": 0.18 },
+      "hut_long": { "lean": 0.04, "door": -0.22, "window": 0.25 },
+      "hut_round": { "round": true, "flat": 0.94, "front": 1.6, "front_at": -0.9 },
+      "tower_block": { "lean": 0.025, "door": -0.18, "window": 0.3, "band": 2.9, "tall": true },
+      "tower_wide": { "lean": 0.025, "door": -0.18, "window": 0.3, "band": 2.9, "tall": true },
+      "tower_round": { "round": true, "flat": 0.96, "band": 2.9, "tall": true }
+    },
+    "lookout": "lookout",
+    "miners": {
+      "note": "Sootwell, Kiln Ledge: miners' terraces. Sheet-metal lean-tos, a pipe and a tank on most, hazard paint at the doorsteps, one workshop with an open bay.",
+      "step": [["hazard_step", 3], ["none", 1]],
+      "side": [["tin_lean_to", 3], ["none", 1]],
+      "side2": [["pipe_tank", 5], ["none", 1]],
+      "roof": [["tin_roof", 2], ["tank", 1], ["none", 3]],
+      "once": { "side": "open_bay" },
+      "stall": "tin_porch"
+    },
+    "pilgrim": {
+      "note": "The Pilgrims' Rest, Tarn Ledge: stone cells and domes. A dome or a barrel on the flat roofs (the round and the long huts have theirs), a wall shrine every few doors, prayer cloths from roof to roof, an outside stair to a roof terrace.",
+      "front": [["shrine", 2], ["none", 3]],
+      "side": [["side_stair", 1], ["none", 1]],
+      "pairs": { "side_stair": { "roof": "pergola" } },
+      "roof": [["dome", 3], ["barrel", 1], ["none", 2]],
+      "line": "lane_flags",
+      "line_share": 0.7,
+      "line_reach": [2.0, 9.0],
+      "line_lift": 0.3,
+      "stall": "stone_porch"
+    },
+    "farm": {
+      "note": "Highfold, Scree Ledge, Wren Ledge: farm houses. A timber porch, a hay door over the house door, a walled yard with a gate and a trough.",
+      "over": [["timber_porch", 3], ["none", 1]],
+      "upper": [["hay_door", 3], ["none", 1]],
+      "side": [["farm_yard", 3], ["trough", 2], ["none", 1]],
+      "side2": [["trough", 1], ["none", 3]],
+      "stall": "timber_stall_porch"
     }
   },
   "glass": {

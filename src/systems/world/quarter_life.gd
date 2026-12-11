@@ -627,6 +627,37 @@ func _landing_ship(sq: Dictionary, root: Node3D, ship_id: String, at: Vector3, r
 		ground.invalidate_index()
 
 
+## Issue #1254: where the garage of speeder square `sq` stands (its plan's
+## frame in the world: the origin at the middle of the back wall, +x out of the
+## bays toward the street): its back wall just inside the square's back edge or
+## its bays 2 m on the street side of where the stall's counter was, whichever
+## is nearer the street; a seller's stands clear of its line of speeders.
+func garage_frame(sq: Dictionary) -> Transform3D:
+	var out := _dir(sq.out)
+	var cust := -out
+	var up := _rock().basis.y.normalized()
+	var side := cust.cross(up)
+	var depth := float(sq.depth)
+	var plan := BuildingPlan.read(str(sq.cfg.get("garage", "")))
+	var back := minf(depth - 0.4, depth * 0.62 + float(plan.plot[0]) - 2.0)
+	var across := 0.75 if not (sq.cfg.get("display", []) as Array).is_empty() else 0.0
+	return Transform3D(Basis(cust, up, side).orthonormalized(), world(sq.at, 0.0) + out * back + side * across)
+
+
+## Where the speeders for show of seller's square `sq` stand: [{ at, nose, model, paint }].
+func display_spots(sq: Dictionary) -> Array:
+	var out := _dir(sq.out)
+	var cust := -out
+	var side := cust.cross(_rock().basis.y.normalized())
+	var mid := world(sq.at, 0.0) + out * float(sq.depth) * 0.62
+	var spots := [-9.0, -12.2, 10.6]
+	var show: Array = sq.cfg.get("display", [])
+	var got: Array = []
+	for i in mini(show.size(), spots.size()):
+		got.append({ "at": mid + side * float(spots[i]) + cust * 1.5, "nose": cust, "model": str(show[i][0]), "paint": str(show[i][1]) })
+	return got
+
+
 ## A speeder mechanic's stall on its square, its counter to the street, the lift
 ## pad beside it; a seller's lot has its speeders for show either side.
 func _stall(sq: Dictionary, root: Node3D) -> void:
@@ -639,16 +670,26 @@ func _stall(sq: Dictionary, root: Node3D) -> void:
 	var depth := float(sq.depth)
 	var mid := o + out * depth * 0.62
 	var st := SpeederStall.new()
-	st.setup(demo, ground, Transform3D(Basis(cust, up, side).orthonormalized(), mid - side * 3.5), str(sq.cfg.get("shop", "")),
+	var garage := str(sq.cfg.get("garage", ""))
+	var frame := Transform3D(Basis(cust, up, side).orthonormalized(), mid - side * 3.5)
+	if SpeederStall.garages_off:
+		garage = ""
+	if garage != "":
+		frame = garage_frame(sq)
+		st.plan_id = garage
+	st.setup(demo, ground, frame, str(sq.cfg.get("shop", "")),
 		func(p: Vector3) -> Vector3: return Vector3(p.x, y, p.z))
 	root.add_child(st)
+	var lift: Array = sq.cfg.get("lift", [])
+	if garage != "" and lift.size() == 2:
+		# A speeder up on the garage's lift, nose to the street.
+		_queue.append(_show.bind(root, str(lift[0]), str(lift[1]), frame * WorldGround._v3(BuildingPlan.read(garage).lift), cust, "%s_lift" % sq.id))
 	_stalls.append(st)
 	if demo.has_method("_register_detail"):
 		demo._register_detail()                   # its mechanic and its look, by distance like the race crews'
-	var spots := [-9.0, -12.2, 10.6]
-	var show: Array = sq.cfg.get("display", [])
-	for i in mini(show.size(), spots.size()):
-		_queue.append(_show.bind(root, str(show[i][0]), str(show[i][1]), mid + side * float(spots[i]) + cust * 1.5, cust, "%s_%d" % [sq.id, i + 1]))
+	var show := display_spots(sq)
+	for i in show.size():
+		_queue.append(_show.bind(root, str(show[i].model), str(show[i].paint), show[i].at, cust, "%s_%d" % [sq.id, i + 1]))
 
 
 func _show(root: Node3D, model: String, paint: String, at: Vector3, nose: Vector3, id: String) -> void:

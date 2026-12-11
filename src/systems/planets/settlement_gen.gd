@@ -16,7 +16,7 @@ extends RefCounted
 ##          (RingWall, the round port's), a small cantina (TownGen's own, its
 ##          bar, owner, stage and patrons) on the far side, a stall and a fire.
 ##   ledge  a hamlet on a low shelf: two huts, a stall, a watch tower and a
-##          shrine, the ranch villages' pieces.
+##          shrine, the ranch villages' pieces, and a look-out on its edge.
 ##   bar    issue #1231: a cantina on a city street and nothing else: its plot
 ##          (TownGen's own cantina, built to the place's plan) and the paving in
 ##          front of its door. It has no peak of its own: the place's "on" says
@@ -449,6 +449,13 @@ static func ledge(place: Dictionary) -> Dictionary:
 			{ "look": "stall_back" })
 		g._markers.append({ "id": "vendor_%d" % (i + 1), "pos": [x0 + 2.0, 0, zf + s * 2.1], "role": "ambient",
 			"soldier": "local_merchant", "face": [x0 + 2.0, 0, 0] })
+	# Issue #1262: the ledge's one piece of its own, a look-out on the rock's edge
+	# past the shrine (SettlementRecipes hangs it; the box is its deck).
+	var lk: Dictionary = g.kit.get("ledge_lookout", {})
+	var lw := float(lk.get("size", 3.2))
+	var lcx := snappedf(l * float(lk.get("along", 0.6)), 0.1)
+	g._layout_box("lookout", "ground", "solid", [lcx - lw * 0.5, 0, l - float(lk.get("in", 0.4)) - lw],
+		[lcx + lw * 0.5, float(lk.get("deck", 2.37)), l - float(lk.get("in", 0.4))], { "look": "ledge_lookout", "face": "+z" })
 	g._marker("gate", [l - 1.0, 0, 0], "waypoint")
 	var mid := snappedf(l * 0.2 + 1.0, 0.5)
 	_walks(g, [Vector2(mid, 0.0), Vector2(l - 4.0, 0.0), Vector2(mid, -l * 0.3), Vector2(mid, l * 0.3)])

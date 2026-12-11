@@ -28,6 +28,7 @@ const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const Greybox := preload("res://src/systems/world/greybox.gd")
 const TownLayout := preload("res://src/systems/world/town_layout.gd")
 const CantinaPlanLook := preload("res://src/systems/world/cantina_plan_look.gd")
+const SettlementRecipes := preload("res://src/systems/world/settlement_recipes.gd")
 const LOOK_PATH := "res://content/look/settlements.json"
 const DRAW_FADE := 150.0
 const KEEPER_BACK := 1.3
@@ -851,6 +852,8 @@ func _dress(s: Dictionary) -> void:
 		if lk == "well":
 			_well(kit, mats, pal, c, size, float(b.min[1]))
 			continue
+		if lk == "ledge_lookout":
+			continue                                # issue #1262: the place's recipe hangs it
 		if lk != "" and kit.build(b):
 			continue
 		kit._xf = Transform3D.IDENTITY
@@ -867,6 +870,8 @@ func _dress(s: Dictionary) -> void:
 	if TownClutter.wanted(clutter):                 # issue #944: doorsteps, goods, washing, stall signs
 		kit._xf = Transform3D.IDENTITY
 		TownClutter.new(kit, clutter, NameEngine.fnv(str(s.id)) % 100000).dress(s.lay.boxes, s.lay.markers)
+	if SettlementRecipes.on:                        # issue #1262: the place's own way of building
+		SettlementRecipes.dress(kit, mats, pal, s.lay, SettlementRecipes.name_of(s.place), int(s.place.get("seed", 1)), wall, roof)
 	_fire(s, kit, mats, pal)
 	_cantina_glow(s, kit, mats)
 	if CantinaPlanLook.wanted(s.lay):               # issue #1221: its plan's shape, in the town's own stone and the kit's batches

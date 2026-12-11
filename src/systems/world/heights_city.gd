@@ -706,6 +706,13 @@ static func tower(kit, mats: LookMaterials, at: Transform3D, h: float, w: float,
 			var sz := 0.0 if bays % 2 == 0 else sw0 * 0.5 - 0.8
 			kit._xf = at
 			Facade.tower_sign(kit, facade_pal(kit, mats, style), Facade.scheme(facade_pal(kit, mats, style), i), sw0 * 0.5, 6.0, tall, sz)
+	if not Facade.off:
+		var fw := snappedf(maxf(4.0, ww * float(prof.sections[0][1])), 0.5)
+		var cw := snappedf(maxf(4.0, ww * float(prof.sections[-1][1])), 0.5)
+		_foot(kit, mats, at, fw, style, i, far)
+		_crown(kit, mats, at, cw, top, style, i, far)
+		if not far:
+			_middle(kit, mats, at, fw, snappedf(h * float(prof.sections[0][0]), 0.1), style, i)
 	if prof.has("twin"):
 		# The lower shaft beside it, and a bridge between the two.
 		var th := snappedf(h * float(prof.twin), 0.1)
@@ -716,6 +723,150 @@ static func tower(kit, mats: LookMaterials, at: Transform3D, h: float, w: float,
 		kit._xf = at
 		kit.part(kit.box(tww * 0.5, 3.2, gap + 1.0), trim_mat(kit, mats, style), Vector3(0, snappedf(th * 0.62, 0.1), off - tww * 0.5 - gap * 0.5))
 	return boxes
+
+
+## Issue #1255: a tower's foot on its first section (`sw` wide), by its look
+## (heights_city.json `tower.foot`). Far: one box.
+static func _foot(kit, mats: LookMaterials, at: Transform3D, sw: float, style: String, i: int, far: bool) -> void:
+	var f: Dictionary = data().tower.get("foot", {})
+	if f.is_empty():
+		return
+	var fh := float(f.h)
+	var deep := float(f.deep)
+	var pier := float(f.pier)
+	var trim := trim_mat(kit, mats, style)
+	var half := sw * 0.5
+	kit._xf = at
+	if style == "stone":
+		# An arcade: piers off the shaft under a lintel you walk beneath.
+		var span := sw + 2.0 * deep + pier
+		if far:
+			kit.part(kit.box(span, 0.6, span), trim, Vector3(0, fh + 0.3, 0))
+			return
+		var lw := deep + pier * 0.5
+		for s in [-1.0, 1.0]:
+			kit.part(kit.box(span, 0.6, lw), trim, Vector3(0, fh + 0.3, s * (half + lw * 0.5)))
+			kit.part(kit.box(lw, 0.6, sw), trim, Vector3(s * (half + lw * 0.5), fh + 0.3, 0))
+		var n := maxi(2, int(round(span / float(data().tower.bay_m))))
+		var r := half + deep
+		for k in n + 1:
+			var t := -r + 2.0 * r * float(k) / float(n)
+			for s in [-1.0, 1.0]:
+				kit.solid_part(kit.box(pier, fh, pier), trim, Vector3(t, fh * 0.5, s * r))
+				if k > 0 and k < n:
+					kit.solid_part(kit.box(pier, fh, pier), trim, Vector3(s * r, fh * 0.5, t))
+	elif style == "works":
+		# A loading dock beside the door: a platform, a roller door, steps, a canopy.
+		var dh := float(f.dock_h)
+		var dd := float(f.dock_deep)
+		var pw := maxf(2.5, half - 2.2)
+		var pz := 2.2 + pw * 0.5
+		var px := half + dd * 0.5
+		if far:
+			kit.part(kit.box(dd, dh, pw), trim, Vector3(px, dh * 0.5, pz))
+			return
+		kit.solid_part(kit.box(dd, dh, pw), trim, Vector3(px, dh * 0.5, pz))
+		kit.part(kit.box(0.12, 3.4, minf(4.0, pw - 0.6)), kit.metal, Vector3(half + 0.06, dh + 1.7, pz))
+		kit.part(kit.box(dd + 0.4, 0.15, pw + 0.4), kit.metal, Vector3(px, dh + 4.0, pz))
+		for k in 3:
+			var sh := dh * float(3 - k) / 4.0
+			kit.solid_part(kit.box(dd, sh, 0.4), trim, Vector3(px, sh * 0.5, 2.2 - 0.4 * (float(k) + 0.5)))
+	else:
+		# Round stilts and a neon ring under the first ledge.
+		var ring := neon(mats, i + 7, style)
+		var r := half + deep * 0.6
+		if far:
+			kit.part(kit.box(r * 2.0 + 0.2, 0.2, r * 2.0 + 0.2), ring, Vector3(0, fh, 0))
+			return
+		for s in [-1.0, 1.0]:
+			kit.part(kit.box(r * 2.0 + 0.2, 0.2, 0.14), ring, Vector3(0, fh, s * (r + 0.03)))
+			kit.part(kit.box(0.14, 0.2, r * 2.0 - 0.08), ring, Vector3(s * (r + 0.03), fh, 0))
+		for sx in [-1.0, 0.0, 1.0]:
+			for sz in [-1.0, 0.0, 1.0]:
+				if sx != 0.0 or sz != 0.0:
+					kit.solid_part(kit.cyl(0.42, 0.5, fh - 0.1, 10), trim, Vector3(sx * r, (fh - 0.1) * 0.5, sz * r))
+
+
+## A tower's crown on its top section (`sw` wide, its roof at `top`): one of
+## four by the tower's hash. Far: one box.
+static func _crown(kit, mats: LookMaterials, at: Transform3D, sw: float, top: float, style: String, i: int, far: bool) -> void:
+	if not data().tower.has("crown"):
+		return
+	var trim := trim_mat(kit, mats, style)
+	var glow: Material = neon(mats, i + 3, style) if is_noir(style) else kit.window_glow
+	kit._xf = at
+	match int(_h(i, 21, 0) * 4.0) % 4:
+		0:                                      # a pergola terrace
+			var r := sw * 0.5 - 0.7
+			if far:
+				kit.part(kit.box(r * 2.0, 0.16, r * 2.0), trim, Vector3(0, top + 2.7, 0))
+				return
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					kit.part(kit.box(0.16, 2.6, 0.16), trim, Vector3(sx * r, top + 1.3, sz * r))
+			var n := maxi(3, int(r * 2.0 / 0.8))
+			for k in n + 1:
+				kit.part(kit.box(r * 2.0 + 0.5, 0.1, 0.14), trim, Vector3(0, top + 2.65, -r + 2.0 * r * float(k) / float(n)))
+		1:                                      # a lit sign box on legs
+			var w := snappedf(sw * 0.62, 0.1)
+			var z := sw * 0.24
+			if far:
+				kit.part(kit.box(w, 1.8, 0.5), glow, Vector3(0, top + 2.5, z))
+				return
+			kit.part(kit.box(w + 0.3, 2.2, 0.4), trim, Vector3(0, top + 2.5, z))
+			for s in [-1.0, 1.0]:
+				kit.part(kit.box(w, 1.8, 0.06), glow, Vector3(0, top + 2.5, z + s * 0.23))
+				kit.part(kit.box(0.14, 1.4, 0.14), kit.metal, Vector3(s * w * 0.4, top + 0.7, z))
+		2:                                      # a stack with a lit band
+			var r := clampf(sw * 0.14, 0.6, 1.6)
+			var c := Vector3(-sw * 0.22, 0, -sw * 0.2)
+			if far:
+				kit.part(kit.box(r * 2.0, 6.0, r * 2.0), trim, c + Vector3(0, top + 3.0, 0))
+				return
+			kit.part(kit.cyl(r * 0.8, r, 6.0, 12), trim, c + Vector3(0, top + 3.0, 0))
+			kit.part(kit.cyl(r * 0.9, r * 0.92, 0.3, 12), glow, c + Vector3(0, top + 5.2, 0))
+		_:                                      # a tank farm
+			var r := clampf(sw * 0.1, 0.5, 1.0)
+			var z := -sw * 0.24
+			if far:
+				kit.part(kit.box(r * 7.0, 2.0, r * 2.0), kit.metal, Vector3(0, top + 1.5, z))
+				return
+			for s in [-1.0, 0.0, 1.0]:
+				kit.part(kit.cyl(r, r, 2.0, 10), kit.metal, Vector3(s * r * 2.5, top + 1.5, z))
+				kit.part(kit.box(r * 1.4, 0.5, r * 1.4), trim, Vector3(s * r * 2.5, top + 0.25, z))
+
+
+## A tower's middle, near only (heights_city.json `tower.middle`): a lit sky
+## lobby band over a ledge half way up the first section (`sw` wide, `sh`
+## tall), balconies on some floors of one face, and a works tower's pipes.
+static func _middle(kit, mats: LookMaterials, at: Transform3D, sw: float, sh: float, style: String, i: int) -> void:
+	var m: Dictionary = data().tower.get("middle", {})
+	if m.is_empty():
+		return
+	var band := float(data().floor_m) * float(data().tower.band_floors)
+	var nb := int(ceil(sh / band))
+	var half := sw * 0.5
+	var trim := trim_mat(kit, mats, style)
+	kit._xf = at
+	if nb >= 3 and _h(i, 22, 0) < float(m.lobby_share):
+		# In the plain strip between a ledge and the bays over it.
+		var y := float(nb / 2) * band + 0.55
+		for s in [-1.0, 1.0]:
+			kit.part(kit.box(sw - 0.6, 0.6, 0.06), kit.window_glow, Vector3(0, y, s * (half + 0.03)))
+			kit.part(kit.box(0.06, 0.6, sw - 0.6), kit.window_glow, Vector3(s * (half + 0.03), y, 0))
+	if style != "works" and _h(i, 23, 0) < float(m.balcony_share):
+		for bi in range(1, nb):
+			if _h(i, 24, bi) < 0.5:
+				continue
+			var y := float(bi) * band + 1.0
+			if y + 1.2 > sh:
+				break
+			var z := (_h(i, 25, bi) - 0.5) * (sw - 4.0)
+			kit.part(kit.box(1.0, 0.14, 2.6), trim, Vector3(-(half + 0.5), y - 0.07, z))
+			kit.part(kit.box(0.06, 0.9, 2.6), kit.metal, Vector3(-(half + 1.0), y + 0.45, z))
+	if style == "works":
+		for s in [-1.0, 1.0]:
+			kit.part(kit.cyl(0.2, 0.2, sh - 1.0, 8), kit.metal, Vector3(-(half + 0.24), (sh - 1.0) * 0.5, s * sw * 0.3))
 
 
 ## A tower's stack of sections in frame `at * off`; the height of its top. Each
@@ -939,12 +1090,25 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 ## a building it built near (issue #1263: its bustle and how many signs it
 ## carries), walkins: [{ plan, over, blade, beside }] } of what it built.
 static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, seed: int,
-		far := false, only := -1, keep = []) -> Dictionary:
+		far := false, only := -1, keep = [], scout := false) -> Dictionary:
 	var d := data()
 	var qd: Dictionary = d.quarter
 	use_frame(frame)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
 	var out := { "homes": 0, "boxes": [], "yards": [], "shops": [], "signs": [], "walkins": [] }
+	if scout:
+		out["scout"] = {}
+	else:
+		# Issue #1253: which lot each stall's shop takes, from a walk of the lots
+		# with nothing built (once a quarter and a pass: the wedges share it).
+		var memo: Dictionary = q.get_or_add("_shop_lots", {})
+		if not memo.has(far) or Plans.off:
+			memo[far] = Plans.picked(quarter(kits, mats, frame, q, seed, far, only, keep, true).scout, q)
+		out["shop_lots"] = memo[far]
+		var ns_of := {}
+		for key: String in memo[far]:
+			ns_of[int(memo[far][key])] = key
+		out["shop_ns"] = ns_of
 	var rect: Rect2 = q.rect
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
@@ -1005,7 +1169,7 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 				var oc := off + dp * 0.5 if facing_in else off + dmax - dp * 0.5
 				if lot.yard:
 					# Issue #1157: an empty lot, open to its lane (StreetScenes puts a scene in some).
-					if _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
+					if not scout and _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
 						(out.yards as Array).append({ "at": from + along * at + outw * oc, "u": outw, "front": -outw if facing_in else outw,
 							"w": w, "dp": dp, "row": row })
 						_quarter_yard(kits, mats, frame, q, from + along * at + outw * oc, outw, lot, facing_in, far, only, ns, row)
@@ -1162,6 +1326,18 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		h = float(data().floor_m) * float(int(storeys[0]) + int(_h(n, 4, 72) * float(span)) % span)
 		kind = "block"
 	var ac := u.angle()
+	if out.has("scout"):
+		# (A home's lot is offered as the shop house it would become.)
+		var hh := h if is_block else float(data().floor_m) * 3.0
+		if not in_keep(keep, p, ac, Vector2(dp, w) * 0.5, y + hh):
+			Plans.scout(out.scout, q, p, u, dp, w, hh, int(lot.get("row", 0)), float(data().floor_m), n)
+		return
+	if not is_block and (out.get("shop_ns", {}) as Dictionary).has(n):
+		# Issue #1253: a home's lot beside a market that a stall's shop takes is a
+		# shop house: a block of three storeys on the home's own footprint.
+		is_block = true
+		h = float(data().floor_m) * 3.0
+		kind = "block"
 	if in_keep(keep, p, ac, Vector2(dp, w) * 0.5, y + h + (float(qd.upper_m) if kind == "stepped" else 0.0)):
 		return
 	var sec := sector_of(p - c, ns)
@@ -1187,7 +1363,7 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		# Issue #1252: a block beside a market may give a corner of its ground
 		# floor to a shop (a stall's "shop": HeightsPlans).
 		var fl := float(data().floor_m)
-		var room := Plans.room_for(q, p, u, dp, w, h, int(lot.get("row", 0)), bx, fl)
+		var room := Plans.room_for(q, p, u, dp, w, h, int(lot.get("row", 0)), bx, fl, n, out.get("shop_lots"))
 		# Issue #1263: its bustle, and two more of the row's walls for a gable
 		# advert (painted in the street's own paints, near and far).
 		var sg := _quarter_signs(q, p, u, dp, w, lot, bx, not room.is_empty())
