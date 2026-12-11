@@ -1,0 +1,35 @@
+{
+  "id": "corner_shop",
+  "note": "Issue #1252: how the corner shop (content/core/buildings/corner_shop.json) is drawn. Its walls are the block's own ground-floor finish (`stone`: the wall its host hands over), so from the street it is still that block. Inside: a board floor, the same boards for the ceiling (under the block's first ledge, which is 11 cm lower than the storey), the shelf unit and the counter's top; a plank counter, bench and shelf boards; two rows of jars; a lamp over the counter (the kit's own window glow, with the one real light the room has). Three materials of its own (boards, planks, the jars' glaze): the room is drawn into its block's wedge of the city, a mesh a material, so every finish here is one more draw there.",
+  "finish": { "floor": "boards", "wall": "stone", "door": "portal" },
+  "counter_top": "boards",
+  "finishes": {
+    "boards": { "kind": "boards", "colour": "#5a3e2c" },
+    "wood": { "kind": "planks", "colour": "#8a6444" },
+    "jar": { "kind": "glaze", "colour": "#b0643c" },
+    "lamp": { "kind": "window_glow" },
+    "iron": { "kind": "trim" },
+    "awning": { "kind": "canvas", "colour": "#c9772b" }
+  },
+  "boxes": {
+    "shop_shelves": "boards",
+    "shop_counter": "wood",
+    "shop_bench": "wood"
+  },
+  "pieces": [
+    { "note": "the ceiling: under the ledge a block wears round its first storey, whose slab passes through the block from 3.09 m up", "shape": "box", "size": [5.4, 0.04, 6.9], "at": [3.0, 3.06, 0], "finish": "boards" },
+    { "note": "three shelf boards, proud of the unit", "shape": "box", "size": [0.7, 0.04, 6.0], "at": [0.67, 0.9, 0], "finish": "wood", "repeat": { "count": 3, "step": [0, 0.5, 0] } },
+    { "note": "jars on the two lower boards", "shape": "cyl", "size": [0.1, 0.12, 0.26], "seg": 8, "at": [0.87, 1.05, -2.6], "finish": "jar", "repeat": { "count": 8, "step": [0, 0, 0.74] } },
+    { "shape": "cyl", "size": [0.08, 0.1, 0.22], "seg": 8, "at": [0.87, 1.53, -2.3], "finish": "jar", "repeat": { "count": 7, "step": [0, 0, 0.76] } },
+    { "note": "the lamp over the counter: a rod and a shade", "shape": "box", "size": [0.04, 0.6, 0.04], "at": [2.65, 2.85, -1.1], "finish": "iron" },
+    { "shape": "cyl", "size": [0.1, 0.24, 0.22], "seg": 10, "at": [2.65, 2.45, -1.1], "finish": "lamp" }
+  ],
+  "lights": [
+    { "at": [2.65, 2.3, -1.1], "colour": "#ffc27a", "energy": 1.3, "range": 7.0 }
+  ],
+  "alone_note": "Drawn only where the shop stands on a lot of its own (a town's house lot, TownPlans): in a block of the Heights the chunk kit hangs the awning and the sign.",
+  "alone": [
+    { "note": "the awning over the open front", "shape": "box", "size": [1.5, 0.06, 6.3], "at": [6.72, 2.82, 0], "rot": [0, 0, -15], "finish": "awning" },
+    { "note": "its two arms", "shape": "box", "size": [1.3, 0.05, 0.05], "at": [6.62, 2.72, -3.0], "rot": [0, 0, -15], "finish": "iron", "repeat": { "count": 2, "step": [0, 0, 6.0] } }
+  ]
+}

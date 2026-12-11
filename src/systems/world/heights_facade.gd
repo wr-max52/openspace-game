@@ -203,7 +203,7 @@ static func balcony(kit, pal: Dictionary, s: Dictionary, x: float, wy: float, z:
 ## `busy`: a district piece covers its front (a billboard), `stack`: a stack
 ## on its roof. Returns the escape's column (-1: none) for window().
 static func block_front(kit, pal: Dictionary, s: Dictionary, lx: float, lz: float, h: float, fl: float, dz: float, n: int,
-		noir: bool, plaza: bool, blade_z: float, busy: bool, stack: bool, market: bool) -> int:
+		noir: bool, plaza: bool, blade_z: float, busy: bool, stack: bool, market: bool, room_side := 0.0) -> int:
 	if off:
 		return -1
 	var x := lx * 0.5
@@ -260,6 +260,11 @@ static func block_front(kit, pal: Dictionary, s: Dictionary, lx: float, lz: floa
 				var lng := q % 2 == 0
 				var sxq := 0.62 if lng else 0.36
 				var szq := 0.36 if lng else 0.62
+				if e == room_side:
+					# Issue #1252: behind this corner is a room with 30 cm walls
+					# (HeightsPlans), not solid stone: the stones stay inside them.
+					sxq = minf(sxq, 0.26)
+					szq = minf(szq, 0.26)
 				kit.part(kit.box(sxq, 0.26, szq), s.trim2,
 					Vector3(x + 0.04 - sxq * 0.5, 0.3 + float(q) * 0.56, e * (lz * 0.5 + 0.04 - szq * 0.5)))
 	if s.shop:

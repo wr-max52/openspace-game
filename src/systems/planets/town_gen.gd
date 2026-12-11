@@ -32,6 +32,7 @@ const BreakerYard := preload("res://src/systems/planets/breaker_yard_layout.gd")
 const CellBlock := preload("res://src/systems/planets/cell_block.gd")
 const TownPalace := preload("res://src/systems/planets/town_palace.gd")
 const CantinaPlan := preload("res://src/systems/planets/cantina_plan.gd")
+const TownPlans := preload("res://src/systems/planets/town_plans.gd")
 
 var kit: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
@@ -43,6 +44,8 @@ var _core: Array = []           ## Rect2s (x, z) nothing else may use (plus a la
 var _tower_posts: Array = []    ## sentries on the towers past the gate's own (_watchtower, _barracks)
 var _yard_posts: Array = []     ## the drill in a barracks compound's yard
 var cantina_plan: Dictionary = {}   ## issue #1221: { plan, at, finish } once a plan is stamped (CantinaPlan)
+var shops: Array = []               ## issue #1252: [{ plan, vendor, at, face, n }], a walk-in shop a lot (TownPlans)
+var _shop_asks: Array = []          ## the place's "shops": [{ plan, vendor }]
 
 
 func _init(kit_data: Dictionary = {}) -> void:
@@ -105,6 +108,8 @@ func build(town_id: String, size: int, seed: int, opts: Dictionary = {}) -> Dict
 	_core = []
 	_tower_posts = []
 	_yard_posts = []
+	shops = []
+	_shop_asks = opts.get("shops", [])
 	var lane := float(kit.get("lane", 5.0))
 	var margin := float(kit.get("margin", 3.0))
 	var sh := float(kit.get("street_half", 6.0))
@@ -308,6 +313,7 @@ func build(town_id: String, size: int, seed: int, opts: Dictionary = {}) -> Dict
 		"counts": { "guards": guards, "residents": residents, "roamers": roamers, "stalls": stalls, "merchants": front,
 			"bays": 1 if pit else (0 if no_bay else (_boxes.filter(func(b): return str(b.kind) == "ship").size() if pits else bays)) },
 		"club": dome.duplicate() if not opts.has("band") else (opts.band as Dictionary).get("club", {}).duplicate(),
+		"shops": shops,                   # issue #1252: walk-in shops on house lots (TownPlans; TownDecor draws them)
 		"cantina": _cantina_block(gs),    # issue #1016: its own house lights down; issue #1221: its plan
 		"palace": _palace_block(pal, xi0 + margin) if palace else {},     # TownPalaceLook draws it; the cantina beside it takes its style
 	}
@@ -1914,14 +1920,21 @@ func _lots(xi0: float, xi1: float, zi0: float, zi1: float, sh: float, residents:
 	var towers_ok := residents >= 3
 	var share := float(kit.get("tower_share", 0.3))
 	var both := bool(kit.get("towers_both_sides", false))
+	# Issue #1252: a shop takes the lot nearest its keeper's stall (TownPlans). The
+	# house is still rolled, so every other lot gets the house it had.
+	var claimed: Dictionary = TownPlans.claim(self, _shop_asks, lots) if not _shop_asks.is_empty() else {}
 	var n := 0
 	for r in lots:
 		n += 1
 		var north: bool = (r as Rect2).get_center().y > 0.0
+		var first := _boxes.size()
 		# (Towers stand north of the street, so the street keeps its sun; the kit's
 		# `towers_both_sides` puts them on both: the middle of a city.)
 		var pool: Array = kit.get("towers", []) if towers_ok and (north or both) and _rng.randf() < share else kit.get("huts", [])
 		_building("house_%s_%02d" % ["e" if north else "w", n], r, _weighted(pool), north)
+		if claimed.has(n - 1):
+			_boxes.remove_at(first)
+			shops.append(TownPlans.stamp(self, claimed[n - 1], r, north, shops.size() + 1))
 	# Residents stroll round a lot each, along the lanes.
 	var order := range(lots.size())
 	for i in range(order.size() - 1, 0, -1):

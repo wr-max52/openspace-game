@@ -25,6 +25,9 @@ const StairTower := preload("res://src/systems/world/stair_tower.gd")
 const TownVilla := preload("res://src/systems/world/town_villa.gd")
 const TownPalaceLook := preload("res://src/systems/world/town_palace_look.gd")
 const CantinaPlanLook := preload("res://src/systems/world/cantina_plan_look.gd")
+const BuildingPlan := preload("res://src/systems/planets/building_plan.gd")
+const TownPlans := preload("res://src/systems/planets/town_plans.gd")
+const HeightsPlans := preload("res://src/systems/world/heights_plans.gd")
 const STAIR_LIGHT := Color("#ffbe78")
 const PIT_PANEL := 3.0                ## metres: a panel of a metal-lined pit's wall
 const PIT_DUST := 0.1                 ## how much sand lies on a metal-lined pit's tread plate (the pads' own is 0.25 to 0.45)
@@ -313,6 +316,56 @@ func _dress_market(town) -> void:
 	add_child(root)
 	market = TownMarket.new(kit)
 	market.dress(root, stalls, backs, _stall_trades(town, stalls))
+	_dress_shops(town)                  # issue #1252: in the market's own step (it lays the keepers' wares)
+
+
+## Issue #1252: the town's walk-in shops (the town data's "shops": a plan on a
+## house lot, TownPlans). Each is drawn by CantinaPlanLook in a house's own
+## plaster, in batches of its own merged to one mesh a material (as a plan
+## cantina), with its keeper's wares on the plan's tops and its look's lamps.
+func _dress_shops(town) -> void:
+	var shops: Array = town.data.get("shops", [])
+	if shops.is_empty():
+		return
+	var looks: Dictionary = CoreContent.read_json(ItemKit.LOOKS_PATH).get("stalls", {}).get("vendors", {})
+	var vendors: Array = CoreContent.shared().vendors_in(location_id)
+	for s: Dictionary in shops:
+		var id := str(s.plan)
+		var plan := BuildingPlan.read(id)
+		var xf := TownPlans.frame_of(s)
+		var held := [kit._groups, kit._solids, kit._cyls]
+		kit._groups = {}
+		kit._solids = []
+		kit._cyls = []
+		var name := "shop%d" % int(s.n)
+		var res: Dictionary = CantinaPlanLook.dress_at(kit, mats, xf, id, TownPlans.roofed(plan, id),
+			kit._plaster({ "id": name }, BuildingPlan.height(plan)), {}, true)
+		var ware := ""
+		for v in vendors:
+			if str(v.get("marker", "")) == str(s.vendor):
+				ware = str((looks.get(str(v.get("id", "")), {}) as Dictionary).get("wares", ""))
+		if ware != "" and market != null:
+			for top: Dictionary in HeightsPlans.ware_tops(plan, xf, name):
+				market.wares_on(top, ware)
+		kit._xf = Transform3D.IDENTITY
+		var root := Node3D.new()
+		root.name = name.capitalize()
+		add_child(root)
+		kit.flush_merged(root, Transform3D(Basis.IDENTITY, xf.origin))
+		kit._groups = held[0]
+		kit._solids = held[1]
+		kit._cyls = held[2]
+		for l: Dictionary in res.lights:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = l.colour
+			lamp.light_energy = l.energy
+			lamp.omni_range = l.range
+			lamp.shadow_enabled = false
+			lamp.distance_fade_enabled = true
+			lamp.distance_fade_begin = 45.0
+			lamp.distance_fade_length = 10.0
+			root.add_child(lamp)
+			lamp.position = xf * (l.at as Vector3)
 
 
 ## Issue #355: the stall each trader works from (the one nearest its marker) ->

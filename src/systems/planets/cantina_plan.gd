@@ -53,19 +53,21 @@ extends RefCounted
 ##             "bar_seat_1".. (issue #1224) are where the bar's regulars stand
 ##             (CommunityNpc.seats), for a bar that is not a straight counter on the ground
 
-const CoreContent := preload("res://src/systems/dataload/core_content.gd")
-const DIR := "res://content/core/cantinas/%s.json"
-const KEPT := ["id", "kind", "min", "max", "note"]
+##
+## Issue #1252: the format is any building's now (BuildingPlan reads it, and a
+## shop or a garage is a plan of another "kind"). What is here is the cantina
+## kind's own: its plot in a town, its zone, its three markers and its people.
+
+const BuildingPlan := preload("res://src/systems/planets/building_plan.gd")
 
 
 static func read(id: String) -> Dictionary:
-	return CoreContent.read_json(DIR % id) if id != "" else {}
+	return BuildingPlan.read(id)
 
 
 ## Does the plan fit a plot `l` long and `w` wide?
 static func fits(plan: Dictionary, l: float, w: float) -> bool:
-	var plot: Array = plan.get("plot", [])
-	return plot.size() == 2 and float(plot[0]) <= l + 0.001 and float(plot[1]) <= w + 0.001
+	return BuildingPlan.fits(plan, l, w)
 
 
 ## Stamps the plan `build` names into `gen` (a TownGen) on the plot whose back
@@ -78,6 +80,9 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	if plan.is_empty():
 		push_error("CantinaPlan: no plan '%s' in content/core/cantinas/" % id)
 		return {}
+	if BuildingPlan.kind_of(plan) != "cantina":
+		push_error("CantinaPlan: plan '%s' is a %s, not a cantina" % [id, BuildingPlan.kind_of(plan)])
+		return {}
 	if not fits(plan, l, w):
 		push_error("CantinaPlan: plan '%s' (plot %s) does not fit a cantina %s by %s" % [id, str(plan.get("plot", [])), l, w])
 		return {}
@@ -85,11 +90,7 @@ static func stamp(gen, build: Dictionary, x0: float, cz: float, l: float, w: flo
 	var at := func(p: Array) -> Array:
 		return [snappedf(ox + float(p[0]), 0.01), snappedf(float(p[1]), 0.01), snappedf(cz + float(p[2]), 0.01)]
 	for b: Dictionary in plan.get("boxes", []):
-		var extra := {}
-		for k in b:
-			if not KEPT.has(k):
-				extra[k] = b[k]
-		extra["plan"] = id
+		var extra := BuildingPlan.extras(b, id)
 		if extra.has("room_v"):                  # issue #1225: a bar off the plot's middle line (CantinaDressing.bar_frame's room_z)
 			extra["room_z"] = snappedf(cz + float(extra.room_v), 0.01)
 			extra.erase("room_v")

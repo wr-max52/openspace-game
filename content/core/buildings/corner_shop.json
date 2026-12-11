@@ -1,0 +1,35 @@
+{
+  "id": "corner_shop",
+  "kind": "shop",
+  "label": "Corner shop",
+  "note": "Issue #1252: the first walk-in building that is not a cantina. A market stall's keeper moves into the ground-floor corner of the block beside the square (a market's stall says \"shop\": \"corner_shop\"; HeightsPlans carves it out). BuildingPlan reads it, CantinaPlanLook draws it from content/look/buildings/corner_shop.json. Frame: [u, y, v] metres; u from the room's back wall toward its open front (the square), v across from the room's middle line, y up from the paving. Plot 6 by 7.5, 3.2 high: it fits under one storey of a block 7.5 m deep. Three walls and an open front 5.2 m wide under a lintel at 2.5 m. A shelf unit stands along the back wall, the counter across the room (the keeper behind it, a way round its +v end), a display bench along the +v wall. `wares`: the tops the stall's own wares lie on. People: the stall's keeper on `keeper`, you at `counter_front`, a market patron at the bench.",
+  "plot": [6.0, 7.5],
+  "height": 3.2,
+  "boxes": [
+    { "id": "shop_wall_back", "kind": "wall", "min": [0.0, 0, -3.75], "max": [0.3, 3.2, 3.75] },
+    { "id": "shop_wall_l", "kind": "wall", "min": [0.3, 0, -3.75], "max": [6.0, 3.2, -3.45] },
+    { "id": "shop_wall_r", "kind": "wall", "min": [0.3, 0, 3.45], "max": [6.0, 3.2, 3.75] },
+    { "id": "shop_jamb_l", "kind": "wall", "min": [5.7, 0, -3.45], "max": [6.0, 3.2, -2.6] },
+    { "id": "shop_jamb_r", "kind": "wall", "min": [5.7, 0, 2.6], "max": [6.0, 3.2, 3.45] },
+    { "id": "shop_lintel", "kind": "overhead", "min": [5.7, 2.5, -2.6], "max": [6.0, 3.2, 2.6] },
+    { "id": "shop_shelves", "kind": "solid", "min": [0.3, 0, -3.0], "max": [0.7, 2.2, 3.0] },
+    { "id": "shop_counter", "kind": "counter", "min": [2.2, 0, -2.9], "max": [3.1, 1.05, 0.7] },
+    { "id": "shop_bench", "kind": "cover", "min": [1.6, 0, 2.55], "max": [5.0, 0.85, 3.45] }
+  ],
+  "floors": [
+    { "rect": [0.3, -3.45, 6.0, 3.45] }
+  ],
+  "doors": [
+    { "id": "front", "at": [6.0, 0, 0], "face": "+x", "half": 2.6, "height": 2.5, "type": "portal" }
+  ],
+  "keeper": [1.45, 0, -1.1],
+  "keeper_face": [6.0, 0, -1.1],
+  "counter_front": [3.9, 0, -1.1],
+  "patrons": [
+    { "pos": [4.4, 0, 1.5], "face": [3.3, 0, 3.0] }
+  ],
+  "wares": [
+    { "on": "shop_counter", "face": "+x" },
+    { "on": "shop_bench", "face": "-z" }
+  ]
+}

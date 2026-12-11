@@ -85,6 +85,25 @@ func dress_at(parent: Node3D, stalls: Array, first: int = 0, trades: Dictionary 
 		_stall(parent, stalls[i], first + i, {}, trades.get(str(stalls[i].id), {}))
 
 
+## Issue #1252: a stall's wares alone, on a top that is not a stall's table (a
+## walk-in shop's counter, its bench): `b` as dress_at's ({ id, xf, size }),
+## `ware` one of WARES. No table, no canopy, no stock behind it.
+func wares_on(b: Dictionary, ware: String) -> void:
+	if not has_method("_wares_" + ware):
+		push_warning("TownMarket: no wares '%s' for %s" % [ware, str(b.id)])
+		return
+	kit._xf = b.xf
+	var sz: Vector3 = b.size
+	_rng.seed = hash(str(b.id))
+	_lift = 0.0
+	_face = "+x"
+	_back_x = -sz.x * 0.5 - 1.7
+	_panel_top = 0.0
+	_rave_id = str(b.id)
+	wares[str(b.id)] = ware
+	call("_wares_" + ware, sz.x, sz.z, sz.y)
+
+
 func _stall(parent: Node3D, b: Dictionary, i: int, back: Dictionary, trade: Dictionary = {}) -> void:
 	var face := str(b.get("face", "+z"))
 	var along_x := face.ends_with("x")
