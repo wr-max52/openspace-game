@@ -1374,6 +1374,8 @@
         "lat": 70.663,
         "lon": -80.001,
         "palette": "pilgrim",
+        "recipe": "farm",
+        "recipe_note": "Issue #1262: a place builds by its palette's recipe (content/look/settlements.json) unless it names its own: Wren wears the pilgrims' colours and builds as Highfold does.",
         "folk": "pilgrim",
         "seed": 8,
         "half": 17,
