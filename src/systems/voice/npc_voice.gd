@@ -40,6 +40,15 @@ func _ready() -> void:
 	_load_comms()
 
 
+## Issue #1006: headless traces and tests swap GameFlow.change_scene for a lambda
+## of their own. At quit Godot frees the trace's script before GameFlow's statics,
+## and freeing that orphaned lambda afterwards aborts the process (exit 134,
+## "recursive_mutex lock failed"). The one autoload leaves the tree during
+## SceneTree.finalize(), while every script is still alive, so it lets go here.
+func _exit_tree() -> void:
+	GameFlow.change_scene = Callable()
+
+
 ## This autoload, found at run time. Scripts reach it through here (a preload of
 ## this file) instead of naming the NpcVoice autoload, so they still compile when
 ## a headless `-s` trace loads them before the autoloads exist (issue #545: that
