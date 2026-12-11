@@ -22,6 +22,8 @@ extends Node3D
 
 const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
+const BuildingPlan := preload("res://src/systems/planets/building_plan.gd")
+const CantinaPlanLook := preload("res://src/systems/world/cantina_plan_look.gd")
 const LOCATION := "speeder_stall"
 const LOOK_PATH := "res://content/look/speeder_stall.json"
 
@@ -33,6 +35,11 @@ var ground: WorldGround
 var gear: GearController              ## its HUD (prompt, toast) and its focus (E is shared)
 var player: CharacterBody3D
 var shop_id := ""
+## Issue #1254: a garage plan this stall is (content/core/buildings/, kind
+## "garage"; "" for the stall). `xf` is then the plan's frame: +x out of the bays.
+var plan_id := ""
+## A probe's switch: every garage is the stall again (before and after stills).
+static var garages_off := false
 var cfg: Dictionary = {}              ## SpeederUpgrades.shop(shop_id)
 var shop: SpeederShop
 var menu: DroidMenu                   ## the shop's
@@ -65,12 +72,19 @@ func _ready() -> void:
 	shop.setup(demo, gear, cfg, func(): return world_point("bay"))
 	add_child(shop)
 	menu = shop.menu
-	var loc: Dictionary = demo._content().get_location(LOCATION)
-	for k in loc.get("points", {}):
-		points[k] = WorldGround._v3(loc.points[k])
-	_build_solids(loc)
-	if demo.use_look:
-		_dress(loc)
+	if plan_id != "":
+		var plan := BuildingPlan.read(plan_id)
+		points = { "mechanic": WorldGround._v3(plan.keeper), "customer": WorldGround._v3(plan.counter_front), "bay": WorldGround._v3(plan.bay) }
+		_build_plan_solids(plan)
+		if demo.use_look:
+			_dress_plan(plan)
+	else:
+		var loc: Dictionary = demo._content().get_location(LOCATION)
+		for k in loc.get("points", {}):
+			points[k] = WorldGround._v3(loc.points[k])
+		_build_solids(loc)
+		if demo.use_look:
+			_dress(loc)
 	_build_mechanic()
 
 
@@ -147,6 +161,50 @@ func _build_solids(loc: Dictionary) -> void:
 		body.add_child(col)
 	add_child(body)
 	body.global_transform = xf
+
+
+## Issue #1254: a garage plan's boxes, each a collider (walls, piers, lintels,
+## the roof, the desk and the bench).
+func _build_plan_solids(plan: Dictionary) -> void:
+	var body := StaticBody3D.new()
+	body.name = "StallSolids"
+	for b: Dictionary in plan.get("boxes", []):
+		var lo := WorldGround._v3(b.min)
+		var hi := WorldGround._v3(b.max)
+		var col := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = hi - lo
+		col.shape = box
+		col.position = (lo + hi) * 0.5
+		body.add_child(col)
+	add_child(body)
+	body.global_transform = xf
+
+
+## The garage drawn from its plan and look (CantinaPlanLook, as a town's shop):
+## one mesh a material, and the look's lamps.
+func _dress_plan(plan: Dictionary) -> void:
+	var mats: LookMaterials = demo._flat_mats()
+	var look: LookEnvironment = demo.get("look") as LookEnvironment
+	var kit := TownBuildings.new(mats, look)
+	var res: Dictionary = CantinaPlanLook.dress_at(kit, mats, xf, plan_id, BuildingPlan.boxes(plan, plan_id),
+		mats.painted(Color("#5a4a40"), 0.7, 0.3), {}, true)
+	kit._xf = Transform3D.IDENTITY
+	var parts := Node3D.new()
+	parts.name = "StallLook"
+	add_child(parts)
+	kit.flush_merged(parts, Transform3D(Basis.IDENTITY, xf.origin))
+	for l: Dictionary in res.lights:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = l.colour
+		lamp.light_energy = l.energy
+		lamp.omni_range = l.range
+		lamp.shadow_enabled = false
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 45.0
+		lamp.distance_fade_length = 10.0
+		parts.add_child(lamp)
+		lamp.global_position = xf * (l.at as Vector3)
 
 
 # ------------------------------------------------------------------ the look

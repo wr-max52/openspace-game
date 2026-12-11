@@ -40,6 +40,7 @@ const City := preload("res://src/systems/world/heights_city.gd")
 const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Streets := preload("res://src/systems/world/quarter_streets.gd")
 const Life := preload("res://src/systems/world/quarter_life.gd")
+const Paths := preload("res://src/systems/world/heights_paths.gd")
 const Scenes := preload("res://src/systems/world/street_scenes.gd")
 const SceneLife := preload("res://src/systems/world/street_scene_life.gd")
 const Street := preload("res://src/systems/world/street_events.gd")
@@ -153,6 +154,7 @@ func _start() -> void:
 		else:
 			q = quarter_of(c, sp, e, town, data.get("crown", {}), life_of(planet, str(c.id)))
 		if not q.is_empty():
+			q["id"] = str(c.id)         # issue #1263: which centre's top it is (how it signs)
 			e["quarter"] = q
 		var w := way_of(c, sp, m)
 		if not w.is_empty():
@@ -173,6 +175,11 @@ func _start() -> void:
 		# only where nothing stands on it (no town, no quarter).
 		e["lifts"] = City.lift_spots(e.plan, int(e.seed), GATE_KEEP_M if e.gate else 0.0, e.bins, e.towers,
 			not e.gate and not e.has("quarter"))
+		# Issue #1256: stair streets between its stone shelves, off the lifts
+		# (in the same list for dress_centre: its blocks and rails keep off both).
+		e["stairs"] = City.stair_spots(e.plan, int(e.seed), str(e.look), float(e.get("noir_below", 0.0)), e.lifts,
+			GATE_KEEP_M if e.gate else 0.0, e.bins, e.towers, not e.gate and not e.has("quarter"))
+		e["ways_up"] = (e.lifts as Array) + (e.stairs as Array)
 		_queue.append(_far.bind(e))
 	if not sky.is_empty():
 		_queue.append(_sky_ground.bind(sky))
@@ -1676,8 +1683,11 @@ func _far(e: Dictionary) -> void:
 		kits.append(Kit.new(mats, _look()))
 	var rock: Transform3D = e.rock
 	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("lifts", []), e.get("towers", []))
+		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])), [], e.get("towers", []))
 	var all: Array = st.boxes
+	for s in e.get("stairs", []):
+		City.stair(kits[int(s.sector)], mats, rock, s, true)
+		all.append_array(City.stair_boxes(s))
 	# Each lift's tube in the ship's ground and, far off, a plain glass shaft
 	# with its cap (its panes, doors and car come with the wedge's full version).
 	var lm := City.lift_mats(mats)
@@ -1694,7 +1704,10 @@ func _far(e: Dictionary) -> void:
 	for t in e.towers:
 		for b in City.tower(kits[int(t.sector)], mats, rock * (t.xf as Transform3D), float(t.h), float(t.w), str(t.look), int(t.i), true):
 			all.append([(t.xf as Transform3D) * (b[0] as Transform3D), b[1]])
-	var sh: Dictionary = City.shanty(kits, mats, e.plan, rock, e.look, e.seed, true, -1, e.gate, e.get("bins", []), ground_of(e))
+	# Issue #1260: its stair paths up through the shanty, laid once here from
+	# what stands at its foot; each wedge's shanty and rail read them.
+	e["paths"] = Paths.lay(e.plan, int(e.seed), bool(e.gate), e.get("bins", []), ground_of(e), all, e.get("lifts", []), st.spans)
+	var sh: Dictionary = City.shanty(kits, mats, e.plan, rock, e.look, e.seed, true, -1, e.gate, e.get("bins", []), ground_of(e), e.paths)
 	e["unseated"] = int(sh.get("unseated", 0))
 	all.append_array(sh.boxes)
 	e["shacks"] = int(sh.shacks)
@@ -2071,8 +2084,14 @@ func _near(e: Dictionary, j: int) -> void:
 	var kit = Kit.new(mats, _look())
 	var rock: Transform3D = e.rock
 	var low = Kit.new(mats, _look()) if e.has("hide") else null
+	City.Stone.centre = str(e.id)         # issue #1256: its stone blocks lean its own way
 	City.dress_centre([kit], mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, false, j, GATE_KEEP_M if e.gate else 0.0,
-		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("lifts", []), e.get("towers", []))
+		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])),
+		(e.get("paths", {}) as Dictionary).get("gaps", []), e.get("towers", []))
+	City.Stone.centre = ""
+	for s in e.get("stairs", []):
+		if int(s.sector) == j:
+			City.stair(low if low != null and float(s.top) + 6.0 < float(e.hide.low_y) else kit, mats, rock, s)
 	for l in e.get("lifts", []):
 		if int(l.sector) == j:
 			_lift(e, l, low if low != null and float(l.top) + 6.0 < float(e.hide.low_y) else kit)
@@ -2105,7 +2124,14 @@ func ground_of(e: Dictionary) -> Callable:
 func _shanty(e: Dictionary, j: int) -> void:
 	var mats := _mats()
 	var kit = Kit.new(mats, _look())
-	City.shanty([kit], mats, e.plan, e.rock, e.look, e.seed, false, j, e.gate, e.get("bins", []), ground_of(e))
+	var paths: Dictionary = e.get("paths", {})
+	var sh: Dictionary = City.shanty([kit], mats, e.plan, e.rock, e.look, e.seed, false, j, e.gate, e.get("bins", []), ground_of(e), paths)
+	# Its stair path in the same meshes; what is walked on (a ramp a flight, a box
+	# a landing or a plank bridge) in one body of its own (_near_mesh).
+	var walk: Array = Paths.build(kit, mats, e.plan, e.rock, e.look, paths, j)
+	walk.append_array(sh.get("path_solids", []))
+	if not walk.is_empty():
+		kit.set_meta("path_solids", walk)
 	_queue.push_front(_near_mesh.bind(e, j, kit, "Shanty"))
 
 
@@ -2132,6 +2158,9 @@ func _near_mesh(e: Dictionary, j: int, kit, what: String) -> void:
 	kit.flush_merged(root, e.rock)
 	for k in range(0, solids.size(), Kit.SHAPES_PER_BODY):
 		_queue.push_front(_solid.bind(root, solids.slice(k, k + Kit.SHAPES_PER_BODY)))
+	if kit.has_meta("path_solids"):
+		_queue.push_front(_solid.bind(root, kit.get_meta("path_solids")))     # issue #1260: a stair path is one body
+		shapes += (kit.get_meta("path_solids") as Array).size()
 	var w: Dictionary = (e.wedges as Array)[j]
 	City.set_range(root, w.box, false)
 	shapes += solids.size()

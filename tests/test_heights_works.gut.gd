@@ -77,7 +77,7 @@ func before_all() -> void:
 		var gate_keep: float = Heights.GATE_KEEP_M if e.gate else 0.0
 		var lifts := City.lift_spots(e.plan, int(e.seed), gate_keep, keep, e.towers, false)
 		var st: Dictionary = City.dress_centre(_kits(mats), mats, e.plan, e.rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-			gate_keep, keep, null, -INF, Callable(), lifts, e.towers)
+			gate_keep, keep, null, -INF, Callable(), lifts, [], e.towers)
 		sites[str(e.id)] = { "e": e, "keep": keep, "lifts": lifts, "st": st }
 		gut.p("%s: look %s, %d blocks, %d fronts, %d bays, %d gantries, %d lifts, %d towers" % [e.id, e.look, int(st.blocks),
 			(st.fronts as Array).size(), (st.bays as Array).size(), (st.gantries as Array).size(), lifts.size(), (e.towers as Array).size()])
