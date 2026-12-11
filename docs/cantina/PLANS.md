@@ -278,6 +278,24 @@ vendor move behind the shop's counter; nothing about trading changes.
 - **Not yet.** A plan in a home, a tower or a square of its own in the
   Heights (#1253 to #1255).
 
+## The market squares' shop houses
+
+Issue #1253. Three more shop plans, each a different room: `food_shop` (5.5 by
+6.5: a counter across the room, a stepped rack by the front), `gear_shop` (5 by
+6: a counter across the back, a tall rack and a workbench) and `cloth_shop`
+(5.5 by 7: a cutting table down the middle, bolts on both side walls). A
+market's stall names one with `"shop"`, as the corner shop.
+
+- **One lot a stall.** The quarter walks its lots once with nothing built and
+  each stall's shop takes the nearest lot on its side of the square, in its
+  row, within `shop_reach_m`, that the plan fits (`HeightsPlans.scout`,
+  `picked`). Stalls 1 and 2 are the first row either side, 3 and 4 the second.
+- **A home's lot becomes a shop house:** a block of three storeys in the stone
+  look on the home's own footprint, the shop in its ground-floor corner.
+- **A square keeps two stalls in the open.** The test checks it.
+- **No lot, no shop:** the stall stays, with an error. Try another stall of the
+  square (the other side, the other row) or a smaller plan.
+
 ## A shop on a house lot of a town
 
 The other way in (`src/systems/planets/town_plans.gd`), for a town TownGen

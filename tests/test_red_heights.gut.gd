@@ -632,8 +632,10 @@ func test_the_crown_s_top_is_a_quarter_of_small_homes_round_the_wall() -> void:
 	var st: Dictionary = City.quarter(kits, mats, rock, q, int(e.seed), true)
 	assert_gt(int(st.homes), 900, "a dense quarter (%d homes)" % int(st.homes))
 	# (Issue #1252: a block with a shop in it is its body, the rest of its ground
-	# floor and the plan's nine solids, so its room is hollow to the ship's ground.)
-	assert_eq((st.boxes as Array).size(), int(st.homes) + 10 * (st.shops as Array).size(), "far, a box a home")
+	# floor, a filler strip or two and the plan's own solids, so its room is hollow
+	# to the ship's ground. Issue #1253: eight to fourteen more boxes a shop.)
+	var shops := (st.shops as Array).size()
+	assert_between((st.boxes as Array).size(), int(st.homes) + 8 * shops, int(st.homes) + 14 * shops, "far, a box a home")
 	var rect: Rect2 = q.rect
 	var street := rect.grow(float(qd.wall_street_m) - 0.05)
 	var in_street := 0
