@@ -42,6 +42,10 @@ static var dogfight_override: Variant = null
 static var planet_id := ""
 static var flown_ship := ""
 static var flown_key := ""                ## issue #368: which of your ships that is (Fleet key; "" = none of yours)
+## A stolen (or borrowed) ship flown off the planet stays one: its marks ("stolen",
+## "borrowed", "outpost", "where", "town_alarm") go with it and are back on the
+## pad's berth when it lands (ShipPilot.note_flown, _gather_berths). {} = not taken.
+static var flown_taken := {}
 ## Issue #113: the game opened from a save resumes where it was: the planet, then
 ## the spot (resume_pos, taken once by the town's spawn). Once per run.
 static var resumed := false
@@ -176,6 +180,7 @@ static func reset() -> void:
 	planet_id = ""
 	flown_ship = ""
 	flown_key = ""
+	flown_taken = {}
 
 
 # ------------------------------------------------------------------ resume (issue #113)

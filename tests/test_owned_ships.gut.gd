@@ -14,11 +14,15 @@ func before_each() -> void:
 	WorldState.set_flag("ships_unlocked")
 	GameFlow.flown_ship = ""
 	GameFlow.flown_key = ""
+	GameFlow.flown_taken = {}
 	ShipSalesman.greeted = false
 
 
 func after_each() -> void:
 	WorldState.reset()
+	GameFlow.flown_ship = ""
+	GameFlow.flown_key = ""
+	GameFlow.flown_taken = {}
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -237,6 +241,39 @@ func test_skrugs_cleans_up_a_stolen_ship_for_you_to_keep() -> void:
 	assert_true(Fleet.owns(t.pilot.berth_key(i)), "yours")
 	assert_eq(Fleet.primary(), t.pilot.berth_key(i), "your first ship: the primary")
 	assert_eq(str(post.ship_offer().get("kind", "")), "owned", "he would buy it back now, honestly")
+
+
+## A stolen ship flown off the planet and back is still stolen: it lands on the pit
+## pad as the outpost's stolen ship, not as the pad's own nobody's ship (free to fly,
+## never lost, beside your own in the pit: "two of my ship"), and your own is still
+## the one ship of yours there.
+func test_a_stolen_ship_flown_off_and_back_is_still_stolen() -> void:
+	WorldState.hangar = "courier"
+	var t = _town()
+	var pilot: ShipPilot = t.pilot
+	var v := Node3D.new()
+	t.add_child(v)
+	var i: int = pilot.add_outpost_berth(v, "remnant_interceptor", "test_outpost")
+	pilot.berths[i]["where"] = "the test outpost"
+	pilot.berths[i].stolen = true
+	pilot.note_flown(i)
+	assert_eq(GameFlow.flown_key, "", "none of yours")
+	assert_true(bool(GameFlow.flown_taken.get("stolen", false)), "its marks go with it")
+	assert_eq(str(GameFlow.flown_taken.get("outpost", "")), "test_outpost")
+	pilot.note_flown(pilot.berth_of(Fleet.T89))
+	assert_eq(GameFlow.flown_key, Fleet.T89)
+	assert_eq(GameFlow.flown_taken, {}, "your own ship carries no marks")
+	pilot.note_flown(i)
+	GameFlow.flown_ship = "remnant_interceptor"
+	var back = _town()
+	var p2: ShipPilot = back.pilot
+	assert_eq(str(p2.berths[0].ship_id), "remnant_interceptor", "the ship you flew in on is on the pad")
+	assert_eq(p2.berth_key(0), "", "nobody's")
+	assert_true(bool(p2.berths[0].get("stolen", false)), "and still stolen")
+	assert_eq(str(p2.berths[0].get("outpost", "")), "test_outpost")
+	assert_eq(p2.berths.filter(func(b): return str(b.get("key", "")) == Fleet.T89).size(), 1, "your own ship, once")
+	p2._wreck_berth(0, false)
+	assert_false(WorldState.ships_destroyed.has(str(p2.berths[0].box_id)), "lost, it does not wreck the pit pad's own for good")
 
 
 # ---- issue #703: the frigate's pad -------------------------------------------------
