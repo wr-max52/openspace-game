@@ -175,6 +175,11 @@ func _start() -> void:
 		# only where nothing stands on it (no town, no quarter).
 		e["lifts"] = City.lift_spots(e.plan, int(e.seed), GATE_KEEP_M if e.gate else 0.0, e.bins, e.towers,
 			not e.gate and not e.has("quarter"))
+		# Issue #1256: stair streets between its stone shelves, off the lifts
+		# (in the same list for dress_centre: its blocks and rails keep off both).
+		e["stairs"] = City.stair_spots(e.plan, int(e.seed), str(e.look), float(e.get("noir_below", 0.0)), e.lifts,
+			GATE_KEEP_M if e.gate else 0.0, e.bins, e.towers, not e.gate and not e.has("quarter"))
+		e["ways_up"] = (e.lifts as Array) + (e.stairs as Array)
 		_queue.append(_far.bind(e))
 	if not sky.is_empty():
 		_queue.append(_sky_ground.bind(sky))
@@ -1678,8 +1683,11 @@ func _far(e: Dictionary) -> void:
 		kits.append(Kit.new(mats, _look()))
 	var rock: Transform3D = e.rock
 	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("lifts", []))
+		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])))
 	var all: Array = st.boxes
+	for s in e.get("stairs", []):
+		City.stair(kits[int(s.sector)], mats, rock, s, true)
+		all.append_array(City.stair_boxes(s))
 	# Each lift's tube in the ship's ground and, far off, a plain glass shaft
 	# with its cap (its panes, doors and car come with the wedge's full version).
 	var lm := City.lift_mats(mats)
@@ -2076,9 +2084,14 @@ func _near(e: Dictionary, j: int) -> void:
 	var kit = Kit.new(mats, _look())
 	var rock: Transform3D = e.rock
 	var low = Kit.new(mats, _look()) if e.has("hide") else null
+	City.Stone.centre = str(e.id)         # issue #1256: its stone blocks lean its own way
 	City.dress_centre([kit], mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, false, j, GATE_KEEP_M if e.gate else 0.0,
-		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("lifts", []),
+		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])),
 		(e.get("paths", {}) as Dictionary).get("gaps", []))
+	City.Stone.centre = ""
+	for s in e.get("stairs", []):
+		if int(s.sector) == j:
+			City.stair(low if low != null and float(s.top) + 6.0 < float(e.hide.low_y) else kit, mats, rock, s)
 	for l in e.get("lifts", []):
 		if int(l.sector) == j:
 			_lift(e, l, low if low != null and float(l.top) + 6.0 < float(e.hide.low_y) else kit)

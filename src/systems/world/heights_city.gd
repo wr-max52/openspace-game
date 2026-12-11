@@ -37,6 +37,7 @@ const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const Facade := preload("res://src/systems/world/heights_facade.gd")
 const Chunks := preload("res://src/systems/world/heights_chunks.gd")
 const Plans := preload("res://src/systems/world/heights_plans.gd")
+const Stone := preload("res://src/systems/world/heights_stone.gd")
 const Signs := preload("res://src/systems/world/heights_signs.gd")
 ## How far in from a shelf's edge its rail stands.
 const EDGE_M := 1.4
@@ -449,11 +450,19 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var trim := trim_mat(kit, mats, style)
 	kit._xf = at
 	var base := part_mat(mats, style, "base")
+	# Issue #1256: a stone block's recipe (HeightsStone): its ground floor, its
+	# uppers and its roof. {}: not a stone block, or one with a plan's room in it.
+	var sp := {}
+	if not far and not noir and room.is_empty():
+		sp = Stone.block_plan(i, lx, lz, h, fl, plaza, base != null and h > fl * 2.0)
 	if far:
 		kit.part(kit.box(lx, h, lz), wall, Vector3(0, h * 0.5, 0))
 	elif not room.is_empty():
 		kit.part(kit.box(lx, h - fl, lz), wall, Vector3(0, fl + (h - fl) * 0.5, 0))
 		kit.add_collider(at * Transform3D(Basis.IDENTITY, Vector3(0, fl + (h - fl) * 0.5, 0)), Vector3(lx, h - fl, lz))
+	elif Stone.opens(sp):
+		# An arcade or a gateway: the upper block, and the ground floor in pieces.
+		Stone.body(kit, sp, lx, lz, h, fl, base, wall, floor_mat(mats, shelf_floor(style)))
 	elif base != null and h > fl * 2.0:
 		# The ground floor in its own finish: the body in two boxes, one on the
 		# other (the same faces as one box, so nothing new shares a plane), and
@@ -503,13 +512,16 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		if roof != null:
 			# The roof's own finish, inside the parapet, 5 cm over the body's top.
 			kit.part(kit.box(lx - 0.5, 0.05, lz - 0.5), roof, Vector3(0, h + 0.025, 0))
-		kit.part(kit.box(1.8, 1.3, 1.5), trim, Vector3(-lx * 0.22, h + 0.65, lz * 0.22))
+		if str(sp.get("roof", "")) != "stair_hut":         # (a stair hut stands in the plant box's corner)
+			kit.part(kit.box(1.8, 1.3, 1.5), trim, Vector3(-lx * 0.22, h + 0.65, lz * 0.22))
 		if _h(i, 1, 0) < 0.4:
 			kit.antennas(Vector3(-lx * 0.25, h, -lz * 0.2), 3.5 + _h(i, 2, 0) * 2.5, PI * 0.5)
 	var dz := clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0)
 	if not room.is_empty():
 		dz = -float(room.s) * float(room.len) * 0.5        # its own door: on the ground floor it has left
-	kit.door(TownBuildings.on_wall(lx * 0.5 - 0.02, 0, dz), 1.15)
+	var gx := lx * 0.5 - float(sp.get("set_back", 0.0))    # the ground floor's own face (an arcade's is set back)
+	if sp.is_empty() or str(sp.ground) == "arcade" or str(sp.ground) == "shrine":
+		kit.door(TownBuildings.on_wall(gx - 0.02, 0, dz), 1.15)
 	# The design pass (HeightsFacade): cornice, pilasters, a shop and its sign,
 	# runners, ribs, a fire escape, banners, the roof's piece. Then every window
 	# slot: the lit pane, and round it sills, shutters, a balcony or a unit.
@@ -525,6 +537,11 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var pane_end: Mesh = kit.box(1.3, 0.8, 0.06)
 	var mull_v: Mesh = kit.box(0.03, 0.8, 0.05)
 	var n := maxi(1, int(lz / 3.6))
+	var sc := {}
+	if not sp.is_empty():
+		sc = Chunks.paints(pal, i, wall, door_mat(kit, i))
+		Stone.scheme(fs, sp)
+		Stone.dress(kit, sc, sp, lx, lz, h)
 	if not signs.is_empty():
 		# Issue #1263: its signs are its bustle's chunks, not the scheme's shares.
 		signed = false
@@ -536,6 +553,7 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 			vent = 1.0 if _h(i, 12, 0) < 0.5 else -1.0
 		blade_z = Signs.blade_z(_block_signs(kit, mats, style, i, lx, lz, h, dz, wall, signs,
 			{ "noir": noir, "plaza": plaza, "stack": stack, "rib": noir and bool(fs.rib), "vent": vent, "n": n }, false))
+	var door_clear := float(sp.get("door_clear", 1.7))
 	var escape_col := Facade.block_front(kit, pal, fs, lx, lz, h, fl, dz, n, noir, plaza, blade_z, busy, stack,
 		noir and nr.has("awning_share"), 0.0 if room.is_empty() else float(room.s))
 	var storey := 0
@@ -543,20 +561,23 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		var wy := storey * fl + 1.6
 		for j in n:
 			var z := (float(j) + 0.5) / float(n) * lz - lz * 0.5
-			if storey == 0 and absf(z - dz) < 1.7:
-				continue                                   # the door
+			if storey == 0 and (absf(z - dz) < door_clear or absf(z - float(sp.get("keep_z", INF))) < float(sp.get("keep_half", 0.0))):
+				continue                                   # the door (a shop front, a gate), a shrine beside it
+			if not sp.is_empty() and Stone.upper(kit, sc, fs, sp, lx * 0.5, wy, z, storey, j):
+				continue                                   # a bay window stands in this slot
+			var wx := gx if storey == 0 else lx * 0.5
 			var lit := _h(i, storey * 16 + j, 3) >= 0.28
 			if lit:
-				kit.part(pane, kit.window_glow, Vector3(lx * 0.5 + 0.03, wy, z))
+				kit.part(pane, kit.window_glow, Vector3(wx + 0.03, wy, z))
 				# (Its glazing bars stand on the pane, back to back with it.)
 				if not noir and not Facade.off:
-					kit.part(mull_v, fs.trim, Vector3(lx * 0.5 + 0.075, wy, z))
-			Facade.window(kit, pal, fs, lx * 0.5, wy, z, lit, storey, j, noir, escape_col)
+					kit.part(mull_v, fs.trim, Vector3(wx + 0.075, wy, z))
+			Facade.window(kit, pal, fs, wx, wy, z, lit, storey, j, noir, escape_col)
 		for s in [-1.0, 1.0]:
 			if storey == 0 and not room.is_empty() and s == float(room.s):
 				continue                                   # that end wall is the room's open front
 			if _h(i, storey * 2 + int(s), 4) < 0.6:
-				var ex := lx * (0.2 if storey % 2 == 0 else -0.2)
+				var ex := lx * (0.2 if storey % 2 == 0 and (storey > 0 or gx == lx * 0.5) else -0.2)   # (behind an arcade)
 				kit.part(pane_end, kit.window_glow, Vector3(ex, wy, s * (lz * 0.5 + 0.03)))
 				if not noir and not Facade.off:
 					kit.part(kit.box(1.62, 0.08, 0.16), fs.trim, Vector3(ex, wy - 0.47, s * (lz * 0.5 + 0.08)))
@@ -1962,13 +1983,17 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 	# along the edge where its door or deck meets a street; no rail across a deck.
 	var tube_arcs := {}
 	var land_arcs := {}
+	# Issue #1256: a stair street (stair_spots, in `lifts` with `stair` set) takes
+	# the plots it stands on: a block there is left out, the others keep theirs.
+	var stair_arcs := {}
 	for l in lifts:
-		if not tube_arcs.has(int(l.k)):
-			tube_arcs[int(l.k)] = []
+		var arcs: Dictionary = stair_arcs if (l as Dictionary).has("stair") else tube_arcs
+		if not arcs.has(int(l.k)):
+			arcs[int(l.k)] = []
 		if not land_arcs.has(int(l.k) + 1):
 			land_arcs[int(l.k) + 1] = []
-		(tube_arcs[int(l.k)] as Array).append([float(l.a), float(l.half)])
-		(land_arcs[int(l.k) + 1] as Array).append([float(l.a), float(l.land_half)])
+		(arcs[int(l.k)] as Array).append([float(l.a), float(l.half)])
+		(land_arcs[int(l.k) + 1] as Array).append([float((l as Dictionary).get("land_a", l.a)), float(l.land_half)])
 	var wk: Dictionary = d.walk
 	use_frame(frame)
 	var level := float(d.level_m)
@@ -2028,7 +2053,8 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				p = ic + Vector2.from_angle(ac) * rm
 				kept = in_keep(keep, p, ac, Vector2(depth, wz) * 0.5, y + hgt)
 			# The gate's side (the rock's +X) stays open: a place's lift and its bridge.
-			if kept or (gate_keep > 0.0 and p.x > 0.0 and absf(p.y) < gate_keep + wz * 0.5):
+			if kept or (gate_keep > 0.0 and p.x > 0.0 and absf(p.y) < gate_keep + wz * 0.5) \
+					or _in_ways(stair_arcs.get(k, []), ac, half + 0.3 / maxf(r_in, 20.0)):
 				a += 2.0 * half + gap / maxf(r_in, 20.0)
 				prev = {}
 				continue
@@ -2060,7 +2086,12 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 					var rail_p: Vector2 = (tiers[k].centre as Vector2) + Vector2.from_angle(ac) * (RockMountain.wall(tiers[k], ac, y) - EDGE_M)
 					sg["across"] = snappedf((rail_p - p).length() - depth * 0.5 - 0.4, 0.2)
 			if mine:
+				# (A stone block at the end of its row wears corner stones: issue #1256.)
+				Stone.shelf = k >= 0
+				Stone.end_block = prev.is_empty() or gap >= float(Stone.recipe().get("end_gap_m", 99.0))
 				block(kit, mats, frame * bx, depth, wz, hb, st, n_id, plaza, far, {}, sg)
+				Stone.end_block = false
+				Stone.shelf = false
 				boxes.append([bx * Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(depth, hb, wz)])
 			out.blocks += 1
 			var front_i := -1
@@ -2132,7 +2163,9 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 						sg2 = Signs.shelf(st, ac, half, (q - oc).length(), tiers[k].smooth, land_arcs.get(k, []), true)
 						sg2["way"] = st
 						sg2["across"] = snappedf(street_w + 0.2, 0.2)
+					Stone.shelf = true
 					block(low_kit if low_kit != null and y + h2 < low_y else high, mats, frame * bx2, d2, wz, h2, st, n_id + 500, false, far, {}, sg2)
+					Stone.shelf = false
 					boxes.append([bx2 * Transform3D(Basis.IDENTITY, Vector3(0, h2 * 0.5, 0)), Vector3(d2, h2, wz)])
 				if not kept2:
 					# (The row behind now looks onto an alley: its street is to this one's back.)
@@ -2154,7 +2187,7 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 ## +Z end (block's market look).
 static func _front(k: int, bx: Transform3D, lx: float, lz: float, style: String, i: int, free: float, land: bool) -> Dictionary:
 	var nr := look_of(style)
-	return { "k": k, "xf": bx, "lx": lx, "lz": lz, "door_z": clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0),
+	return { "k": k, "i": i, "xf": bx, "lx": lx, "lz": lz, "door_z": clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0),
 		"stall": nr.has("awning_share") and _h(i, 29, 0) < float(nr.awning_share), "free": free, "land": land }
 
 
@@ -2559,4 +2592,149 @@ static func deck(kit, mats: LookMaterials, pts: PackedVector3Array, width: float
 			kit.part(kit.box(float(sk.pillar[0]), ph, float(sk.pillar[1])), kit.trim, Vector3(0, ph * 0.5, 0))
 			kit.part(kit.box(float(sk.pillar[0]) + 0.8, 1.4, width * 0.8), kit.trim, Vector3(0, ph - 0.7, 0))
 			out.piers += 1
+	return out
+
+
+# ---------------------------------------------------------------- stair streets
+
+## Issue #1256: where a centre's stair streets stand (heights_city.json
+## `stair`, HeightsStone.stair): on each step between two shelves one of
+## which wears one of the stair's `styles`, `per_step` of them half way round
+## from the lifts, each the first spot with room within `search_rad` of its own
+## angle. A spot is a lift's (lift_spots) with `stair` set, so dress_centre
+## keeps its blocks and rails off it: { stair, k, a, half, land_a and land_half
+## (where its deck crosses the upper shelf's rail), p and xf (its frame: +X out
+## from the rock, +Z along the wall, the wall side of its inner flight on the
+## origin), bottom and top (the street it leaves and the deck it reaches), n,
+## rise, run, len (its flights), x_end (where the deck ends, along -X), pc (its
+## middle), style, i, sector }. It keeps off the rock's ramps and jump stairs,
+## the lifts and their decks, the towers, the roads in the air, a place's gate
+## side and the rock's columns. `allow_top`: as lift_spots.
+static func stair_spots(plan: Dictionary, seed: int, style: String, noir_below_y := 0.0, lifts: Array = [], gate_keep := 0.0, keep = [],
+		towers: Array = [], allow_top := false) -> Array:
+	var sc: Dictionary = data().get("stair", {})
+	var per := int(sc.get("per_step", 0))
+	var out: Array = []
+	if per <= 0 or Stone.off:
+		return out
+	var styles: Array = sc.get("styles", [])
+	var tiers: Array = plan.tiers
+	var x_out := float(sc.lane_w) * 2.0 + float(sc.spine_m)
+	var off := float(sc.off_wall_m)
+	var search := float(sc.search_rad)
+	var ns := int(data().far.sectors)
+	var rugs: Array = []
+	for pc in plan.get("pieces", []):
+		if (pc as Dictionary).has("rug") and not (pc.rug as Dictionary).has("tier"):
+			rugs.append(pc.rug)
+	for k in range(0, tiers.size() - 1):
+		if k + 1 == tiers.size() - 1 and not allow_top:
+			continue
+		var yb := float(tiers[k].top)
+		var yt := float(tiers[k + 1].top)
+		# (A stair is its upper shelf's: the Crown's first climbs from its last
+		# noir shelf to its stone one.)
+		var st := "noir" if yt < noir_below_y - 0.5 else style
+		if not styles.has(st):
+			st = "noir" if yb < noir_below_y - 0.5 else style
+		if not styles.has(st):
+			continue
+		var top := yt + float(sc.top_over_m)
+		var g := Stone.stair_size(sc, top - yb)
+		var reach := float(g.half) + 0.3
+		var zt := -float(g.len) * 0.5 - float(sc.landing_m) * 0.5
+		var inner: Dictionary = tiers[k + 1]
+		var ic: Vector2 = inner.centre
+		var ways: Array = (inner.smooth as Array) + (tiers[k].smooth as Array) \
+			+ ((tiers[k + 2].smooth as Array) if k + 2 < tiers.size() else [])
+		var a0 := _h(seed, k, 30) * TAU + PI / float(per)
+		for n in per:
+			var want := a0 + TAU * float(n) / float(per)
+			var tries := int(search / 0.05)
+			for tr in tries * 2 + 1:
+				var a := want + 0.05 * float((tr + 1) / 2) * (1.0 if tr % 2 == 1 else -1.0)
+				var dir := Vector2.from_angle(a)
+				var tang := Vector2(-dir.y, dir.x)
+				# Out from the wall above so that no part of its run is nearer than off_wall_m.
+				var rs := RockMountain.wall(inner, a, yb) + off
+				var far_off := 0.0
+				for it in 2:
+					var need_r := 0.0
+					far_off = 0.0
+					for j in 9:
+						var z := lerpf(-reach, reach, float(j) / 8.0)
+						var q := dir * rs + tang * z
+						var w := RockMountain.wall(inner, q.angle(), yb) + off
+						need_r = maxf(need_r, sqrt(maxf(w * w - z * z, 0.0)))
+						far_off = maxf(far_off, q.length() - w)
+					rs = need_r
+				if far_off > float(sc.max_gap_m):
+					continue
+				var half := (reach + 0.7) / maxf(rs, 20.0)
+				if _ray_wall(tiers[k], ic, dir, rs, yb) - rs - x_out < float(sc.need_m):
+					continue
+				# The deck: in from the inner flight's head to just inside the upper shelf's rail.
+				var lq := dir * rs + tang * zt
+				var la := lq.angle()
+				var r_e := RockMountain.wall(inner, la, yt)
+				var r_land := r_e - EDGE_M - 0.6
+				if r_land <= absf(zt):
+					continue
+				var x_end := sqrt(r_land * r_land - zt * zt) - rs
+				if x_end > -0.3 or float(sc.lane_w) - x_end > float(sc.max_deck_m):
+					continue
+				var r_up := _ray_wall(tiers[k + 2], ic, Vector2.from_angle(la), r_e, yt) if k + 2 < tiers.size() else 0.0
+				if r_e - r_up < float(sc.upper_street_m):
+					continue
+				var land_half := (float(sc.landing_m) * 0.5 + 1.5) / maxf(r_e, 20.0)
+				if _in_ways(ways, a, half + 0.04) or _in_ways(ways, la, land_half + 0.04):
+					continue
+				if lifts.any(func(l): return int(l.k) == k and (absf(angle_difference(float(l.a), a)) < half + float(l.half) + 0.05 \
+						or absf(angle_difference(float(l.a), la)) < land_half + float(l.land_half) + 0.02)):
+					continue
+				if out.any(func(o): return int(o.k) == k and absf(angle_difference(float(o.a), a)) < half * 3.0):
+					continue
+				var p := ic + dir * rs
+				var mid := ic + dir * (rs + x_out * 0.5)
+				var land := ic + Vector2.from_angle(la) * r_land
+				if gate_keep > 0.0 and (mid.x > -reach or land.x > 0.0) and (absf(mid.y) < gate_keep + reach + 3.0 or absf(land.y) < gate_keep + 3.0):
+					continue
+				if in_keep(keep, mid, a, Vector2(x_out * 0.5 + 1.0, reach + 1.0), top + 3.0, true) \
+						or in_keep(keep, land, la, Vector2(2.0, 2.0), top + 4.0, true):
+					continue
+				if towers.any(func(t): return Vector2((t.xf as Transform3D).origin.x, (t.xf as Transform3D).origin.z).distance_to(mid) < float(t.w) * 0.75 + reach + 2.0 \
+						or Vector2((t.xf as Transform3D).origin.x, (t.xf as Transform3D).origin.z).distance_to(land) < float(t.w) * 0.75 + 3.0):
+					continue
+				if rugs.any(func(rg): return (rg.c as Vector2).distance_to(mid) < float((rg as Dictionary).get("size", 3.0)) + reach + 0.6 \
+						or (rg.c as Vector2).distance_to(land) < float((rg as Dictionary).get("size", 3.0)) + 2.0):
+					continue
+				out.append({ "stair": true, "k": k, "a": a, "half": half, "land_a": la, "land_half": land_half, "p": p, "pc": mid,
+					"xf": Transform3D(Basis(Vector3.UP, -a), Vector3(p.x, 0.0, p.y)), "bottom": yb, "top": top,
+					"n": int(g.n), "rise": float(g.rise), "run": float(g.run), "len": float(g.len), "x_end": x_end,
+					"style": st, "i": seed * 1000 + k * 10 + n, "sector": sector_of(mid, ns) })
+				break
+	return out
+
+
+## Stair street `s` (stair_spots) on `kit`, in the rock's frame `frame`: built
+## of its shelf's ground-floor stone, its steps and landings the shelf's
+## paving, the stone street lamps' glow on its landing. `far`: its plain
+## version (slopes, no steps, rails or shrine; nothing solid).
+static func stair(kit, mats: LookMaterials, frame: Transform3D, s: Dictionary, far := false) -> void:
+	var st := str(s.style)
+	var built := part_mat(mats, st, "base")
+	if built == null:
+		built = wall_mat(mats, st, 0)
+	var m := { "struct": built, "tread": floor_mat(mats, shelf_floor(st)), "metal": kit.metal,
+		"lamp": glow(mats, Color(str(data().stone.lamp)), float(data().stone.lamp_energy)) }
+	kit._xf = frame * (s.xf as Transform3D)
+	var c = null if far else Chunks.paints(facade_pal(kit, mats, st), int(s.i), built, door_mat(kit, int(s.i)))
+	Stone.stair(kit, s, data().stair, m, c, far)
+
+
+## A stair street's masses for the ship's ground, [frame in the rock's, size].
+static func stair_boxes(s: Dictionary) -> Array:
+	var out: Array = []
+	for b in Stone.stair_boxes(s, data().stair):
+		out.append([(s.xf as Transform3D) * (b[0] as Transform3D), b[1]])
 	return out
