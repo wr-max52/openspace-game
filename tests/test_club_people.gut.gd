@@ -38,7 +38,7 @@ func test_the_sip_comes_back_to_the_hold() -> void:
 	var end := ClubMoves.sip_pose(1.0)
 	assert_almost_eq((start.r_elbow as Vector3).distance_to(ClubMoves.HOLD.r_elbow), 0.0, 0.01)
 	assert_almost_eq((end.r_elbow as Vector3).distance_to(ClubMoves.HOLD.r_elbow), 0.0, 0.01)
-	assert_lt(float((ClubMoves.sip_pose(0.5).r_elbow as Vector3).x), -120.0, "the bottle is up at the mouth halfway")
+	assert_lt(float((ClubMoves.sip_pose(0.5).r_elbow as Vector3).x), -90.0, "the bottle is up at the mouth halfway")
 
 
 func test_the_port_has_a_band_of_three_and_a_crowd() -> void:

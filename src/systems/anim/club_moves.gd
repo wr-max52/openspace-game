@@ -287,13 +287,18 @@ static func hold(joints: Dictionary, w: float) -> void:
 
 
 ## A sip: the bottle up to the mouth, the head back, and down again. `t` 0..1.
+## SIP_UP has the bottle's neck at the mask's mouth with the elbow out to the
+## side; SIP_TIP lifts its base as the head goes back, the neck still at the
+## mouth. Both measured on the kit's skin with the bottle in its fist (NpcBody
+## seat_bottle), so the arm never crosses the face or the bottle the eyes.
+const SIP_UP := { "r_shoulder": Vector3(-46, 20, -56), "r_elbow": Vector3(-108, 0, 0), "r_wrist": Vector3(-45, 0, 0) }
+const SIP_TIP := { "r_shoulder": Vector3(-62, 40, -60), "r_elbow": Vector3(-92, 0, 0), "r_wrist": Vector3(-57, 0, 10) }
+
 static func sip_pose(t: float) -> Dictionary:
 	var up := _smooth01(t / 0.3) * (1.0 - _smooth01((t - 0.75) / 0.25))
 	var tilt := _smooth01((t - 0.35) / 0.25) * (1.0 - _smooth01((t - 0.7) / 0.15))
-	return {
-		"r_shoulder": HOLD.r_shoulder.lerp(Vector3(-58.0, 0.0, -26.0), up),
-		"r_elbow": HOLD.r_elbow.lerp(Vector3(-140.0, 0.0, 0.0), up),
-		"r_wrist": Vector3(0.0, 0.0, 0.0).lerp(Vector3(-20.0, 0.0, 0.0), tilt),
-		"neck": Vector3(-6.0 * up - 6.0 * tilt, 0.0, 0.0),
-		"head": Vector3(-8.0 * up - 16.0 * tilt, 0.0, 0.0),
-	}
+	var out := { "neck": Vector3(-6.0 * up - 3.0 * tilt, 0.0, 0.0), "head": Vector3(-8.0 * up - 6.0 * tilt, 0.0, 0.0) }
+	for n in SIP_UP:
+		var rest: Vector3 = HOLD.get(n, Vector3.ZERO)
+		out[n] = rest.lerp(SIP_UP[n], up).lerp(SIP_TIP[n], tilt)
+	return out

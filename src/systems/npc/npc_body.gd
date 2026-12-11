@@ -1623,7 +1623,11 @@ static func _gun_of(w: Node3D) -> String:
 ## closes (the carry holds the gun past the kit's left arm). Before the skin's sync.
 ## False (and the gun hands let go) when nothing is held.
 func _close_on_gun(w: Node3D) -> bool:
-	return close_on_gun(kit, look_body, w, blade == null)
+	var held_bottle := bottle != null and bottle.visible
+	var gun := close_on_gun(kit, look_body, w, blade == null and not held_bottle)
+	if held_bottle:
+		grip_bottle(look_body, true)
+	return gun
 
 
 ## _close_on_gun for any kit body with a skin (the party barge's guards hold their
@@ -1794,18 +1798,56 @@ func blade_extent() -> float:
 
 
 ## Issue #261: a bottle in the right hand, upright while the forearm is level
-## (ClubMoves.HOLD); a colour of its own.
+## (ClubMoves.HOLD); a colour of its own. In the skin's closed fist
+## (hand_weapons.json "club_bottle"), kept closed while it is out (_close_on_gun).
 func _hold_bottle() -> void:
-	var wrist := joints.get("r_wrist") as Node3D
-	if wrist == null:
+	if joints.get("r_wrist") == null:
 		return
 	var colors := CantinaDressing.SERVED_COLORS
 	bottle = CantinaDressing.bottle_mesh(Color(colors[absi(hash(post_id)) % colors.size()]))
 	bottle.name = "HeldBottle"
-	wrist.add_child(bottle)
-	bottle.position = Vector3(0.0, -0.08, -0.09)
-	bottle.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	seat_bottle(look_body, bottle)
 	_sip_wait = randf_range(1.0, SIP_EVERY.y)
+
+
+## Puts `held` in the right fist: on the skin's hand bone (a BoneAttachment3D, so
+## it follows the hand the skin draws, not the kit's wrist a few cm off), round the
+## body, standing up the fist's bar past the thumb (as the blade), at the
+## "club_bottle" scale. Without a skin hand, upright in front of the kit's wrist.
+static func seat_bottle(body: Node3D, held: Node3D) -> void:
+	var hold := hold_3p("club_bottle")
+	var size := Basis.from_scale(Vector3.ONE * float(hold.get("scale", 1.0)))
+	var spec: Dictionary = (hold.get("hands", {}) as Dictionary).get("r", {})
+	var skin: SkinnedBody = body.get_meta("skin") if body.has_meta("skin") else null
+	if skin != null and not spec.is_empty() and skin.hand_bone("r") != "":
+		var g := skin.grip("r", spec)
+		if not g.is_empty():
+			var f: Transform3D = g.frame
+			var y := f.basis.z.normalized()
+			var x := f.basis.x.normalized()
+			var b := Basis(x, y, x.cross(y)).orthonormalized() * size
+			var unit := skin._unit()
+			var at := BoneAttachment3D.new()
+			at.name = "BottleHand"
+			skin.skeleton.add_child(at)
+			at.bone_name = skin.hand_bone("r")
+			at.add_child(held)
+			# The bone's frame carries the skin's fit scale: take it back out.
+			held.transform = Transform3D(Basis.from_scale(Vector3.ONE / unit)) \
+					* Transform3D(b, f.origin * unit - b * _v3(hold.get("grip", [0.0, 0.13, 0.0])))
+			return
+	(body.get_meta("joints").r_wrist as Node3D).add_child(held)
+	held.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * size, Vector3(0.0, -0.08, -0.09))
+
+
+## The right fist closed round the held bottle while it is out (the skin's hold;
+## close_on_gun lets the hand go when no gun is up).
+static func grip_bottle(body: Node3D, on: bool) -> void:
+	var skin: SkinnedBody = body.get_meta("skin") if body.has_meta("skin") else null
+	if skin == null:
+		return
+	var spec: Dictionary = (hold_3p("club_bottle").get("hands", {}) as Dictionary).get("r", {})
+	skin.set_hold("r", spec if on else {})
 
 
 ## Issue #1015: the plasma welder (hand_weapons.json "plasma_welder", the player's
