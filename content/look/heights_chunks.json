@@ -169,6 +169,26 @@
       { "size": [1.3, 1.1, 1.3], "at": ["-0.5*w+1.7", 3.9, "-0.5*d+1.2"], "mat": "plant", "yaw": 1.1 } ] }
   },
   "recipes": {
+    "stone_block": {
+      "note": "Issue #1256: a block of a stone shelf (HeightsStone, src/systems/world/heights_stone.gd; HeightsCity.block). Lists are [name, weight], picked by a hash of the block. ground: its ground floor (arcade: set back set_back m behind stone piers under the upper floors, the door, a lamp and the ground windows on the back wall; shop: a shop front painted shut under its sign; shrine: a plain door with a wall shrine beside it; gateway: a gate through the front to a small yard under the block). An arcade or a gateway needs a block with a ground floor of its own finish (over two storeys) at least min_w wide (and min_d deep). arcade: pier (a pier's side), pier_m (about this far between piers), beam (the lintel under the upper floors: the arcade is the storey less this clear), floor (the paving slab's thickness). gateway: width and height of the gate, depth of the passage, wall (the yard's walls), yard: what stands in it. over: over a shrine block's door. shop_over: a shut shop's striped awning (HeightsFacade.awning) or none. bench: in an arcade's bay. wall: one more wall chunk (an arcade's back wall, a yard's). uppers: balconies (a stack of balconies up one column, two on a wide block), shutters (on every window), bay (bay windows up one column on bay_share of its floors), plain. roof: one roof chunk, none on a roof plaza; roof_at: where a chunk stands on the roof, as shares of the block's depth and width off its middle (clear of the plant box and the mast). end_gap_m: a block with no neighbour before it, or a gap this wide after it, is an end block and wears corner stones. mixes: a centre's own leaning (by its id), multiplying the weights of the names it lists.",
+      "ground": [["arcade", 3], ["shop", 3], ["shrine", 3], ["gateway", 2]],
+      "arcade": { "set_back": 2.5, "pier": 0.7, "pier_m": 3.6, "beam": 0.4, "floor": 0.06, "min_w": 7.0 },
+      "gateway": { "width": 2.6, "height": 2.7, "depth": 3.0, "wall": 0.8, "min_w": 8.0, "min_d": 8.0,
+        "yard": [["bench", 2], ["planter", 3], ["pot", 2], ["crates", 1]] },
+      "over": [["none", 3], ["lamp", 3], ["awning", 2]],
+      "shop_over": [["awning", 3], ["none", 2]],
+      "bench": [["none", 2], ["bench", 3], ["planter", 2], ["crates", 1]],
+      "wall": [["none", 5], ["shrine", 1]],
+      "uppers": [["balconies", 3], ["shutters", 3], ["bay", 2], ["plain", 1]],
+      "bay_share": 0.6,
+      "roof": [["none", 2], ["pergola", 2], ["stair_hut", 2], ["tank", 2], ["washing", 2]],
+      "roof_at": { "tank": [0.14, -0.1], "washing": [0.24, -0.12] },
+      "end_gap_m": 3.4,
+      "mixes": {
+        "old_town": { "shrine": 3.0, "gateway": 1.5, "shop": 0.6, "shutters": 1.5, "awning": 0.5 },
+        "crown": { "balconies": 2.5, "awning": 3.0, "arcade": 1.4, "shop": 1.3 }
+      }
+    },
     "shop": {
       "note": "Issue #1252: the open front of a walk-in shop carved out of a block's ground floor (HeightsPlans.build). front: [chunk, metres along the wall from the opening's middle], hung on the block's end wall; the awning is as wide as the opening and a little more (its `w`).",
       "front": [["shop_awning", 0.0], ["shop_sign", 0.0], ["pot", 3.15], ["crates", -2.95]]
