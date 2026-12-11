@@ -2255,6 +2255,7 @@ func _update_hud(agl_now: float) -> void:
 		"stick_pitch": float(cmd.get("pitch", 0.0)), "stick_yaw": float(cmd.get("yaw", 0.0)),
 		"stick_roll": float(cmd.get("roll", 0.0)),
 	})
+	hud.set_warp_hint(warp.hint() if warp != null and not opening else "")    # the drive is ready here
 	var tip := ""
 	if opening:
 		var hint := "opening_exit" if atmo.state == AtmoFlight.State.PARKED else ""

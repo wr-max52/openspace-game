@@ -73,6 +73,7 @@
     "warp_not_here": "The warp drive only spins up in open space, clear of every planet.",
     "warp_in_fight": "Break off the fight before you warp.",
     "warp_hold": "Warp drive spinning up...  hold [K]",
+    "warp_ready": "[K]  Warp drive ready: hold to pick a star",
     "warp_pick_title": "WARP: pick a star",
     "warp_pick_hint": "Click a star, or [Arrows] and [Enter], to jump   [Esc] stay",
     "warp_pick_none": "No other star in reach.",

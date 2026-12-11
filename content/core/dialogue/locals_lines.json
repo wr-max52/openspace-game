@@ -76,8 +76,20 @@
     ]
   },
   "pass_talk": {
-    "note": "Issue #1014: calm, a person you walk close by mutters one of their group's lines (Townsfolk._pass_chat): the group is their profile's 'pass_talk' (AZ-406's prison farm inmates: 'inmate'). At most one line every every_s for the whole town, within say_m metres, the first after first_s.",
+    "note": "Issue #1014: calm, a person you walk close by mutters one of their group's lines (Townsfolk._pass_chat): the group is their profile's 'pass_talk' (AZ-406's prison farm inmates: 'inmate'; every other port local, from local_resident: 'town', short lines that hint at the warp drive). At most one line every every_s for the whole town, within say_m metres, the first after first_s.",
     "say_m": 3.5, "every_s": 14.0, "first_s": 4.0,
+    "town": [
+      "My girlfriend's from a different system. You wouldn't know her.",
+      "T-89 set me up with a new warp drive yesterday.",
+      "Ten thousand for a warp drive. Worth every credit.",
+      "Clear the planet, then warp. Everyone forgets.",
+      "My cousin warped out last season. Never wrote.",
+      "I'm saving for a warp drive. Then I'm gone.",
+      "Warped in this morning. Still seeing stripes.",
+      "There are other stars out there. Just need the drive.",
+      "The droid in the pit fits warp drives. Ask him.",
+      "This whole system's too small for me."
+    ],
     "inmate": [
       "Another shift, same rows.",
       "Keep walking. They count us at the bell.",
