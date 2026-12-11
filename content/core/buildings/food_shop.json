@@ -1,0 +1,216 @@
+{
+  "id": "food_shop",
+  "kind": "shop",
+  "label": "Food shop",
+  "note": "Issue #1253: a market's food shop, small enough for a home's lot. The counter stands across the room from the +v wall with the way round it at the -v end, the keeper behind it under the shelves; a stepped rack of the stall's wares by the -v wall near the front. Frame: [u, y, v] metres; u from the back wall toward the open front, v across from the middle line (content/core/buildings/corner_shop.json has the format; docs/cantina/PLANS.md).",
+  "plot": [
+    5.5,
+    6.5
+  ],
+  "height": 3.2,
+  "boxes": [
+    {
+      "id": "shop_wall_back",
+      "kind": "wall",
+      "min": [
+        0.0,
+        0,
+        -3.25
+      ],
+      "max": [
+        0.3,
+        3.2,
+        3.25
+      ]
+    },
+    {
+      "id": "shop_wall_l",
+      "kind": "wall",
+      "min": [
+        0.3,
+        0,
+        -3.25
+      ],
+      "max": [
+        5.5,
+        3.2,
+        -2.95
+      ]
+    },
+    {
+      "id": "shop_wall_r",
+      "kind": "wall",
+      "min": [
+        0.3,
+        0,
+        2.95
+      ],
+      "max": [
+        5.5,
+        3.2,
+        3.25
+      ]
+    },
+    {
+      "id": "shop_jamb_l",
+      "kind": "wall",
+      "min": [
+        5.2,
+        0,
+        -2.95
+      ],
+      "max": [
+        5.5,
+        3.2,
+        -2.1
+      ]
+    },
+    {
+      "id": "shop_jamb_r",
+      "kind": "wall",
+      "min": [
+        5.2,
+        0,
+        2.1
+      ],
+      "max": [
+        5.5,
+        3.2,
+        2.95
+      ]
+    },
+    {
+      "id": "shop_lintel",
+      "kind": "overhead",
+      "min": [
+        5.2,
+        2.5,
+        -2.1
+      ],
+      "max": [
+        5.5,
+        3.2,
+        2.1
+      ]
+    },
+    {
+      "id": "shop_shelves",
+      "kind": "solid",
+      "min": [
+        0.3,
+        0,
+        -2.5
+      ],
+      "max": [
+        0.7,
+        2.2,
+        2.5
+      ]
+    },
+    {
+      "id": "shop_counter",
+      "kind": "counter",
+      "min": [
+        2.1,
+        0,
+        -0.8
+      ],
+      "max": [
+        2.9,
+        1.05,
+        2.95
+      ]
+    },
+    {
+      "id": "shop_rack",
+      "kind": "cover",
+      "min": [
+        3.6,
+        0,
+        -2.95
+      ],
+      "max": [
+        5.0,
+        0.7,
+        -2.1
+      ]
+    },
+    {
+      "id": "shop_rack_back",
+      "kind": "cover",
+      "min": [
+        3.6,
+        0.7,
+        -2.95
+      ],
+      "max": [
+        5.0,
+        1.1,
+        -2.55
+      ]
+    }
+  ],
+  "floors": [
+    {
+      "rect": [
+        0.3,
+        -2.95,
+        5.5,
+        2.95
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "front",
+      "at": [
+        5.5,
+        0,
+        0
+      ],
+      "face": "+x",
+      "half": 2.1,
+      "height": 2.5,
+      "type": "portal"
+    }
+  ],
+  "keeper": [
+    1.4,
+    0,
+    1.0
+  ],
+  "keeper_face": [
+    5.5,
+    0,
+    1.0
+  ],
+  "counter_front": [
+    3.7,
+    0,
+    1.0
+  ],
+  "patrons": [
+    {
+      "pos": [
+        4.3,
+        0,
+        -0.9
+      ],
+      "face": [
+        4.3,
+        0,
+        -2.6
+      ]
+    }
+  ],
+  "wares": [
+    {
+      "on": "shop_counter",
+      "face": "+x"
+    },
+    {
+      "on": "shop_rack",
+      "face": "+z"
+    }
+  ]
+}

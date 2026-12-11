@@ -88,7 +88,7 @@ static func _pieces(name: String) -> Array:
 		var q := { "mat": str(p.get("mat", "trim")), "mirror": bool(p.get("mirror", false)), "solid": bool(p.get("solid", false)),
 			"tilt": float(p.get("tilt", 0.0)), "yaw": float(p.get("yaw", 0.0)), "squash": float(p.get("squash", 1.0)),
 			"stack": p.get("stack", [1, 0.0]), "row": p.get("row", [1, 0.0]), "glyphs": p.get("glyphs", []),
-			"axis": str(p.get("axis", "y")) }
+			"axis": str(p.get("axis", "y")), "gm": str(p.get("glyph_mat", "letters")) }
 		q["at"] = [_coef(p.at[0]), _coef(p.at[1]), _coef(p.at[2])]
 		if p.has("cyl"):
 			q["cyl"] = [_coef(p.cyl[0]), _coef(p.cyl[1]), _coef(p.cyl[2]), int(p.cyl[3])]
@@ -110,7 +110,16 @@ static func paints(pal: Dictionary, i: int, wall: Material, door: Material) -> D
 static func _mat(kit, c: Dictionary, key: String) -> Material:
 	var pal: Dictionary = c.pal
 	var s: Dictionary = c.s
+	# Issue #1263: a sign's own picks from the same palette (HeightsSigns.paint_x).
+	var x = c.get("x")
+	if x != null and (x as Dictionary).has(key):
+		return x[key]
 	match key:
+		"neon": return s.neon
+		"neon2": return s.neon2
+		"kind", "ad": return s.cloth
+		"kind_glow", "sky": return s.bulb
+		"wall2": return c.wall
 		"wall": return c.wall
 		"door": return c.door
 		"foot": return (pal.trims as Array)[(pal.trims as Array).size() - 1]
@@ -181,7 +190,7 @@ static func hang(kit, c: Dictionary, name: String, face: Transform3D, w := 0.0, 
 		if gl.size() >= 2:
 			var was: Transform3D = kit._xf
 			kit._xf = was * face
-			Facade.glyphs(kit, _mat(kit, c, "letters"), o + size.x * 0.5, y, u, int(gl[0]), float(gl[1]), int(c.i), 2)
+			Facade.glyphs(kit, _mat(kit, c, str(q.gm)), o + size.x * 0.5, y, u, int(gl[0]), float(gl[1]), int(c.i), 2)
 			kit._xf = was
 	return n
 
@@ -222,6 +231,24 @@ static func pick(list: Array, mix: Dictionary, i: int, salt: int, wall_h := 99.0
 	return str(list[list.size() - 1][0])
 
 
+## Issue #1263: a mix with every sign chunk's weight leaned by the building's
+## `bustle` (0 to 1, HeightsSigns): the `signs` block's weight_x from a quiet
+## lane to an artery. `driven`: on a street traffic drives a sign that hangs
+## low (`low`) is left out.
+static var _sign_names: Array = []
+static func sign_mix(mix: Dictionary, bustle: float, driven: bool) -> Dictionary:
+	if _sign_names.is_empty():
+		for nm in names():
+			if chunk(nm).has("sign"):
+				_sign_names.append(nm)
+	var wx: Array = (data().get("signs", {}) as Dictionary).get("weight_x", [1.0, 1.0])
+	var x := lerpf(float(wx[0]), float(wx[1]), clampf(bustle, 0.0, 1.0))
+	var out := mix.duplicate()
+	for nm in _sign_names:
+		out[nm] = 0.0 if driven and bool(chunk(nm).get("low", false)) else float(mix.get(nm, 1.0)) * x
+	return out
+
+
 ## The mix a street takes (the recipe's `mixes`, by the street's number).
 static func mix_of(rc: Dictionary, street: int) -> Dictionary:
 	var ms: Array = rc.get("mixes", [])
@@ -235,10 +262,13 @@ static func mix_of(rc: Dictionary, street: int) -> Dictionary:
 ## lane, set: every chunk's name, in order }. `kind`: its box (block, stepped,
 ## long, round); `lz` its front's width, `hb` its wall's height, `dz` where its
 ## door stands, `lane`: the lane in front (0: a street that is driven).
-static func home_plan(i: int, kind: String, street: int, lz: float, hb: float, dz: float, lane := 0.0) -> Dictionary:
+## `bustle` (issue #1263; -1: not known): its signs' weights lean with it.
+static func home_plan(i: int, kind: String, street: int, lz: float, hb: float, dz: float, lane := 0.0, bustle := -1.0) -> Dictionary:
 	var rc := recipe("home")
 	var mixd := mix_of(rc, street)
 	var mix: Dictionary = mixd.get("x", {})
+	if bustle >= 0.0:
+		mix = sign_mix(mix, bustle, lane <= 0.0)
 	var variant := pick((rc.get("variants", {}) as Dictionary).get(kind, [[kind, 1]]), mix, i, 1)
 	if variant == "balcony" and float(chunk("balcony").get("need_h", 0.0)) > hb:
 		variant = "flat"

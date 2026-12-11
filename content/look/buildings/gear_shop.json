@@ -1,0 +1,231 @@
+{
+  "id": "gear_shop",
+  "note": "Issue #1253: the gear shop's look (content/core/buildings/gear_shop.json). Walls in its host's own stone; a board of tools behind the counter, pegs on the rack. No finish of its own.",
+  "finish": {
+    "floor": "boards",
+    "wall": "stone",
+    "door": "portal"
+  },
+  "counter_top": "boards",
+  "finishes": {
+    "boards": {
+      "kind": "boards",
+      "colour": "#5a3e2c"
+    },
+    "wood": {
+      "kind": "planks",
+      "colour": "#8a6444"
+    },
+    "lamp": {
+      "kind": "window_glow"
+    },
+    "iron": {
+      "kind": "trim"
+    },
+    "awning": {
+      "kind": "canvas",
+      "colour": "#c9772b"
+    }
+  },
+  "boxes": {
+    "shop_shelves": "boards",
+    "shop_counter": "wood",
+    "shop_rack": "boards",
+    "shop_bench": "wood"
+  },
+  "pieces": [
+    {
+      "note": "the ceiling, under the ledge a block wears round its first storey",
+      "shape": "box",
+      "size": [
+        4.4,
+        0.04,
+        5.4
+      ],
+      "at": [
+        2.5,
+        3.06,
+        0
+      ],
+      "finish": "boards"
+    },
+    {
+      "note": "two shelf boards",
+      "shape": "box",
+      "size": [
+        0.6,
+        0.04,
+        4.6
+      ],
+      "at": [
+        0.58,
+        1.0,
+        0
+      ],
+      "finish": "wood",
+      "repeat": {
+        "count": 2,
+        "step": [
+          0,
+          0.6,
+          0
+        ]
+      }
+    },
+    {
+      "note": "tools on the boards",
+      "shape": "box",
+      "size": [
+        0.12,
+        0.3,
+        0.1
+      ],
+      "at": [
+        0.75,
+        1.17,
+        -2.0
+      ],
+      "finish": "iron",
+      "repeat": {
+        "count": 7,
+        "step": [
+          0,
+          0,
+          0.66
+        ]
+      }
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.14,
+        0.22,
+        0.3
+      ],
+      "at": [
+        0.75,
+        1.73,
+        -1.8
+      ],
+      "finish": "iron",
+      "repeat": {
+        "count": 5,
+        "step": [
+          0,
+          0,
+          0.9
+        ]
+      }
+    },
+    {
+      "note": "pegs on the rack",
+      "shape": "box",
+      "size": [
+        0.9,
+        0.04,
+        0.2
+      ],
+      "at": [
+        3.7,
+        1.3,
+        2.32
+      ],
+      "finish": "wood",
+      "repeat": {
+        "count": 2,
+        "step": [
+          0,
+          0.45,
+          0
+        ]
+      }
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.1,
+        0.34,
+        0.08
+      ],
+      "at": [
+        3.25,
+        1.05,
+        2.3
+      ],
+      "finish": "iron",
+      "repeat": {
+        "count": 4,
+        "step": [
+          0.3,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "note": "the lamp: a rod and a shade",
+      "shape": "box",
+      "size": [
+        0.04,
+        0.6,
+        0.04
+      ],
+      "at": [
+        2.0,
+        2.85,
+        0.4
+      ],
+      "finish": "iron"
+    },
+    {
+      "shape": "cyl",
+      "size": [
+        0.1,
+        0.24,
+        0.22
+      ],
+      "seg": 10,
+      "at": [
+        2.0,
+        2.45,
+        0.4
+      ],
+      "finish": "lamp"
+    }
+  ],
+  "lights": [
+    {
+      "at": [
+        2.0,
+        2.3,
+        0.4
+      ],
+      "colour": "#ffc27a",
+      "energy": 1.3,
+      "range": 7.0
+    }
+  ],
+  "alone_note": "Drawn only where the shop stands on a lot of its own (a town's house lot, TownPlans): in a block of the Heights the chunk kit hangs the awning and the sign.",
+  "alone": [
+    {
+      "note": "the awning over the open front",
+      "shape": "box",
+      "size": [
+        1.5,
+        0.06,
+        4.8
+      ],
+      "at": [
+        5.72,
+        2.82,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        -15
+      ],
+      "finish": "awning"
+    }
+  ]
+}

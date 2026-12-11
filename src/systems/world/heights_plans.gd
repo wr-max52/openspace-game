@@ -7,10 +7,13 @@ extends RefCounted
 ##
 ## Who asks: a market's stall in a centre's `city_life` block says
 ##   { "vendor": "food_stall", "wares": "food", "shop": "corner_shop" }
-## and the block whose end wall stands within `shop_reach_m` (the life block's
-## `market`) of that stall's side of the square takes the plan, its open front
-## to the square. No such block, or a plan that does not fit one, and the stall
-## stands in the square as it always did (with an error for the plan).
+## and the nearest lot on that stall's side of the square, in its row, within
+## `shop_reach_m` (the life block's `market`), that the plan fits takes it, its
+## open front to the square (issue #1253: the quarter scouts its lots first,
+## so it is one lot a stall: scout, picked). A city block gives the corner of
+## its ground floor. A home's lot becomes a shop house: a block of three
+## storeys on the same footprint. No such lot and the stall stands in the
+## square as it always did, with an error.
 ##
 ## The fit: the plan's plot [length, width] lies with its length along the
 ## block's front and its front edge on the block's end wall, in the middle of
@@ -36,7 +39,8 @@ static var _refused := {}       ## "<square>/<stall>": true once its error is lo
 ## in frame `bx` of the top's. `fl`: a storey's height.
 ## { id, plan, square, stall, s, len, wid, top, xf }: `s` is the side of the
 ## block (its own z, 1 or -1) the square is on.
-static func room_for(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, h: float, row: int, bx: Transform3D, fl: float) -> Dictionary:
+static func room_for(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, h: float, row: int, bx: Transform3D, fl: float,
+		n := -1, picks = null) -> Dictionary:
 	if off:
 		return {}
 	var reach := float(((q.get("life", {}) as Dictionary).get("market", {}) as Dictionary).get("shop_reach_m", 6.0))
@@ -58,7 +62,11 @@ static func room_for(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float,
 			# The stalls stand down the square's two sides in turn (QuarterLife.market_stalls).
 			var sgn := -1.0 if i % 2 == 0 else 1.0
 			var gap := sgn * rel.dot(along) - float(sq.width) * 0.5 - w * 0.5
-			if gap < 0.0 or gap > reach:
+			if picks is Dictionary:
+				# Issue #1253: the quarter chose one lot a stall (scout, picked).
+				if gap < 0.0 or int((picks as Dictionary).get("%s/%d" % [str(sq.id), i], -1)) != n:
+					continue
+			elif gap < 0.0 or gap > reach:
 				continue
 			var plan := BuildingPlan.read(id)
 			var why := _unfit(plan, id, dp, w, h, fl)
@@ -75,6 +83,73 @@ static func room_for(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float,
 				"top": float(plan.get("height", fl)),
 				"xf": Transform3D(Basis(Vector3(0, 0, s), Vector3.UP, Vector3(-s, 0, 0)), Vector3(0, 0, s * (w * 0.5 - float(plot[0])))) }
 	return {}
+
+
+## Issue #1253: one lot a stall. The quarter walks its lots once with nothing
+## built (HeightsCity.quarter's scout pass) and offers each one here: `best`
+## keeps, a stall that asks for a shop, the nearest lot on that stall's side of
+## its square, in its row, that the plan fits ({ "<square>/<stall>": { n, gap } }),
+## and the nearest lot of any kind ("near/<square>/<stall>": gap): a shop is
+## the lot on the square, never one behind a neighbour.
+## `h`: the lot's height as a shop house (a home's lot is raised to a block).
+static func scout(best: Dictionary, q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, h: float, row: int, fl: float, n: int) -> void:
+	if off:
+		return
+	var reach := float(((q.get("life", {}) as Dictionary).get("market", {}) as Dictionary).get("shop_reach_m", 20.0))
+	for sq: Dictionary in q.get("squares", []):
+		if str(sq.kind) != "market":
+			continue
+		var out: Vector2 = sq.out
+		if absf(u.dot(out)) < 0.999:
+			continue
+		var rel: Vector2 = p - (sq.at as Vector2)
+		if rel.dot(out) < 0.0 or rel.dot(out) > float(sq.depth):
+			continue
+		var list: Array = (sq.cfg as Dictionary).get("stalls", [])
+		for i in list.size():
+			var id := str((list[i] as Dictionary).get("shop", ""))
+			if id == "" or row != int(sq.ring) * 2 + (0 if i < 2 else 1):
+				continue
+			var sgn := -1.0 if i % 2 == 0 else 1.0
+			var gap := sgn * rel.dot(sq.along as Vector2) - float(sq.width) * 0.5 - w * 0.5
+			if gap < 0.0 or gap > reach:
+				continue
+			var key := "%s/%d" % [str(sq.id), i]
+			# The nearest lot of any kind: a shop behind a neighbour would open onto its wall.
+			if not best.has("near/" + key) or gap < float(best["near/" + key]):
+				best["near/" + key] = gap
+			if _unfit(BuildingPlan.read(id), id, dp, w, h, fl) != "":
+				continue
+			if not best.has(key) or gap < float(best[key].gap):
+				best[key] = { "n": n, "gap": gap }
+
+
+## The scout's choice as { "<square>/<stall>": lot n }: a lot takes one shop
+## (the nearer stall's). A stall that asked and found no lot keeps its stall,
+## with an error.
+static func picked(best: Dictionary, q: Dictionary) -> Dictionary:
+	var out := {}
+	var taken := {}
+	var keys := best.keys().filter(func(k): return not str(k).begins_with("near/") and float(best[k].gap) <= float(best["near/" + str(k)]) + 0.01)
+	keys.sort_custom(func(a, b): return float(best[a].gap) < float(best[b].gap) or (float(best[a].gap) == float(best[b].gap) and str(a) < str(b)))
+	for key: String in keys:
+		var n := int(best[key].n)
+		if not taken.has(n):
+			taken[n] = true
+			out[key] = n
+	if off:
+		return out
+	for sq: Dictionary in q.get("squares", []):
+		if str(sq.kind) != "market":
+			continue
+		var list: Array = (sq.cfg as Dictionary).get("stalls", [])
+		for i in list.size():
+			var key := "%s/%d" % [str(sq.id), i]
+			var id := str((list[i] as Dictionary).get("shop", ""))
+			if id != "" and not out.has(key) and not _refused.has(key):
+				_refused[key] = true
+				push_error("HeightsPlans: %s stall %d keeps its stall: the lot beside the square does not take plan '%s'" % [str(sq.id), i + 1, id])
+	return out
 
 
 ## Why plan `id` can not go in a block `dp` deep, `w` wide and `h` tall ("" when it can).
@@ -147,13 +222,20 @@ static func build(kit, mats: LookMaterials, at: Transform3D, room: Dictionary, l
 	# Its front, on the block's end wall: the chunk kit's shop recipe.
 	kit._xf = at
 	var face: Transform3D = Chunks.face_of(2 if float(room.s) > 0.0 else 3, lx, lz)[0]
-	var wide := float(room.wid) - 1.7
-	for d: Dictionary in (room.plan as Dictionary).get("doors", []):
-		if str(d.get("face", "")) == "+x":
-			wide = float(d.get("half", wide * 0.5)) * 2.0 + 0.6
+	var wide := opening(room) + 0.6
 	for e: Array in Chunks.recipe("shop").get("front", []):
 		Chunks.hang(kit, c, str(e[0]), face * Transform3D(Basis.IDENTITY, Vector3(0, 0, float(e[1]))), wide, lz, h)
 	kit._xf = at
+
+
+## How wide the room's open front is: its plan's door on +x (HeightsSigns
+## hangs a walk-in's signs clear of it).
+static func opening(room: Dictionary) -> float:
+	var wide := float(room.wid) - 2.3
+	for d: Dictionary in (room.plan as Dictionary).get("doors", []):
+		if str(d.get("face", "")) == "+x":
+			wide = float(d.get("half", wide * 0.5)) * 2.0
+	return wide
 
 
 ## The room as its square's life needs it (QuarterLife), in the top's frame:

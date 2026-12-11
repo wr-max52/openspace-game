@@ -456,7 +456,23 @@
       8.0,
       16.0
     ],
-    "min_h": 30.0
+    "min_h": 30.0,
+    "foot": {
+      "note": "Issue #1255: what a tower meets its street with, by its look. stone: an arcade of dressed-stone piers `deep` m off the shaft under a lintel at `h`. noir and the market: round stilts and a neon ring at `h`. works: a loading dock (`dock_h` high, `dock_deep` deep) beside the door with a roller door, steps and a canopy. Far, each is one box (the lintel, the ring, the dock).",
+      "h": 7.0,
+      "deep": 1.4,
+      "pier": 0.8,
+      "dock_h": 1.2,
+      "dock_deep": 2.6
+    },
+    "crown": {
+      "note": "Issue #1255: what stands on a tower's top, one of four by its own hash: a pergola terrace, a lit sign box, a stack with a lit band, a tank farm. Far, one box each."
+    },
+    "middle": {
+      "note": "Issue #1255: near only. lobby_share of the towers have a lit sky lobby band over a ledge half way up the first section; balcony_share have balconies on some floors of one face; a works tower has two pipes up its back.",
+      "lobby_share": 0.6,
+      "balcony_share": 0.55
+    }
   },
   "skyway": {
     "note": "The one-level highway and its merge ramps: a deck slab, kerbs with a glow strip, lane dashes, and a pier under it every pillar_every m where it runs over open ground. A stretch more than bury_m inside rock is left out (a tunnel, later). In the game (heights.gd) a merge ramp's spiral stands on a core [m, m], with an arm [deep, wide] under its lane every arm_every pieces; a ramp lies on the ground from the first point it comes within ramp_foot_m of it (its run out is an apron along the valley road), and has no kerb where it is under ramp_kerb_off_m over the ground.",
@@ -567,6 +583,37 @@
       1.3
     ],
     "alley_share": 0.06,
+    "paths": {
+      "note": "Issue #1260: a stair path a wedge up through the belt (HeightsPaths, src/systems/world/heights_paths.gd), from the belt's outer edge to a gap in the first shelf's rail. A flight crosses each row of shacks and rises one of their floors; a landing lies in the lane between rows, where the path steps side_m sideways; foot_flights more flights climb between two blocks of the foot row to the shelf. `big_radius_m`: a rock at least this wide is a centre and has a path a wedge; a smaller one (a village) has `village` of them. up to `tries` places are tried each side of a wedge's middle (never past the wedge), try_m apart, for a way between the foot row's blocks that is off the gate, the roads, the lifts and the caves; a wedge with none gives its path to the nearest wedge with room, never two within apart_m. `riser_m`: the tallest step; `tread_min_m`: the shortest. `side_m`: how far a landing steps sideways, least and most; `side_clear_m`: what stays clear each side of the foot's flights, between the blocks; `reach_m`: how far either side of its foot it may wander. `slant`: the most the rock's foot may slant across a path (metres a metre): past it the rows step back from each other and no landing fits the lane. `stub_m`: how far past a flight a landing may reach for a roof to bridge to. `front_gap_m`: how far a landing reaches in to the fronts that open onto it. `clear_m`: what stays clear over it. `flank_m`: a shack this near a flight is beside it. `margin_m`: how far a shack's roof sheet and shoved floors may reach past its box. `bridge_every`: a plank bridge to a roof at every so many landings; `lamp_every`: a lamp. `tread`: which of `walls` the treads and landings are. `top_out_m`: how far the top landing stands out from the shelf's edge. `gone_share`: the most of a wedge's stacks a path may take out (the test's).",
+      "on": true,
+      "big_radius_m": 200.0,
+      "village": 2,
+      "width_m": 1.3,
+      "front_gap_m": 0.15,
+      "riser_m": 0.28,
+      "tread_min_m": 0.26,
+      "foot_flights": 2,
+      "tries": 400,
+      "apart_m": 45.0,
+      "try_m": 0.5,
+      "side_m": [2.6, 4.2],
+      "side_clear_m": 0.05,
+      "slant": 0.12,
+      "stub_m": 2.2,
+      "reach_m": 6.0,
+      "clear_m": 2.2,
+      "flank_m": 1.6,
+      "margin_m": 0.45,
+      "rail_h": 1.0,
+      "top_out_m": 1.5,
+      "top_proud_m": 0.06,
+      "bridge_every": 2,
+      "lamp_every": 2,
+      "line_h": 3.3,
+      "mouth_m": 3.4,
+      "tread": 0,
+      "gone_share": 0.05
+    },
     "lot_seat_m": 0.3,
     "lot_note": "Issue #1157: an alley's empty lot where the ground falls no more than lot_seat_m across it takes a street scene (HeightsCity.shanty `lots`).",
     "floor_m": 2.6,

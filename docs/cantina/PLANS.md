@@ -278,6 +278,40 @@ vendor move behind the shop's counter; nothing about trading changes.
 - **Not yet.** A plan in a home, a tower or a square of its own in the
   Heights (#1253 to #1255).
 
+## The market squares' shop houses
+
+Issue #1253. Three more shop plans, each a different room: `food_shop` (5.5 by
+6.5: a counter across the room, a stepped rack by the front), `gear_shop` (5 by
+6: a counter across the back, a tall rack and a workbench) and `cloth_shop`
+(5.5 by 7: a cutting table down the middle, bolts on both side walls). A
+market's stall names one with `"shop"`, as the corner shop.
+
+- **One lot a stall.** The quarter walks its lots once with nothing built and
+  each stall's shop takes the nearest lot on its side of the square, in its
+  row, within `shop_reach_m`, that the plan fits (`HeightsPlans.scout`,
+  `picked`). Stalls 1 and 2 are the first row either side, 3 and 4 the second.
+- **A home's lot becomes a shop house:** a block of three storeys in the stone
+  look on the home's own footprint, the shop in its ground-floor corner.
+- **A square keeps two stalls in the open.** The test checks it.
+- **No lot, no shop:** the stall stays, with an error. Try another stall of the
+  square (the other side, the other row) or a smaller plan.
+
+## A garage on a speeder square
+
+Issue #1254. Three plans of kind `garage`: `garage_two_bay` (9 by 12, two bays
+between piers), `garage_bench` (8 by 11, a shutter half down over the second
+bay) and `garage_shed` (8.5 by 9, one wide bay and a tin lean-to). A speeder
+square of `city_life` names one with `"garage"`, and a speeder for its lift
+with `"lift": [model, paint]`.
+
+- The stall (`SpeederStall`) is then the garage: the plan's boxes are its
+  colliders, `keeper` is where the seller or tuner stands, `counter_front`
+  where you do, and `bay` (on the forecourt, outside the bays) the pad your
+  speeder is worked on. The shop and its [E] do not change.
+- `QuarterLife.garage_frame` stands it at the back of its square, its bays to
+  the street; a seller's stands clear of its line of speeders.
+- A plan adds `lift`: where the speeder on the lift sits.
+
 ## A shop on a house lot of a town
 
 The other way in (`src/systems/planets/town_plans.gd`), for a town TownGen
