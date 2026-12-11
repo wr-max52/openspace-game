@@ -147,13 +147,20 @@ static func build(kit, mats: LookMaterials, at: Transform3D, room: Dictionary, l
 	# Its front, on the block's end wall: the chunk kit's shop recipe.
 	kit._xf = at
 	var face: Transform3D = Chunks.face_of(2 if float(room.s) > 0.0 else 3, lx, lz)[0]
-	var wide := float(room.wid) - 1.7
-	for d: Dictionary in (room.plan as Dictionary).get("doors", []):
-		if str(d.get("face", "")) == "+x":
-			wide = float(d.get("half", wide * 0.5)) * 2.0 + 0.6
+	var wide := opening(room) + 0.6
 	for e: Array in Chunks.recipe("shop").get("front", []):
 		Chunks.hang(kit, c, str(e[0]), face * Transform3D(Basis.IDENTITY, Vector3(0, 0, float(e[1]))), wide, lz, h)
 	kit._xf = at
+
+
+## How wide the room's open front is: its plan's door on +x (HeightsSigns
+## hangs a walk-in's signs clear of it).
+static func opening(room: Dictionary) -> float:
+	var wide := float(room.wid) - 2.3
+	for d: Dictionary in (room.plan as Dictionary).get("doors", []):
+		if str(d.get("face", "")) == "+x":
+			wide = float(d.get("half", wide * 0.5)) * 2.0
+	return wide
 
 
 ## The room as its square's life needs it (QuarterLife), in the top's frame:

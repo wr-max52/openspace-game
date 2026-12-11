@@ -153,6 +153,7 @@ func _start() -> void:
 		else:
 			q = quarter_of(c, sp, e, town, data.get("crown", {}), life_of(planet, str(c.id)))
 		if not q.is_empty():
+			q["id"] = str(c.id)         # issue #1263: which centre's top it is (how it signs)
 			e["quarter"] = q
 		var w := way_of(c, sp, m)
 		if not w.is_empty():

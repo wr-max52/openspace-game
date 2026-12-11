@@ -37,6 +37,7 @@ const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const Facade := preload("res://src/systems/world/heights_facade.gd")
 const Chunks := preload("res://src/systems/world/heights_chunks.gd")
 const Plans := preload("res://src/systems/world/heights_plans.gd")
+const Signs := preload("res://src/systems/world/heights_signs.gd")
 ## How far in from a shelf's edge its rail stands.
 const EDGE_M := 1.4
 
@@ -434,9 +435,12 @@ static func _in_ways(arcs: Array, a: float, margin: float) -> bool:
 ## with the street behind it (no parapet, nothing on the roof). `room` (issue
 ## #1252, HeightsPlans.room_for): a plan stands in a corner of its ground floor,
 ## so only its body over that floor is built and collided with here, and the
-## caller builds the rest (HeightsPlans.build).
+## caller builds the rest (HeightsPlans.build). `signs` (issue #1263,
+## HeightsSigns: { way, b, open, across, lane, kind, walls }): its signs are
+## its bustle's, near and far, in place of the scheme's own; it is given back
+## `plan` (what it carries) and `n` (how many).
 static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: float, h: float,
-		style: String, i: int, plaza := false, far := false, room := {}) -> void:
+		style: String, i: int, plaza := false, far := false, room := {}, signs := {}) -> void:
 	var d := data()
 	var fl := float(d.floor_m)
 	var noir := is_noir(style)
@@ -467,7 +471,7 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 			if _h(i, st, 12) > 0.2:
 				kit.part(lit, kit.window_glow, Vector3(lx * 0.5 + 0.03, st * fl + 1.6, 0))
 			st += 1
-		if noir and _h(i, 5, 0) < float(nr.sign_share):
+		if noir and signs.is_empty() and _h(i, 5, 0) < float(nr.sign_share):
 			var fh := snappedf(clampf(3.0 + _h(i, 6, 0) * 6.0, 3.0, maxf(3.0, h - 5.0)), 0.5)
 			var fz := lz * 0.5 - 0.7 if _h(i, 7, 0) < 0.5 else -lz * 0.5 + 0.7
 			kit.part(kit.box(0.25, fh, 0.9), neon(mats, i, style), Vector3(lx * 0.5 + 0.6, 3.4 + fh * 0.5, fz))
@@ -477,6 +481,9 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 				for e in [-1.0, 1.0]:
 					kit.part(kit.box(0.1, h - 3.4, 0.1), fs.neon, Vector3(lx * 0.5 + 0.05, 3.4 + (h - 3.4) * 0.5, e * (lz * 0.5 + 0.05)))
 			_district_block(kit, mats, nr, style, lx, lz, h, i, plaza, true, 0.0)
+		if not signs.is_empty():
+			_block_signs(kit, mats, style, i, lx, lz, h, clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0), wall, signs,
+				{ "noir": noir, "plaza": plaza, "stack": nr.has("stack_share") and not plaza and _h(i, 20, 0) < float(nr.stack_share) }, true)
 		return
 	var every := maxi(1, int(d.block.ledge_floors))
 	var accent := part_mat(mats, style, "accent")
@@ -518,6 +525,17 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var pane_end: Mesh = kit.box(1.3, 0.8, 0.06)
 	var mull_v: Mesh = kit.box(0.03, 0.8, 0.05)
 	var n := maxi(1, int(lz / 3.6))
+	if not signs.is_empty():
+		# Issue #1263: its signs are its bustle's chunks, not the scheme's shares.
+		signed = false
+		for sk in ["blade", "banner", "glyph", "roof_sign"]:
+			fs[sk] = false
+		fs["sign_off"] = true
+		var vent := 0.0
+		if noir and h > fl * 3.0 and _h(i, 11, 0) < float(nr.get("vent_share", 0.0)):
+			vent = 1.0 if _h(i, 12, 0) < 0.5 else -1.0
+		blade_z = Signs.blade_z(_block_signs(kit, mats, style, i, lx, lz, h, dz, wall, signs,
+			{ "noir": noir, "plaza": plaza, "stack": stack, "rib": noir and bool(fs.rib), "vent": vent, "n": n }, false))
 	var escape_col := Facade.block_front(kit, pal, fs, lx, lz, h, fl, dz, n, noir, plaza, blade_z, busy, stack,
 		noir and nr.has("awning_share"), 0.0 if room.is_empty() else float(room.s))
 	var storey := 0
@@ -567,6 +585,30 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		kit.part(kit.box(1.4, 1.0, 0.6), trim, Vector3(lx * 0.1, vy, vs * (lz * 0.5 + 0.3)))
 		kit.part(kit.box(1.0, 0.6, 0.06), kit.metal, Vector3(lx * 0.1, vy, vs * (lz * 0.5 + 0.63)))
 	_district_block(kit, mats, nr, style, lx, lz, h, i, plaza, false, dz)
+
+
+## Issue #1263: a block's signs by its bustle (`signs`, as block takes it; `o`:
+## what else HeightsSigns.block_plan asks of the block), planned and hung in
+## the kit's frame in the look's own materials. `far`: only what reads far off.
+## The plan, also left in `signs` (`plan`, `n`).
+static func _block_signs(kit, mats: LookMaterials, style: String, i: int, lx: float, lz: float, h: float, dz: float,
+		wall: Material, signs: Dictionary, o: Dictionary, far: bool) -> Array:
+	var way := str(signs.get("way", style))
+	for key in ["open", "across", "lane"]:
+		o[key] = float(signs.get(key, 0.0))
+	var plan := Signs.block_plan(way, i, lx, lz, h, dz, float(signs.get("b", 0.0)), o)
+	signs["plan"] = plan
+	signs["n"] = plan.size()
+	if plan.is_empty():
+		return plan
+	var pal := facade_pal(kit, mats, style)
+	var walls: Array = signs.get("walls", [])
+	if walls.is_empty():
+		walls = [wall_mat(mats, style, i + 3), wall_mat(mats, style, i + 5)]
+	var c := Chunks.paints(pal, i, wall, pal.trim)
+	c["x"] = Signs.paint_x(kit, pal, way, int(signs.get("kind", Signs.kind_of(i))), walls)
+	Signs.hang(kit, c, plan, lx, lz, h, far)
+	return plan
 
 
 ## What a district adds to a block (`nr`: look_of its style): see the top of
@@ -893,14 +935,16 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 ## the rim) }. `keep`: as the shanty's. Near, a home is solid (a box, two with
 ## an upper storey). `far`: one plain box a home. `only`: one wedge of it.
 ## { homes, boxes: [[Transform3D in the rock's frame, size]], shops: the rooms
-## its blocks gave to a plan (HeightsPlans.record) } of what it built.
+## its blocks gave to a plan (HeightsPlans.record), signs: [{ row, b, n, block }]
+## a building it built near (issue #1263: its bustle and how many signs it
+## carries), walkins: [{ plan, over, blade, beside }] } of what it built.
 static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, seed: int,
 		far := false, only := -1, keep = []) -> Dictionary:
 	var d := data()
 	var qd: Dictionary = d.quarter
 	use_frame(frame)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
-	var out := { "homes": 0, "boxes": [], "yards": [], "shops": [] }
+	var out := { "homes": 0, "boxes": [], "yards": [], "shops": [], "signs": [], "walkins": [] }
 	var rect: Rect2 = q.rect
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
@@ -1144,17 +1188,41 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		# floor to a shop (a stall's "shop": HeightsPlans).
 		var fl := float(data().floor_m)
 		var room := Plans.room_for(q, p, u, dp, w, h, int(lot.get("row", 0)), bx, fl)
+		# Issue #1263: its bustle, and two more of the row's walls for a gable
+		# advert (painted in the street's own paints, near and far).
+		var sg := _quarter_signs(q, p, u, dp, w, lot, bx, not room.is_empty())
+		if not sg.is_empty():
+			sg["walls"] = [wall_mat(mats, "stone", int(picks[(n + 1) % picks.size()]) % ws.size()),
+				wall_mat(mats, "stone", int(picks[(n + 2) % picks.size()]) % ws.size())]
+			if not room.is_empty():
+				sg["kind"] = Signs.kind_of_room(q, room, bi)
 		if far:
 			kit.part(kit.box(dp, h, w), wm, Vector3(0, h * 0.5, 0))
+			if not sg.is_empty():
+				_block_signs(kit, mats, "stone", bi, dp, w, h, 0.0, wm, sg, {}, true)
 		else:
 			# One collider a block: its body. (The parapet's four are on a roof
 			# nobody walks; render rules, few colliders.)
 			var s0: int = (kit._solids as Array).size()
-			block(kit, mats, frame * bx, dp, w, h, "stone", bi, false, false, room)
+			block(kit, mats, frame * bx, dp, w, h, "stone", bi, false, false, room, sg)
 			(kit._solids as Array).resize(s0 + 1)
+			var marks := 0
 			if not room.is_empty():
-				Plans.build(kit, mats, frame * bx, room, dp, w, h, fl, bm if bm != null else wm,
-					Chunks.paints(facade_pal(kit, mats, "stone"), n, wm, door_mat(kit, n)))
+				var paints := Chunks.paints(facade_pal(kit, mats, "stone"), n, wm, door_mat(kit, n))
+				if not sg.is_empty():
+					paints["x"] = Signs.paint_x(kit, facade_pal(kit, mats, "stone"), str(sg.way), int(sg.kind), sg.walls)
+				Plans.build(kit, mats, frame * bx, room, dp, w, h, fl, bm if bm != null else wm, paints)
+				if not sg.is_empty():
+					# A walk-in is marked: the sign over its door (the plan's front), a
+					# blade and an arrow or a banner beside it.
+					var mark := Signs.walk_in(kit, paints, Chunks.face_of(2 if float(room.s) > 0.0 else 3, dp, w)[0], dp,
+						Plans.opening(room), h)
+					mark["plan"] = str(room.id)
+					(out.walkins as Array).append(mark)
+					for mk in ["over", "blade", "beside"]:
+						marks += 1 if str(mark[mk]) != "" else 0
+			if not sg.is_empty():
+				(out.signs as Array).append({ "row": int(lot.get("row", 0)), "b": float(sg.b), "n": int(sg.get("n", 0)) + marks, "block": true })
 		if room.is_empty():
 			(out.boxes as Array).append([bx * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(dp, h, w)])
 		else:
@@ -1165,8 +1233,30 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 			(out.shops as Array).append(Plans.record(room, bx))
 		return
 	# Its street: the pair of rows it stands in (they face the same lane).
-	for b in home(kit, mats, dp, w, h, n, (int(lot.get("row", 0)) + 1) / 2, kind, y, far, float(lot.get("lane", 0.0))):
+	var sgh := {} if far else _quarter_signs(q, p, u, dp, w, lot, bx, false)
+	for b in home(kit, mats, dp, w, h, n, (int(lot.get("row", 0)) + 1) / 2, kind, y, far, float(lot.get("lane", 0.0)),
+			float(sgh.get("b", -1.0)), str(sgh.get("way", ""))):
 		(out.boxes as Array).append([bx * (b[0] as Transform3D), b[1]])
+	if not sgh.is_empty():
+		(out.signs as Array).append({ "row": int(lot.get("row", 0)), "b": float(sgh.b), "n": home_signs, "block": false })
+
+
+## Issue #1263: a quarter building's bustle and what its signs need to know of
+## its street (HeightsSigns.quarter): { b, open, way, across (the wall street
+## before a first-row block, to a pole by the town's wall; none round a
+## corner, where the street turns), lane }. {} with the signs off.
+static func _quarter_signs(q: Dictionary, p: Vector2, u: Vector2, dp: float, w: float, lot: Dictionary, bx: Transform3D, walk_in: bool) -> Dictionary:
+	if Signs.off or Facade.off:
+		return {}
+	var qd: Dictionary = data().quarter
+	var row := int(lot.get("row", 0))
+	var sg := Signs.quarter(q, p, u, dp, w, row, bx, float(qd.wall_street_m), float(qd.avenue_m) * 0.5, walk_in)
+	sg["way"] = Signs.quarter_way(q)
+	if row == 0 and absf(absf(u.x) - absf(u.y)) > 0.999:
+		sg["across"] = float(qd.wall_street_m) - 0.5
+	elif row > 0:
+		sg["lane"] = float(lot.get("lane", 0.0))
+	return sg
 
 
 ## Which of the quarter's walls home `i` on street `street` wears: a street
@@ -1222,9 +1312,13 @@ static func body_shadows_only(root: Node3D) -> int:
 ## barrel roof), round (a drum under a dome). `street`: which of the quarter's
 ## streets it is on (home_spec: its wall); `ground_y`: the floor it stands on,
 ## in the frame. `far`: one plain box in the same wall. What stands in the
-## ship's ground: [[Transform3D in the home's frame, size]].
+## ship's ground: [[Transform3D in the home's frame, size]]. `bustle` (issue
+## #1263; -1: not known) leans its signs' weights, `way` paints them
+## (HeightsSigns); `home_signs` is how many the last home built carries.
+static var home_signs := 0
 static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: int, street: int, kind: String,
-		ground_y: float, far := false, lane := 0.0) -> Array:
+		ground_y: float, far := false, lane := 0.0, bustle := -1.0, way := "") -> Array:
+	home_signs = 0
 	var qd: Dictionary = data().quarter
 	var out: Array = [[Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(lx, h, lz)]]
 	var mat := home_mat(mats, i, street, ground_y)
@@ -1251,7 +1345,8 @@ static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: in
 		var hb := h - 0.6 if kind == "long" else h
 		kit.part(kit.box(lx, hb, lz), mat, Vector3(0, hb * 0.5, 0))
 		out[0] = [Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(lx, hb, lz)]
-		var plan := Chunks.home_plan(i, kind, street, lz, hb, dz, lane)
+		var plan := Chunks.home_plan(i, kind, street, lz, hb, dz, lane, bustle)
+		home_signs = Signs.count_home(plan)
 		var roof_at := Transform3D(Basis.IDENTITY, Vector3(0, hb, 0))
 		var roof_w := lz
 		var roof_d := lx
@@ -1291,6 +1386,8 @@ static func home(kit, mats: LookMaterials, lx: float, lz: float, h: float, i: in
 				kit.part(kit.box(pt, ph, lz - 2.0 * pt), mat, Vector3(front - pt * 0.5, hb + ph * 0.5, 0))
 				kit.part(kit.box(pt, ph, lz - 2.0 * pt), mat, Vector3(-front + pt * 0.5, hb + ph * 0.5, 0))
 		var paints := Chunks.paints(facade_pal(kit, mats, "stone"), i, mat, door_mat(kit, i))
+		if way != "":
+			paints["x"] = Signs.paint_x(kit, facade_pal(kit, mats, "stone"), way, Signs.kind_of(i))
 		if Facade.off:
 			Chunks.hang(kit, paints, "panel", TownBuildings.on_wall(front, 0, dz))
 			if kind == "long":
@@ -1655,8 +1752,18 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				base_y = floorf(lo * 10.0) / 10.0
 				hb = hgt - base_y
 			var bx := Transform3D(Basis(Vector3.UP, -ac), Vector3(p.x, base_y, p.y))
+			# Issue #1263: its bustle (a ramp's foot or a lift's landing near it on
+			# its shelf) and the street before it, for its signs.
+			var sg := {}
+			if mine and not Signs.off and not Facade.off and (Signs.cfg().get("ways", {}) as Dictionary).has(st):
+				var on_street := k < 0 or room < float(bk.second_row_shelf) or _h(n_id, 5, 21) >= 0.62
+				sg = Signs.shelf(st, ac, half, rm, ways + ((tiers[k].smooth as Array) if k >= 0 else []), land_arcs.get(k, []), on_street)
+				sg["way"] = st
+				if k >= 0 and on_street and not _in_ways(land_arcs.get(k, []), ac, half + 0.02):
+					var rail_p: Vector2 = (tiers[k].centre as Vector2) + Vector2.from_angle(ac) * (RockMountain.wall(tiers[k], ac, y) - EDGE_M)
+					sg["across"] = snappedf((rail_p - p).length() - depth * 0.5 - 0.4, 0.2)
 			if mine:
-				block(kit, mats, frame * bx, depth, wz, hb, st, n_id, plaza, far)
+				block(kit, mats, frame * bx, depth, wz, hb, st, n_id, plaza, far, {}, sg)
 				boxes.append([bx * Transform3D(Basis.IDENTITY, Vector3(0, hb * 0.5, 0)), Vector3(depth, hb, wz)])
 			out.blocks += 1
 			var front_i := -1
@@ -1671,7 +1778,7 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 			# through it.
 			var blk: Dictionary = look_of(st) if is_noir(st) else {}
 			var open_street := k >= 0 and (room < float(bk.second_row_shelf) or _h(n_id, 5, 21) >= 0.62)
-			if mine and not far and open_street:
+			if mine and not far and open_street and not Signs.has(sg.get("plan", []), "street"):
 				var rail_at: Vector2 = (tiers[k].centre as Vector2) + Vector2.from_angle(ac) * (RockMountain.wall(tiers[k], ac, y) - EDGE_M)
 				var across := snappedf((rail_at - p).length() - depth * 0.5 - 0.4, 0.2)
 				var fpal := facade_pal(kit, mats, st)
@@ -1718,7 +1825,13 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 				var bx2 := Transform3D(Basis(Vector3.UP, -ac), Vector3(q.x, y, q.y))
 				var kept2 := in_keep(keep, q, ac, Vector2(d2, wz) * 0.5, y + h2, true)
 				if mine and not kept2:
-					block(low_kit if low_kit != null and y + h2 < low_y else high, mats, frame * bx2, d2, wz, h2, st, n_id + 500, false, far)
+					# (The lower row's doors are on the street along the edge.)
+					var sg2 := {}
+					if not sg.is_empty():
+						sg2 = Signs.shelf(st, ac, half, (q - oc).length(), tiers[k].smooth, land_arcs.get(k, []), true)
+						sg2["way"] = st
+						sg2["across"] = snappedf(street_w + 0.2, 0.2)
+					block(low_kit if low_kit != null and y + h2 < low_y else high, mats, frame * bx2, d2, wz, h2, st, n_id + 500, false, far, {}, sg2)
 					boxes.append([bx2 * Transform3D(Basis.IDENTITY, Vector3(0, h2 * 0.5, 0)), Vector3(d2, h2, wz)])
 				if not kept2:
 					# (The row behind now looks onto an alley: its street is to this one's back.)
