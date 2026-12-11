@@ -72,6 +72,16 @@
     },
     "tint": { "body": "#5a5650", "trim": "#c9a26a", "tank": "#8a3a22", "glow": "#7fd8ff", "arc": "#a8e4ff" }
   },
+  "club_bottle": {
+    "note": "The club crowd's bottle in the right fist (NpcBody._hold_bottle; the mesh is CantinaDressing.bottle_mesh). 'scale': the counter's bottle shrunk to a beer's size so a fist closes round it. 'grip': where the fist's bar sits on the bottle (its own space, base at 0, before scale): round the body under the shoulder. The bottle stands up the bar, out past the thumb.",
+    "hold_3p": {
+      "scale": 0.75,
+      "grip": [0.0, 0.13, 0.0],
+      "hands": {
+        "r": { "radius": 0.046, "curl": [1.0, 1.0, 1.0, 1.0], "thumb": "wrap", "thumb_radius": 0.05 }
+      }
+    }
+  },
   "rifle_blaster": {
     "model": "res://assets/gear/rifle.glb",
     "scale": 1.0,
