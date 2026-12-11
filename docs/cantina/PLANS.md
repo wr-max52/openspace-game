@@ -226,3 +226,56 @@ a `resort`: a plan cantina on its beach with a few houses behind it.
 - **Keep it out of a fight.** Put it farther from any outpost's posts than a
   trooper sees a vehicle plus what he will chase (`outpost_trooper.json`):
   `tests/test_island_resort.gut.gd` checks the far isle's.
+
+## A plan that is not a cantina: a shop in a block
+
+Issue #1252. The format above is any walk-in building's. A plan says what it
+is with `"kind"`: `cantina` (the default, every file in
+`content/core/cantinas/`), `shop`, `garage` or `atrium`. The other kinds live
+in `content/core/buildings/<plan>.json` and `content/look/buildings/<plan>.json`
+and ask for none of the cantina's ids or people. `BuildingPlan`
+(`src/systems/planets/building_plan.gd`) reads either folder.
+
+The first one is `corner_shop`. Copy it. What a shop adds to the shape file:
+
+- `height`: how tall the plan is. It must fit under one storey.
+- `keeper`, `keeper_face`: where the keeper stands and what they look at.
+- `counter_front`: where you stand to trade.
+- `patrons`: `[{ pos, face }]`, where a market's patron stands instead of at
+  the stall.
+- `wares`: `[{ on: <box id>, face }]`, the tops the stall's own wares lie on.
+  `face` is the customer's side of it.
+
+**Asking for one.** A market stall in a centre's `city_life` block:
+
+```json
+{ "vendor": "food_stall", "wares": "food", "shop": "corner_shop" }
+```
+
+The block whose end wall stands within `market.shop_reach_m` of that stall's
+side of the square gives the corner of its ground floor to the plan
+(`HeightsPlans`, `src/systems/world/heights_plans.gd`). The block keeps its
+place, its size and every storey over the first. The stall's keeper, post and
+vendor move behind the shop's counter; nothing about trading changes.
+
+- **The fit.** The plan's length lies along the block's front, its open front
+  (`+u`) on the block's end wall, facing the square. Its width must fit the
+  block's depth, its height one storey, and 2.6 m of ground floor is left
+  beside it. No block in reach, or a plan that does not fit, and the stall
+  stands in the square as before, with an error naming why.
+- **Solid.** The block's body over the room, what is left of its ground floor
+  and the plan's walls and furniture are each one collider and one box of the
+  ship's ground, so the room is hollow and roofed. A plan with a `ramp` or a
+  `ring` does not go in a block yet.
+- **The ceiling.** The storey above is the room's roof, but a block wears a
+  ledge round its first storey whose slab runs through the block from 3.09 m
+  up: give the look a ceiling piece under that.
+- **The look.** The plan's look file, drawn into the block's own wedge of the
+  city (no new node). `stone` is the block's ground-floor finish. The shop's
+  front takes the chunk kit's `shop` recipe
+  (`content/look/heights_chunks.json`): an awning, a sign, a pot, crates.
+  The wares and the room's one light come with the square (`QuarterLife`).
+- **Not yet.** A plan in a box of a town layout, in a home, a tower or a
+  square of its own (issue #1252's second half, #1253 to #1255).
+
+`tests/test_building_plan.gut.gd` checks the shop; add your plan to it.

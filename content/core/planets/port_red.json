@@ -885,10 +885,10 @@
       "street_scenes": { "note": "Issue #1157: chai carts, smokers, trash heaps, water taps, wall shrines, pocket gardens and buskers on the streets, about one every 50 m (content/core/planets/street_scenes.json; this block is laid over it)." },
       "square_in_m": 170.0,
       "wake_m": 120.0,
-      "market": { "stall_size": [1.0, 1.1, 3.6], "keeper": "red_local_merchant", "patron": "red_local_patron" },
+      "market": { "stall_size": [1.0, 1.1, 3.6], "keeper": "red_local_merchant", "patron": "red_local_patron", "shop_reach_m": 6.0 },
       "squares": [
         { "id": "north_market", "kind": "market", "side": "north", "at_m": -45.0, "ring": 0, "width_m": 16.0, "patrons": 3,
-          "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "wares": "pottery" }, { "vendor": "gear_trader", "wares": "gear" }, { "wares": "produce" }] },
+          "stalls": [{ "vendor": "food_stall", "wares": "food", "shop": "corner_shop", "note": "Issue #1252: this stall's keeper trades from a walk-in shop in the corner of the block beside the square (content/core/buildings/corner_shop.json; HeightsPlans). `shop_reach_m` in `market`: how near that block's end wall must stand." }, { "wares": "pottery" }, { "vendor": "gear_trader", "wares": "gear" }, { "wares": "produce" }] },
         { "id": "south_market", "kind": "market", "side": "south", "at_m": 45.0, "ring": 0, "width_m": 16.0, "patrons": 3,
           "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "vendor": "garment_merchant", "wares": "fabric" }, { "wares": "spice" }, { "wares": "water" }] },
         { "id": "south_west_market", "kind": "market", "side": "south", "at_m": -125.0, "ring": 0, "width_m": 16.0, "patrons": 2,

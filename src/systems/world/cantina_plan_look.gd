@@ -39,7 +39,7 @@ const TownVilla := preload("res://src/systems/world/town_villa.gd")
 const TownPalaceLook := preload("res://src/systems/world/town_palace_look.gd")
 const HeightsCity := preload("res://src/systems/world/heights_city.gd")
 const HeightsFacade := preload("res://src/systems/world/heights_facade.gd")
-const DIR := "res://content/look/cantinas/%s.json"
+const BuildingPlan := preload("res://src/systems/planets/building_plan.gd")
 const PROUD := 0.04            ## the cantina's own floor slab over the collider's floor: 2 cm over the paving (RENDER_RULES 7b)
 const ALIAS := { "tile": "checker", "woodfloor": "boards", "pavers": "paving", "marble": "glaze" }
 const FACES := { "+x": 0.0, "-z": 90.0, "-x": 180.0, "+z": 270.0 }      ## a door's face: degrees about up from +x
@@ -51,6 +51,7 @@ var look: Dictionary = {}
 var plan: Dictionary = {}
 var finish: Dictionary = {}
 var origin := Vector3.ZERO      ## the plan's frame in the layout's
+var frame := Transform3D.IDENTITY   ## issue #1252: the layout's frame in the kit's (a plan in a Heights block: HeightsPlans)
 var _made := {}                 ## finish name -> Material
 
 
@@ -71,23 +72,36 @@ static func dress(p_kit, p_mats: LookMaterials, lay: Dictionary, wall: Material)
 	return me._dress(lay)
 
 
+## Issue #1252: draws plan `id` (any kind: BuildingPlan) standing in frame `at`
+## of the kit's own space, from its boxes in the plan's frame (BuildingPlan.boxes).
+## `wall`: what its "stone" finish is (the building it is carved out of). The
+## lights it returns are in the plan's frame. The kit's `_xf` is left at `at`.
+static func dress_at(p_kit, p_mats: LookMaterials, at: Transform3D, id: String, boxes: Array, wall: Material, p_finish := {}) -> Dictionary:
+	var me := new()
+	me.kit = p_kit
+	me.mats = p_mats
+	me.town_wall = wall
+	me.frame = at
+	return me._dress({ "cantina": { "plan": id, "finish": p_finish, "at": [0.0, 0.0] }, "boxes": boxes })
+
+
 func _dress(lay: Dictionary) -> Dictionary:
 	var block: Dictionary = lay.get("cantina", {})
 	var id := str(block.get("plan", ""))
-	look = CoreContent.read_json(DIR % id)
-	plan = CoreContent.read_json("res://content/core/cantinas/%s.json" % id)
+	look = BuildingPlan.look(id)
+	plan = BuildingPlan.read(id)
 	finish = (look.get("finish", {}) as Dictionary).duplicate()
 	finish.merge(block.get("finish", {}), true)
 	var at: Array = block.get("at", [0.0, 0.0])
 	origin = Vector3(float(at[0]), 0.0, float(at[1]))
-	kit._xf = Transform3D.IDENTITY
+	kit._xf = frame
 	for b: Dictionary in lay.get("boxes", []):
 		if b.has("plan"):
 			_box(b)
 	_floors()
 	for d: Dictionary in plan.get("doors", []):
 		_door(d)
-	kit._xf = Transform3D.IDENTITY
+	kit._xf = frame
 	for p: Dictionary in look.get("pieces", []):
 		_piece(p, lay)
 	var lights: Array = []
@@ -345,7 +359,7 @@ func _floors() -> void:
 ## at the floor, +x out of that face, z across it.
 func _door(d: Dictionary) -> void:
 	var yaw := deg_to_rad(float(FACES.get(str(d.get("face", "+x")), 0.0)))
-	kit._xf = Transform3D(Basis(Vector3.UP, yaw), origin + _v3(d.at))
+	kit._xf = frame * Transform3D(Basis(Vector3.UP, yaw), origin + _v3(d.at))
 	var half := float(d.get("half", 1.5))
 	var h := float(d.get("height", 3.0))
 	var trim := mat(str(look.get("door_trim", "trim")))
@@ -396,7 +410,7 @@ func _door(d: Dictionary) -> void:
 			kit.part(kit.box(0.8, 0.3, (half + 0.7) * 2.0), kit.trim, Vector3(gx, h + 0.15, 0.0))
 			kit.part(kit.arch(half, half + 0.7, 0.8), kit.trim, Vector3(gx, h + 0.3, 0.0))
 			kit.part(kit.arch(0.0, half - 0.15, 0.2), kit.door_glow, Vector3(gx - 0.1, h + 0.3, 0.0))
-	kit._xf = Transform3D.IDENTITY
+	kit._xf = frame
 
 
 # ------------------------------------------------------------------ pieces
@@ -672,7 +686,7 @@ func _heights(p: Dictionary, at: Vector3, basis: Basis) -> void:
 		s["awning_pair"] = p.pair
 	s["pot"] = bool(p.get("pot", false))
 	var sz: Array = p.get("size", [1, 1, 1])
-	kit._xf = Transform3D(basis, at)
+	kit._xf = frame * Transform3D(basis, at)
 	match str(p.get("part", "")):
 		"balcony":
 			HeightsFacade.balcony(kit, pal, s, 0.0, 0.0, 0.0)
@@ -684,4 +698,4 @@ func _heights(p: Dictionary, at: Vector3, basis: Basis) -> void:
 			HeightsFacade.awning(kit, pal, s, 0.0, float(sz[0]) + 1.4, 0.0)
 		"glyphs":
 			HeightsFacade.glyphs(kit, s.neon, 0.0, 0.0, 0.0, int(p.get("count", 3)), float(sz[0]), seed)
-	kit._xf = Transform3D.IDENTITY
+	kit._xf = frame

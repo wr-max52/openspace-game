@@ -36,6 +36,7 @@ const DATA := "res://content/look/heights_city.json"
 const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const Facade := preload("res://src/systems/world/heights_facade.gd")
 const Chunks := preload("res://src/systems/world/heights_chunks.gd")
+const Plans := preload("res://src/systems/world/heights_plans.gd")
 ## How far in from a shelf's edge its rail stands.
 const EDGE_M := 1.4
 
@@ -430,9 +431,12 @@ static func _in_ways(arcs: Array, a: float, margin: float) -> bool:
 
 ## One city block in frame `at` (its base on the origin, +X its street side),
 ## `lx` deep and `lz` wide. `plaza`: its roof is a paved plaza with a rail, level
-## with the street behind it (no parapet, nothing on the roof).
+## with the street behind it (no parapet, nothing on the roof). `room` (issue
+## #1252, HeightsPlans.room_for): a plan stands in a corner of its ground floor,
+## so only its body over that floor is built and collided with here, and the
+## caller builds the rest (HeightsPlans.build).
 static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: float, h: float,
-		style: String, i: int, plaza := false, far := false) -> void:
+		style: String, i: int, plaza := false, far := false, room := {}) -> void:
 	var d := data()
 	var fl := float(d.floor_m)
 	var noir := is_noir(style)
@@ -443,6 +447,9 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var base := part_mat(mats, style, "base")
 	if far:
 		kit.part(kit.box(lx, h, lz), wall, Vector3(0, h * 0.5, 0))
+	elif not room.is_empty():
+		kit.part(kit.box(lx, h - fl, lz), wall, Vector3(0, fl + (h - fl) * 0.5, 0))
+		kit.add_collider(at * Transform3D(Basis.IDENTITY, Vector3(0, fl + (h - fl) * 0.5, 0)), Vector3(lx, h - fl, lz))
 	elif base != null and h > fl * 2.0:
 		# The ground floor in its own finish: the body in two boxes, one on the
 		# other (the same faces as one box, so nothing new shares a plane), and
@@ -493,6 +500,8 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 		if _h(i, 1, 0) < 0.4:
 			kit.antennas(Vector3(-lx * 0.25, h, -lz * 0.2), 3.5 + _h(i, 2, 0) * 2.5, PI * 0.5)
 	var dz := clampf(-lz * 0.18, -lz * 0.5 + 1.0, 0.0)
+	if not room.is_empty():
+		dz = -float(room.s) * float(room.len) * 0.5        # its own door: on the ground floor it has left
 	kit.door(TownBuildings.on_wall(lx * 0.5 - 0.02, 0, dz), 1.15)
 	# The design pass (HeightsFacade): cornice, pilasters, a shop and its sign,
 	# runners, ribs, a fire escape, banners, the roof's piece. Then every window
@@ -510,7 +519,7 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 	var mull_v: Mesh = kit.box(0.03, 0.8, 0.05)
 	var n := maxi(1, int(lz / 3.6))
 	var escape_col := Facade.block_front(kit, pal, fs, lx, lz, h, fl, dz, n, noir, plaza, blade_z, busy, stack,
-		noir and nr.has("awning_share"))
+		noir and nr.has("awning_share"), 0.0 if room.is_empty() else float(room.s))
 	var storey := 0
 	while storey * fl + 1.6 < h - 0.6:
 		var wy := storey * fl + 1.6
@@ -526,6 +535,8 @@ static func block(kit, mats: LookMaterials, at: Transform3D, lx: float, lz: floa
 					kit.part(mull_v, fs.trim, Vector3(lx * 0.5 + 0.075, wy, z))
 			Facade.window(kit, pal, fs, lx * 0.5, wy, z, lit, storey, j, noir, escape_col)
 		for s in [-1.0, 1.0]:
+			if storey == 0 and not room.is_empty() and s == float(room.s):
+				continue                                   # that end wall is the room's open front
 			if _h(i, storey * 2 + int(s), 4) < 0.6:
 				var ex := lx * (0.2 if storey % 2 == 0 else -0.2)
 				kit.part(pane_end, kit.window_glow, Vector3(ex, wy, s * (lz * 0.5 + 0.03)))
@@ -881,14 +892,15 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 ## Vector2 out]], clear: [Rect2 nothing stands in], tier (the rock's top tier:
 ## the rim) }. `keep`: as the shanty's. Near, a home is solid (a box, two with
 ## an upper storey). `far`: one plain box a home. `only`: one wedge of it.
-## { homes, boxes: [[Transform3D in the rock's frame, size]] } of what it built.
+## { homes, boxes: [[Transform3D in the rock's frame, size]], shops: the rooms
+## its blocks gave to a plan (HeightsPlans.record) } of what it built.
 static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, seed: int,
 		far := false, only := -1, keep = []) -> Dictionary:
 	var d := data()
 	var qd: Dictionary = d.quarter
 	use_frame(frame)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
-	var out := { "homes": 0, "boxes": [], "yards": [] }
+	var out := { "homes": 0, "boxes": [], "yards": [], "shops": [] }
 	var rect: Rect2 = q.rect
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
@@ -1128,15 +1140,29 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		var bm := part_mat(mats, "stone", "base")
 		if bm != null:
 			_bodies[bm.get_instance_id()] = true
+		# Issue #1252: a block beside a market may give a corner of its ground
+		# floor to a shop (a stall's "shop": HeightsPlans).
+		var fl := float(data().floor_m)
+		var room := Plans.room_for(q, p, u, dp, w, h, int(lot.get("row", 0)), bx, fl)
 		if far:
 			kit.part(kit.box(dp, h, w), wm, Vector3(0, h * 0.5, 0))
 		else:
 			# One collider a block: its body. (The parapet's four are on a roof
 			# nobody walks; render rules, few colliders.)
 			var s0: int = (kit._solids as Array).size()
-			block(kit, mats, frame * bx, dp, w, h, "stone", bi)
+			block(kit, mats, frame * bx, dp, w, h, "stone", bi, false, false, room)
 			(kit._solids as Array).resize(s0 + 1)
-		(out.boxes as Array).append([bx * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(dp, h, w)])
+			if not room.is_empty():
+				Plans.build(kit, mats, frame * bx, room, dp, w, h, fl, bm if bm != null else wm,
+					Chunks.paints(facade_pal(kit, mats, "stone"), n, wm, door_mat(kit, n)))
+		if room.is_empty():
+			(out.boxes as Array).append([bx * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(dp, h, w)])
+		else:
+			# The room is hollow to the ship's ground too: its body, what is left
+			# of its ground floor and the plan's own walls.
+			for b in Plans.solids(room, dp, w, h, fl).boxes:
+				(out.boxes as Array).append([bx * (b[0] as Transform3D), b[1]])
+			(out.shops as Array).append(Plans.record(room, bx))
 		return
 	# Its street: the pair of rows it stands in (they face the same lane).
 	for b in home(kit, mats, dp, w, h, n, (int(lot.get("row", 0)) + 1) / 2, kind, y, far, float(lot.get("lane", 0.0))):

@@ -1710,6 +1710,7 @@ func _far(e: Dictionary) -> void:
 		e["streets"] = Streets.plan(e.quarter, int(e.seed), (e.quarter as Dictionary).get("life", {}), e.get("bins", e.get("keep", [])))
 		e["home_boxes"] = qr.boxes
 		e["yards"] = qr.yards
+		e["shops"] = qr.get("shops", [])        # issue #1252: the rooms its blocks gave to a plan (QuarterLife puts their keepers in)
 		_queue.push_front(_terrace.bind(e))
 	# Issue #1157: where its street scenes stand (before its quarter's life: they
 	# move its walkers), from its shelves' block fronts and its shanty's lots too.

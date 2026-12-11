@@ -41,6 +41,8 @@ const City := preload("res://src/systems/world/heights_city.gd")
 const Decor := preload("res://src/systems/world/town_decor.gd")
 const StreetRoutes := preload("res://src/systems/world/street_routes.gd")
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
+const Plans := preload("res://src/systems/world/heights_plans.gd")
+const BuildingPlan := preload("res://src/systems/planets/building_plan.gd")
 
 var demo                               ## town_demo.gd
 var ground: WorldGround
@@ -385,6 +387,8 @@ func _market(sq: Dictionary, root: Node3D) -> void:
 	# What you bump into, with the look off too: the counters.
 	var body := Kit._props_body()
 	for st in stalls:
+		if st.has("shop"):
+			continue                                 # issue #1252: its counter is the shop's, in the block's own body
 		body.add_child(Kit._box_shape([(st.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, sz.y * 0.5, 0)), sz]))
 	root.add_child(body)
 	_queue.append(_market_look.bind(root, stalls, trades))
@@ -394,7 +398,14 @@ func _market(sq: Dictionary, root: Node3D) -> void:
 		# Standing in the open middle, turned to a stall.
 		var st: Dictionary = stalls[i % stalls.size()]
 		var at: Vector3 = (st.xf as Transform3D) * Vector3(sz.x * 0.5 + 1.3, 0.05, (-0.8 if i % 2 == 0 else 0.9))
-		_queue.append(_person.bind(str(mk.get("patron", "red_local_patron")), at, (st.xf as Transform3D).origin, "%s/%s_patron_%d" % [place, sq.id, i + 1]))
+		var face: Vector3 = (st.xf as Transform3D).origin
+		var spots: Array = ((st.get("shop", {}) as Dictionary).get("plan", {}) as Dictionary).get("patrons", [])
+		if not spots.is_empty():
+			# In the shop the stall moved into: at its plan's own spot.
+			var spot: Dictionary = spots[(i / stalls.size()) % spots.size()]
+			at = Plans.spot(st.shop.xf, spot.pos, 0.05)
+			face = Plans.spot(st.shop.xf, spot.get("face", spot.pos))
+		_queue.append(_person.bind(str(mk.get("patron", "red_local_patron")), at, face, "%s/%s_patron_%d" % [place, sq.id, i + 1]))
 
 
 func _stall_size() -> Vector3:
@@ -421,8 +432,22 @@ func market_stalls(sq: Dictionary) -> Array:
 		var u := depth * (0.3 if i < 2 else 0.72)
 		var cust := along * -sgn                     # the counter's customer side: the square's middle
 		var xf := Transform3D(Basis(cust, up, cust.cross(up)).orthonormalized(), o + out * u + along * sgn * (half - 3.2))
-		stalls.append({ "id": "%s_%d" % [sq.id, i + 1], "xf": xf, "size": sz })
+		var st := { "id": "%s_%d" % [sq.id, i + 1], "xf": xf, "size": sz }
+		var room := shop_of(str(sq.id), i)
+		if not room.is_empty():
+			st["shop"] = { "id": str(room.plan), "plan": BuildingPlan.read(str(room.plan)), "xf": _rock() * (room.xf as Transform3D) }
+		stalls.append(st)
 	return stalls
+
+
+## Issue #1252: the room stall `i` of square `sq_id` moved into ({} for a stall
+## that stands in its square): a block beside the square gave it the corner of
+## its ground floor (HeightsPlans; the centre's `shops`, in the top's frame).
+func shop_of(sq_id: String, i: int) -> Dictionary:
+	for s: Dictionary in e.get("shops", []):
+		if str(s.square) == sq_id and int(s.stall) == i:
+			return s
+	return {}
 
 
 ## Issue #1171: the keeper at post `post` ("<centre>_quarter/<square>_<n>"): their
@@ -448,6 +473,8 @@ func keeper_pos(post: String) -> Vector3:
 			continue
 		for st in market_stalls(sq):
 			if str(st.id) == stall:
+				if st.has("shop"):
+					return Plans.spot(st.shop.xf, st.shop.plan.keeper, 0.05)
 				return (st.xf as Transform3D) * Vector3(-_stall_size().x * 0.5 - 0.7, 0.05, 0.0)
 	return Vector3.INF
 
@@ -457,7 +484,25 @@ func _market_look(root: Node3D, stalls: Array, trades: Dictionary) -> void:
 		return
 	var kit := Kit.new(heights._mats(), heights._look())
 	var market = Market.new(kit)
-	market.dress_at(root, stalls, builds, trades)
+	for i in stalls.size():
+		var st: Dictionary = stalls[i]
+		if not st.has("shop"):
+			market.dress_at(root, [st], builds + i, trades)
+			continue
+		# Issue #1252: a stall that moved into a shop: the block drew the room,
+		# here only its wares on the plan's tops, and the room's light.
+		var ware := str((trades.get(st.id, {}) as Dictionary).get("wares", ""))
+		if ware != "":
+			for top: Dictionary in Plans.ware_tops(st.shop.plan, st.shop.xf, str(st.id)):
+				market.wares_on(top, ware)
+		for l: Dictionary in BuildingPlan.look(str(st.shop.id)).get("lights", []):
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color(str(l.get("colour", "#ffb46a")))
+			lamp.light_energy = float(l.get("energy", 1.2))
+			lamp.omni_range = float(l.get("range", 8.0))
+			lamp.shadow_enabled = false
+			root.add_child(lamp)
+			lamp.global_position = Plans.spot(st.shop.xf, l.at)
 	kit.flush_merged(root, Transform3D(Basis.IDENTITY, (stalls[0].xf as Transform3D).origin))
 	_watch(root)
 
@@ -465,7 +510,19 @@ func _market_look(root: Node3D, stalls: Array, trades: Dictionary) -> void:
 func _keeper(sq: Dictionary, st: Dictionary, entry: Dictionary, sz: Vector3, soldier: String) -> void:
 	var xf: Transform3D = st.xf
 	var post := "%s/%s" % [place, st.id]
-	var g := _person(soldier, xf * Vector3(-sz.x * 0.5 - 0.7, 0.05, 0.0), xf * Vector3(3.0, 0.0, 0.0), post)
+	var at := xf * Vector3(-sz.x * 0.5 - 0.7, 0.05, 0.0)
+	var face := xf * Vector3(3.0, 0.0, 0.0)
+	var till := xf * Vector3(0.0, sz.y, 0.0)
+	if st.has("shop"):
+		# Issue #1252: the same keeper, post and vendor, behind the shop's counter.
+		var sp: Dictionary = st.shop.plan
+		at = Plans.spot(st.shop.xf, sp.keeper, 0.05)
+		face = Plans.spot(st.shop.xf, sp.get("keeper_face", sp.get("counter_front", sp.keeper)))
+		var tops := Plans.ware_tops(sp, st.shop.xf, str(st.id))
+		till = Plans.spot(st.shop.xf, sp.get("counter_front", sp.keeper), 1.0)
+		if not tops.is_empty():
+			till = (tops[0].xf as Transform3D) * Vector3(0.0, (tops[0].size as Vector3).y, 0.0)
+	var g := _person(soldier, at, face, post)
 	var vid := str(entry.get("vendor", ""))
 	if g == null or vid == "":
 		return
@@ -474,7 +531,7 @@ func _keeper(sq: Dictionary, st: Dictionary, entry: Dictionary, sz: Vector3, sol
 		return
 	v = v.duplicate(true)
 	v["marker"] = post
-	vendors.append({ "cfg": v, "pos": xf * Vector3(0.0, sz.y, 0.0) })
+	vendors.append({ "cfg": v, "pos": till })
 
 
 ## Someone who stands where they are put, turned to `face`.
