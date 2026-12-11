@@ -275,7 +275,34 @@ vendor move behind the shop's counter; nothing about trading changes.
   front takes the chunk kit's `shop` recipe
   (`content/look/heights_chunks.json`): an awning, a sign, a pot, crates.
   The wares and the room's one light come with the square (`QuarterLife`).
-- **Not yet.** A plan in a box of a town layout, in a home, a tower or a
-  square of its own (issue #1252's second half, #1253 to #1255).
+- **Not yet.** A plan in a home, a tower or a square of its own in the
+  Heights (#1253 to #1255).
+
+## A shop on a house lot of a town
+
+The other way in (`src/systems/planets/town_plans.gd`), for a town TownGen
+lays out: a planet's own town, or a settlement place's. The place asks:
+
+```json
+"shops": [{ "plan": "corner_shop", "vendor": "vendor_1" }]
+```
+
+- **`vendor`** is the marker of the market stall whose keeper moves in. The
+  trader bound to that marker (`content/core/vendors`) trades where the marker
+  is, so the [E] is at the shop's counter.
+- **The lot.** The shop takes the house lot nearest that stall. The house is
+  not built; every other lot gets the house it had. The plan's front is on the
+  lot's street edge. It gets a roof slab of its own (30 cm over its `height`).
+- **The stall** (its counter and back panel) leaves the square.
+- **The boxes** are ordinary town boxes (`shop<n>_<id>`, tagged `plan` and
+  `shop`), so the validator, the colliders, the ship's ground and the navmesh
+  take them as a house. `patrons` are `shop<n>_patron_<k>`.
+- **The look** is the same look file, in a house's plaster. The keeper's wares
+  (content/look/items.json `stalls`) lie on the plan's `wares` tops.
+- **Refused, with an error:** a cantina plan, a plan with a ramp or a ring, one
+  bigger than every free lot, a `vendor` the town does not have. The town is
+  then exactly as it was.
+- **Not yet.** A saved layout (`content/core/towns/`), a plan under a tower
+  house, chunks on its front.
 
 `tests/test_building_plan.gut.gd` checks the shop; add your plan to it.

@@ -121,6 +121,8 @@ static func cantina_opts(place: Dictionary) -> Dictionary:
 		opts["band"] = place.band
 	if place.has("cantina_build"):
 		opts["cantina"] = place.cantina_build
+	if place.has("shops"):
+		opts["shops"] = place.shops              # issue #1252: walk-in shops on house lots (TownPlans)
 	return opts
 
 

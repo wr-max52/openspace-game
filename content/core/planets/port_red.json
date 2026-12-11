@@ -162,6 +162,8 @@
     }
   },
   "club": "dust_lounge",
+  "shops": [{ "plan": "corner_shop", "vendor": "vendor_1" }],
+  "shops_note": "Issue #1252: walk-in shops inside the wall (TownPlans). The keeper of the stall at marker `vendor` moves into the plan (content/core/buildings/<plan>.json), which takes the house lot nearest that stall; the stall leaves the square. The trader bound to that marker (content/core/vendors) trades at the shop's counter.",
   "cantina_build": { "plan": "courtyard", "party": "red_local_partygoer",
     "drinks": [
       { "id": "red_cordial", "name": "red cordial", "price": 5, "heal": 6, "line": "Pressed from the courtyard vines. Sip it slow." },

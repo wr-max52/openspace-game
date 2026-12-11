@@ -76,13 +76,15 @@ static func dress(p_kit, p_mats: LookMaterials, lay: Dictionary, wall: Material)
 ## of the kit's own space, from its boxes in the plan's frame (BuildingPlan.boxes).
 ## `wall`: what its "stone" finish is (the building it is carved out of). The
 ## lights it returns are in the plan's frame. The kit's `_xf` is left at `at`.
-static func dress_at(p_kit, p_mats: LookMaterials, at: Transform3D, id: String, boxes: Array, wall: Material, p_finish := {}) -> Dictionary:
+## `alone`: it stands on a lot of its own (TownPlans), not carved out of a
+## building, so the look's "alone" pieces are drawn too (its own awning).
+static func dress_at(p_kit, p_mats: LookMaterials, at: Transform3D, id: String, boxes: Array, wall: Material, p_finish := {}, alone := false) -> Dictionary:
 	var me := new()
 	me.kit = p_kit
 	me.mats = p_mats
 	me.town_wall = wall
 	me.frame = at
-	return me._dress({ "cantina": { "plan": id, "finish": p_finish, "at": [0.0, 0.0] }, "boxes": boxes })
+	return me._dress({ "cantina": { "plan": id, "finish": p_finish, "at": [0.0, 0.0], "alone": alone }, "boxes": boxes })
 
 
 func _dress(lay: Dictionary) -> Dictionary:
@@ -96,7 +98,7 @@ func _dress(lay: Dictionary) -> Dictionary:
 	origin = Vector3(float(at[0]), 0.0, float(at[1]))
 	kit._xf = frame
 	for b: Dictionary in lay.get("boxes", []):
-		if b.has("plan"):
+		if str(b.get("plan", "")) == id:          # (a town's shops are plans too: TownPlans)
 			_box(b)
 	_floors()
 	for d: Dictionary in plan.get("doors", []):
@@ -104,6 +106,9 @@ func _dress(lay: Dictionary) -> Dictionary:
 	kit._xf = frame
 	for p: Dictionary in look.get("pieces", []):
 		_piece(p, lay)
+	if bool(block.get("alone", false)):
+		for p: Dictionary in look.get("alone", []):
+			_piece(p, lay)
 	var lights: Array = []
 	for l: Dictionary in look.get("lights", []):
 		lights.append({ "at": origin + _v3(l.at), "colour": Color(str(l.get("colour", "#ffb46a"))),

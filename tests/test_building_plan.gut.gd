@@ -220,3 +220,72 @@ func test_a_plan_too_big_for_its_block_leaves_the_block() -> void:
 	assert_true(Plans.room_for(_site("corner_shop", 15.0), Vector2(0, -40.0), Vector2.RIGHT, 7.5, 15.0, fl * 5.0, 0, Transform3D.IDENTITY, fl).is_empty())
 	assert_true(Plans.room_for(_site("corner_shop", 15.0), Vector2.ZERO, Vector2.RIGHT, 7.5, 15.0, fl * 5.0, 1, Transform3D.IDENTITY, fl).is_empty(),
 		"the row behind is not the stall's")
+
+
+# ------------------------------------------------------------------ a town's lot (TownPlans)
+
+const TownGen := preload("res://src/systems/planets/town_gen.gd")
+const TownPlans := preload("res://src/systems/planets/town_plans.gd")
+const TownLayout := preload("res://src/systems/world/town_layout.gd")
+
+
+func _crown(shops: Array) -> Dictionary:
+	var kit: Dictionary = CoreScript.read_json(TownGen.KIT_PATH).duplicate(true)
+	kit.merge(planet.cfg.get("town_kit", {}), true)
+	return TownGen.generate("crown_probe", int(planet.cfg.town_size), int(planet.cfg.get("seed", 1)), { "shops": shops } if not shops.is_empty() else {}, kit)
+
+
+func test_a_shop_takes_a_house_lot_of_a_town_and_the_stalls_keeper() -> void:
+	var asks: Array = planet.cfg.get("shops", [])
+	assert_eq(asks.size(), 1, "the Crown inside its wall asks for a shop")
+	var before := _crown([])
+	var after := _crown(asks)
+	assert_eq((after.shops as Array).size(), 1, "one shop stands")
+	var s: Dictionary = after.shops[0]
+	var plan := BuildingPlan.read(str(s.plan))
+	# Every other house is the house it was; one is gone, and so is the stall.
+	var was := {}
+	for b: Dictionary in before.boxes:
+		was[str(b.id)] = b
+	var kept := 0
+	for b: Dictionary in after.boxes:
+		if was.has(str(b.id)):
+			kept += 1
+			assert_eq(str(b.min) + str(b.max), str(was[str(b.id)].min) + str(was[str(b.id)].max), "%s stands where it stood" % b.id)
+	assert_eq(before.boxes.size() - kept, 3, "a house, a stall's counter and its back panel are gone")
+	var mine: Array = (after.boxes as Array).filter(func(b): return int(b.get("shop", 0)) == 1)
+	assert_eq(mine.size(), (plan.boxes as Array).size() + 1, "the plan's boxes and a roof")
+	# No box of the shop shares space with any other box of the town.
+	for a: Dictionary in mine:
+		for b: Dictionary in after.boxes:
+			if int(b.get("shop", 0)) == 1 or str(b.kind) in ["floor", "zone"]:
+				continue
+			var apart := false
+			for k in [0, 2]:
+				if float(a.max[k]) <= float(b.min[k]) + 0.001 or float(b.max[k]) <= float(a.min[k]) + 0.001:
+					apart = true
+			assert_true(apart or float(b.max[1]) <= 0.01, "%s is clear of %s" % [a.id, b.id])
+	# The keeper is the stall's own marker, behind the counter, a reach from where you stand.
+	var keeper := {}
+	for m: Dictionary in after.markers:
+		if str(m.id) == str(s.vendor):
+			keeper = m
+	var xf := TownPlans.frame_of(s)
+	var at := xf * Vector3(float(plan.keeper[0]), 0.0, float(plan.keeper[2]))
+	assert_almost_eq(float(keeper.pos[0]), at.x, 0.02)
+	assert_almost_eq(float(keeper.pos[2]), at.z, 0.02)
+	var front := xf * Vector3(float(plan.counter_front[0]), 0.0, float(plan.counter_front[2]))
+	assert_lt(front.distance_to(at), 3.5, "the trader's reach covers the counter's front")
+	# The data is a town TownLayout takes.
+	var lay := TownLayout.new()
+	lay.load_from_dict(after)
+	assert_eq(lay.validate(), [], "and is valid")
+
+
+func test_a_shop_that_can_not_stand_leaves_the_town_as_it_was() -> void:
+	var before := _crown([])
+	var after := _crown([{ "plan": "courtyard", "vendor": "vendor_1" }])
+	assert_push_error("is a cantina")
+	assert_eq((after.shops as Array).size(), 0)
+	assert_eq(str(after.boxes), str(before.boxes), "every box as before")
+	assert_eq(str(after.markers), str(before.markers), "every marker as before")
