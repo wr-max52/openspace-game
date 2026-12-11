@@ -1,0 +1,199 @@
+{
+  "note": "The Red City's chunk kit (HeightsChunks, src/systems/world/heights_chunks.gd; issue #1251, epic #1250). A chunk is a few pieces hung on a wall face; a recipe says which chunks a kind of building takes and how often. A piece is a box (`size`) or a cylinder (`cyl`: [top radius, bottom radius, length, sides], `axis` u, y or o) at `at`, both in the face's own frame: [along the wall, up, out from it], the origin on the wall's face at the slot's middle (a door: its foot; a window: its middle; the roof: the roof's middle at roof height, out being towards the front). A number may be a sum of w (the face's width), d (the building's depth), h (the wall's height) and l (the lane in front), as '0.5*w-0.2'. `mat`: one of the look's shared materials (wall, foot, trim, trim2, shutter, board, door, cloth, cloth2, bulb, lit, glow, glass, plant, metal, letters, tile), so a chunk never makes a material. `mirror`: once on each side of the slot's middle. `stack`: [how many, metres up between]. `row`: [how many, metres along between]. `tilt`: leaning out and down (radians). `yaw`: turned on the spot. `squash`: a cylinder flattened in height. `glyphs`: [how many, cell] a row of the facade's glyphs on the piece's face. `slot`: where it hangs (door, over, window, wall, ground, foot, roof, lane, yard). `half`: how much wall it takes each side of its middle. `need_h`: the wall height it needs. Every face stands 2 cm or more off any other (RENDER_RULES 7b): tests/test_heights_chunks.gut.gd hangs every chunk on all four faces of a box and checks.",
+  "chunks": {
+    "plank": { "slot": "door", "half": 0.9, "pieces": [
+      { "size": [1.5, 2.3, 0.14], "at": [0, 1.15, 0.03], "mat": "trim2" },
+      { "size": [1.2, 2.1, 0.1], "at": [0, 1.05, 0.07], "mat": "board" },
+      { "size": [0.8, 0.07, 0.04], "at": [0, 1.9, 0.12], "mat": "glow" } ] },
+    "panel": { "slot": "door", "half": 0.9, "pieces": [
+      { "size": [1.7, 2.3, 0.12], "at": [0, 1.15, 0.02], "mat": "trim" },
+      { "size": [1.3, 2.1, 0.1], "at": [0, 1.05, 0.05], "mat": "door" },
+      { "size": [0.9, 0.08, 0.04], "at": [0, 1.85, 0.12], "mat": "glow" } ] },
+    "arch": { "slot": "door", "half": 1.0, "pieces": [
+      { "size": [0.24, 2.0, 0.26], "at": [0.76, 1.0, 0.01], "mat": "trim", "mirror": true },
+      { "size": [1.76, 0.28, 0.3], "at": [0, 2.14, 0.01], "mat": "trim" },
+      { "size": [0.5, 0.24, 0.34], "at": [0, 2.4, 0.01], "mat": "trim2" },
+      { "size": [1.3, 2.0, 0.1], "at": [0, 1.0, 0.03], "mat": "door" },
+      { "size": [0.8, 0.07, 0.04], "at": [0, 1.8, 0.1], "mat": "glow" } ] },
+    "double": { "slot": "door", "half": 1.0, "pieces": [
+      { "size": [1.8, 2.4, 0.12], "at": [0, 1.2, 0.02], "mat": "trim2" },
+      { "size": [0.7, 2.1, 0.08], "at": [0.37, 1.05, 0.07], "mat": "shutter", "mirror": true },
+      { "size": [1.3, 0.08, 0.04], "at": [0, 2.24, 0.1], "mat": "glow" } ] },
+    "shop_shutter": { "slot": "door", "half": 1.6, "pieces": [
+      { "size": [3.0, 2.5, 0.14], "at": [0, 1.25, 0.03], "mat": "trim" },
+      { "size": [2.7, 2.3, 0.08], "at": [0, 1.15, 0.09], "mat": "metal" },
+      { "size": [2.7, 0.06, 0.04], "at": [0, 0.6, 0.13], "mat": "board", "stack": [3, 0.6] },
+      { "size": [2.9, 0.28, 0.3], "at": [0, 2.62, 0.17], "mat": "trim2" } ] },
+
+    "shutter": { "slot": "window", "half": 1.1, "pieces": [
+      { "size": [1.0, 0.8, 0.04], "at": [0, 0, 0.02], "mat": "lit" },
+      { "size": [1.4, 0.08, 0.2], "at": [0, -0.46, 0.1], "mat": "trim" },
+      { "size": [0.5, 0.8, 0.05], "at": [0.76, 0, 0.035], "mat": "shutter", "mirror": true } ] },
+    "shut": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [1.1, 0.86, 0.07], "at": [0, 0, 0.035], "mat": "shutter" },
+      { "size": [1.4, 0.08, 0.2], "at": [0, -0.48, 0.1], "mat": "trim" } ] },
+    "grille": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [1.0, 0.9, 0.04], "at": [0, 0, 0.02], "mat": "glass" },
+      { "size": [0.05, 1.0, 0.05], "at": [-0.3, 0, 0.1], "mat": "metal", "row": [3, 0.3] },
+      { "size": [1.2, 0.05, 0.04], "at": [0, 0, 0.15], "mat": "metal" },
+      { "size": [1.3, 0.08, 0.2], "at": [0, -0.52, 0.1], "mat": "trim" } ] },
+    "lit": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [1.24, 1.04, 0.06], "at": [0, 0, 0.03], "mat": "trim" },
+      { "size": [1.0, 0.8, 0.04], "at": [0, 0, 0.07], "mat": "lit" } ] },
+    "bay": { "slot": "window", "half": 0.9, "pieces": [
+      { "size": [1.3, 1.0, 0.45], "at": [0, 0, 0.225], "mat": "trim" },
+      { "size": [1.1, 0.7, 0.04], "at": [0, 0, 0.46], "mat": "lit" },
+      { "size": [1.5, 0.08, 0.56], "at": [0, 0.56, 0.3], "mat": "tile", "tilt": -0.18 } ] },
+    "slot": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [0.34, 1.1, 0.04], "at": [0.32, 0, 0.02], "mat": "lit", "mirror": true },
+      { "size": [1.2, 0.1, 0.14], "at": [0, 0.64, 0.07], "mat": "trim2" } ] },
+    "glass": { "slot": "window", "half": 1.1, "pieces": [
+      { "size": [1.9, 1.04, 0.06], "at": [0, 0, 0.03], "mat": "trim2" },
+      { "size": [0.8, 0.84, 0.04], "at": [0.44, 0, 0.07], "mat": "glass", "mirror": true },
+      { "size": [2.0, 0.07, 0.18], "at": [0, -0.56, 0.09], "mat": "trim" } ] },
+
+    "visor": { "slot": "over", "half": 1.0, "pieces": [
+      { "size": [2.0, 0.1, 0.8], "at": [0, 2.72, 0.27], "mat": "door" } ] },
+    "awning": { "slot": "over", "half": 1.3, "pieces": [
+      { "size": [2.5, 0.05, 1.3], "at": [0, 2.92, 0.62], "mat": "cloth", "tilt": -0.32 },
+      { "size": [2.5, 0.2, 0.04], "at": [0, 2.6, 1.22], "mat": "cloth2" } ] },
+    "awning_posts": { "slot": "over", "half": 1.7, "pieces": [
+      { "size": [3.3, 0.05, 1.5], "at": [0, 3.2, 0.72], "mat": "cloth", "tilt": -0.3 },
+      { "size": [3.3, 0.2, 0.04], "at": [0, 2.86, 1.42], "mat": "cloth2" },
+      { "size": [0.07, 2.8, 0.07], "at": [1.55, 1.4, 1.36], "mat": "metal", "mirror": true } ] },
+    "lamp": { "slot": "over", "half": 0.3, "pieces": [
+      { "size": [0.05, 0.05, 0.45], "at": [0, 2.9, 0.225], "mat": "metal" },
+      { "size": [0.16, 0.2, 0.16], "at": [0, 2.76, 0.4], "mat": "bulb" } ] },
+    "sign": { "slot": "over", "half": 1.3, "need_h": 4.0, "pieces": [
+      { "size": [2.52, 0.72, 0.04], "at": [0, 3.25, 0.02], "mat": "trim" },
+      { "size": [2.4, 0.6, 0.08], "at": [0, 3.25, 0.04], "mat": "board", "glyphs": [3, 0.36] } ] },
+    "balcony": { "slot": "over", "half": 1.3, "need_h": 4.8, "pieces": [
+      { "size": [2.4, 0.12, 0.9], "at": [0, 2.86, 0.45], "mat": "trim" },
+      { "size": [2.4, 0.7, 0.05], "at": [0, 3.27, 0.875], "mat": "shutter" },
+      { "size": [0.05, 0.7, 0.84], "at": [1.175, 3.27, 0.42], "mat": "shutter", "mirror": true },
+      { "size": [0.9, 1.5, 0.04], "at": [0, 3.67, 0.02], "mat": "lit" } ] },
+
+    "blade_sign": { "slot": "wall", "half": 0.3, "pieces": [
+      { "size": [0.05, 0.05, 0.85], "at": [0, 3.3, 0.425], "mat": "metal" },
+      { "size": [0.06, 0.6, 0.6], "at": [0, 2.96, 0.5], "mat": "board" },
+      { "size": [0.1, 0.3, 0.3], "at": [0, 2.96, 0.5], "mat": "cloth" } ] },
+    "pipes": { "slot": "wall", "half": 0.3, "pieces": [
+      { "size": [0.1, "h-0.4", 0.1], "at": [0, "0.5*h-0.2", 0.11], "mat": "metal" },
+      { "size": [0.1, "0.55*h", 0.08], "at": [0.2, "0.275*h", 0.08], "mat": "metal" },
+      { "size": [0.34, 0.1, 0.14], "at": [0.1, "0.55*h", 0.09], "mat": "trim2" } ] },
+    "corner_stones": { "slot": "wall", "half": 0.0, "pieces": [
+      { "size": [0.56, 0.28, 0.1], "at": ["0.5*w-0.24", 1.3, 0.03], "mat": "foot", "mirror": true, "stack": [3, 0.8] } ] },
+    "mural": { "slot": "wall", "half": 1.1, "pieces": [
+      { "size": [2.0, 1.5, 0.03], "at": [0, 2.0, 0.015], "mat": "cloth" },
+      { "size": [0.9, 0.9, 0.05], "at": [-0.3, 2.1, 0.025], "mat": "cloth2" },
+      { "size": [0.6, 0.5, 0.07], "at": [0.5, 1.75, 0.035], "mat": "trim" } ] },
+    "shrine": { "slot": "wall", "half": 0.6, "pieces": [
+      { "size": [0.7, 0.9, 0.1], "at": [0, 1.95, 0.05], "mat": "trim2" },
+      { "size": [0.84, 0.06, 0.3], "at": [0, 1.5, 0.15], "mat": "trim" },
+      { "size": [0.12, 0.16, 0.12], "at": [0, 1.61, 0.2], "mat": "bulb" },
+      { "size": [0.9, 0.06, 0.34], "at": [0, 2.44, 0.16], "mat": "tile", "tilt": -0.25 } ] },
+
+    "crates": { "slot": "ground", "half": 0.9, "pieces": [
+      { "size": [0.8, 0.7, 0.7], "at": [-0.3, 0.35, 0.55], "mat": "board" },
+      { "size": [0.6, 0.5, 0.6], "at": [0.5, 0.25, 0.5], "mat": "door" },
+      { "size": [0.5, 0.45, 0.5], "at": [-0.3, 0.925, 0.55], "mat": "door", "yaw": 0.3 } ] },
+    "planter": { "slot": "ground", "half": 0.8, "pieces": [
+      { "size": [1.4, 0.45, 0.5], "at": [0, 0.225, 0.4], "mat": "trim2" },
+      { "size": [1.2, 0.4, 0.36], "at": [0, 0.6, 0.4], "mat": "plant" } ] },
+    "bench": { "slot": "ground", "half": 0.9, "pieces": [
+      { "size": [1.5, 0.08, 0.45], "at": [0, 0.5, 0.4], "mat": "board" },
+      { "size": [0.08, 0.46, 0.4], "at": [0.6, 0.23, 0.4], "mat": "board", "mirror": true } ] },
+    "pot": { "slot": "ground", "half": 0.4, "pieces": [
+      { "size": [0.44, 0.4, 0.44], "at": [0, 0.2, 0.4], "mat": "trim2" },
+      { "size": [0.38, 0.34, 0.38], "at": [0, 0.54, 0.4], "mat": "plant", "yaw": 0.785 } ] },
+
+    "stone_foot": { "slot": "foot", "pieces": [
+      { "size": ["w+0.12", 0.9, "d+0.12"], "at": [0, 0.45, "-0.5*d"], "mat": "foot" } ] },
+    "paint_foot": { "slot": "foot", "pieces": [
+      { "size": ["w+0.08", 0.6, "d+0.08"], "at": [0, 0.3, "-0.5*d"], "mat": "trim2" } ] },
+
+    "tank": { "slot": "roof", "pieces": [
+      { "size": [0.1, 0.9, 1.0], "at": [0.5, 0.45, 0], "mat": "metal", "mirror": true },
+      { "cyl": [0.65, 0.65, 1.2, 8], "axis": "y", "at": [0, 1.5, 0], "mat": "trim2" } ] },
+    "stair_hut": { "slot": "roof", "pieces": [
+      { "size": [2.0, 2.1, 1.8], "at": ["0.5*w-1.5", 1.05, "-0.5*d+1.4"], "mat": "wall" },
+      { "size": [2.3, 0.1, 2.1], "at": ["0.5*w-1.5", 2.15, "-0.5*d+1.4"], "mat": "trim" },
+      { "size": [0.9, 1.8, 0.06], "at": ["0.5*w-1.5", 0.9, "-0.5*d+2.33"], "mat": "board" } ] },
+    "pergola": { "slot": "roof", "pieces": [
+      { "size": [0.08, 2.0, 0.08], "at": [1.2, 1.0, "0.5*d-0.6"], "mat": "board", "mirror": true },
+      { "size": [0.08, 0.08, 2.2], "at": [1.2, 2.04, "0.5*d-1.6"], "mat": "board", "mirror": true },
+      { "size": [2.7, 0.04, 1.9], "at": [0, 2.11, "0.5*d-1.6"], "mat": "cloth" } ] },
+    "dish": { "slot": "roof", "pieces": [
+      { "size": [0.08, 1.0, 0.08], "at": ["-0.25*w", 0.5, "-0.2*d"], "mat": "metal" },
+      { "cyl": [0.5, 0.3, 0.1, 8], "axis": "o", "at": ["-0.25*w", 1.1, "-0.2*d+0.1"], "mat": "trim", "tilt": 0.6 } ] },
+    "mast": { "slot": "roof", "pieces": [
+      { "size": [0.06, 2.8, 0.06], "at": ["0.3*w", 1.4, "-0.25*d"], "mat": "metal" },
+      { "size": [0.9, 0.05, 0.05], "at": ["0.3*w", 2.3, "-0.25*d"], "mat": "metal" } ] },
+    "tin_roof": { "slot": "roof", "pieces": [
+      { "size": [0.07, 1.9, 0.07], "at": [1.1, 0.95, "-0.5*d+2.3"], "mat": "metal", "mirror": true },
+      { "size": [2.6, 0.05, 2.2], "at": [0, 2.05, "-0.5*d+1.4"], "mat": "metal", "tilt": -0.14 } ] },
+    "washing": { "slot": "roof", "pieces": [
+      { "size": [0.06, 1.6, 0.06], "at": [1.2, 0.8, "-0.15*d"], "mat": "metal", "mirror": true },
+      { "size": [2.4, 0.02, 0.02], "at": [0, 1.55, "-0.15*d"], "mat": "metal" },
+      { "size": [0.55, 0.6, 0.04], "at": [-0.5, 1.24, "-0.15*d"], "mat": "cloth" },
+      { "size": [0.5, 0.45, 0.04], "at": [0.4, 1.31, "-0.15*d"], "mat": "cloth2" } ] },
+    "tile_roof": { "slot": "roof", "pieces": [
+      { "cyl": ["0.5*d+0.2", "0.5*d+0.2", "w+0.3", 4], "axis": "u", "at": [0, -0.02, 0], "mat": "tile", "squash": 0.5 } ] },
+    "barrel": { "slot": "roof", "pieces": [
+      { "cyl": ["0.46*d", "0.46*d", "w-0.3", 10], "axis": "u", "at": [0, -0.05, 0], "mat": "wall" } ] },
+
+    "lane_line": { "slot": "lane", "pieces": [
+      { "size": [0.02, 0.02, "l-0.1"], "at": [0, "h-0.45", "0.5*l"], "mat": "metal" },
+      { "size": [0.5, 0.6, 0.04], "at": [0, "h-0.77", "0.3*l"], "mat": "cloth", "yaw": 1.5708 },
+      { "size": [0.45, 0.45, 0.04], "at": [0, "h-0.7", "0.52*l"], "mat": "cloth2", "yaw": 1.5708 },
+      { "size": [0.5, 0.55, 0.04], "at": [0, "h-0.75", "0.74*l"], "mat": "trim", "yaw": 1.5708 } ] },
+    "lane_flags": { "slot": "lane", "pieces": [
+      { "size": [0.02, 0.02, "l-0.1"], "at": [0, "h-0.3", "0.5*l"], "mat": "metal" },
+      { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.2*l"], "mat": "cloth", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.4*l"], "mat": "cloth2", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.6*l"], "mat": "cloth", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.8*l"], "mat": "cloth2", "yaw": 1.5708 } ] },
+
+    "yard": { "slot": "yard", "pieces": [
+      { "size": ["w", 1.4, 0.22], "at": [0, 0.7, "-0.5*d+0.11"], "mat": "wall", "solid": true },
+      { "size": [0.22, 1.4, "d-0.62"], "at": ["0.5*w-0.11", 0.7, -0.09], "mat": "wall", "mirror": true, "solid": true },
+      { "size": [0.4, 1.9, 0.4], "at": ["0.5*w-0.2", 0.95, "0.5*d-0.2"], "mat": "foot", "mirror": true, "solid": true },
+      { "size": [0.3, 2.3, 0.3], "at": ["-0.5*w+1.4", 1.15, "-0.5*d+1.4"], "mat": "board" },
+      { "size": [1.9, 1.5, 1.9], "at": ["-0.5*w+1.4", 2.95, "-0.5*d+1.4"], "mat": "plant", "yaw": 0.5 },
+      { "size": [1.3, 1.1, 1.3], "at": ["-0.5*w+1.7", 3.9, "-0.5*d+1.2"], "mat": "plant", "yaw": 1.1 } ] }
+  },
+  "recipes": {
+    "home": {
+      "note": "A quarter home (HeightsCity.home). Lists are [name, weight]; `none` hangs nothing. variants: what each of the four boxes can be (flat: a flat roof with something on it; balcony: a balcony over the door, where the wall is high enough; shop: a shut shop front; terrace: the upper storey's terrace; tile: a tiled gable where the barrel roof was). A variant's own block replaces the lists it names. window2_share: a second window where the wall has room. lane_h: the least wall height a line across the lane hangs from (over a head, never over a street that is driven). mixes: a street takes one (by its number), which multiplies the weights of the names it lists, so a street is a neighbourhood.",
+      "foot": [["stone_foot", 5], ["paint_foot", 2], ["none", 2]],
+      "door": [["plank", 4], ["panel", 3], ["arch", 2], ["double", 3]],
+      "over": [["visor", 4], ["awning", 2], ["lamp", 3], ["none", 1]],
+      "window": [["shutter", 5], ["shut", 2], ["grille", 2], ["lit", 2], ["bay", 1], ["slot", 1], ["glass", 1]],
+      "window2_share": 0.4,
+      "wall": [["none", 6], ["pipes", 2], ["mural", 1], ["shrine", 1], ["blade_sign", 1], ["corner_stones", 1]],
+      "ground": [["none", 4], ["planter", 3], ["bench", 2], ["crates", 2], ["pot", 3]],
+      "roof": [["none", 4], ["tank", 2], ["stair_hut", 2], ["washing", 2], ["dish", 1], ["mast", 1], ["tin_roof", 1], ["pergola", 1]],
+      "lane": [["none", 7], ["lane_line", 2], ["lane_flags", 1]],
+      "lane_h": 3.6,
+      "variants": {
+        "block": [["flat", 5], ["balcony", 3], ["shop", 2]],
+        "stepped": [["terrace", 1]],
+        "long": [["tile", 3], ["barrel", 1]],
+        "round": [["round", 1]]
+      },
+      "balcony": { "over": [["balcony", 1]], "window_y": 1.75 },
+      "shop": { "door": [["shop_shutter", 1]], "over": [["sign", 3], ["awning_posts", 2], ["lamp", 1]], "ground": [["crates", 2], ["none", 1]],
+        "window": [["slot", 2], ["lit", 1], ["shut", 1]], "wall": [["blade_sign", 2], ["none", 2], ["pipes", 1]] },
+      "terrace": { "roof": [["pergola", 3], ["none", 2], ["washing", 1]] },
+      "tile": { "roof": [["tile_roof", 1]] },
+      "barrel": { "roof": [["barrel", 1]] },
+      "mixes": [
+        { "name": "quiet", "x": { "shop": 0.3, "mural": 0.5, "blade_sign": 0.3, "shut": 2.0 } },
+        { "name": "shops", "x": { "shop": 3.0, "awning": 2.0, "crates": 2.0, "blade_sign": 3.0, "lamp": 1.5 } },
+        { "name": "green", "x": { "planter": 3.0, "pot": 2.0, "pergola": 3.0, "bench": 2.0, "terrace": 1.5 } },
+        { "name": "washing", "x": { "lane_line": 3.0, "washing": 2.5, "balcony": 2.0, "tank": 1.5 } },
+        { "name": "old", "x": { "arch": 3.0, "stone_foot": 2.0, "corner_stones": 3.0, "shrine": 3.0, "tile": 2.0, "lane_flags": 2.5 } }
+      ]
+    }
+  }
+}
