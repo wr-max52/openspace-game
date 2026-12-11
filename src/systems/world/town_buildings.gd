@@ -46,11 +46,14 @@ var metal: Material
 var seam: Material
 var crate_woods: Array = []   ## issue #355: plank crates in three woods (StallTextures)
 var crate_band: Material      ## and the painted iron bands round them
+var case_paints: Array = []   ## a spaceport's cargo cases: painted metal in three colours
+var _cases := false           ## the stack being drawn is cargo cases (corner irons, a lid seam, a status light)
 
 var solid := false            ## issue #55: while on, `put` parts also collide (see flush)
 var clutter := true           ## pots, jars and crates by the doors (off on the space station)
 var solids := 0               ## colliders the last flush made (tests, review)
 var _groups := {}             ## "mesh:mat" -> [mesh, mat, Array[Transform3D]]
+var _extra := {}              ## the same, for fine detail: drawn merged, one mesh a material (flush_extra)
 var _solids: Array = []        ## [Transform3D, Vector3 size] per solid box part
 var _cyls: Array = []          ## [Transform3D, CylinderShape3D] per solid dome cap
 var _meshes := {}
@@ -80,6 +83,7 @@ func _init(m: LookMaterials, l: LookEnvironment) -> void:
 	seam = mats.flat(Color("#141211"), 0.9)
 	crate_woods = [mats.wood(Color("#8a7350"), 0.85), mats.wood(Color("#6b6a4a"), 0.85), mats.wood(Color("#7a4a32"), 0.85)]
 	crate_band = mats.painted(Color("#4a4440"), 0.55, 0.5)
+	case_paints = [mats.painted(Color("#6f9096"), 0.55, 0.4), mats.painted(Color("#aea898"), 0.55, 0.4), mats.painted(Color("#c98d3a"), 0.55, 0.4)]
 
 
 # ---------------------------------------------------------------- batching
@@ -97,6 +101,39 @@ func put(mesh: Mesh, mat: Material, world: Transform3D) -> void:
 	_groups[key][2].append(world)
 	if solid:
 		_add_solid(mesh, world)
+
+
+## Queue one part of fine detail (a hoop round a barrel, a case's corner irons):
+## many piece sizes, few materials, never solid. flush_extra() draws them all as
+## one mesh a material. `extra` is in the current building's frame, `extra_put`
+## in world space.
+func extra(mesh: Mesh, mat: Material, pos: Vector3, basis: Basis = Basis.IDENTITY) -> void:
+	extra_put(mesh, mat, _xf * Transform3D(basis, pos))
+
+
+func extra_put(mesh: Mesh, mat: Material, world: Transform3D) -> void:
+	var key := "%d:%d" % [mesh.get_instance_id(), mat.get_instance_id()]
+	if not _extra.has(key):
+		_extra[key] = [mesh, mat, []]
+	_extra[key][2].append(world)
+
+
+## Draw the fine detail queued so far under `parent`, merged (flush_merged). The
+## parts and colliders queued for the town's own flush are left as they are.
+func flush_extra(parent: Node3D, frame: Transform3D) -> int:
+	if _extra.is_empty():
+		return 0
+	var held := [_groups, _solids, _cyls, solids]
+	_groups = _extra
+	_solids = []
+	_cyls = []
+	var n := flush_merged(parent, frame)
+	_extra = {}
+	_groups = held[0]
+	_solids = held[1]
+	_cyls = held[2]
+	solids = held[3]
+	return n
 
 
 ## The part's bounding box, turned with it. Wisps (a lattice bar, a cable stay)
@@ -1013,7 +1050,8 @@ func _look_street_lamp(_b: Dictionary, _lx: float, _lz: float, h: float) -> void
 ## a little and shrunk until the turn still fits inside the collision box. Issue
 ## #355: plank crates with painted iron bands.
 func _look_crates(_b: Dictionary, lx: float, lz: float, h: float) -> void:
-	var woods := crate_woods
+	_cases = str(_b.get("zone", "")) == "spaceport"      # a landing pit's cargo: metal cases, not the market's planks
+	var woods := case_paints if _cases else crate_woods
 	var two_low := lx > 1.9 and _rng.randf() < 0.5
 	var h1 := h if _rng.randf() < 0.3 else h * _rng.randf_range(0.55, 0.65)
 	if two_low:
@@ -1040,4 +1078,10 @@ func _crate(base: Vector3, w: float, d: float, h: float, mat: Material) -> void:
 	part(box(cw, hh, cd), mat, base + Vector3(0, hh * 0.5, 0), at)
 	part(box(cw + 0.04, 0.08, cd + 0.04), crate_band, base + Vector3(0, hh * 0.3, 0), at)
 	part(box(cw + 0.04, 0.08, cd + 0.04), crate_band, base + Vector3(0, hh * 0.75, 0), at)
+	if _cases:
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				extra(box(0.08, hh + 0.04, 0.08), crate_band, base + at * Vector3(sx * cw * 0.5, hh * 0.5, sz * cd * 0.5), at)
+		extra(box(cw + 0.02, 0.03, cd + 0.02), seam, base + Vector3(0, hh * 0.9, 0), at)
+		extra(box(0.03, 0.06, 0.14), door_glow, base + at * Vector3(cw * 0.5 + 0.015, hh * 0.52, cd * 0.22), at)
 

@@ -140,6 +140,22 @@ func paving(tile: float = 2.4) -> ShaderMaterial:
 		{ "ground_y": 0.0, "dirt_height": 0.0, "tile_size": tile, "plaster": Color("#c4a882") })
 
 
+## A landing pit's floor: dressed flagstones `tile` metres deep (the plaster
+## shader's stone slabs, as the mountain towns' paving: each slab its own shade,
+## trodden grime, sand in the joints and drifted over them), in the beige of the
+## town's walls and street (a styled town: its paving colour). No dirt band: the floor is its own ground.
+func flagstones(tile: float = 1.6, tint: Color = Color("#cdb48e")) -> ShaderMaterial:
+	var p := { "ground_y": -1000.0, "dirt_height": 0.01, "tile_size": tile, "stone": 1.0, "mortar": 0.045,
+		"plaster": tint, "mortar_color": tint.darkened(0.3), "surface_roughness": 0.85, "relief": 0.02 }
+	if _styled():
+		p.plaster = style.paving()
+		p.mortar_color = (p.plaster as Color).darkened(0.3)
+		_finish(p)
+		p.dirt_height = 0.01
+		p.metallic_amount = minf(float(p.get("metallic_amount", 0.0)), 0.4)
+	return _shader(PLASTER, "flags_%s_%s" % [tile, tint.to_html()], p)
+
+
 func hull(sand_y: float = 2.0, panel: float = 4.0, marking_y: float = -1000.0) -> ShaderMaterial:
 	var p := { "sand_y": sand_y, "panel_size": panel, "marking_y": marking_y }
 	if _styled():
@@ -157,8 +173,10 @@ func hull(sand_y: float = 2.0, panel: float = 4.0, marking_y: float = -1000.0) -
 
 ## A landing pad's welded steel plate, `radius` metres round (pad_metal.gdshaderinc).
 ## `dust`: how much sand has blown onto it (0 in a sealed station).
-func pad_metal(radius: float, dust: float = 0.45) -> ShaderMaterial:
+func pad_metal(radius: float, dust: float = 0.45, soot: float = -1.0) -> ShaderMaterial:
 	var p := { "radius": radius, "dust_amount": dust }
+	if soot >= 0.0:
+		p["soot_amount"] = soot          # a plate no engine sits on (a pit's hatch)
 	if _styled():
 		p["steel"] = style.hull_metal_light(Color(0.46, 0.47, 0.49)).lightened(0.15)
 		p["dust"] = style.drift_color(Color(0.79, 0.58, 0.35))
@@ -166,7 +184,7 @@ func pad_metal(radius: float, dust: float = 0.45) -> ShaderMaterial:
 			p["metal_scale"] = clampf(style.metallic / 0.55, 0.6, 1.3)
 		if style.roughness >= 0.0:
 			p["rough_add"] = (style.roughness - 0.5) * 0.5
-	return _shader(PAD_METAL, "pad_metal_%s_%s" % [radius, dust], p)
+	return _shader(PAD_METAL, "pad_metal_%s_%s_%s" % [radius, dust, soot], p)
 
 
 ## Issue #45: a style with metal walls draws plaster walls as panelled metal.

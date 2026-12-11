@@ -20,6 +20,7 @@ const TownBuildings := preload("res://src/systems/world/town_buildings.gd")
 const TownMarket := preload("res://src/systems/world/town_market.gd")
 const CoreContent := preload("res://src/systems/dataload/core_content.gd")
 const PitBowl := preload("res://src/systems/world/pit_bowl.gd")
+const PitLook := preload("res://src/systems/world/pit_look.gd")
 const RingWall := preload("res://src/systems/world/ring_wall.gd")
 const StairTower := preload("res://src/systems/world/stair_tower.gd")
 const TownVilla := preload("res://src/systems/world/town_villa.gd")
@@ -31,6 +32,9 @@ const HeightsPlans := preload("res://src/systems/world/heights_plans.gd")
 const STAIR_LIGHT := Color("#ffbe78")
 const PIT_PANEL := 3.0                ## metres: a panel of a metal-lined pit's wall
 const PIT_DUST := 0.1                 ## how much sand lies on a metal-lined pit's tread plate (the pads' own is 0.25 to 0.45)
+const PIT_FLAG := 1.6                 ## metres: a flagstone of a pit's floor
+const PIT_HATCH := 3.0                ## metres: the round hatch plate in the middle of a pit's floor
+const RAMP_DUST := 0.22               ## sand on a pit ramp's tread plate: walked clean down the middle
 
 var mats: LookMaterials
 var look: LookEnvironment
@@ -45,6 +49,7 @@ var style: TownStyle          ## issue #45: the planet's town style (null = the 
 var clutter: Dictionary = {}    ## issue #944: the planet's town_kit "clutter" (TownClutter: doorsteps, goods, washing, stall signs)
 var location_id := "port_town"   ## issue #355: whose vendors work the stalls (content/core/vendors "location")
 var barracks: BarracksLook    ## issue #321: the inside of the walk-in barracks halls (null when the town has none)
+var pit_look: PitLook         ## the pit's detail (ramp girders, wall ribs, floor marks, prop detail; none of it solid)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -126,6 +131,7 @@ func town_steps(town) -> Array:
 			var parts := Node3D.new()
 			parts.name = "Buildings"
 			add_child(parts)
+			kit.flush_extra(parts, Transform3D.IDENTITY)      # the pit's detail and its cargo cases': one mesh a material
 			await kit.flush_sliced(parts, st),
 		func():
 			_add_lamps(town)
@@ -184,7 +190,9 @@ func material_for(town, b: Dictionary) -> Material:
 			return _pit_wall_mat(b, min_y)
 	# Ids first: they override their kind's row.
 	if id == "pit_floor" or id.begins_with("pit_floor_"):      # a town's second pit: "pit_floor_b"
-		return mats.hull(-6.0, 6.0)
+		return mats.flagstones(PIT_FLAG)
+	if kind == "ramp" and zone == "spaceport":                 # the pit's ramps: steel tread plate (PitLook.ramp)
+		return mats.pad_metal(0.01, RAMP_DUST)
 	if id == "dock_booth":
 		return mats.hull(0.0, 1.5)
 	match kind:
@@ -258,7 +266,7 @@ func _pad_dust() -> float:
 
 ## A round steel plate on the floor at `at` (its own mesh, not batched: the shader
 ## lays its rings out from the mesh's centre). Visual only, like the empty pads'.
-func _pad_plate(at: Vector3, radius := 6.0, height := 0.03) -> void:
+func _pad_plate(at: Vector3, radius := 6.0, height := 0.03, soot := -1.0) -> void:
 	var cm := CylinderMesh.new()
 	cm.top_radius = radius
 	cm.bottom_radius = radius
@@ -268,7 +276,7 @@ func _pad_plate(at: Vector3, radius := 6.0, height := 0.03) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "PadPlate"
 	mi.mesh = cm
-	mi.material_override = mats.pad_metal(radius, _pad_dust())
+	mi.material_override = mats.pad_metal(radius, _pad_dust(), soot)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at + Vector3(0, height * 0.5, 0)
 	add_child(mi)
@@ -654,9 +662,25 @@ func _dress_spaceport(town) -> void:
 		kit.put(parts.wall, _pit_wall_mat(b, float(t.y0)), Transform3D.IDENTITY)
 		kit.put(parts.fill, _pit_plate_mat() if metal else mats.paving(2.4), Transform3D.IDENTITY)
 		_pit_curb(t)
+		if pit_look == null:
+			pit_look = PitLook.new(kit, mats)
+		pit_look.wall(t)
+		var feet: Array = []            ## [angle, metres out to the foot, half width] of each ramp
+		for gid in b.get("gaps", []):
+			var g: Dictionary = town.get_box(str(gid))
+			if g.is_empty():
+				continue
+			var gx := str(g.get("rise_toward", "+x")).ends_with("x")
+			var near := Vector2(clampf(t.c.x, float(g.min[0]), float(g.max[0])), clampf(t.c.z, float(g.min[2]), float(g.max[2]))) - Vector2(t.c.x, t.c.z)
+			feet.append([near.angle(), near.length(), (float(g.max[2]) - float(g.min[2]) if gx else float(g.max[0]) - float(g.min[0])) * 0.5])
+		_pad_plate(Vector3(t.c.x, float(t.y0), t.c.z), PIT_HATCH, 0.03, 0.0)
+		pit_look.centre(t, PIT_HATCH, feet)
 		pits.append(t)
 	if pits.is_empty():
 		return
+	for b in town.boxes():
+		if str(b.kind) == "ramp" and str(b.get("zone", "")) == "spaceport":
+			pit_look.ramp(b)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6061
 	var keep_out: Array = []          ## Rect2s nothing loose may sit on
@@ -674,6 +698,7 @@ func _dress_spaceport(town) -> void:
 	# Bays: a painted ring under each ship, light posts round it, a fuel pod by the wall.
 	# Issue #58: the empty pad (kind "pad") gets the same ring, on top of its plate.
 	var paint := mats.flat(Color("#d9a441"), 0.8)
+	var bay_n := 0
 	for b in town.boxes():
 		if str(b.kind) != "ship" and str(b.kind) != "pad":
 			continue
@@ -688,24 +713,29 @@ func _dress_spaceport(town) -> void:
 			var p := Vector3(bc.x + cos(a) * 6.9, fy, bc.z + sin(a) * 6.9)
 			kit.put(kit.cyl(0.06, 0.09, 1.6, 8), kit.metal, Transform3D(Basis.IDENTITY, p + Vector3(0, 0.8, 0)))
 			kit.put(kit.ball(0.11, 0.22, false, 8), kit.door_glow, Transform3D(Basis.IDENTITY, p + Vector3(0, 1.66, 0)))
+			pit_look.post(p)
 		kit.solid = false
 		if str(b.get("zone", "")) != "spaceport":
+			pit_look.bay(bc, fy - 0.01, 0, bc)
 			continue                  # issue #76: the barracks pad has no pit wall for a fuel pod
 		kit.solid = true
 		var t: Dictionary = pits[0]
 		for q in pits:
 			if Vector2(bc.x - q.c.x, bc.z - q.c.z).length() < Vector2(bc.x - t.c.x, bc.z - t.c.z).length():
 				t = q
+		bay_n += 1
+		pit_look.bay(bc, fy - 0.01, bay_n, t.c)
 		var c: Vector3 = t.c
 		var r: float = t.r
 		var y0: float = t.y0
 		var out := Vector3(bc.x - c.x, 0, bc.z - c.z).normalized()
 		var fp := c + out * (r - 2.2) + Vector3(0, y0, 0)
 		var yaw := -atan2(out.z, out.x) + PI * 0.5 + rng.randf_range(-0.3, 0.3)
-		kit.put(kit.cyl(0.55, 0.55, 2.6, 16), mats.flat(Color("#8a8d90"), 0.4, 0.6), Transform3D(Basis(Vector3.UP, yaw) * TownBuildings.AXIS_X, fp + Vector3(0, 0.75, 0)))
+		kit.put(kit.cyl(0.55, 0.55, 2.6, 16), pit_look.tank_mat(), Transform3D(Basis(Vector3.UP, yaw) * TownBuildings.AXIS_X, fp + Vector3(0, 0.75, 0)))
 		for s in [-0.8, 0.8]:
-			kit.put(kit.box(0.3, 0.3, 1.1), kit.trim, Transform3D(Basis(Vector3.UP, yaw), fp + Vector3(0, 0.15, 0) + Vector3(cos(-yaw), 0, sin(-yaw)) * s))
+			kit.put(kit.box(0.3, 0.3, 1.1), kit.metal, Transform3D(Basis(Vector3.UP, yaw), fp + Vector3(0, 0.15, 0) + Vector3(cos(-yaw), 0, sin(-yaw)) * s))
 		kit.solid = false
+		pit_look.fuel_pod(fp, yaw)
 	for t in pits:
 		_pit_clutter(t, rng, keep_out)
 
@@ -716,14 +746,14 @@ func _pit_curb(t: Dictionary) -> void:
 	var r: float = t.r
 	var y0: float = t.y0
 	var seg := 48
+	var arc := LookMeshKit.ring_segment(r - 0.05, r + 0.45, 0.0, 0.25, -PI / seg, PI / seg, 2)    # one piece, turned round the rim
 	for i in seg:
 		var a := TAU * i / seg
 		var b2 := TAU * (i + 1) / seg
 		if PitBowl.in_gap(t, (a + b2) * 0.5) or PitBowl.in_gap(t, a) or PitBowl.in_gap(t, b2):
 			continue
-		var arc := LookMeshKit.ring_segment(r - 0.05, r + 0.45, 0.0, 0.25, a, b2, 2)
-		kit.put(arc, kit.trim, Transform3D(Basis.IDENTITY, c))
 		var la := (a + b2) * 0.5
+		kit.put(arc, kit.trim, Transform3D(Basis(Vector3.UP, -la), c))
 		kit.put(kit.box(0.08, 0.16, 0.5), kit.window_glow, Transform3D(Basis(Vector3.UP, -la), c + Vector3(cos(la), 0, sin(la)) * (r - 0.04) + Vector3(0, -1.0, 0)))
 		kit.put(kit.box(0.5, 0.06, 0.18), kit.door_glow, Transform3D(Basis(Vector3.UP, -la), c + Vector3(cos(la), 0, sin(la)) * (r - 0.02) + Vector3(0, y0 + 0.4, 0)))
 
@@ -751,21 +781,31 @@ func _pit_clutter(t: Dictionary, rng: RandomNumberGenerator, keep_out: Array) ->
 		kit.solid = true
 		match rng.randi() % 5:
 			0, 1:
-				var col := Color("#6a5848").lerp(LookMaterials.CLOTH_TEAL, rng.randf() * 0.5)
-				kit.put(kit.cyl(0.3, 0.32, 0.9, 12), mats.flat(col, 0.7, 0.3), Transform3D(Basis.IDENTITY, p + Vector3(0, 0.45, 0)))
+				# The solid parts are as they were (same mesh, same place: same collider);
+				# PitLook adds the detail, which is not solid.
+				var drum := pit_look.barrel_mat(rng.randf())
+				var stood := Transform3D(Basis.IDENTITY, p + Vector3(0, 0.45, 0))
+				kit.put(kit.cyl(0.3, 0.32, 0.9, 12), drum, stood)
+				pit_look.barrel(stood)
 				if rng.randf() < 0.5:
 					var off := Vector3(cos(yaw), 0, sin(yaw)) * 0.66
-					kit.put(kit.cyl(0.3, 0.32, 0.9, 12), mats.flat(col.darkened(0.1), 0.7, 0.3), Transform3D(Basis(Vector3.FORWARD, PI * 0.5) * Basis(Vector3.RIGHT, yaw), p + off + Vector3(0, 0.3, 0)))
+					var lying := Transform3D(Basis(Vector3.FORWARD, PI * 0.5) * Basis(Vector3.RIGHT, yaw), p + off + Vector3(0, 0.3, 0))
+					kit.put(kit.cyl(0.3, 0.32, 0.9, 12), drum, lying)
+					pit_look.barrel(lying)
 			2:
 				for k in 3 + rng.randi() % 3:
 					var q := p + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
-					kit.put(kit.cyl(0.1, 0.1, 0.36, 8), mats.flat(Color("#5b6f78"), 0.4, 0.6), Transform3D(Basis.IDENTITY, q + Vector3(0, 0.18, 0)))
+					kit.put(kit.cyl(0.1, 0.1, 0.36, 8), pit_look.can_mat(), Transform3D(Basis.IDENTITY, q + Vector3(0, 0.18, 0)))
+					pit_look.can(q)
 			3:
-				kit.put(kit.box(1.3, 0.7, 0.7), kit.trim, Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.55, 0)))
+				kit.put(kit.box(1.3, 0.7, 0.7), pit_look.steel, Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.55, 0)))
 				for s in [-0.45, 0.45]:
 					kit.put(kit.cyl(0.18, 0.18, 0.08, 10), kit.seam, Transform3D(Basis(Vector3.UP, yaw) * TownBuildings.AXIS_Z, p + Vector3(0, 0.18, 0) + Vector3(cos(-yaw), 0, sin(-yaw)) * s))
+				pit_look.cart(p, yaw)
 			4:
-				kit.put(LookMeshKit.ring_segment(0.25, 0.42, 0.0, 0.12, 0.0, TAU, 14), kit.seam, Transform3D(Basis(Vector3.UP, yaw), p))
+				var laid := Transform3D(Basis(Vector3.UP, yaw), p)
+				kit.put(kit.ring(0.25, 0.42, 0.0, 0.12, 14), kit.seam, laid)
+				pit_look.coil(laid)
 		kit.solid = false
 
 
