@@ -402,5 +402,127 @@
       "yaw_deg": 220,
       "clear": 60
     }
-  ]
+  ],
+  "beast": {
+    "note": "Issue #981: the tide world's beast, a giant sea serpent (content/core/hazards/beast.json has the numbers every beast shares; kind serpent is the worm made to swim: the worm's round head, rings of cone teeth and eyes, slimmer and longer, a pale belly and a row of low fins down its back, in sea colours). It swims swim_depth_m under the still sea with only its fins and a wake of foam showing, and now and then leaps out in a long arc and dives back in; hurt it and it leaps at you. home is a map point out on the open sea between the town and the outposts, well clear of every pad; leash_m keeps it thereabouts, town_keep_m off the town, and it never swims or leaps inside a pad's calm zone (the type's waves: calm_near_m + calm_m), so docking stays safe. speeder_margin is wider than the land beasts': skim over its back on flat water and it has you.",
+    "name": "Ula'thren",
+    "kind": "serpent",
+    "what": "a giant sea serpent, long as the town's deck, that swims just under the water out on the open sea with only a row of fins showing, and now and then leaps clear of the waves in a long arc, all teeth and sea-green eyes, and dives back in. It never comes near the town or the outposts' pontoons. Anyone it touches dies; hurt it and it comes up at you. Every local knows of it and watches the water for its fins",
+    "what_slain": "a giant sea serpent that swam the open sea and leapt out of the waves, and killed anyone it touched",
+    "home": [
+      500,
+      1300
+    ],
+    "leash_m": 1200.0,
+    "town_keep_m": 200.0,
+    "segments": 36,
+    "radius": 2.4,
+    "segment_gap": 2.2,
+    "tail_scale": 0.3,
+    "speed": [
+      2.5,
+      5.0
+    ],
+    "chase_speed": 9.0,
+    "chase_turn_radius_m": 12.0,
+    "turn_radius_m": 50.0,
+    "min_turn_radius_m": 20.0,
+    "speeder_margin": 2.6,
+    "swim_depth_m": 3.0,
+    "leap_every_s": [
+      14.0,
+      30.0
+    ],
+    "chase_leap_every_s": [
+      5.0,
+      9.0
+    ],
+    "leap_height_m": 13.0,
+    "leap_len_m": 60.0,
+    "leap_speed": 15.0,
+    "undulate": {
+      "amp_r": 0.3,
+      "wave_m": 30.0,
+      "phase_per_seg": 0.45
+    },
+    "maw": {
+      "lip_knobs": 14,
+      "turn": 0.3
+    },
+    "fins": {
+      "height_r": 1.3,
+      "base_r": 0.5,
+      "rake_r": 0.9,
+      "thin": 0.3,
+      "every": 1
+    },
+    "foam": {
+      "color": "#e6f1f2",
+      "burst": 14,
+      "wake_step_m": 5.0,
+      "show_m": 700.0,
+      "fall": 12.0
+    },
+    "glow": "#3dffc0",
+    "puff": "#e6f1f2",
+    "look": {
+      "carapace": "#123f42",
+      "shell": "#1c5d5a",
+      "belly": "#c4d6c2",
+      "teeth": "#eef0e0",
+      "throat": "#06100f",
+      "stone": {
+        "dust": "#5fa89a",
+        "carapace": {
+          "strata": 2.0,
+          "cracks": 0.6,
+          "bump": 1.0,
+          "dust": 0.35
+        },
+        "shell": {
+          "strata": 3.0,
+          "cracks": 0.5,
+          "bump": 0.8,
+          "dust": 0.3
+        },
+        "belly": {
+          "strata": 4.0,
+          "cracks": 0.2,
+          "bump": 0.4,
+          "dust": 0.1
+        },
+        "mandibles": {
+          "strata": 5.0,
+          "cracks": 0.3,
+          "bump": 0.5,
+          "dust": 0.1
+        }
+      }
+    },
+    "lines": {
+      "killed": "{name} came up under you.",
+      "woke": "You wake by the landing bay, coughing salt water. {name} let you go.",
+      "provoked": "{name} turns under the water, toward you.",
+      "gave_up": "{name} sinks out of sight.",
+      "slain": "{name} rolls belly up and floats. Nobody on the deck will believe it."
+    },
+    "lore": [
+      "Watch for fins on the way out to the pontoons. A row of them, all in a line. That's Ula'thren.",
+      "Ula'thren doesn't come near the deck. Out past the calm water, though, the sea is its own.",
+      "I saw it jump once. The whole length of it out of the water, like a bridge, and then gone.",
+      "If the water goes white ahead of you, turn the speeder. Ula'thren is coming up.",
+      "Shoot at Ula'thren and it comes up under you. Ask the ones who tried. You can't.",
+      "The Remnant lost a patrol skiff to Ula'thren. They don't talk about it."
+    ],
+    "lore_slain": [
+      "They say Ula'thren is floating belly up out past the spit. I'll believe it when the gulls do.",
+      "Ula'thren dead? Then the sea's too quiet. I don't trust it."
+    ],
+    "locals_say": {
+      "port": [
+        "We count the speeders out and we count them back. Some days the numbers don't match.",
+        "My father fished these waters till the day he saw its eyes under his boat. Green, like lamps. He sells rope now."
+      ]
+    }
+  }
 }

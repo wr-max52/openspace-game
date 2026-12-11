@@ -191,6 +191,24 @@ The red world is haunted. Its beast is Dool'rey Kah, a worm (the `beast` block i
 
 `scenes/folklore_trace.gd` and `tests/test_folklore_trace.gut.gd` check it.
 
+
+### The tide world's serpent (issue #981)
+
+The tide world's beast is a sea serpent (the `beast` block in
+`content/core/planets/port_tide.json`, `kind: "serpent"`): the worm's body made
+to swim, slimmer and longer, with a pale belly and a row of fins down its back.
+
+- **It swims** `swim_depth_m` under the still sea, only its fins and a wake of
+  foam showing, and every `leap_every_s` leaps out in an arc `leap_height_m`
+  high and `leap_len_m` long, its body following through the air. Hurt, it
+  chases and leaps at you every `chase_leap_every_s`.
+- **It keeps to the open sea**: never inside a pad's calm zone
+  (`OceanSphere.open_water`: the town, the speeder pad, the outposts, the isle),
+  so docking is safe. Touch kills as with every beast; dead, it floats belly up.
+- **Any round sea can carry one**: a `beast` block with `kind: "serpent"`, a
+  `home` on open water, `fins` and `foam`. The trace is
+  `scenes/serpent_trace.gd` (`tests/test_serpent_trace.gut.gd`).
+
 ## The tide world: a round sea (issue #879)
 
 `port_tide.json` is the red system's second world, a sea all the way round with no
