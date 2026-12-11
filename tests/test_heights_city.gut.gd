@@ -9,6 +9,8 @@ const Kit := preload("res://src/systems/world/town_buildings.gd")
 const Landforms := preload("res://src/systems/look/desert_landforms.gd")
 
 
+const Facade := preload("res://src/systems/world/heights_facade.gd")
+
 func _mats() -> LookMaterials:
 	var m := LookMaterials.new()
 	m.style = TownStyle.parse("red_rock")
@@ -400,3 +402,36 @@ func test_the_quarter_is_rows_of_small_homes_with_no_two_finishes_on_one_plane()
 	for b in s1.boxes:
 		var o: Vector3 = (b[0] as Transform3D).origin
 		assert_eq(City.sector_of(Vector2(o.x, o.z) - (q.centre as Vector2), n), 2)
+
+
+## Issue #1255: a tower has a foot and a crown by its look and its own hash;
+## the shaft's boxes (what you bump into, what the ship lands round) do not
+## change, and far each is one box more.
+func test_a_tower_has_a_foot_and_a_crown_and_the_shaft_does_not_move() -> void:
+	var mats := _mats()
+	for style in ["stone", "noir", "works", "market"]:
+		var crowns := {}
+		for i in 12:
+			var on := _kits(mats, 1)
+			var boxes: Array = City.tower(on[0], mats, Transform3D.IDENTITY, 120.0, 14.0, style, i, true)
+			var tw: Dictionary = City.data().tower
+			var held := [tw.foot, tw.crown]
+			tw.erase("foot")
+			tw.erase("crown")
+			var bare := _kits(mats, 1)
+			var boxes0: Array = City.tower(bare[0], mats, Transform3D.IDENTITY, 120.0, 14.0, style, i, true)
+			tw["foot"] = held[0]
+			tw["crown"] = held[1]
+			assert_eq(boxes, boxes0, "%s %d: the shaft's boxes are the same" % [style, i])
+			var parts := 0
+			for g in on[0]._groups.values():
+				parts += (g[2] as Array).size()
+			var parts0 := 0
+			for g in bare[0]._groups.values():
+				parts0 += (g[2] as Array).size()
+			assert_eq(parts - parts0, 2, "%s %d: far, the foot and the crown are one box each" % [style, i])
+			crowns[int(City._h(i, 21, 0) * 4.0) % 4] = true
+			var near := _kits(mats, 1)
+			City.tower(near[0], mats, Transform3D.IDENTITY, 120.0, 14.0, style, i)
+			assert_gt(near[0]._solids.size(), boxes.size(), "%s %d: near, the foot's piers, stilts or dock are solid" % [style, i])
+		assert_eq(crowns.size(), 4, "%s: all four crowns turn up in twelve towers" % style)
