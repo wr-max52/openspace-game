@@ -60,7 +60,7 @@
     "shop_awning": { "slot": "over", "half": 2.9, "pieces": [
       { "size": ["w", 0.05, 1.4], "at": [0, 2.8, 0.68], "mat": "cloth", "tilt": -0.32 },
       { "size": ["w", 0.22, 0.04], "at": [0, 2.47, 1.34], "mat": "cloth2" } ] },
-    "shop_sign": { "slot": "over", "half": 1.6, "need_h": 5.0, "pieces": [
+    "shop_sign": { "slot": "over", "sign": "front", "half": 1.6, "need_h": 5.0, "pieces": [
       { "size": [3.12, 0.72, 0.04], "at": [0, 3.85, 0.02], "mat": "trim" },
       { "size": [3.0, 0.6, 0.08], "at": [0, 3.85, 0.04], "mat": "board", "glyphs": [4, 0.36] } ] },
     "awning_posts": { "slot": "over", "half": 1.7, "pieces": [
@@ -70,7 +70,7 @@
     "lamp": { "slot": "over", "half": 0.3, "pieces": [
       { "size": [0.05, 0.05, 0.45], "at": [0, 2.9, 0.225], "mat": "metal" },
       { "size": [0.16, 0.2, 0.16], "at": [0, 2.76, 0.4], "mat": "bulb" } ] },
-    "sign": { "slot": "over", "half": 1.3, "need_h": 4.0, "pieces": [
+    "sign": { "slot": "over", "sign": "front", "half": 1.3, "need_h": 4.0, "pieces": [
       { "size": [2.52, 0.72, 0.04], "at": [0, 3.25, 0.02], "mat": "trim" },
       { "size": [2.4, 0.6, 0.08], "at": [0, 3.25, 0.04], "mat": "board", "glyphs": [3, 0.36] } ] },
     "balcony": { "slot": "over", "half": 1.3, "need_h": 4.8, "pieces": [
@@ -79,7 +79,7 @@
       { "size": [0.05, 0.7, 0.84], "at": [1.175, 3.27, 0.42], "mat": "shutter", "mirror": true },
       { "size": [0.9, 1.5, 0.04], "at": [0, 3.67, 0.02], "mat": "lit" } ] },
 
-    "blade_sign": { "slot": "wall", "half": 0.3, "pieces": [
+    "blade_sign": { "slot": "wall", "sign": "blade", "low": true, "half": 0.3, "pieces": [
       { "size": [0.05, 0.05, 0.85], "at": [0, 3.3, 0.425], "mat": "metal" },
       { "size": [0.06, 0.6, 0.6], "at": [0, 2.96, 0.5], "mat": "board" },
       { "size": [0.1, 0.3, 0.3], "at": [0, 2.96, 0.5], "mat": "cloth" } ] },
@@ -98,6 +98,62 @@
       { "size": [0.84, 0.06, 0.3], "at": [0, 1.5, 0.15], "mat": "trim" },
       { "size": [0.12, 0.16, 0.12], "at": [0, 1.61, 0.2], "mat": "bulb" },
       { "size": [0.9, 0.06, 0.34], "at": [0, 2.44, 0.16], "mat": "tile", "tilt": -0.25 } ] },
+
+    "sign_painted": { "slot": "over", "sign": "front", "half": 1.5, "need_h": 4.4, "pieces": [
+      { "size": [2.92, 0.64, 0.04], "at": [0, 3.75, 0.02], "mat": "kind" },
+      { "size": [2.8, 0.52, 0.07], "at": [0, 3.75, 0.035], "mat": "trim", "glyphs": [5, 0.4], "glyph_mat": "kind" } ] },
+    "sign_neon": { "slot": "over", "sign": "front", "half": 1.6, "need_h": 4.4, "pieces": [
+      { "size": [3.12, 0.64, 0.06], "at": [0, 3.75, 0.03], "mat": "neon2" },
+      { "size": [3.0, 0.52, 0.1], "at": [0, 3.75, 0.05], "mat": "board", "glyphs": [5, 0.4], "glyph_mat": "kind_glow" } ] },
+    "sign_plate": { "slot": "over", "sign": "front", "half": 1.3, "need_h": 4.4, "pieces": [
+      { "size": [2.52, 0.64, 0.05], "at": [0, 3.75, 0.025], "mat": "trim" },
+      { "size": [2.4, 0.52, 0.1], "at": [0, 3.75, 0.05], "mat": "metal", "glyphs": [4, 0.4], "glyph_mat": "kind" } ] },
+    "sign_blade": { "slot": "wall", "sign": "blade", "half": 0.3, "need_h": 4.4, "pieces": [
+      { "size": [0.05, 0.05, 0.95], "at": [0, 4.0, 0.475], "mat": "metal" },
+      { "size": [0.06, 0.7, 0.6], "at": [0, 3.625, 0.6], "mat": "board" },
+      { "size": [0.1, 0.34, 0.34], "at": [0, 3.625, 0.6], "mat": "kind" } ] },
+    "sign_blades": { "slot": "wall", "sign": "blade", "half": 0.3, "need_h": 9.0, "pieces": [
+      { "size": [0.06, 0.06, 0.4], "at": [0, 3.62, 0.2], "mat": "metal", "stack": [2, 3.56] },
+      { "size": [0.1, 3.5, 0.08], "at": [0, 5.4, 0.36], "mat": "metal" },
+      { "size": [0.12, 1.0, 0.7], "at": [0, 4.2, 0.75], "mat": "board", "stack": [3, 1.2] },
+      { "size": [0.16, 0.6, 0.4], "at": [0, 4.2, 0.75], "mat": "kind_glow", "stack": [2, 2.4] },
+      { "size": [0.16, 0.6, 0.4], "at": [0, 5.4, 0.75], "mat": "neon" } ] },
+    "sign_tube": { "slot": "wall", "sign": "blade", "half": 0.3, "need_h": 7.0, "pieces": [
+      { "size": [0.06, 0.06, 0.6], "at": [0, 3.62, 0.3], "mat": "metal", "stack": [2, 2.4] },
+      { "size": [0.1, 2.2, 0.1], "at": [0, 4.82, 0.45], "mat": "kind_glow" },
+      { "size": [0.1, 1.6, 0.1], "at": [0, 4.82, 0.62], "mat": "neon" } ] },
+    "sign_arrow": { "slot": "wall", "sign": "beside", "half": 0.3, "need_h": 4.8, "pieces": [
+      { "size": [0.56, 1.2, 0.04], "at": [0, 4.0, 0.02], "mat": "board" },
+      { "size": [0.12, 0.6, 0.06], "at": [0, 4.2, 0.07], "mat": "kind_glow" },
+      { "size": [0.4, 0.12, 0.06], "at": [0, 3.84, 0.07], "mat": "kind_glow" },
+      { "size": [0.26, 0.12, 0.06], "at": [0, 3.72, 0.07], "mat": "kind_glow" },
+      { "size": [0.12, 0.12, 0.06], "at": [0, 3.6, 0.07], "mat": "kind_glow" } ] },
+    "sign_banner": { "slot": "wall", "sign": "beside", "half": 0.2, "need_h": 7.5, "pieces": [
+      { "size": [0.06, 0.06, 1.15], "at": [0, "h", 0.575], "mat": "metal" },
+      { "size": [0.04, "h-4.63", 0.9], "at": [0, "0.5*h+2.285", 0.62], "mat": "cloth" },
+      { "size": [0.1, 0.5, 0.5], "at": [0, "h-0.75", 0.62], "mat": "kind" },
+      { "size": [0.08, 0.22, 0.9], "at": [0, 4.71, 0.62], "mat": "cloth2" } ] },
+    "sign_gable": { "slot": "wall", "sign": "end", "far": "sign_gable_far", "half": 2.2, "need_h": 9.6, "pieces": [
+      { "size": [4.3, 2.7, 0.06], "at": [0, "h", 0.24], "mat": "trim" },
+      { "size": [4.0, 2.4, 0.06], "at": [0, "h", 0.27], "mat": "wall2", "glyphs": [3, 1.1], "glyph_mat": "ad" } ] },
+    "sign_gable_far": { "slot": "wall", "sign": "end", "half": 2.2, "pieces": [
+      { "size": [4.0, 2.4, 0.06], "at": [0, "h", 0.27], "mat": "wall2" },
+      { "size": [3.0, 0.7, 0.03], "at": [0, "h", 0.315], "mat": "ad" } ] },
+    "sign_roof": { "slot": "roof", "sign": "roof", "far": "sign_roof_far", "pieces": [
+      { "size": [0.1, 2.5, 0.1], "at": [1.9, 1.25, "0.5*d-0.86"], "mat": "metal", "mirror": true },
+      { "size": [3.7, 0.06, 0.06], "at": [0, 2.47, "0.5*d-0.86"], "mat": "metal" },
+      { "size": [4.2, 0.06, 0.06], "at": [0, 1.85, "0.5*d-0.78"], "mat": "sky", "glyphs": [4, 1.1], "glyph_mat": "sky" } ] },
+    "sign_roof_far": { "slot": "roof", "sign": "roof", "pieces": [
+      { "size": [1.0, 1.2, 0.06], "at": [-1.55, 1.85, "0.5*d-0.78"], "mat": "sky", "row": [3, 1.55] } ] },
+    "pennants": { "slot": "lane", "sign": "street", "pieces": [
+      { "size": [0.05, 0.05, 0.4], "at": [0, 5.4, 0.2], "mat": "metal" },
+      { "size": [0.02, 0.02, "l-0.45"], "at": [0, 5.4, "0.5*l+0.175"], "mat": "metal" },
+      { "size": [0.1, 5.5, 0.1], "at": [0, 2.85, "l"], "mat": "metal" },
+      { "size": [0.3, 0.34, 0.03], "at": [0, 5.21, "0.2*l"], "mat": "cloth", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, 5.21, "0.35*l"], "mat": "cloth2", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, 5.21, "0.5*l"], "mat": "kind", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, 5.21, "0.65*l"], "mat": "cloth", "yaw": 1.5708 },
+      { "size": [0.3, 0.34, 0.03], "at": [0, 5.21, "0.8*l"], "mat": "cloth2", "yaw": 1.5708 } ] },
 
     "crates": { "slot": "ground", "half": 0.9, "pieces": [
       { "size": [0.8, 0.7, 0.7], "at": [-0.3, 0.35, 0.55], "mat": "board" },
@@ -250,7 +306,7 @@
       { "size": [0.5, 0.6, 0.04], "at": [0, "h-0.77", "0.3*l"], "mat": "cloth", "yaw": 1.5708 },
       { "size": [0.45, 0.45, 0.04], "at": [0, "h-0.7", "0.52*l"], "mat": "cloth2", "yaw": 1.5708 },
       { "size": [0.5, 0.55, 0.04], "at": [0, "h-0.75", "0.74*l"], "mat": "trim", "yaw": 1.5708 } ] },
-    "lane_flags": { "slot": "lane", "pieces": [
+    "lane_flags": { "slot": "lane", "sign": "street", "pieces": [
       { "size": [0.02, 0.02, "l-0.1"], "at": [0, "h-0.3", "0.5*l"], "mat": "metal" },
       { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.2*l"], "mat": "cloth", "yaw": 1.5708 },
       { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.4*l"], "mat": "cloth2", "yaw": 1.5708 },
@@ -265,6 +321,75 @@
       { "size": [1.9, 1.5, 1.9], "at": ["-0.5*w+1.4", 2.95, "-0.5*d+1.4"], "mat": "plant", "yaw": 0.5 },
       { "size": [1.3, 1.1, 1.3], "at": ["-0.5*w+1.7", 3.9, "-0.5*d+1.2"], "mat": "plant", "yaw": 1.1 } ] }
   },
+  "signs": {
+    "note": "Issue #1263 (epic #1250): signs follow the life (HeightsSigns, src/systems/world/heights_signs.gd). The sign chunks above carry `sign` (the slot of a building's signs they fill: front, blade, beside, end, roof, street), `far` (the plain chunk that stands in from far off) and `low` (hangs under clear_m: never on a street traffic drives). A piece's `glyph_mat` paints its glyphs (default letters). A sign's own paints: kind (the paint of what is sold there), kind_glow (its glow), neon and neon2 (the frame glows), wall2 (another of the look's wall paints), ad (a gable advert's glyphs), sky (roof letters). bustle: a building's number from 0 to 1, the most of what applies: on the wall street, by an avenue, a square or a landing field (falling to nothing over reach_m from its kerb), on a shelf by a ramp's foot or a lift's landing (over shelf_reach_m), a walk-in; else `lane` on a top or its district's `shelf` on a rock (times behind_x where a lower row stands before it). open_m: an end wall that near an avenue, a square or a ramp's foot stands in the open (a gable advert goes there). artery_from: from that bustle a building is on an artery (a slot's `loud` picks). curve: the share of a slot a building keeps is quiet + (1 - quiet) * bustle ^ power. weight_x: what a home recipe's sign chunks' weights are multiplied by, from bustle 0 to 1. clear_m: nothing held more than proud_m out over a street hangs lower (a speeder's roof passes under). far: the slots that are in a block's far version. kinds: what a place sells, by turn of a hash, or a walk-in's stall's `wares` (wares: which kind). ways: how a district signs (a look's own, or a top's by quarter_way: the centre's id, '' the rest): paint and glow are the kinds' colours in turn (cloth:n, neon:n, bulb:n, board:n of the building's own palette, letters, metal, trim, lit: the window glow, door_glow, wall2 and wall3: two more of its wall paints), x the way's other paints, slots: { share at bustle 1, pick: [chunk, weight] (and loud: the picks on an artery) }. walkin: a walk-in's blade at the end of its front's wall, and a lit arrow beside its opening arrow_off_m from it where the wall has arrow_edge_m to spare, else a banner banner_edge_m in from the wall's other end.",
+    "kinds": ["food", "gear", "cloth", "speeders"],
+    "wares": { "food": "food", "produce": "food", "spice": "food", "water": "food", "gear": "gear", "tech": "gear", "pottery": "gear", "fabric": "cloth" },
+    "bustle": { "wall_street": 1.0, "avenue": 1.0, "square": 0.9, "landing": 0.85, "ramp": 1.0, "lift": 0.7, "walk_in": 1.0, "lane": 0.04,
+      "shelf": { "stone": 0.4, "noir": 0.3, "works": 0.4, "market": 0.8 }, "behind_x": 0.4,
+      "reach_m": 12.0, "shelf_reach_m": 40.0, "open_m": 4.0, "artery_from": 0.8 },
+    "curve": { "quiet": 0.1, "power": 1.5 },
+    "weight_x": [0.15, 3.0],
+    "clear_m": 3.2,
+    "proud_m": 0.3,
+    "far": ["roof", "end"],
+    "banner_top_m": 12.6,
+    "gable": { "min_h": 9.6, "depth": 6.5, "noir_depth": 8.0, "noir_fwd": 0.12, "at": 0.62, "low_m": 6.6, "under_roof_m": 2.3 },
+    "roof": { "min_w": 7.0, "depth": 7.0, "noir_depth": 8.0 },
+    "street": { "min_m": 3.0, "max_m": 24.0, "lane": "lane_flags", "lane_h": 5.7 },
+    "quarter_way": { "crown": "crown", "": "stone" },
+    "walkin": { "blade": "sign_blade", "arrow": "sign_arrow", "banner": "sign_banner", "arrow_off_m": 0.55, "arrow_edge_m": 0.6, "banner_edge_m": 0.5 },
+    "ways": {
+      "stone": {
+        "note": "The stone shelves and the Pilgrims' Rest: painted signs and cloth, no neon.",
+        "paint": ["cloth:0", "cloth:1", "cloth:2", "metal"], "glow": ["bulb:0"],
+        "x": { "ad": "wall3", "sky": "lit", "neon": "bulb:0", "neon2": "bulb:0", "letters": "kind" },
+        "slots": {
+          "front": { "share": 0.95, "pick": [["sign_painted", 1]] },
+          "blade": { "share": 0.8, "pick": [["sign_blade", 1]] },
+          "beside": { "share": 0.7, "pick": [["sign_banner", 1]] },
+          "end": { "share": 0.9, "pick": [["sign_gable", 1]] },
+          "street": { "share": 0.5, "pick": [["pennants", 1]] } } },
+      "crown": {
+        "note": "The Crown's top: a mix, neon (the lamps' own glow) only on the arteries.",
+        "paint": ["cloth:0", "cloth:1", "cloth:2", "metal"], "glow": ["bulb:0"],
+        "x": { "ad": "wall3", "sky": "lit", "neon": "bulb:0", "neon2": "bulb:0", "letters": "kind" },
+        "slots": {
+          "front": { "share": 0.95, "pick": [["sign_painted", 1]], "loud": [["sign_painted", 1], ["sign_neon", 1]] },
+          "blade": { "share": 0.8, "pick": [["sign_blade", 1]] },
+          "beside": { "share": 0.7, "pick": [["sign_banner", 1]] },
+          "end": { "share": 0.9, "pick": [["sign_gable", 1]] },
+          "roof": { "share": 0.3, "pick": [["none", 1]], "loud": [["sign_roof", 1]] },
+          "street": { "share": 0.5, "pick": [["pennants", 1]] } } },
+      "market": {
+        "note": "Lantern Market: neon boards and stacked blades.",
+        "paint": ["neon:0", "neon:1", "neon:2", "bulb:0"], "glow": ["neon:0", "neon:1", "neon:2", "bulb:0"],
+        "x": { "ad": "kind_glow", "sky": "kind_glow" },
+        "slots": {
+          "front": { "share": 0.95, "pick": [["sign_neon", 1]] },
+          "blade": { "share": 0.9, "pick": [["sign_blades", 3], ["sign_blade", 1]] },
+          "end": { "share": 0.9, "pick": [["sign_gable", 1]] },
+          "roof": { "share": 0.5, "pick": [["sign_roof", 1]] } } },
+      "works": {
+        "note": "The works: stencilled plate signs in one rust paint, furnace-colour tubes that carry the kind.",
+        "paint": ["cloth:1"], "glow": ["neon:0", "neon:1", "neon:2", "bulb:0"],
+        "x": { "ad": "kind_glow", "sky": "kind_glow" },
+        "slots": {
+          "front": { "share": 0.75, "pick": [["sign_plate", 1]] },
+          "blade": { "share": 0.6, "pick": [["sign_tube", 1]] },
+          "end": { "share": 0.6, "pick": [["sign_gable", 1]] },
+          "roof": { "share": 0.2, "pick": [["sign_roof", 1]] } } },
+      "noir": {
+        "note": "The low noir shelves: a neon board and a blade, fewer than the market's.",
+        "paint": ["neon:0", "neon:1", "neon:2", "bulb:0"], "glow": ["neon:0", "neon:1", "neon:2", "bulb:0"],
+        "x": { "ad": "kind_glow", "sky": "kind_glow" },
+        "slots": {
+          "front": { "share": 0.75, "pick": [["sign_neon", 1]] },
+          "blade": { "share": 0.7, "pick": [["sign_blades", 2], ["sign_blade", 1]] },
+          "end": { "share": 0.6, "pick": [["sign_gable", 1]] },
+          "roof": { "share": 0.3, "pick": [["sign_roof", 1]] } } }
+    }
+  },
   "recipes": {
     "shop": {
       "note": "Issue #1252: the open front of a walk-in shop carved out of a block's ground floor (HeightsPlans.build). front: [chunk, metres along the wall from the opening's middle], hung on the block's end wall; the awning is as wide as the opening and a little more (its `w`).",
@@ -274,7 +399,7 @@
       "note": "A quarter home (HeightsCity.home). Lists are [name, weight]; `none` hangs nothing. variants: what each of the four boxes can be (flat: a flat roof with something on it; balcony: a balcony over the door, where the wall is high enough; shop: a shut shop front; terrace: the upper storey's terrace; tile: a tiled gable where the barrel roof was). A variant's own block replaces the lists it names. window2_share: a second window where the wall has room. lane_h: the least wall height a line across the lane hangs from (over a head, never over a street that is driven). mixes: a street takes one (by its number), which multiplies the weights of the names it lists, so a street is a neighbourhood.",
       "foot": [["stone_foot", 5], ["paint_foot", 2], ["none", 2]],
       "door": [["plank", 4], ["panel", 3], ["arch", 2], ["double", 3]],
-      "over": [["visor", 4], ["awning", 2], ["lamp", 3], ["none", 1]],
+      "over": [["visor", 4], ["awning", 2], ["lamp", 3], ["none", 1], ["sign_painted", 1]],
       "window": [["shutter", 5], ["shut", 2], ["grille", 2], ["lit", 2], ["bay", 1], ["slot", 1], ["glass", 1]],
       "window2_share": 0.4,
       "wall": [["none", 6], ["pipes", 2], ["mural", 1], ["shrine", 1], ["blade_sign", 1], ["corner_stones", 1]],

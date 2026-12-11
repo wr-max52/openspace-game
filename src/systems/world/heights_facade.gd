@@ -268,7 +268,8 @@ static func block_front(kit, pal: Dictionary, s: Dictionary, lx: float, lz: floa
 				kit.part(kit.box(sxq, 0.26, szq), s.trim2,
 					Vector3(x + 0.04 - sxq * 0.5, 0.3 + float(q) * 0.56, e * (lz * 0.5 + 0.04 - szq * 0.5)))
 	if s.shop:
-		var span := _shop_sign(kit, pal, s, x, lz, dz, 0.0, false)
+		# (Issue #1263: `sign_off`, its signs are HeightsSigns' chunks, by its bustle.)
+		var span := Vector2(dz, 0.0) if s.get("sign_off", false) else _shop_sign(kit, pal, s, x, lz, dz, 0.0, false)
 		if s.awning and not market:
 			awning(kit, pal, s, x, lz, dz)
 		elif s.festoon:
