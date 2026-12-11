@@ -749,6 +749,7 @@
     "courier": [8.4, 2.2, 7.2],
     "gunship": [9.0, 2.3, 7.68]
   },
+  "ledge_lookout": { "note": "Issue #1262: a ledge hamlet's look-out (SettlementGen.ledge): a deck `size` m square and `deck` m up, its middle `along` of the shelf's half toward the gate's side, `in` m in from the shelf's far edge.", "size": 3.2, "deck": 2.37, "along": 0.6, "in": 0.4 },
   "huts": [
     { "look": "hut_block", "w": [5, 7], "d": [4, 6], "h": [4.0, 5.5], "weight": 4 },
     { "look": "hut_round", "w": [5, 7], "round": true, "h": [4.0, 5.0], "weight": 4 },
