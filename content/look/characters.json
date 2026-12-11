@@ -293,11 +293,12 @@
       "model": { "parts": { "head": ["guard:black"], "torso": ["player:black"], "legs": ["local:ash"] } }
     },
     "barge_duke": {
-      "note": "The party barge's boss (party_barge.json boss.look): a fat squid-cyborg, a little squid wired up in a glass tank of glowing yellow liquid on a potbelly-stove robot body in dark metal, very small hands. One rigged model (character_models.json barge_duke), the player's height. Its hips sit far lower than a person's (stubby legs), so it is fitted by height, not by the kit's pelvis.",
+      "note": "The party barge's boss (party_barge.json boss.look): a fat squid-cyborg, a little squid wired up in a glass tank of glowing yellow liquid on a potbelly-stove robot body in dark metal, very small hands. One rigged model (character_models.json barge_duke), the player's height. Its hips sit far lower than a person's (stubby legs), so it is fitted by height, not by the kit's pelvis. The squid is its own mesh riding the head bone ('rider', SkinnedBody._add_rider): up close it bobs, turns and waves its arms in the tank, and it dies with the borg.",
       "height": 1.94, "bulk": 1.0,
       "model": {
         "scene": "res://assets/characters/barge_duke/barge_duke.glb",
         "height": 1.94, "fit": "height",
+        "rider": "res://assets/characters/barge_duke/squid.glb",
         "bones": {
           "pelvis": "Hips", "spine": "Spine", "chest": "Spine2", "neck": "Neck", "head": "Head",
           "l_shoulder": "LeftArm", "l_elbow": "LeftForeArm", "l_wrist": "LeftHand",
