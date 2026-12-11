@@ -56,7 +56,9 @@
     "Pilot! I have multiple ships for sale, ready for all kinds of things!",
     "Welcome back, pilot! Fast ones, tough ones, ones that haul. Come and have a look!",
     "Back in port? Every ship on my lot is fuelled and ready, pilot!",
-    "Pilot! Need something faster? Something tougher? I have a ship for that!"
+    "Pilot! Need something faster? Something tougher? I have a ship for that!",
+    "Pilot! Bored of this system? Ten thousand credits buys a warp drive. Other stars, pilot!",
+    "Warp drives, pilot! Fitted while you wait. Hold [K] in open space and pick a star!"
   ],
   "intro_note": "His first hello: greeting, then the story's T-89 beat (content/core/story/main.json, one line per newline), then in a story save the welder (welder_hand, welder_taken). Each line is its own page you click past (labels.next). Then lines.intro_menu over his menu: the basics (the tutorial), how to fix your ship (while your wreck waits), the war (remnant_story), ships and upgrades (one submenu). The basics are always on his menu; with AI characters on he also runs them when asked in the chat (the start_tutorial action, or the Basics keyword).",
   "tutorial": [

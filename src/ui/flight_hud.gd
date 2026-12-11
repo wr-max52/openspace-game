@@ -18,6 +18,8 @@ extends CanvasLayer
 const INK := Color(0.95, 0.92, 0.85, 0.95)
 const DIM := Color(0.95, 0.92, 0.85, 0.55)
 const WARN := Color(1.0, 0.45, 0.3, 0.95)
+const WARP_INK := Color(0.55, 0.9, 1.0, 1.0)   ## the warp-ready hint
+const WARP_PULSE_HZ := 1.1                     ## how fast it flashes
 
 var sim: FlightSimHud            ## issue #181: the chase view's HUD
 var cockpit: CockpitView          ## issue #181: the cockpit view's frame and dash
@@ -33,6 +35,7 @@ var vessel_name := ""            ## issue #15: shown on the HUD (issue #181: and
 var target: Dictionary = {}       ## issue #76: an enemy in the air (AtmoFighter.hud_target), or {}
 var friends: Array = []           ## LAN: the other players' ships your guns can hit (RemoteShip.hud_target), boxed as enemies
 var warn_label: Label             ## the seeker warning's text, over the toast
+var warp_label: Label             ## the warp drive is ready here: flashes over the prompt
 var seeker_warn := false          ## the seeker warning is sounding (SeekerWarning)
 var seeker_lamp := false          ## and its lamp is in the lit half of a flash
 var _toast_left := 0.0
@@ -55,6 +58,11 @@ func _ready() -> void:
 	toast_label.add_theme_font_size_override("font_size", RetroUI.size("flight_toast", 26))
 	toast_label.size.y = 40
 	toast_label.visible = false
+	warp_label = _center_label(-120.0)
+	warp_label.add_theme_font_size_override("font_size", RetroUI.size("flight_toast", 26) - 4)
+	warp_label.add_theme_color_override("font_color", WARP_INK)
+	warp_label.size.y = 28
+	warp_label.visible = false
 	warn_label = _center_label(-210.0)
 	warn_label.add_theme_font_size_override("font_size", RetroUI.size("flight_toast", 26) + 6)
 	warn_label.add_theme_color_override("font_color", WARN)
@@ -198,6 +206,16 @@ func set_prompt(text: String) -> void:
 		prompt.text = text
 
 
+## The warp drive can spin up here (WarpDrive.hint): a line that flashes until it
+## can not, "" to hide it.
+func set_warp_hint(text: String) -> void:
+	if warp_label == null:
+		return
+	if warp_label.text != text:
+		warp_label.text = text
+	warp_label.visible = text != ""
+
+
 func toast(text: String, secs: float = 3.0) -> void:
 	if toast_label == null or text == "":
 		return
@@ -212,6 +230,9 @@ func set_fade(a: float) -> void:
 
 
 func _process(dt: float) -> void:
+	if warp_label != null and warp_label.visible:
+		var t := Time.get_ticks_msec() / 1000.0
+		warp_label.modulate.a = 0.3 + 0.7 * (0.5 + 0.5 * sin(t * TAU * WARP_PULSE_HZ))
 	if _toast_left > 0.0:
 		_toast_left -= dt
 		if _toast_left <= 0.0:

@@ -65,6 +65,15 @@ func blocked_reason() -> String:
 	return ""
 
 
+## The flashing HUD line while the drive could spin up right now: fitted, open
+## space, seated and flying, no fight, nothing under way. "" anywhere else, so a
+## ship without the drive never sees it.
+func hint() -> String:
+	if phase != Phase.IDLE or pilot == null or not _flying() or blocked_reason() != "":
+		return ""
+	return GameFlow.label("warp_ready")
+
+
 ## The systems you can warp to from here: every system but the one you are in.
 static func destinations() -> Array:
 	var here := PlanetGen.current_system()
