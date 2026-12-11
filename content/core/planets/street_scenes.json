@@ -11,6 +11,7 @@
   "shelf_door_m": 1.8,
   "lot_apart_m": 32.0,
   "shelves_note": "On the shelves (StreetScenes.plan_shelves): against a block's front, shelf_door_m clear of its door each side (past the facade's planters, 1.35 m out), never on an awning's stall, a lift's landing or by a tower, every_m along the shelf. In the shanty belt's empty lots (plan_lots): kinds that take a yard, lot_apart_m apart. A centre with no quarter has only these (its city_life block is just street_scenes and its folk).",
+  "bay": { "note": "Issue #1257: a works block's open workshop bay (HeightsWorks) takes its shelf's next scene: one of the shelf's own folk at the forge or the bench inside, and the shelf's count starts again from there. No props (the bay has them), no keeper, no trade. size: its footprint.", "size": [1.2, 1.2] },
   "door_m": [2.4, 1.8],
   "in_m": 85.0,
   "out_m": 120.0,

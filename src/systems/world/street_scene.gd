@@ -111,6 +111,13 @@ static func dress(p_kind: String, kit, xf: Transform3D, size: Vector2, seed: int
 			return _garden(kit, size, rng)
 		"busker":
 			return _busker(kit, size, rng)
+		# Issue #1257: one of the shelf's folk in a works block's open bay
+		# (HeightsWorks; the bay has the props): crouched at the forge's fire, or
+		# standing at the bench. They face the bay's back wall.
+		"bay_forge":
+			return { "people": [_person(Vector3.ZERO, PI, "tend", "", rng.randi())], "fx": [], "solids": [] }
+		"bay_bench":
+			return { "people": [_person(Vector3.ZERO, PI, "queue", "", rng.randi())], "fx": [], "solids": [] }
 	return { "people": [], "fx": [], "solids": [] }
 
 

@@ -138,6 +138,9 @@ static func _mat(kit, c: Dictionary, key: String) -> Material:
 		"tile":
 			var sh: Array = pal.shutters
 			return sh[1 + absi(hash([c.i, 83])) % maxi(1, sh.size() - 1)] if sh.size() > 1 else sh[0]
+	# (A recipe's own paints by name, the look's too: the works' hazard, base, hot, band.)
+	if c.has("own") and (c.own as Dictionary).has(key):
+		return c.own[key]
 	return pal.metal
 
 

@@ -1683,7 +1683,7 @@ func _far(e: Dictionary) -> void:
 		kits.append(Kit.new(mats, _look()))
 	var rock: Transform3D = e.rock
 	var st: Dictionary = City.dress_centre(kits, mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, true, -1,
-		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])))
+		GATE_KEEP_M if e.gate else 0.0, e.get("bins", []), null, -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])), [], e.get("towers", []))
 	var all: Array = st.boxes
 	for s in e.get("stairs", []):
 		City.stair(kits[int(s.sector)], mats, rock, s, true)
@@ -2087,7 +2087,7 @@ func _near(e: Dictionary, j: int) -> void:
 	City.Stone.centre = str(e.id)         # issue #1256: its stone blocks lean its own way
 	City.dress_centre([kit], mats, e.plan, rock, e.look, float(e.get("noir_below", 0.0)), e.seed, false, j, GATE_KEEP_M if e.gate else 0.0,
 		e.get("bins", []), low, float(e.hide.low_y) if e.has("hide") else -INF, ground_of(e), e.get("ways_up", e.get("lifts", [])),
-		(e.get("paths", {}) as Dictionary).get("gaps", []))
+		(e.get("paths", {}) as Dictionary).get("gaps", []), e.get("towers", []))
 	City.Stone.centre = ""
 	for s in e.get("stairs", []):
 		if int(s.sector) == j:

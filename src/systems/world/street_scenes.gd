@@ -244,7 +244,7 @@ static func plan_shelves(fronts: Array, life: Dictionary, seed: int, towers: Arr
 	var every := maxf(float(cfg.get("every_m", 50.0)), 8.0)
 	var jitter := clampf(float(cfg.get("jitter", 0.15)), 0.0, 0.9)
 	var pass_m := float(cfg.get("pass_m", 1.6))
-	var door := float(cfg.get("shelf_door_m", 0.9))
+	var door_m := float(cfg.get("shelf_door_m", 0.9))
 	var out: Array = []
 	var since := {}                 # shelf -> metres walked since its last scene
 	var next := {}                  # shelf -> metres to walk to its next one
@@ -263,12 +263,33 @@ static func plan_shelves(fronts: Array, life: Dictionary, seed: int, towers: Arr
 			next[k] = City._h(seed, k, 141) * every
 			on_shelf[k] = []
 		prev[k] = mid
+		# Issue #1257: an open workshop bay (HeightsWorks) takes the shelf's next
+		# scene: one of its folk at the forge or the bench inside, and the count
+		# starts again from there.
+		var bay: Dictionary = f.get("bay", {})
+		if str(bay.get("scene", "")) != "" and not bool(f.land):
+			var bid := "shelf%d_%d" % [k, n]
+			n += 1
+			var bh := absi(hash([bid, seed]))
+			var bsize: Array = (cfg.get("bay", {}) as Dictionary).get("size", [1.2, 1.2])
+			var stand: Array = bay.stand
+			var bface := bx.basis.x.normalized()
+			var back := float(f.lx) * 0.5 - float(bay.d) + float(stand[1])
+			var bxf := Transform3D(Basis(Vector3.UP.cross(bface), Vector3.UP, bface), bx * Vector3(back, 0.02, float(bay.z) + float(stand[0])))
+			var bz0 := float(f.lx) * 0.5 - back + float(f.free) * 0.5
+			out.append({ "id": bid, "kind": str(bay.scene), "spot": "bay", "w": float(bsize[0]), "d": float(bsize[1]),
+				"people": _people({ "people": ["resident"] }, folk, bid), "seed": bh, "cfg": {}, "xf": bxf,
+				"hide": { "a": Vector2(-25.0, bz0), "b": Vector2(25.0, bz0), "w": float(f.free) } })
+			since[k] = 0.0
+			next[k] = every * lerpf(1.0 - jitter, 1.0 + jitter, City._h(bh, 0, 142))
+			continue
 		if float(since[k]) < float(next[k]) or bool(f.land):
 			continue
 		var sid := "shelf%d_%d" % [k, n]
 		n += 1
 		var hk := absi(hash([sid, seed]))
 		var lz := float(f.lz)
+		var door := maxf(door_m, float(f.get("door_half", 0.0)) + 0.3)      # (the works: its roller door, its dock)
 		var hi_z := lz * 0.5 - (3.9 if bool(f.stall) else 0.2)
 		var got := {}
 		var at_z := 0.0

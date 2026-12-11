@@ -1,5 +1,5 @@
 {
-  "note": "The Red City's chunk kit (HeightsChunks, src/systems/world/heights_chunks.gd; issue #1251, epic #1250). A chunk is a few pieces hung on a wall face; a recipe says which chunks a kind of building takes and how often. A piece is a box (`size`) or a cylinder (`cyl`: [top radius, bottom radius, length, sides], `axis` u, y or o) at `at`, both in the face's own frame: [along the wall, up, out from it], the origin on the wall's face at the slot's middle (a door: its foot; a window: its middle; the roof: the roof's middle at roof height, out being towards the front). A number may be a sum of w (the face's width), d (the building's depth), h (the wall's height) and l (the lane in front), as '0.5*w-0.2'. `mat`: one of the look's shared materials (wall, foot, trim, trim2, shutter, board, door, cloth, cloth2, bulb, lit, glow, glass, plant, metal, letters, tile), so a chunk never makes a material. `mirror`: once on each side of the slot's middle. `stack`: [how many, metres up between]. `row`: [how many, metres along between]. `tilt`: leaning out and down (radians). `yaw`: turned on the spot. `squash`: a cylinder flattened in height. `glyphs`: [how many, cell] a row of the facade's glyphs on the piece's face. `slot`: where it hangs (door, over, window, wall, ground, foot, roof, lane, yard). `half`: how much wall it takes each side of its middle. `need_h`: the wall height it needs. Every face stands 2 cm or more off any other (RENDER_RULES 7b): tests/test_heights_chunks.gut.gd hangs every chunk on all four faces of a box and checks.",
+  "note": "The Red City's chunk kit (HeightsChunks, src/systems/world/heights_chunks.gd; issue #1251, epic #1250). A chunk is a few pieces hung on a wall face; a recipe says which chunks a kind of building takes and how often. A piece is a box (`size`) or a cylinder (`cyl`: [top radius, bottom radius, length, sides], `axis` u, y or o) at `at`, both in the face's own frame: [along the wall, up, out from it], the origin on the wall's face at the slot's middle (a door: its foot; a window: its middle; the roof: the roof's middle at roof height, out being towards the front). A number may be a sum of w (the face's width), d (the building's depth), h (the wall's height) and l (the lane in front), as '0.5*w-0.2'. `mat`: one of the look's shared materials (wall, foot, trim, trim2, shutter, board, door, cloth, cloth2, bulb, lit, glow, glass, plant, metal, letters, tile), so a chunk never makes a material; a recipe may lend its buildings a few paints of their own by name (the works: hazard, base, hot, band), which are the look's too. `mirror`: once on each side of the slot's middle. `stack`: [how many, metres up between]. `row`: [how many, metres along between]. `tilt`: leaning out and down (radians). `yaw`: turned on the spot. `squash`: a cylinder flattened in height. `glyphs`: [how many, cell] a row of the facade's glyphs on the piece's face. `slot`: where it hangs (door, over, window, wall, ground, foot, roof, lane, yard). `half`: how much wall it takes each side of its middle. `need_h`: the wall height it needs. Every face stands 2 cm or more off any other (RENDER_RULES 7b): tests/test_heights_chunks.gut.gd hangs every chunk on all four faces of a box and checks.",
   "chunks": {
     "plank": { "slot": "door", "half": 0.9, "pieces": [
       { "size": [1.5, 2.3, 0.14], "at": [0, 1.15, 0.03], "mat": "trim2" },
@@ -313,6 +313,79 @@
       { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.6*l"], "mat": "cloth", "yaw": 1.5708 },
       { "size": [0.3, 0.34, 0.03], "at": [0, "h-0.49", "0.8*l"], "mat": "cloth2", "yaw": 1.5708 } ] },
 
+    "works_foot": { "slot": "foot", "pieces": [
+      { "size": ["w", 0.3, 0.05], "at": [0, 0.15, 0.025], "mat": "hazard" } ] },
+    "works_roller": { "slot": "door", "half": 1.8, "pieces": [
+      { "size": [3.4, 2.9, 0.12], "at": [0, 1.45, 0.06], "mat": "trim" },
+      { "size": [3.0, 2.7, 0.05], "at": [0, 1.35, 0.145], "mat": "metal" },
+      { "size": [3.0, 0.05, 0.03], "at": [0, 0.55, 0.185], "mat": "trim", "stack": [3, 0.75] },
+      { "size": [0.14, 2.7, 0.05], "at": [1.6, 1.35, 0.145], "mat": "hazard", "mirror": true },
+      { "size": [1.2, 0.07, 0.04], "at": [0, 2.8, 0.14], "mat": "glow" } ] },
+    "works_side_door": { "slot": "door", "half": 0.75, "pieces": [
+      { "size": [1.3, 2.3, 0.1], "at": [0, 1.15, 0.05], "mat": "trim" },
+      { "size": [1.0, 2.1, 0.05], "at": [0, 1.05, 0.125], "mat": "metal" },
+      { "size": [0.4, 0.3, 0.03], "at": [0, 1.6, 0.165], "mat": "lit" },
+      { "size": [0.5, 0.1, 0.2], "at": [0, 2.5, 0.1], "mat": "glow" } ] },
+    "works_grille": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [0.05, 0.9, 0.05], "at": [0.3, 0, 0.105], "mat": "metal", "mirror": true },
+      { "size": [1.4, 0.05, 0.04], "at": [0, 0, 0.15], "mat": "metal" } ] },
+    "works_window": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [1.3, 0.8, 0.04], "at": [0, 0, 0.02], "mat": "glass" },
+      { "size": [0.05, 0.9, 0.05], "at": [0.3, 0, 0.105], "mat": "metal", "mirror": true },
+      { "size": [1.4, 0.05, 0.04], "at": [0, 0, 0.15], "mat": "metal" } ] },
+    "works_vent": { "slot": "window", "half": 0.8, "pieces": [
+      { "size": [1.4, 0.9, 0.3], "at": [0, 0, 0.15], "mat": "trim" },
+      { "size": [1.1, 0.06, 0.04], "at": [0, -0.25, 0.32], "mat": "metal", "stack": [3, 0.25] } ] },
+    "works_vent_bank": { "slot": "wall", "half": 1.5, "pieces": [
+      { "size": [2.8, 1.0, 0.3], "at": [0, 2.3, 0.15], "mat": "trim" },
+      { "size": [1.1, 0.06, 0.04], "at": [0.7, 2.05, 0.32], "mat": "metal", "mirror": true, "stack": [3, 0.25] },
+      { "size": [2.8, 0.1, 0.36], "at": [0, 2.86, 0.18], "mat": "hazard" } ] },
+    "works_risers": { "slot": "wall", "half": 0.6, "pieces": [
+      { "size": [0.16, 2.7, 0.16], "at": [-0.3, 1.65, 0.1], "mat": "metal", "row": [3, 0.3] },
+      { "size": [0.96, 0.1, 0.22], "at": [0, 1.2, 0.11], "mat": "trim" },
+      { "size": [0.3, 0.3, 0.12], "at": [0, 1.6, 0.24], "mat": "hazard" } ] },
+    "works_header": { "slot": "wall", "half": 0.0, "pieces": [
+      { "size": [0.18, "h-1.1", 0.18], "at": ["0.5*w-0.25", "0.5*h-0.25", 0.34], "mat": "metal" },
+      { "size": ["w+0.9", 0.22, 0.22], "at": [0, "h-0.9", 0.34], "mat": "metal" },
+      { "size": [0.22, 0.22, "0.5*d+0.86"], "at": ["0.5*w+0.34", "h-0.9", "-0.25*d+0.02"], "mat": "metal", "mirror": true } ] },
+    "works_dock": { "slot": "ground", "half": 2.1, "pieces": [
+      { "size": [4.0, 1.0, 1.6], "at": [0, 0.5, 0.8], "mat": "base", "solid": true },
+      { "size": [2.6, 0.14, 0.04], "at": [-0.7, 0.9, 1.62], "mat": "hazard" },
+      { "size": [0.3, 0.5, 0.1], "at": [-1.5, 0.5, 1.65], "mat": "trim", "row": [2, 1.5] },
+      { "size": [1.2, 0.1, 1.9], "at": [1.3, 0.46, 2.38], "mat": "base", "tilt": -0.5586, "solid": true },
+      { "size": [1.2, 0.05, 0.36], "at": [1.3, 0.94, 1.8], "mat": "trim" },
+      { "size": [1.2, 0.05, 0.36], "at": [1.3, 0.69, 2.2], "mat": "trim" },
+      { "size": [1.2, 0.05, 0.36], "at": [1.3, 0.44, 2.6], "mat": "trim" },
+      { "size": [1.2, 0.05, 0.36], "at": [1.3, 0.19, 3.0], "mat": "trim" },
+      { "size": [2.6, 1.95, 0.1], "at": [-0.6, 1.975, 0.05], "mat": "trim" },
+      { "size": [2.3, 1.8, 0.05], "at": [-0.6, 1.9, 0.125], "mat": "metal" },
+      { "size": [2.3, 0.05, 0.03], "at": [-0.6, 1.45, 0.165], "mat": "trim", "stack": [3, 0.45] },
+      { "size": [1.0, 0.07, 0.04], "at": [-0.6, 2.87, 0.12], "mat": "glow" } ] },
+    "works_bay_front": { "slot": "wall", "half": 0.0, "pieces": [
+      { "size": [0.16, "h", 0.08], "at": ["0.5*w+0.1", "0.5*h", 0.04], "mat": "hazard", "mirror": true },
+      { "size": ["w-0.6", 0.08, 0.06], "at": [0, "h+0.2", 0.03], "mat": "glow" } ] },
+    "works_forge": { "slot": "wall", "half": 1.3, "pieces": [
+      { "size": [1.8, 0.95, 0.9], "at": [-0.3, 0.475, 0.45], "mat": "trim" },
+      { "size": [1.1, 0.45, 0.05], "at": [-0.3, 0.55, 0.925], "mat": "hot" },
+      { "size": [1.2, 0.08, 0.5], "at": [-0.3, 0.99, 0.45], "mat": "hot" },
+      { "size": [2.0, 0.6, 1.0], "at": [-0.3, 2.2, 0.5], "mat": "metal" },
+      { "size": [0.5, 0.55, 0.3], "at": [1.0, 0.275, 1.3], "mat": "metal" } ] },
+    "works_bench": { "slot": "wall", "half": 1.3, "pieces": [
+      { "size": [2.4, 0.1, 0.8], "at": [0, 0.95, 0.42], "mat": "board" },
+      { "size": [0.1, 0.9, 0.7], "at": [1.05, 0.45, 0.42], "mat": "metal", "mirror": true },
+      { "size": [2.2, 0.9, 0.05], "at": [0, 1.75, 0.025], "mat": "trim" },
+      { "size": [1.6, 0.07, 0.12], "at": [0, 2.3, 0.1], "mat": "hot" },
+      { "size": [0.4, 0.25, 0.3], "at": [-0.6, 1.125, 0.4], "mat": "metal" } ] },
+    "works_tanks": { "slot": "roof", "pieces": [
+      { "size": [3.2, 0.3, 1.3], "at": ["-0.2*w-0.5", 0.2, "0.2*d"], "mat": "metal" },
+      { "cyl": [0.45, 0.45, 1.5, 8], "axis": "y", "at": ["-0.2*w-1.5", 1.1, "0.2*d"], "mat": "trim", "row": [3, 1.0] },
+      { "size": [2.4, 0.12, 0.12], "at": ["-0.2*w-0.5", 1.95, "0.2*d"], "mat": "metal" } ] },
+    "works_crane": { "slot": "roof", "pieces": [
+      { "size": [0.3, 3.0, 0.3], "at": [0, 1.5, "0.5*d-0.45"], "mat": "metal" },
+      { "size": [0.24, 0.24, 4.0], "at": [0, 2.8, "0.5*d+0.75"], "mat": "hazard" },
+      { "size": [0.05, 1.7, 0.05], "at": [0, 1.85, "0.5*d+2.3"], "mat": "metal" },
+      { "size": [0.3, 0.3, 0.3], "at": [0, 0.85, "0.5*d+2.3"], "mat": "trim" },
+      { "size": [0.6, 0.5, 0.5], "at": [0, 2.75, "0.5*d-0.9"], "mat": "trim" } ] },
     "shack_shutter": { "slot": "window", "half": 0.8, "pieces": [
       { "size": [0.9, 0.8, 0.04], "at": [-0.2, 0, 0.02], "mat": "lit" },
       { "size": [0.45, 0.8, 0.06], "at": [0.5, 0, 0.03], "mat": "shutter" } ] },
@@ -469,6 +542,22 @@
     "shop": {
       "note": "Issue #1252: the open front of a walk-in shop carved out of a block's ground floor (HeightsPlans.build). front: [chunk, metres along the wall from the opening's middle], hung on the block's end wall; the awning is as wide as the opening and a little more (its `w`).",
       "front": [["shop_awning", 0.0], ["shop_sign", 0.0], ["pot", 3.15], ["crates", -2.95]]
+    },
+    "works": {
+      "note": "Issue #1257: a works block's ground floor, pipes and roof (HeightsWorks, src/systems/world/heights_works.gd), for a district whose look says \"recipe\": \"works\". Its pieces may wear four paints of the block's own besides the look's: hazard (the ledge's striped accent), base (the ground floor's plate), hot (the furnace's glow), band (the stack's lit band). foot: a stripe along the front's foot. pipes: a riser up the front's corner, a header under the roof, a return along each end wall to the middle, where the pipe bridges land. ground: [kind, weight], one a block by a hash; each kind's `front` is [chunk, metres along the front from its middle (a number or a sum of w, the front's width), metres up, the least width that takes it]. A block with a furnace mouth is always `plate` (the mouth stands at its far end). need_free: the street a kind needs before it, or the block takes `narrow`. roof: the kind's own roof chunk, hung at `roof_at` along the front. bay: the open workshop bay, `share` of the blocks that can take one (min_w wide or more, on a shelf, no furnace mouth): w wide, d deep and `clear` high, `side` m of wall left each side; inside: what stands at its back wall; scene: the street scene that stands in it (StreetScenes.plan_shelves) and `stand` where, [along the back wall, out from it]. window: what a window over the ground floor gets. roof: on a roof with no tank and no stack.",
+      "foot": "works_foot",
+      "pipes": "works_header",
+      "ground": [["roller", 3], ["dock", 2], ["plate", 1]],
+      "narrow": "roller",
+      "roller": { "front": [["works_roller", "-0.2*w", 0], ["works_side_door", "0.26*w", 0], ["works_window", "0.03*w+0.525", 1.7, 11.0]] },
+      "dock": { "need_free": 5.0, "front": [["works_dock", "-0.5*w+2.5", 0], ["works_window", "0.3*w", 1.7]], "roof": "works_crane", "roof_at": "-0.5*w+1.9" },
+      "plate": { "front": [["works_risers", "-0.34*w", 0], ["works_vent_bank", "0.08*w", 0]] },
+      "bay": { "share": 0.17, "min_w": 9.0, "w": 4.4, "d": 3.6, "clear": 2.6, "side": 1.3, "z": "-0.1*w", "front": "works_bay_front",
+        "inside": [["works_forge", 1], ["works_bench", 1]],
+        "scene": { "works_forge": "bay_forge", "works_bench": "bay_bench" },
+        "stand": { "works_forge": [-0.3, 1.6], "works_bench": [0.2, 1.4] } },
+      "window": [["none", 16], ["works_grille", 3], ["works_vent", 1]],
+      "roof": [["none", 2], ["works_tanks", 3]]
     },
     "home": {
       "note": "A quarter home (HeightsCity.home). Lists are [name, weight]; `none` hangs nothing. variants: what each of the four boxes can be (flat: a flat roof with something on it; balcony: a balcony over the door, where the wall is high enough; shop: a shut shop front; terrace: the upper storey's terrace; tile: a tiled gable where the barrel roof was). A variant's own block replaces the lists it names. window2_share: a second window where the wall has room. lane_h: the least wall height a line across the lane hangs from (over a head, never over a street that is driven). mixes: a street takes one (by its number), which multiplies the weights of the names it lists, so a street is a neighbourhood.",
