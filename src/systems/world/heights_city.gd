@@ -748,8 +748,15 @@ const SEAT := [[0.0, 0.0], [0.5, 0.5], [0.5, -0.5], [-0.5, 0.5], [-0.5, -0.5]]
 ## `style` "noir" hangs a neon sign on a few. Near, a shack is solid (one box,
 ## its whole stack). `far`: one plain box a shack. `only`: one wedge of it.
 ## { shacks, boxes: [[Transform3D in the rock's frame, size]] } of what it built.
+## `paths` (issue #1260, HeightsPaths.lay): the belt's stair paths. A stack one
+## took is not built; a shack beside one stands square to it, has a door at the
+## landing, a gallery on the floors over it, a window on the path's side, and
+## where a bridge lands its roof is level with the landing. Near, every floor
+## takes the chunk kit's `shack` recipe on its front (`shanty_paint`).
+## Also { path_doors: [Vector3 in the rock's frame, a door's foot at a landing],
+## path_solids: [[Transform3D, size] a plank bridge to walk on] }.
 static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Transform3D, style: String, seed: int,
-		far := false, only := -1, gate := false, keep = [], ground := Callable()) -> Dictionary:
+		far := false, only := -1, gate := false, keep = [], ground := Callable(), paths := {}) -> Dictionary:
 	var d := data()
 	var sh: Dictionary = d.shanty
 	use_frame(frame)
@@ -764,6 +771,13 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 	# the roads), for the street scenes (StreetScenes.plan_lots): { p, a (its
 	# angle: +X out from the rock), w (along the row), dp (across it), y }.
 	var lots: Array = out.lots
+	var gone: Dictionary = paths.get("gone", {})
+	var beside: Dictionary = paths.get("beside", {})
+	var path_lots: Dictionary = paths.get("lots", {})
+	var rc: Dictionary = Chunks.recipe("shack") if shanty_paint else {}
+	var mix: Dictionary = ((rc.get("looks", {}) as Dictionary).get(style, {}) as Dictionary).get("x", {})
+	out["path_doors"] = []
+	out["path_solids"] = []
 	var lot_seat := float(sh.get("lot_seat_m", 0.3))
 	var roof: Material = _finish(mats, sh.roof)
 	var tank: Material = _finish(mats, sh.tank)
@@ -788,6 +802,14 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 			if a > end:
 				continue
 			var lot := _h(n, 3, 32) < float(sh.alley_share)    # an alley, an empty lot
+			if gone.has(n) or (lot and path_lots.has(n)):
+				continue                              # a stair path goes through here
+			var by: Dictionary = beside.get(n, {})
+			if int(by.get("sides", 0)) & 1 and dp < float(sh.depth[1]):
+				# Its front is on a path's landing: as deep as the belt's deepest, so
+				# its door is at the landing's edge (its back wall stays where it was).
+				r += (float(sh.depth[1]) - dp) * 0.5
+				dp = float(sh.depth[1])
 			var p: Vector2 = c0 + Vector2.from_angle(ac) * r
 			if gate and p.x > 0.0 and absf(p.y) < float(sh.gate_half_m) + w * 0.5:
 				continue
@@ -836,7 +858,11 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 			out.shacks += 1
 			var kit = kits[sec if only < 0 else 0]
 			var st := 1 + int(_h(n, 4, 32) * _h(n, 5, 32) * tall * 1.6)
-			var bx := Transform3D(Basis(Vector3.UP, -ac + deg_to_rad((_h(n, 6, 32) - 0.5) * float(sh.yaw_jitter_deg))), Vector3(p.x, gy, p.y))
+			var yaw := deg_to_rad((_h(n, 6, 32) - 0.5) * float(sh.yaw_jitter_deg))
+			if not by.is_empty():
+				st = _beside_floors(by, st, gy, fl, int(sh.storeys_in))
+				yaw = 0.0
+			var bx := Transform3D(Basis(Vector3.UP, -ac + yaw), Vector3(p.x, gy, p.y))
 			var total := float(st) * fl
 			boxes.append([bx * Transform3D(Basis.IDENTITY, Vector3(0, total * 0.5, 0)), Vector3(dp, total, w)])
 			var wall := shanty_mat(mats, n)
@@ -853,30 +879,125 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 			var jx := 0.0
 			var jz := 0.0
 			var fpal := facade_pal(kit, mats, style)
-			var has_tank := _h(n, 8, 32) < tank_share
+			var has_tank := _h(n, 8, 32) < tank_share and not by.has("bridge_z")
+			var signed := noir and _h(n, 10, 32) < sign_share
+			var door_z := (_h(n, 7, 32) - 0.5) * (w - 1.4)
+			var cp := {} if rc.is_empty() else shack_paints(kit, mats, fpal, n, wall)
 			for s in st:
-				if s > 0:
+				if s > 0 and by.is_empty():
 					jx = snappedf((_h(n, 20 + s, 33) - 0.5) * shove, 0.3)
 					jz = snappedf((_h(n, 30 + s, 33) - 0.5) * shove, 0.3)
 				var wm := shanty_mat(mats, n + s * 3) if s > 0 and _h(n, 40 + s, 33) < float(sh.own_colour_share) else wall
 				var y := float(s) * fl
-				kit.part(kit.box(dp, fl - 0.1, w), wm, Vector3(jx, y + (fl - 0.1) * 0.5, jz))
-				kit.part(kit.box(dp + 0.6, 0.1, w + 0.6), roof, Vector3(jx + 0.15, y + fl - 0.05, jz))
-				if _h(n, 50 + s, 33) < float(sh.window_share):
-					kit.part(kit.box(0.06, 0.8, 0.9), kit.window_glow,
-						Vector3(jx + dp * 0.5 + 0.03, y + 1.5, jz + (_h(n, 60 + s, 33) - 0.5) * (w - 1.6)))
-				if _h(n, 70 + s, 33) < float(sh.window_share) * 0.5:
+				# (A stack beside a path is one sheer wall under its roof: a door may sit
+				# across a floor's line, so its floors have no sheet between them.)
+				var sheet := s == st - 1 or by.is_empty()
+				var wh := fl - 0.1 if sheet else fl
+				kit.part(kit.box(dp, wh, w), wm, Vector3(jx, y + wh * 0.5, jz))
+				if sheet:
+					kit.part(kit.box(dp + 0.6, 0.1, w + 0.6), roof, Vector3(jx + 0.15, y + fl - 0.05, jz))
+				if rc.is_empty():
+					if _h(n, 50 + s, 33) < float(sh.window_share):
+						kit.part(kit.box(0.06, 0.8, 0.9), kit.window_glow,
+							Vector3(jx + dp * 0.5 + 0.03, y + 1.5, jz + (_h(n, 60 + s, 33) - 0.5) * (w - 1.6)))
+				else:
+					_shack_paint(kit, cp, rc, mix, n, s, st, y, fl, dp, w, jx, jz, door_z, signed and s == st - 1, by, gy, bx, out)
+				if _h(n, 70 + s, 33) < float(sh.window_share) * 0.5 and int(by.get("sides", 0)) & 4 == 0:
 					kit.part(kit.box(0.8, 0.8, 0.06), kit.window_glow,
 						Vector3(jx + (_h(n, 80 + s, 33) - 0.5) * (dp - 1.4), y + 1.5, jz + w * 0.5 + 0.03))
 				Facade.shack_floor(kit, fpal, n, s, y, dp, w, jx, jz, s == st - 1, total, has_tank, (_h(n, 7, 32) - 0.5) * (w - 1.4))
 			# The door: 2 cm prouder, deeper and taller than a window's pane, which
 			# may lie behind it (never in its plane: RENDER_RULES 7b).
-			kit.part(kit.box(0.1, 1.96, 0.9), roof, Vector3(dp * 0.5 + 0.03, 0.98, (_h(n, 7, 32) - 0.5) * (w - 1.4)))
+			kit.part(kit.box(0.1, 1.96, 0.9), roof, Vector3(dp * 0.5 + 0.03, 0.98, door_z))
 			if has_tank:
 				kit.part(kit.box(1.0, 0.9, 1.0), tank, Vector3(jx - dp * 0.2, total + 0.45, jz + (_h(n, 9, 32) - 0.5) * (w - 1.4)))
-			if noir and _h(n, 10, 32) < sign_share:
+			if signed:
 				kit.part(kit.box(0.1, 0.5, 1.6), neon(mats, n, style), Vector3(jx + dp * 0.5 + 0.12, total - 0.6, jz))
 	return out
+
+
+## Off: a shack's floors as they were before issue #1260 (a probe's "before").
+static var shanty_paint := true
+
+
+## How many floors a shack beside a stair path has (`by`: HeightsPaths' note on
+## it; `st`: what it had; `gy`: its ground): enough for its door at the landing,
+## and where a plank bridge lands on it, a roof level with that landing.
+static func _beside_floors(by: Dictionary, st: int, gy: float, fl: float, most: int) -> int:
+	if by.has("door_y"):
+		st = maxi(st, mini(most, int(ceil((float(by.door_y) - gy + 2.1) / fl))))
+	if by.has("roof_y"):
+		st = clampi(int(round((float(by.roof_y) - gy) / fl)), 1, maxi(most, st))
+	return st
+
+
+## What a shack's chunks are painted with (HeightsChunks.hang's `c`): only what
+## the belt has already (its walls, its roof sheet, its tank's finish, the
+## facade's cloths, bulbs and metal), so a chunk adds no material to a wedge.
+static func shack_paints(kit, mats: LookMaterials, pal: Dictionary, n: int, wall: Material) -> Dictionary:
+	var sh: Dictionary = data().shanty
+	var roof: Material = _finish(mats, sh.roof)
+	return { "pal": pal, "wall": wall, "door": roof, "i": n, "s": {
+		"trim": roof, "trim2": _finish(mats, sh.tank), "shutter_m": shanty_mat(mats, n + 1), "board": roof,
+		"cloth": Facade.pick(pal.cloth, n), "cloth2": Facade.pick(pal.cloth, n + 1), "bulb": Facade.pick(pal.bulbs, n) } }
+
+
+## Issue #1260: floor `s` of shack `n` dressed from the `shack` recipe (`rc`,
+## leaning by `mix`), in the shack's frame (`at`, the rock's): a window on its
+## front (beside the door on the ground floor, none under a neon sign), a patch
+## and a pipe or a cooling unit on some. Beside a stair path (`by`): a door at
+## the landing, a gallery on the floors over it, a window on every side the
+## path passes, a plank bridge from its roof to the landing behind it.
+static func _shack_paint(kit, c: Dictionary, rc: Dictionary, mix: Dictionary, n: int, s: int, st: int, y: float, fl: float, dp: float, w: float,
+		jx: float, jz: float, door_z: float, signed: bool, by: Dictionary, gy: float, at: Transform3D, out: Dictionary) -> void:
+	var wy := y + float(rc.get("window_y", 1.4))
+	var front := jx + dp * 0.5
+	var sides := int(by.get("sides", 0))
+	var zc := jz + (_h(n, 60 + s, 33) - 0.5) * (w - 1.8)
+	var win := Chunks.pick(rc.window, mix, n, 100 + s)
+	var door_y := float(by.door_y) - gy if by.has("door_y") else -INF
+	if door_y >= y - 0.05 and door_y < y + fl - 0.05 and door_y + 2.1 <= float(st) * fl:
+		# Its door at the landing, and a window beside it where the wall has room.
+		var dz := float(by.door_z)
+		Chunks.hang(kit, c, str(rc.door), Transform3D(Basis.IDENTITY, Vector3(front, door_y, dz)))
+		(out.path_doors as Array).append(at * Vector3(front, door_y, dz))
+		zc = dz + (1.5 if dz < 0.0 else -1.5)
+		if absf(zc) <= w * 0.5 - 0.85:
+			Chunks.hang(kit, c, win, Transform3D(Basis.IDENTITY, Vector3(front, wy, zc)))
+	elif s == 0:
+		zc = (w * 0.5 - 0.85) * (-1.0 if door_z >= 0.0 else 1.0)
+		if absf(zc - door_z) >= 1.3:
+			Chunks.hang(kit, c, win, Transform3D(Basis.IDENTITY, Vector3(front, wy, zc)))
+		elif absf(zc - door_z) >= 0.95:
+			Chunks.hang(kit, c, "shack_slot", Transform3D(Basis.IDENTITY, Vector3(front, wy, zc)))
+	elif not signed:
+		Chunks.hang(kit, c, win, Transform3D(Basis.IDENTITY, Vector3(front, wy, zc)))
+		if sides & 1 and y >= float(by.get("front_y", INF)) - gy + 2.3:
+			Chunks.hang(kit, c, str(rc.gallery), Transform3D(Basis.IDENTITY, Vector3(front, y, jz)), w)
+		var pz := zc + (1.7 if zc <= jz else -1.7)
+		if _h(n, 110 + s, 33) < float(rc.patch_share) and absf(pz - jz) <= w * 0.5 - 0.85:
+			Chunks.hang(kit, c, Chunks.pick(rc.patch, mix, n, 120 + s), Transform3D(Basis.IDENTITY, Vector3(front, wy, pz)))
+		var ez := jz + (w * 0.5 - 0.4) * (1.0 if zc > jz else -1.0)
+		if _h(n, 130 + s, 33) < float(rc.extra_share) and absf(ez - zc) >= 1.3:
+			var extra := Chunks.pick(rc.extra, mix, n, 140 + s)
+			Chunks.hang(kit, c, extra, Transform3D(Basis.IDENTITY, Vector3(front, y + (fl - 0.1) * 0.5 if extra == "shack_pipe" else wy, ez)), 0.0, 0.0, fl - 0.1)
+	if sides == 0:
+		return
+	# The sides a path passes: the back (a landing in the lane behind it), from
+	# the landing's floor up; its ends (a flight beside it), every floor.
+	if sides & 2 and y + fl > float(by.get("back_y", INF)) - gy + 0.5:
+		Chunks.hang(kit, c, Chunks.pick(rc.window, mix, n, 150 + s), Transform3D(Basis(Vector3.UP, PI), Vector3(jx - dp * 0.5, wy, jz + (_h(n, 160 + s, 33) - 0.5) * (w - 1.8))))
+	var xo := jx + (_h(n, 170 + s, 33) - 0.5) * (dp - 2.0)
+	if sides & 4:
+		Chunks.hang(kit, c, Chunks.pick(rc.window, mix, n, 180 + s), Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(xo, wy, jz + w * 0.5)))
+	if sides & 8:
+		Chunks.hang(kit, c, Chunks.pick(rc.window, mix, n, 190 + s), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(xo, wy, jz - w * 0.5)))
+	if s == st - 1 and by.has("bridge_z") and absf(float(st) * fl - (float(by.roof_y) - gy)) <= 0.25:
+		var l := float(by.bridge_m) + 1.0
+		var face := Transform3D(Basis(Vector3.UP, PI), Vector3(-dp * 0.5 + 1.0, float(st) * fl + 0.02, float(by.bridge_z)))
+		Chunks.hang(kit, c, str(rc.bridge), face, 0.0, 0.0, 0.0, l)
+		(out.path_solids as Array).append([kit._xf * face * Transform3D(Basis.IDENTITY, Vector3(l * 0.5, -0.02, 0)), Vector3(l, 0.14, 0.9)])
+		out["bridges"] = int(out.get("bridges", 0)) + 1
 
 
 # ---------------------------------------------------------------- the quarter on a top
@@ -1561,7 +1682,7 @@ static func set_range(root: Node3D, box: AABB, far: bool) -> int:
 ## are a node of their own that is not drawn from up there). { blocks, walks, rails }.
 static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Transform3D, style: String,
 		noir_below_y: float, seed: int, far := false, only := -1, gate_keep := 0.0, keep = [],
-		low_kit = null, low_y := -INF, ground := Callable(), lifts := []) -> Dictionary:
+		low_kit = null, low_y := -INF, ground := Callable(), lifts := [], rail_gaps := []) -> Dictionary:
 	var d := data()
 	var bk: Dictionary = d.block
 	# The lifts between shelves (lift_spots): no block where a tube stands, nor
@@ -1580,7 +1701,7 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 	var level := float(d.level_m)
 	var fl := float(d.floor_m)
 	var tiers: Array = plan.tiers
-	var out := { "blocks": 0, "walks": 0, "pipes": 0, "rails": 0, "boxes": [], "fronts": [] }
+	var out := { "blocks": 0, "walks": 0, "pipes": 0, "rails": 0, "boxes": [], "fronts": [], "spans": [] }
 	var boxes: Array = out.boxes
 	# Issue #1157: each shelf block's street front, for the street scenes
 	# (StreetScenes.plan_shelves): { k, xf (the block's frame, +X out to the
@@ -1696,6 +1817,8 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 					if mine:
 						walk(wkit, mats, frame, Vector3(p0.x, wy, p0.y), Vector3(p1.x, wy, p1.y), float(wk.width), st, n_id, far)
 					out.walks += 1
+					if k < 0:                  # (issue #1260: what spans a gap of the foot row, so no stair path climbs through it)
+						(out.spans as Array).append([Vector3(p0.x, wy, p0.y), Vector3(p1.x, wy, p1.y)])
 					var low := wy - fl * float(wk.drop_floors)
 					if low > y + fl * 1.5 and _h(n_id, 4, 21) < float(lk.get("walk_low_share", wk.low_share)):
 						if mine:
@@ -1705,6 +1828,8 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 					if mine:
 						pipes(wkit, mats, frame, Vector3(p0.x, wy, p0.y), Vector3(p1.x, wy, p1.y), st, far)
 					out.pipes += 1
+					if k < 0:
+						(out.spans as Array).append([Vector3(p0.x, wy, p0.y), Vector3(p1.x, wy, p1.y)])
 			prev = { "a1": a + 2.0 * half, "rm": rm, "h": hgt }
 			# The lower row on a wide shelf, an alley behind it and its doors on the
 			# paved street along the edge.
@@ -1731,7 +1856,7 @@ static func dress_centre(kits: Array, mats: LookMaterials, plan: Dictionary, fra
 		var y := float(tiers[k].top)
 		out.rails += rail([low_kit] if low_kit != null and y + 8.0 < low_y else kits, mats, tiers[k], frame,
 			"noir" if y < noir_below_y - 0.5 else style, k, far, only, keep, minf(gate_keep, float(d.rail.get("gate_half_m", 4.0))),
-			land_arcs.get(k, []))
+			land_arcs.get(k, []), rail_gaps if k == 0 else [])
 	return out
 
 
@@ -1927,7 +2052,7 @@ static func pipes(kit, mats: LookMaterials, frame: Transform3D, p0: Vector3, p1:
 ## top bar, off the ways up; lamps along a stone street, a neon strip under the
 ## lip of a noir one (shelf `k` picks its colour). How many pieces.
 static func rail(kits: Array, mats: LookMaterials, t: Dictionary, frame: Transform3D, style: String, k: int, far := false, only := -1,
-		keep = [], gate_half := 0.0, open_arcs := []) -> int:
+		keep = [], gate_half := 0.0, open_arcs := [], gaps := []) -> int:
 	var d := data()
 	var rl: Dictionary = d.rail
 	var step := deg_to_rad(float(rl.step_deg))
@@ -1968,20 +2093,30 @@ static func rail(kits: Array, mats: LookMaterials, t: Dictionary, frame: Transfo
 		var kit = kits[sec if only < 0 else 0]
 		kit._xf = frame * Transform3D(Basis(Vector3.UP, atan2(-dlt.y, dlt.x)), Vector3((q0.x + q1.x) * 0.5, y, (q0.y + q1.y) * 0.5))
 		# Local +Z is in toward the rock: the street's paving inside the rail.
+		# (Issue #1260: a stair path comes up through a gap in it, `gaps`.)
+		var runs := _rail_runs(length, gaps, q0, q1)
 		if not far:
-			kit.part(kit.box(length, 0.1, 0.1), kit.metal, Vector3(0, rh, 0))
+			for run in runs:
+				kit.part(kit.box(float(run[1]), 0.1, 0.1), kit.metal, Vector3(float(run[0]), rh, 0))
+				if runs.size() > 1:
+					kit.part(kit.box(0.1, rh, 0.1), kit.metal, Vector3(float(run[0]) + (float(run[1]) * 0.5 - 0.05) * float(run[2]), rh * 0.5, 0))
 			kit.part(kit.box(0.1, rh, 0.1), kit.metal, Vector3(-length * 0.5, rh * 0.5, 0))
 			kit.part(kit.box(length + 0.4, 0.08, street_w), pave, Vector3(0, 0.04, street_w * 0.5 + 0.2))
 		if noir:
-			kit.part(kit.box(length, 0.14, 0.14), strip, Vector3(0, 0.2, -0.3))
-			if not far and bool(lk.get("rail_pipes", false)):
-				# The works: a pipe run round the shelf, outside the rail.
-				kit.part(kit.box(length + 0.1, 0.34, 0.34), kit.metal, Vector3(0, 0.47, -0.8))
-				kit.part(kit.box(length + 0.1, 0.18, 0.18), trim, Vector3(0, 0.84, -0.8))
+			for run in runs:
+				kit.part(kit.box(float(run[1]), 0.14, 0.14), strip, Vector3(float(run[0]), 0.2, -0.3))
+				if not far and bool(lk.get("rail_pipes", false)):
+					# The works: a pipe run round the shelf, outside the rail.
+					var more := 0.1 if runs.size() == 1 else 0.0
+					kit.part(kit.box(float(run[1]) + more, 0.34, 0.34), kit.metal, Vector3(float(run[0]), 0.47, -0.8))
+					kit.part(kit.box(float(run[1]) + more, 0.18, 0.18), trim, Vector3(float(run[0]), 0.84, -0.8))
 			if not far and stall_m > 0.0:
 				# The market: stalls along the rail, one every stall_m.
 				var stalls := int(length / stall_m)
 				for j in stalls:
+					var sx := ((float(j) + 0.5) / float(stalls) - 0.5) * length
+					if runs.size() > 1 and not runs.any(func(run): return absf(sx - float(run[0])) < float(run[1]) * 0.5 - 1.6):
+						continue                       # no stall across a stair path's gap
 					if _h(i, j, 40 + k) < float(lk.stall_share):
 						_rail_stall(kit, mats, lk, trim, i * 7 + j + k * 100, ((float(j) + 0.5) / float(stalls) - 0.5) * length)
 		elif i % int(rl.lamp_every) == 0:
@@ -1989,6 +2124,28 @@ static func rail(kits: Array, mats: LookMaterials, t: Dictionary, frame: Transfo
 				kit.part(kit.box(0.14, 3.2, 0.14), kit.metal, Vector3(-length * 0.5, 1.6, 0.3))
 			kit.part(kit.box(0.45, 0.25, 0.45), lamp, Vector3(-length * 0.5, 3.3, 0.3))
 	return made
+
+
+## A rail piece `length` long from `q0` to `q1`, less the gaps a stair path
+## comes up through (`gaps`: [[Vector2 on the rail's line, half width]], issue
+## #1260): [[middle along the piece, length, which end the gap is at (1 or -1)]].
+static func _rail_runs(length: float, gaps: Array, q0: Vector2, q1: Vector2) -> Array:
+	for g in gaps:
+		var dir := (q1 - q0).normalized()
+		var rel: Vector2 = (g[0] as Vector2) - (q0 + q1) * 0.5
+		var s := rel.dot(dir)
+		var half := float(g[1])
+		if absf(s) > length * 0.5 + half or absf(rel.dot(dir.orthogonal())) > 3.0:
+			continue
+		var out: Array = []
+		var l0 := snappedf(s - half + length * 0.5, 0.05)
+		var l1 := snappedf(length * 0.5 - s - half, 0.05)
+		if l0 > 0.2:
+			out.append([-length * 0.5 + l0 * 0.5, l0, 1.0])
+		if l1 > 0.2:
+			out.append([length * 0.5 - l1 * 0.5, l1, -1.0])
+		return out
+	return [[0.0, length, 0.0]]
 
 
 ## Does a way through cross the rail piece from `q0` to `q1` (the rock's frame)
