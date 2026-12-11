@@ -173,12 +173,12 @@
       { "size": [1.0, 0.8, 0.07], "at": [0, 0, 0.035], "mat": "shutter" } ] },
     "shack_mural": { "slot": "wall", "half": 0.9, "pieces": [
       { "size": [1.5, 1.2, 0.03], "at": [0, 0, 0.015], "mat": "cloth" },
-      { "size": [0.6, 0.6, 0.05], "at": [-0.25, 0.1, 0.025], "mat": "cloth2" } ] },
+      { "size": [0.6, 0.6, 0.02], "at": [-0.25, 0.1, 0.04], "mat": "cloth2" } ] },
     "shack_poster": { "slot": "wall", "half": 0.5, "pieces": [
       { "size": [0.7, 1.0, 0.03], "at": [0, 0, 0.015], "mat": "cloth2" } ] },
     "shack_number": { "slot": "wall", "half": 0.5, "pieces": [
       { "size": [0.7, 0.5, 0.03], "at": [0, 0.3, 0.015], "mat": "shutter" },
-      { "size": [0.08, 0.3, 0.05], "at": [0.12, 0.3, 0.025], "mat": "cloth", "mirror": true } ] },
+      { "size": [0.08, 0.3, 0.02], "at": [0.12, 0.3, 0.04], "mat": "cloth", "mirror": true } ] },
     "shack_pipe": { "slot": "wall", "half": 0.2, "pieces": [
       { "size": [0.1, "h", 0.1], "at": [0, 0, 0.07], "mat": "metal" } ] },
     "shack_cooler": { "slot": "wall", "half": 0.5, "pieces": [
@@ -208,11 +208,11 @@
   "recipes": {
     "shack": {
       "note": "Issue #1260: what a floor of a shanty shack takes on its front (HeightsCity.shanty). window: every floor has one; patch_share of the floors over the ground take a patch beside it where the wall has room, extra_share a pipe or a cooling unit. looks: a centre's own leaning (the works' pipes and cooling units, the market's posters and murals), as a street's mix. door, gallery, bridge, lamp and line are what a stair path hangs (HeightsPaths): a door at a landing, a plank gallery on the floors over it, a plank bridge to a roof, a lamp on a landing, washing across it. Every one of them takes only what the belt already has: its walls, its roof sheet, its tank's finish, the facade's cloths, bulbs and metal.",
-      "window": [["shack_shutter", 4], ["shack_grille", 2], ["shack_slot", 2], ["shack_hatch", 3]],
+      "window": [["shack_shutter", 3], ["shack_grille", 1], ["shack_slot", 1], ["shack_hatch", 5]],
       "patch": [["shack_mural", 2], ["shack_poster", 3], ["shack_number", 2]],
       "extra": [["shack_pipe", 2], ["shack_cooler", 2]],
-      "patch_share": 0.3,
-      "extra_share": 0.22,
+      "patch_share": 0.2,
+      "extra_share": 0.15,
       "window_y": 1.4,
       "looks": {
         "works": { "x": { "shack_pipe": 2.5, "shack_cooler": 2.0, "shack_grille": 2.0 } },
