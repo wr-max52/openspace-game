@@ -1015,8 +1015,9 @@
     "attach": [
       {
         "what": "squid in its tank",
-        "note": "The generated tank is an opaque ball with the squid painted on (empty from the side), so it is cut and rebuilt: a separate Rodin squid (generation e2eb666a-46af-4ea6-a9cd-4a97afd13c93) in the middle of the old ball, then glowing yellow liquid and a glass shell around it, all on the head bone.",
+        "note": "The generated tank is an opaque ball with the squid painted on (empty from the side), so it is cut and rebuilt: a separate Rodin squid (generation e2eb666a-46af-4ea6-a9cd-4a97afd13c93) in the middle of the old ball, then glowing yellow liquid and a glass shell around it, all on the head bone. The squid is written apart (squid.glb), not welded: the game hangs it on the head bone on its own so it can bob, turn, wiggle and die in its tank (characters.json barge_duke model.rider).",
         "source": "res://assets/characters/barge_duke/source/squid.glb",
+        "apart": "res://assets/characters/barge_duke/squid.glb",
         "bone": "Head",
         "scale": 0.2,
         "at": [

@@ -73,7 +73,166 @@ static func dress(body: Node3D, cfg: Dictionary) -> SkinnedBody:
 		sb._hide_primitives(body)
 	if cfg.has("tint"):
 		sb.tint(cfg.tint)
+	if cfg.has("rider"):
+		sb._add_rider(str(cfg.rider), Color(str(cfg.get("tint", {}).get("albedo", "#ffffff"))))
 	return sb
+
+
+## The barge duke's squid, alive in its tank: a mesh written apart by
+## prep_character.gd (`apart`), hung on the bone its node is named after, where the
+## weld would have put it (bind pose times its node transform), and moved by
+## squid.gdshader in its own space. One material per tint, shared by every borg.
+const RIDER_SHADER := "res://src/systems/look/shaders/squid.gdshader"
+const RIDER_DIE_S := 2.4           ## seconds from alive to limp
+var rider: MeshInstance3D
+var _rider_tween: Tween
+static var _rider_mats := {}
+
+
+func _add_rider(path: String, tint_col: Color) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var packed = ModelCache.scene(path)
+	if not packed is PackedScene:
+		return
+	var inst := (packed as PackedScene).instantiate()
+	var found := inst.find_children("*", "MeshInstance3D", true, false)
+	var bone_name := str(found[0].name) if not found.is_empty() else ""
+	var bind = _bind_pose(bone_name)
+	if bind == null or skeleton.find_bone(bone_name) < 0:
+		inst.free()
+		return
+	var mi := found[0] as MeshInstance3D
+	var xf := mi.transform
+	mi.get_parent().remove_child(mi)
+	inst.free()
+	var hook := BoneAttachment3D.new()
+	hook.name = "Rider"
+	hook.bone_name = bone_name
+	skeleton.add_child(hook)
+	mi.transform = (bind as Transform3D) * xf
+	hook.add_child(mi)
+	var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
+	var key := "%s_%s" % [path, tint_col.to_html()]
+	if src != null and not _rider_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load(RIDER_SHADER)
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		m.set_shader_parameter("normal_tex", src.normal_texture)
+		m.set_shader_parameter("orm_tex", src.roughness_texture)
+		m.set_shader_parameter("tint", src.albedo_color * tint_col)
+		_rider_mats[key] = m
+	if _rider_mats.has(key):
+		mi.set_surface_override_material(0, _rider_mats[key])
+	mi.set_instance_shader_parameter("seed", randf() * 10.0)
+	rider = mi
+
+
+## The bind pose of `bone_name` in the model's skinned mesh: skeleton space to the
+## bone's rest (HandGrip: global rest * bind pose * vertex). Null if no skin binds it.
+func _bind_pose(bone_name: String) -> Variant:
+	for m in _meshes(model):
+		if not m is MeshInstance3D or (m as MeshInstance3D).skin == null:
+			continue
+		var skin: Skin = (m as MeshInstance3D).skin
+		for i in skin.get_bind_count():
+			var b := skin.get_bind_bone(i)
+			var bn := skeleton.get_bone_name(b) if b >= 0 else str(skin.get_bind_name(i))
+			if bn == bone_name:
+				return skin.get_bind_pose(i)
+	return null
+
+
+## The borg is dead, and so is its squid: it twitches and goes limp (squid.gdshader,
+## `alive`), and for SLOSH_S it is thrown about its tank as the body ragdolls
+## (_slosh_step), then lies on the low side (world `down`). `now`: already dead.
+const SLOSH_S := 5.0
+const SLOSH_ROOM := 0.25           ## how far its middle moves from the tank's, in its own units
+const SLOSH_SINK := 4.0            ## m/s²: heavier than the liquid, a little
+const SLOSH_DRAG := 3.0            ## per second, the liquid slowing it
+const SLOSH_FOLLOW := 0.7          ## how much of the tank's lurch it feels (the rest the liquid takes)
+var _slosh := Vector3.ZERO         ## world metres from the tank's middle
+var _slosh_v := Vector3.ZERO
+var _slosh_t := 0.0
+var _tank_at := Vector3.ZERO
+var _tank_v := Vector3.ZERO
+var _down := Vector3.DOWN
+
+
+func die(down: Vector3, now := false) -> void:
+	if rider == null or not is_instance_valid(rider):
+		return
+	if _rider_tween != null:
+		_rider_tween.kill()
+	_down = down.normalized() if down != Vector3.ZERO else Vector3.DOWN
+	rider.set_instance_shader_parameter("fall_down", _down)
+	if now or not rider.is_inside_tree():
+		rider.set_instance_shader_parameter("alive", 0.0)
+		_slosh = _down * SLOSH_ROOM * _rider_scale()
+		rider.set_instance_shader_parameter("slosh", _slosh)
+		return
+	var from := float(rider.get_instance_shader_parameter("alive"))
+	_slosh_t = 0.0
+	_tank_at = rider.global_position
+	_tank_v = Vector3.ZERO
+	_rider_tween = rider.create_tween().set_parallel()
+	_rider_tween.tween_method(func(a: float): rider.set_instance_shader_parameter("alive", a), from, 0.0, RIDER_DIE_S * from)
+	_rider_tween.tween_method(_slosh_step, 0.0, SLOSH_S, SLOSH_S)
+
+
+## One frame of the dead squid in its tank, while the body falls: it feels the
+## tank's lurches (left behind as the tank moves, flung on when it stops), sinks,
+## is slowed by the liquid and bounces softly off the glass. Only for SLOSH_S after
+## a death; the shader does the rest (arms trailing, rocking, the glass).
+func _slosh_step(t: float) -> void:
+	var dt := t - _slosh_t
+	_slosh_t = t
+	if dt <= 0.0 or not is_instance_valid(rider):
+		return
+	var at := rider.global_position          # the tank's middle: the node never moves in it
+	var v := (at - _tank_at) / dt
+	var acc := ((v - _tank_v) / dt).limit_length(80.0)
+	_tank_at = at
+	_tank_v = v
+	var room := SLOSH_ROOM * _rider_scale()
+	_slosh_v += (-acc * SLOSH_FOLLOW + _down * SLOSH_SINK - _slosh_v * SLOSH_DRAG) * dt
+	_slosh += _slosh_v * dt
+	if _slosh.length() > room:
+		var n := _slosh.normalized()
+		_slosh = n * room
+		var out := _slosh_v.dot(n)
+		if out > 0.0:
+			_slosh_v -= n * out * 1.5          # half of it bounces back
+	rider.set_instance_shader_parameter("slosh", _slosh)
+	rider.set_instance_shader_parameter("slosh_v", _slosh_v)
+
+
+func _rider_scale() -> float:
+	return rider.global_basis.get_scale().x if rider.is_inside_tree() else rider.basis.get_scale().x
+
+
+## Back on its feet (the party barge's respawn): the squid lives again.
+func revive() -> void:
+	if rider == null or not is_instance_valid(rider):
+		return
+	if _rider_tween != null:
+		_rider_tween.kill()
+	_slosh = Vector3.ZERO
+	_slosh_v = Vector3.ZERO
+	rider.set_instance_shader_parameter("alive", 1.0)
+	rider.set_instance_shader_parameter("slosh", Vector3.ZERO)
+	rider.set_instance_shader_parameter("slosh_v", Vector3.ZERO)
+
+
+## For whoever kills a body: its skinned look's squid (if it has one) dies too.
+static func body_died(body: Node3D, down: Vector3) -> void:
+	if body != null and body.has_meta("skin"):
+		(body.get_meta("skin") as SkinnedBody).die(down)
+
+
+static func body_revived(body: Node3D) -> void:
+	if body != null and body.has_meta("skin"):
+		(body.get_meta("skin") as SkinnedBody).revive()
 
 
 ## Issue #45: a variant of a model without a new model: every surface's colour

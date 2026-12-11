@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brv5j7sv3f7ab"
-path="res://.godot/imported/barge_duke_model_orm2.png-24d120107845df23cd90bb758b425624.ctex"
+uid="uid://d3jm7kiqowccn"
+path="res://.godot/imported/squid_texture_diffuse.png-84bc2f1d8957351c2c4a40d9fae2c627.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6875c7714d3f812b6861f5f73e130bd6"
+"md5": "5459dfa9304f273d0acc3d42911fddcf"
 }
 
 [deps]
 
-source_file="res://assets/characters/barge_duke/barge_duke_model_orm2.png"
-dest_files=["res://.godot/imported/barge_duke_model_orm2.png-24d120107845df23cd90bb758b425624.ctex"]
+source_file="res://assets/characters/barge_duke/squid_texture_diffuse.png"
+dest_files=["res://.godot/imported/squid_texture_diffuse.png-84bc2f1d8957351c2c4a40d9fae2c627.ctex"]
 
 [params]
 

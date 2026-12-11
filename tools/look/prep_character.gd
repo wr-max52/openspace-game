@@ -26,7 +26,8 @@ extends SceneTree
 ##   space centre and radius, metres), drawn in order: the barge duke's tank of glowing
 ##   liquid and its glass, around the squid (the generator can only paint a squid on
 ##   an opaque ball). Each has a `color` with alpha, and optional `energy` (glow) and
-##   `rough`.
+##   `rough`. `apart` (a res:// path) writes the prop to its own .glb instead of
+##   welding it, to ride the bone on its own (the barge duke's squid, alive in its tank).
 ## - decimate: cut a surface (or an attached prop) down to about this many triangles.
 ## - split: cut the body into parts that are swapped and recoloured on their own (the
 ##   locals: head, torso, legs). A triangle goes to the first part whose `bones` (name
@@ -136,6 +137,7 @@ func _attach(out: ArrayMesh, mi: MeshInstance3D, a: Dictionary) -> void:
 	var at := Vector3(a.at[0], a.at[1], a.at[2])
 	var per := (out.surface_get_arrays(0)[Mesh.ARRAY_BONES] as PackedInt32Array).size() / (out.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0
+	var apart := ArrayMesh.new()       ## `apart`: the prop on its own, in its own units
 	for pm in prop.find_children("*", "MeshInstance3D", true, false):
 		var src := (pm as MeshInstance3D).mesh
 		for s in src.get_surface_count():
@@ -150,17 +152,25 @@ func _attach(out: ArrayMesh, mi: MeshInstance3D, a: Dictionary) -> void:
 			if a.has("decimate"):
 				arr = _decimate(arr, int(a.decimate))
 			print("prep: attach %s  %d -> %d triangles" % [a.get("what", ""), before, (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3])
+			if mat is BaseMaterial3D and a.has("tint"):
+				mat = (mat as BaseMaterial3D).duplicate()
+				(mat as BaseMaterial3D).albedo_color = Color(str(a.tint))
+			if a.has("apart"):
+				arr[Mesh.ARRAY_BONES] = null
+				arr[Mesh.ARRAY_WEIGHTS] = null
+				apart.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				apart.surface_set_material(apart.get_surface_count() - 1, mat)
+				continue
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			for i in v.size():
 				v[i] = at + v[i] * k
 			arr[Mesh.ARRAY_VERTEX] = v
 			_skin_to(arr, v.size(), bone, per)
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
-			if mat is BaseMaterial3D and a.has("tint"):
-				mat = (mat as BaseMaterial3D).duplicate()
-				(mat as BaseMaterial3D).albedo_color = Color(str(a.tint))
 			out.surface_set_material(out.get_surface_count() - 1, mat)
 	prop.free()
+	if a.has("apart"):
+		_write_apart(apart, Transform3D(Basis.from_scale(Vector3.ONE * k), at), str(a.bone), str(a.apart))
 	for d in a.get("discs", []):
 		var c := at + Vector3(d.center[0], d.center[1], d.center[2]) * k
 		var r := float(d.radius) * k
@@ -215,6 +225,31 @@ func _attach(out: ArrayMesh, mi: MeshInstance3D, a: Dictionary) -> void:
 			m.emission_energy_multiplier = float(sp.energy)
 		out.surface_set_material(out.get_surface_count() - 1, m)
 	print("prep: attached %s to %s" % [a.get("what", ""), a.bone])
+
+
+## `apart`: the prop is not welded into the body but written to its own .glb, in its
+## own units with its centre at the origin, so the game can move it on its own (the
+## barge duke's squid, alive in its tank: SkinnedBody._add_rider). The mesh node's
+## transform is where the weld would have put it (`scale` and `at`, mesh space) and
+## its name the bone it rides.
+func _write_apart(mesh: ArrayMesh, xf: Transform3D, bone: String, path: String) -> void:
+	var root := Node3D.new()
+	root.name = "rider"
+	var mi := MeshInstance3D.new()
+	mi.name = bone
+	mi.mesh = mesh
+	mi.transform = xf
+	root.add_child(mi)
+	mi.owner = root
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	doc.append_from_scene(root, state)
+	var out := ProjectSettings.globalize_path(path)
+	if doc.write_to_filesystem(state, out) != OK:
+		push_error("prep: cannot write " + out)
+	else:
+		print("prep: wrote ", out, " (rides ", bone, ")")
+	root.free()
 
 
 ## The coarsest LOD meshoptimizer makes that still has `target` triangles or more,

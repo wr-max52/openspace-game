@@ -1269,6 +1269,7 @@ func _go_limp(was_moving: Vector3) -> void:
 	ragdoll.start(was_moving, kick, get_world_3d().direct_space_state, [get_rid()], tilt.y)
 	if look_body.has_meta("skin"):
 		(look_body.get_meta("skin") as SkinnedBody).holds.clear()   # issue #324: the hands let go
+	SkinnedBody.body_died(look_body, -tilt.y)     # a squid borg's squid dies with it
 	if look_body.has_meta("weapon"):
 		var w: Node3D = look_body.get_meta("weapon")
 		look_body.remove_meta("weapon")

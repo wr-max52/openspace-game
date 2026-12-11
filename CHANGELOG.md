@@ -2,6 +2,23 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## The squid in a squid borg's tank is alive (2026-12-10)
+
+- Up close, the little squid in the barge duke's tank (and the suite bosses')
+  moves on its own instead of being stuck to the head: it bobs after each pulse,
+  drifts about, turns to look round and rocks, its mantle breathes, and its arms
+  sweep in, splay wide, wave and curl, trailing behind it as it moves. They press
+  against the glass, never through it. Each borg has its own rhythm. Farther
+  than a few metres away it holds still.
+- When the borg dies its squid dies too: it twitches, goes limp, greys and
+  dulls, is thrown about the tank as the body falls (left behind as the tank
+  lurches, flung on when it lands, bouncing softly off the glass) and settles
+  on its side at the low edge. On the party barge it comes back to life with
+  its borg.
+- Behind it: the squid is its own mesh now (`assets/characters/barge_duke/squid.glb`,
+  `prep_character.gd`'s `apart`), riding the head bone, moved by one small
+  shader (`squid.gdshader`). No per-frame script while alive; a death runs a
+  few seconds of slosh.
 ## A butchered sand pig leaves its bones (2026-12-09)
 
 - Cut the food from a sand pig and the body is gone: what is left is a pile of

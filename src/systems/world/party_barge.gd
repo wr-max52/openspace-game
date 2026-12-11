@@ -1110,6 +1110,7 @@ func _go_limp(p: Dictionary, amount: float, by: Node, sweep: Vector3) -> void:
 	rd.start(fling, Ragdoll.kick_for(at, from, amount, rc, _up(at)), get_world_3d().direct_space_state,
 		[(p.hit as PartyHit).get_rid()], _up(at))
 	p.ragdoll = rd
+	SkinnedBody.body_died(body, -_up(at))      # the boss's squid dies with him
 
 
 func _respawn(p: Dictionary) -> void:
@@ -1122,6 +1123,7 @@ func _respawn(p: Dictionary) -> void:
 	p.fall = 0.0
 	p.hp = float(cfg.get("person_hp", 60))
 	(p.body as Node3D).transform = p.rest
+	SkinnedBody.body_revived(p.body as Node3D)
 	(p.hit as PartyHit).dead = false
 	(p.hit as PartyHit).collision_layer = LAYER_ENEMIES
 	respawned += 1

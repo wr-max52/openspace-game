@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0b1remayqtrl"
-path="res://.godot/imported/barge_duke_model_normal2.png-227651cd07bd84a3e43dfe16221c1e2c.ctex"
+uid="uid://davpk0rca8xpo"
+path="res://.godot/imported/squid_model_normal.png-e73259bb54e15f9551e09628f5cec2d2.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/characters/barge_duke/barge_duke_model_normal2.png"
-dest_files=["res://.godot/imported/barge_duke_model_normal2.png-227651cd07bd84a3e43dfe16221c1e2c.ctex"]
+source_file="res://assets/characters/barge_duke/squid_model_normal.png"
+dest_files=["res://.godot/imported/squid_model_normal.png-e73259bb54e15f9551e09628f5cec2d2.ctex"]
 
 [params]
 
