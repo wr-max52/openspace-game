@@ -1,0 +1,176 @@
+{
+  "id": "garage_shed",
+  "kind": "garage",
+  "label": "Works shed",
+  "note": "Issue #1254: a works-style shed: one wide bay, the desk and the bench along one side, a furnace-colour sign. Frame: [u, y, v] metres; u from the back wall toward the open bays (the street), v across from the middle line (docs/cantina/PLANS.md).",
+  "plot": [
+    8.5,
+    9.0
+  ],
+  "height": 4.6000000000000005,
+  "boxes": [
+    {
+      "id": "garage_wall_back",
+      "kind": "wall",
+      "min": [
+        0,
+        0,
+        -4.5
+      ],
+      "max": [
+        0.3,
+        4.4,
+        4.5
+      ]
+    },
+    {
+      "id": "garage_wall_l",
+      "kind": "wall",
+      "min": [
+        0.3,
+        0,
+        -4.5
+      ],
+      "max": [
+        8.5,
+        4.4,
+        -4.2
+      ]
+    },
+    {
+      "id": "garage_wall_r",
+      "kind": "wall",
+      "min": [
+        0.3,
+        0,
+        4.2
+      ],
+      "max": [
+        8.5,
+        4.4,
+        4.5
+      ]
+    },
+    {
+      "id": "garage_roof",
+      "kind": "roof",
+      "min": [
+        0,
+        4.4,
+        -4.5
+      ],
+      "max": [
+        8.5,
+        4.6000000000000005,
+        4.5
+      ]
+    },
+    {
+      "id": "garage_lintel_l",
+      "kind": "overhead",
+      "min": [
+        8.1,
+        3.2,
+        -4.2
+      ],
+      "max": [
+        8.5,
+        4.4,
+        4.2
+      ]
+    },
+    {
+      "id": "garage_desk",
+      "kind": "counter",
+      "min": [
+        2.0,
+        0,
+        0.6000000000000001
+      ],
+      "max": [
+        2.8,
+        1.0,
+        3.3000000000000003
+      ]
+    },
+    {
+      "id": "garage_bench",
+      "kind": "cover",
+      "min": [
+        4.0,
+        0,
+        3.5
+      ],
+      "max": [
+        6.9,
+        0.9,
+        4.2
+      ]
+    },
+    {
+      "id": "garage_tools",
+      "kind": "solid",
+      "min": [
+        0.3,
+        0,
+        0.6
+      ],
+      "max": [
+        0.6,
+        2.4,
+        4.0
+      ]
+    }
+  ],
+  "floors": [
+    {
+      "rect": [
+        0.3,
+        -4.2,
+        8.5,
+        4.2
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "bay_l",
+      "at": [
+        8.5,
+        0,
+        0
+      ],
+      "face": "+x",
+      "half": 4.2,
+      "height": 3.2,
+      "type": "portal"
+    }
+  ],
+  "keeper": [
+    1.3,
+    0,
+    1.95
+  ],
+  "keeper_face": [
+    8.5,
+    0,
+    1.95
+  ],
+  "counter_front": [
+    3.6,
+    0,
+    1.95
+  ],
+  "bay": [
+    13.0,
+    0,
+    0.0
+  ],
+  "lift": [
+    4.25,
+    0.55,
+    -2.0
+  ],
+  "patrons": [],
+  "wares": []
+}

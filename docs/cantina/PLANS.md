@@ -296,6 +296,22 @@ market's stall names one with `"shop"`, as the corner shop.
 - **No lot, no shop:** the stall stays, with an error. Try another stall of the
   square (the other side, the other row) or a smaller plan.
 
+## A garage on a speeder square
+
+Issue #1254. Three plans of kind `garage`: `garage_two_bay` (9 by 12, two bays
+between piers), `garage_bench` (8 by 11, a shutter half down over the second
+bay) and `garage_shed` (8.5 by 9, one wide bay and a tin lean-to). A speeder
+square of `city_life` names one with `"garage"`, and a speeder for its lift
+with `"lift": [model, paint]`.
+
+- The stall (`SpeederStall`) is then the garage: the plan's boxes are its
+  colliders, `keeper` is where the seller or tuner stands, `counter_front`
+  where you do, and `bay` (on the forecourt, outside the bays) the pad your
+  speeder is worked on. The shop and its [E] do not change.
+- `QuarterLife.garage_frame` stands it at the back of its square, its bays to
+  the street; a seller's stands clear of its line of speeders.
+- A plan adds `lift`: where the speeder on the lift sits.
+
 ## A shop on a house lot of a town
 
 The other way in (`src/systems/planets/town_plans.gd`), for a town TownGen

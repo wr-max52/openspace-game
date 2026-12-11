@@ -359,3 +359,63 @@ func test_every_market_square_builds_its_listed_shops() -> void:
 	assert_eq(squares, 11, "eleven market squares")
 	# (The north lanes market has no lot beside it that takes a shop: it keeps its three stalls.)
 	assert_eq(shops, 13, "thirteen shops")
+
+
+## Issue #1254: three of the Crown's five speeder places are garages: each plan
+## sound, on its square, its mechanic and customer on its floor, the seller's
+## line of speeders clear of its walls, and the same shop inside.
+func test_three_speeder_squares_are_garages() -> void:
+	var ql = QuarterLife.new()
+	ql.e = e.duplicate()
+	ql.e["quarter"] = q
+	ql.cfg = life
+	ql.place = "crown_quarter"
+	ql.plan = { "squares": q.squares }
+	var want := { "gate_lot": "garage_two_bay", "north_bench": "garage_bench", "west_bench": "garage_shed" }
+	var seen := 0
+	var places := 0
+	for sq: Dictionary in q.squares:
+		if not str(sq.kind).begins_with("speeder_"):
+			continue
+		places += 1
+		var id := str(sq.cfg.get("garage", ""))
+		assert_eq(id, str(want.get(str(sq.id), "")), "%s" % sq.id)
+		if id == "":
+			continue
+		seen += 1
+		var plan := BuildingPlan.read(id)
+		assert_eq(BuildingPlan.kind_of(plan), "garage", id)
+		assert_eq(BuildingPlan.outside(plan), "", "%s: every box inside its plot" % id)
+		assert_eq(BuildingPlan.overlaps(plan), [], "%s: no two boxes share space" % id)
+		assert_false(SpeederUpgrades.shop(str(sq.cfg.shop)).is_empty(), "%s: the stall's own shop" % sq.id)
+		var xf: Transform3D = ql.garage_frame(sq)
+		var inv: Transform3D = ((e.rock as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, float(q.y), 0))).affine_inverse()
+		var l := float(plan.plot[0])
+		var hw := float(plan.plot[1]) * 0.5
+		var rect: Rect2 = (sq.rect as Rect2).grow(0.05)
+		for c in [Vector3(0, 0, -hw), Vector3(0, 0, hw), Vector3(l, 0, -hw), Vector3(l, 0, hw)]:
+			var p: Vector3 = inv * (xf * c)
+			assert_true(rect.has_point(Vector2(p.x, p.z)), "%s: corner %s on its square (%s in %s)" % [sq.id, c, Vector2(p.x, p.z), rect])
+			assert_almost_eq(p.y, 0.0, 0.01, "on the paving")
+		var fr: Array = plan.floors[0].rect
+		for k in ["keeper", "counter_front"]:
+			var at: Array = plan[k]
+			assert_true(float(at[0]) > float(fr[0]) and float(at[0]) < float(fr[2]) and float(at[2]) > float(fr[1]) and float(at[2]) < float(fr[3]), "%s %s on the floor" % [id, k])
+			assert_gt(BuildingPlan.headroom(plan, at), 2.2, "%s %s headroom" % [id, k])
+			assert_gt(BuildingPlan.clearance(plan, at), 0.3, "%s %s room to stand" % [id, k])
+		# A bay takes a speeder: wide and tall, and the lift's bay is open.
+		for d: Dictionary in plan.doors:
+			assert_gte(float(d.half) * 2.0, 4.0, "%s %s wide" % [id, d.id])
+			assert_gte(float(d.height), 3.0, "%s %s tall" % [id, d.id])
+		assert_gt(BuildingPlan.headroom(plan, plan.lift), 2.5, "%s: room over the lift" % id)
+		# You park on the forecourt, outside the bays, on the square.
+		var bay: Vector3 = inv * (xf * Vector3(float(plan.bay[0]), 0, float(plan.bay[2])))
+		assert_gt(float(plan.bay[0]), l + 2.0)
+		assert_true(rect.has_point(Vector2(bay.x, bay.z)), "%s: the pad on the square" % sq.id)
+		# The speeders for show stand clear of the walls.
+		for s: Dictionary in ql.display_spots(sq):
+			var lp: Vector3 = xf.affine_inverse() * (s.at as Vector3)
+			assert_true(lp.x > l + 1.5 or absf(lp.z) > hw + 1.5, "%s: a show speeder %s clear of the garage" % [sq.id, lp])
+	assert_eq(places, 5, "five speeder places")
+	assert_eq(seen, 3, "three are garages")
+	ql.free()
