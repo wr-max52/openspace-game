@@ -542,8 +542,7 @@
             },
             {
               "vendor": "gear_trader",
-              "wares": "gear"
-            }
+              "wares": "gear", "shop": "gear_shop" }
           ]
         },
         {
@@ -556,8 +555,7 @@
           "patrons": 2,
           "stalls": [
             {
-              "wares": "water"
-            },
+              "wares": "water", "shop": "food_shop" },
             {
               "wares": "spice"
             },
@@ -688,8 +686,7 @@
           "stalls": [
             {
               "vendor": "food_stall",
-              "wares": "food"
-            },
+              "wares": "food", "shop": "food_shop" },
             {
               "wares": "pottery"
             },
@@ -708,8 +705,7 @@
           "patrons": 2,
           "stalls": [
             {
-              "wares": "fabric"
-            },
+              "wares": "fabric", "shop": "cloth_shop" },
             {
               "wares": "water"
             },
@@ -887,22 +883,22 @@
       "street_scenes": { "note": "Issue #1157: chai carts, smokers, trash heaps, water taps, wall shrines, pocket gardens and buskers on the streets, about one every 50 m (content/core/planets/street_scenes.json; this block is laid over it)." },
       "square_in_m": 170.0,
       "wake_m": 120.0,
-      "market": { "stall_size": [1.0, 1.1, 3.6], "keeper": "red_local_merchant", "patron": "red_local_patron", "shop_reach_m": 6.0 },
+      "market": { "stall_size": [1.0, 1.1, 3.6], "keeper": "red_local_merchant", "patron": "red_local_patron", "shop_reach_m": 20.0 },
       "squares": [
         { "id": "north_market", "kind": "market", "side": "north", "at_m": -45.0, "ring": 0, "width_m": 16.0, "patrons": 3,
-          "stalls": [{ "vendor": "food_stall", "wares": "food", "shop": "corner_shop", "note": "Issue #1252: this stall's keeper trades from a walk-in shop in the corner of the block beside the square (content/core/buildings/corner_shop.json; HeightsPlans). `shop_reach_m` in `market`: how near that block's end wall must stand." }, { "wares": "pottery" }, { "vendor": "gear_trader", "wares": "gear" }, { "wares": "produce" }] },
+          "stalls": [{ "vendor": "food_stall", "wares": "food", "shop": "corner_shop", "note": "Issue #1252: this stall's keeper trades from a walk-in shop in the corner of the block beside the square (content/core/buildings/corner_shop.json; HeightsPlans). `shop_reach_m` in `market`: how near that block's end wall must stand." }, { "wares": "pottery" }, { "vendor": "gear_trader", "wares": "gear", "shop": "gear_shop" }, { "wares": "produce" }] },
         { "id": "south_market", "kind": "market", "side": "south", "at_m": 45.0, "ring": 0, "width_m": 16.0, "patrons": 3,
-          "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "vendor": "garment_merchant", "wares": "fabric" }, { "wares": "spice" }, { "wares": "water" }] },
+          "stalls": [{ "vendor": "food_stall", "wares": "food", "shop": "food_shop" }, { "vendor": "garment_merchant", "wares": "fabric", "shop": "cloth_shop" }, { "wares": "spice" }, { "wares": "water" }] },
         { "id": "south_west_market", "kind": "market", "side": "south", "at_m": -125.0, "ring": 0, "width_m": 16.0, "patrons": 2,
-          "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "wares": "water" }, { "wares": "pottery" }] },
+          "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "wares": "water" }, { "wares": "pottery", "shop": "gear_shop" }] },
         { "id": "west_market", "kind": "market", "side": "west", "at_m": 0.0, "ring": 0, "width_m": 16.0, "patrons": 3,
-          "stalls": [{ "vendor": "gear_trader", "wares": "gear" }, { "wares": "produce" }, { "vendor": "food_stall", "wares": "food" }, { "wares": "tech" }] },
+          "stalls": [{ "vendor": "gear_trader", "wares": "gear", "shop": "gear_shop" }, { "wares": "produce" }, { "vendor": "food_stall", "wares": "food", "shop": "food_shop" }, { "wares": "tech" }] },
         { "id": "east_market", "kind": "market", "side": "east", "at_m": 90.0, "ring": 0, "width_m": 16.0, "patrons": 2,
-          "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "wares": "tech" }, { "wares": "spice" }] },
+          "stalls": [{ "vendor": "food_stall", "wares": "food" }, { "wares": "tech" }, { "wares": "spice", "shop": "food_shop" }] },
         { "id": "north_lanes_market", "kind": "market", "side": "north", "at_m": 40.0, "ring": 2, "width_m": 16.0, "patrons": 2,
           "stalls": [{ "wares": "produce" }, { "wares": "pottery" }, { "vendor": "food_stall", "wares": "food" }] },
         { "id": "south_lanes_market", "kind": "market", "side": "south", "at_m": -40.0, "ring": 2, "width_m": 16.0, "patrons": 2,
-          "stalls": [{ "wares": "spice" }, { "wares": "fabric" }, { "vendor": "food_stall", "wares": "food" }] },
+          "stalls": [{ "wares": "spice" }, { "wares": "fabric", "shop": "gear_shop" }, { "vendor": "food_stall", "wares": "food" }] },
         { "id": "gate_lot", "kind": "speeder_seller", "side": "east", "at_m": -62.0, "ring": 0, "width_m": 26.0, "shop": "brask",
           "display": [["racer", "gold"], ["hauler", "rust"], ["speeder", "tide"]] },
         { "id": "south_lot", "kind": "speeder_seller", "side": "south", "at_m": -45.0, "ring": 0, "width_m": 26.0, "shop": "kolvane",

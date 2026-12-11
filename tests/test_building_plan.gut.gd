@@ -98,11 +98,11 @@ func test_the_corner_shop_is_a_sound_room() -> void:
 
 
 func test_the_north_markets_food_stall_is_a_shop_in_the_block_beside_it() -> void:
-	var shops: Array = far.shops
-	assert_eq(shops.size(), 1, "one shop on the Crown")
-	var s: Dictionary = shops[0]
-	assert_eq(str(s.square), "north_market")
-	assert_eq(int(s.stall), 0)
+	var s := {}
+	for x: Dictionary in far.shops:
+		if str(x.square) == "north_market" and int(x.stall) == 0:
+			s = x
+	assert_false(s.is_empty(), "the north market's first stall has its shop")
 	assert_eq(str(s.plan), "corner_shop")
 	var sq: Dictionary
 	for x in q.squares:
@@ -141,7 +141,8 @@ func test_the_keeper_stands_in_the_shop_at_the_stalls_own_post() -> void:
 	var stalls: Array = ql.market_stalls(sq)
 	assert_eq(stalls.size(), 4, "the market keeps its four stalls' posts")
 	assert_true(stalls[0].has("shop"), "the first is a shop")
-	for i in range(1, 4):
+	assert_true(stalls[2].has("shop"), "and the third (issue #1253)")
+	for i in [1, 3]:
 		assert_false(stalls[i].has("shop"), "the others stand in the square")
 	var plan := BuildingPlan.read("corner_shop")
 	var at: Vector3 = ql.keeper_pos("crown_quarter/north_market_1")
@@ -289,3 +290,72 @@ func test_a_shop_that_can_not_stand_leaves_the_town_as_it_was() -> void:
 	assert_eq((after.shops as Array).size(), 0)
 	assert_eq(str(after.boxes), str(before.boxes), "every box as before")
 	assert_eq(str(after.markers), str(before.markers), "every marker as before")
+
+
+# ------------------------------------------------------------------ the market squares (issue #1253)
+
+## Every centre's top with a quarter: { centre id: { q, far } }.
+func _tops() -> Dictionary:
+	var sp: PlanetSphere = PlanetTerrain.for_planet(planet).sphere
+	var data: Dictionary = Landforms.heights_of(planet.cfg)
+	var spots := {}
+	for m in Landforms.mountain_spots(Landforms.load_for(planet), sp):
+		spots[str(m.id)] = m
+	var out := {}
+	var k := 0
+	for c: Dictionary in data.centres:
+		k += 1
+		if not spots.has(str(c.rock)) or not c.has("quarter"):
+			continue
+		var site: Dictionary = Heights.site(c, sp, spots[str(c.rock)], k)
+		var lf: Dictionary = Heights.life_of(planet, str(c.id))
+		var qq: Dictionary
+		if str(c.rock).begins_with("butte_"):
+			qq = Heights.quarter_on_top(c, site, Heights.place_layout(planet, str(c.rock).trim_prefix("butte_")), lf)
+		else:
+			qq = Heights.quarter_of(c, sp, site, planet.town, data.crown, lf)
+		if qq.is_empty():
+			continue
+		out[str(c.id)] = { "q": qq, "far": City.quarter(_kits(int(City.data().far.sectors)), _mats(), site.rock, qq, int(site.seed), true) }
+	return out
+
+
+func test_every_market_square_builds_its_listed_shops() -> void:
+	var tops := _tops()
+	var squares := 0
+	var shops := 0
+	for id: String in tops:
+		var built := {}
+		for s: Dictionary in tops[id].far.shops:
+			built["%s/%d" % [str(s.square), int(s.stall)]] = s
+		for sq: Dictionary in tops[id].q.squares:
+			if str(sq.kind) != "market":
+				continue
+			squares += 1
+			var list: Array = (sq.cfg as Dictionary).get("stalls", [])
+			var open := 0
+			for i in list.size():
+				var want := str((list[i] as Dictionary).get("shop", ""))
+				if want == "":
+					open += 1
+					continue
+				var key := "%s/%d" % [str(sq.id), i]
+				assert_true(built.has(key), "%s stall %d has its %s" % [sq.id, i + 1, want])
+				if not built.has(key):
+					continue
+				shops += 1
+				assert_eq(str(built[key].plan), want)
+				var plan := BuildingPlan.read(want)
+				assert_eq(BuildingPlan.kind_of(plan), "shop")
+				assert_eq(BuildingPlan.outside(plan), "", "%s stays in its plot" % want)
+				assert_eq(BuildingPlan.overlaps(plan), [], "%s: no two boxes share space" % want)
+				assert_gt(BuildingPlan.headroom(plan, plan.keeper), 2.2, "%s: the keeper has headroom" % want)
+				assert_gt(BuildingPlan.clearance(plan, plan.keeper), 0.3, "%s: the keeper stands clear" % want)
+				assert_gt(BuildingPlan.clearance(plan, plan.counter_front), 0.3, "%s: you stand clear at the counter" % want)
+				var a := Vector3(float(plan.keeper[0]), 0, float(plan.keeper[2]))
+				var b := Vector3(float(plan.counter_front[0]), 0, float(plan.counter_front[2]))
+				assert_lt(a.distance_to(b), 3.5, "%s: the trader's reach covers the counter's front" % want)
+			assert_gte(open, 2, "%s keeps two stalls in the open" % sq.id)
+	assert_eq(squares, 11, "eleven market squares")
+	# (The north lanes market has no lot beside it that takes a shop: it keeps its three stalls.)
+	assert_eq(shops, 13, "thirteen shops")

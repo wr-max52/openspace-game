@@ -895,12 +895,25 @@ static func shanty(kits: Array, mats: LookMaterials, plan: Dictionary, frame: Tr
 ## { homes, boxes: [[Transform3D in the rock's frame, size]], shops: the rooms
 ## its blocks gave to a plan (HeightsPlans.record) } of what it built.
 static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dictionary, seed: int,
-		far := false, only := -1, keep = []) -> Dictionary:
+		far := false, only := -1, keep = [], scout := false) -> Dictionary:
 	var d := data()
 	var qd: Dictionary = d.quarter
 	use_frame(frame)
 	var ns := kits.size() if only < 0 else int(d.far.sectors)
 	var out := { "homes": 0, "boxes": [], "yards": [], "shops": [] }
+	if scout:
+		out["scout"] = {}
+	else:
+		# Issue #1253: which lot each stall's shop takes, from a walk of the lots
+		# with nothing built (once a quarter and a pass: the wedges share it).
+		var memo: Dictionary = q.get_or_add("_shop_lots", {})
+		if not memo.has(far) or Plans.off:
+			memo[far] = Plans.picked(quarter(kits, mats, frame, q, seed, far, only, keep, true).scout, q)
+		out["shop_lots"] = memo[far]
+		var ns_of := {}
+		for key: String in memo[far]:
+			ns_of[int(memo[far][key])] = key
+		out["shop_ns"] = ns_of
 	var rect: Rect2 = q.rect
 	var c: Vector2 = q.centre
 	var tier: Dictionary = q.tier
@@ -961,7 +974,7 @@ static func quarter(kits: Array, mats: LookMaterials, frame: Transform3D, q: Dic
 				var oc := off + dp * 0.5 if facing_in else off + dmax - dp * 0.5
 				if lot.yard:
 					# Issue #1157: an empty lot, open to its lane (StreetScenes puts a scene in some).
-					if _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
+					if not scout and _lot_fits(q, from + along * at + outw * oc, outw, dp, w, keep, 1.0):
 						(out.yards as Array).append({ "at": from + along * at + outw * oc, "u": outw, "front": -outw if facing_in else outw,
 							"w": w, "dp": dp, "row": row })
 						_quarter_yard(kits, mats, frame, q, from + along * at + outw * oc, outw, lot, facing_in, far, only, ns, row)
@@ -1118,6 +1131,18 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		h = float(data().floor_m) * float(int(storeys[0]) + int(_h(n, 4, 72) * float(span)) % span)
 		kind = "block"
 	var ac := u.angle()
+	if out.has("scout"):
+		# (A home's lot is offered as the shop house it would become.)
+		var hh := h if is_block else float(data().floor_m) * 3.0
+		if not in_keep(keep, p, ac, Vector2(dp, w) * 0.5, y + hh):
+			Plans.scout(out.scout, q, p, u, dp, w, hh, int(lot.get("row", 0)), float(data().floor_m), n)
+		return
+	if not is_block and (out.get("shop_ns", {}) as Dictionary).has(n):
+		# Issue #1253: a home's lot beside a market that a stall's shop takes is a
+		# shop house: a block of three storeys on the home's own footprint.
+		is_block = true
+		h = float(data().floor_m) * 3.0
+		kind = "block"
 	if in_keep(keep, p, ac, Vector2(dp, w) * 0.5, y + h + (float(qd.upper_m) if kind == "stepped" else 0.0)):
 		return
 	var sec := sector_of(p - c, ns)
@@ -1143,7 +1168,7 @@ static func _quarter_home(kits: Array, mats: LookMaterials, frame: Transform3D, 
 		# Issue #1252: a block beside a market may give a corner of its ground
 		# floor to a shop (a stall's "shop": HeightsPlans).
 		var fl := float(data().floor_m)
-		var room := Plans.room_for(q, p, u, dp, w, h, int(lot.get("row", 0)), bx, fl)
+		var room := Plans.room_for(q, p, u, dp, w, h, int(lot.get("row", 0)), bx, fl, n, out.get("shop_lots"))
 		if far:
 			kit.part(kit.box(dp, h, w), wm, Vector3(0, h * 0.5, 0))
 		else:

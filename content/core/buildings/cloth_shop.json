@@ -1,0 +1,198 @@
+{
+  "id": "cloth_shop",
+  "kind": "shop",
+  "label": "Cloth shop",
+  "note": "Issue #1253: a market's cloth shop. A cutting table runs down the middle of the room, the keeper on its -v side and you on its +v side; bolts of cloth fill a shelf on each side wall and lengths hang on the back wall. Frame: [u, y, v] metres; u from the back wall toward the open front, v across from the middle line (content/core/buildings/corner_shop.json has the format; docs/cantina/PLANS.md).",
+  "plot": [
+    5.5,
+    7.0
+  ],
+  "height": 3.2,
+  "boxes": [
+    {
+      "id": "shop_wall_back",
+      "kind": "wall",
+      "min": [
+        0.0,
+        0,
+        -3.5
+      ],
+      "max": [
+        0.3,
+        3.2,
+        3.5
+      ]
+    },
+    {
+      "id": "shop_wall_l",
+      "kind": "wall",
+      "min": [
+        0.3,
+        0,
+        -3.5
+      ],
+      "max": [
+        5.5,
+        3.2,
+        -3.2
+      ]
+    },
+    {
+      "id": "shop_wall_r",
+      "kind": "wall",
+      "min": [
+        0.3,
+        0,
+        3.2
+      ],
+      "max": [
+        5.5,
+        3.2,
+        3.5
+      ]
+    },
+    {
+      "id": "shop_jamb_l",
+      "kind": "wall",
+      "min": [
+        5.2,
+        0,
+        -3.2
+      ],
+      "max": [
+        5.5,
+        3.2,
+        -2.35
+      ]
+    },
+    {
+      "id": "shop_jamb_r",
+      "kind": "wall",
+      "min": [
+        5.2,
+        0,
+        2.35
+      ],
+      "max": [
+        5.5,
+        3.2,
+        3.2
+      ]
+    },
+    {
+      "id": "shop_lintel",
+      "kind": "overhead",
+      "min": [
+        5.2,
+        2.5,
+        -2.35
+      ],
+      "max": [
+        5.5,
+        3.2,
+        2.35
+      ]
+    },
+    {
+      "id": "shop_shelves",
+      "kind": "solid",
+      "min": [
+        0.8,
+        0,
+        2.85
+      ],
+      "max": [
+        4.0,
+        2.2,
+        3.2
+      ]
+    },
+    {
+      "id": "shop_shelves_l",
+      "kind": "solid",
+      "min": [
+        0.8,
+        0,
+        -3.2
+      ],
+      "max": [
+        4.0,
+        2.2,
+        -2.85
+      ]
+    },
+    {
+      "id": "shop_counter",
+      "kind": "counter",
+      "min": [
+        1.5,
+        0,
+        -0.5
+      ],
+      "max": [
+        3.9,
+        0.95,
+        0.5
+      ]
+    }
+  ],
+  "floors": [
+    {
+      "rect": [
+        0.3,
+        -3.2,
+        5.5,
+        3.2
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "front",
+      "at": [
+        5.5,
+        0,
+        0
+      ],
+      "face": "+x",
+      "half": 2.35,
+      "height": 2.5,
+      "type": "portal"
+    }
+  ],
+  "keeper": [
+    2.7,
+    0,
+    -1.4
+  ],
+  "keeper_face": [
+    2.7,
+    0,
+    3.0
+  ],
+  "counter_front": [
+    2.7,
+    0,
+    1.4
+  ],
+  "patrons": [
+    {
+      "pos": [
+        4.5,
+        0,
+        1.9
+      ],
+      "face": [
+        3.4,
+        0,
+        3.0
+      ]
+    }
+  ],
+  "wares": [
+    {
+      "on": "shop_counter",
+      "face": "+z"
+    }
+  ]
+}
