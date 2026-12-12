@@ -2,6 +2,52 @@
 
 Plain English, newest on top. One entry per milestone.
 
+## New version is 1.9 (2026-12-12)
+
+- Share builds are now **OpenSpace V1.9**. Everything below, down to "New
+  version is 1.8", is in it, plus what was merged since that build:
+- **Make your own:** sign in to GitHub from Settings with a short code. The
+  planet builder: fly to a free orbit in one of the new empty frontier
+  systems, press Z, pick the type, how mountainous and how many camps and
+  posts, and you are in orbit over it at once. Make a cantina regular at any
+  planet's bar. One press sends a planet or a character as a pull request
+  with a sheet and pictures, checked on GitHub; what you sent is in your own
+  game at once, and player-made characters say "Community Built: @handle".
+- **Cantinas redone:** each has its own plan and look: the Hayloft, the Long
+  Pour, the Crucible, the Lamp Tower, the Wreck Room, the Undertow (with
+  private rooms), the Lamp House, the Courtyard Club and the Paper Moon; the
+  home club gets podiums, a bottle chandelier and booths. Every cantina plays
+  music, has dancers or a band and serves drinks, and each has its own thing:
+  a grudge to settle with fists, a round for the room. A tiki bar and a mini
+  resort on the tide world's far isle.
+- **Red Heights and the Crown:** every building gets a facade, built from a
+  chunk kit: homes, towers, stone shelves, the works, the shanty belt, signs
+  and pennants; shops, market houses and speeder lots you walk into; lifts
+  between the shelves. Street scenes everywhere (chai carts, buskers,
+  shrines, gardens), a crowd and speeder traffic on every street, more street
+  events, a squid escort and a market run. Crag City gets its East and North
+  zones and a Low Loop; the Crown gets gate roads and skyways to its five
+  villages, and four race loops. Sootwell, the Pilgrims' Rest, Highfold and
+  the ledges each build their own way.
+- **Creatures:** sand dogs in three tiers on the rock east of the port; sand
+  pigs and mobs walk, gallop and fall limp when killed; a butchered pig
+  leaves its bones; a sea serpent under the tide world's water; the squid in
+  a squid borg's tank is alive and dies with its borg.
+- **Your droid talks:** tutorial help, waypoints and safety. A new game opens
+  with T-89's short intro; warp hints flash in open space.
+- **Speeders and ships:** walk round to hijack any NPC's speeder on every
+  planet; speeders are kept per planet; brushing a kerb is a scrape, not a
+  dead stop; in a seat the vehicle HUD takes over. The home pit gets its
+  look.
+- **Combat:** guards take turns firing and hold their aim; both hands on the
+  pistol; heist crew ride inside the Sand-boxer and a quick tap starts the
+  breach.
+- **Places:** AZ-406's port dressed room by room, its asteroid with working
+  droids and normal gravity; asteroid outposts' refinery is a room.
+- **Fixes:** no freeze coming down to the lava moon; the Crown's rock is
+  solid to vehicles; a stolen ship stays stolen after a trip to space; sand
+  dogs no longer error while you ride.
+
 ## The squid in a squid borg's tank is alive (2026-12-10)
 
 - Up close, the little squid in the barge duke's tank (and the suite bosses')
