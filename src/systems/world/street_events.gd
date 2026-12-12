@@ -259,6 +259,9 @@ func _physics_process(dt: float) -> void:
 func try_start() -> bool:
 	if busy() or Escort.on():
 		return false                 # issue #1170: not with an escort on
+	var ci = demo.get("cantina_interactions") if demo != null else null
+	if ci != null and is_instance_valid(ci) and not (ci.running_slot as Dictionary).is_empty():
+		return false                 # issue #1245: not while a cantina's interaction runs (a booked race)
 	var c := cfg()
 	if force == "" and clock - last_end < float(c.get("gap_s", 300.0)):
 		return false

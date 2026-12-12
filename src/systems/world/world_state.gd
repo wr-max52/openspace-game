@@ -1260,6 +1260,26 @@ static func _roll_bounty(j: Dictionary = {}) -> void:
 		bounty["runner"] = true
 
 
+## Issue #1245: a cantina's bounty lead (src/systems/world/cantina_kinds/bounty_lead.gd)
+## sells you a runner: a contract rolled here as the board's is, put at `outpost`
+## (one of this planet's, else the first: the nearest), always a runner, and taken
+## at once. False (nothing changed) while a contract is out or unpaid, during the
+## story's bounty chapter, or with no outposts on this planet.
+static func lead_bounty(outpost: String = "") -> bool:
+	if not bounty_ready() or Story.chapter() == "bounty":
+		return false
+	_roll_bounty()
+	var mine := local_outposts()
+	if str(bounty.get("state", "")) != "rolled" or mine.is_empty() or bool(bounty.get("general", false)):
+		return false
+	bounty["outpost"] = outpost if mine.has(outpost) else str(mine[0])
+	bounty["runner"] = true
+	if not _start_bounty({ "id": "cantina_lead" }):
+		return false
+	QuestNews.push("target_new", str(bounty.name))
+	return true
+
+
 static func _start_bounty(j: Dictionary) -> bool:
 	if j.is_empty() or str(bounty.get("state", "")) != "rolled":
 		return false
