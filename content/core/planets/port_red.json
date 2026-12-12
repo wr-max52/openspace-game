@@ -170,7 +170,28 @@
       { "id": "crown_sour", "name": "Crown sour", "price": 8, "heal": 8, "line": "The house sour. The fountain's had worse in it." },
       { "id": "canyon_beer", "name": "canyon beer", "price": 4, "heal": 5, "line": "Cold from the cellar under the back wing." },
       { "id": "gilded_brandy", "name": "gilded brandy", "price": 22, "heal": 15, "line": "From the top shelf. Don't tell the band." }
-    ] },
+    ],
+    "interaction": {
+      "kind": "race",
+      "note": "Issue #1245: a skyway racer at the bar (bar_seat_3) offers one lap of the ring for a stake (price; 0 would be the skyway crew's buy_in). Yes: the stake is paid now and the race booked (SkywayRace.book): ride a speeder onto the skyway deck within expire_s and the rival pulls alongside at once; [Z] takes it with the stake already in, a win pays the crew's multiple. Not on the deck in time (or the call waved off): refund of the stake comes back, the racer keeps the rest. cooldown_s: after a race before the next offer.",
+      "soldier": "local_racer",
+      "at": { "marker": "bar_seat_3" },
+      "name": "Skyway racer",
+      "title": "A lap of the skyway",
+      "price": 250,
+      "expire_s": 600,
+      "refund": 0.5,
+      "cooldown_s": 120,
+      "lines": {
+        "offer": "You ride? One lap of the skyway ring against my crew, {stake} up front. Beat us and it's {pot}.",
+        "yes": "Done, your {stake} is in. Get a speeder up on the skyway deck in the next {mins} minutes and ride: our rider will find you.",
+        "no": "Suit yourself. The ring's not for everyone.",
+        "poor": "{stake} up front. Come back when you've got it.",
+        "busy": "One race at a time. Finish the one you're in.",
+        "no_skyway": "No skyway running today. Ask me another time."
+      }
+    }
+  },
   "cantina_note": "Issue #1230: the Crown's cantina is the Courtyard Club, built to a plan (content/core/cantinas/courtyard.json, drawn from content/look/cantinas/courtyard.json) on the plot the casa box had: a U of two-storey wings round a courtyard open to the sky, the bar under the back wing, the bandstand in a fountain in the middle, flats above with balconies, a gate wall and a corner tower. The plan places the band (cantina_band's players in order: its at / face are only the box's), six dancers (cantina_crowd.stage_dancer's profile: two on plinths, four on the balconies) and five party-goers (cantina_build.party: red locals out dancing); the squid cyborgs' tables are cantina_crowd's, in the courtyard's corners.",
   "cantina_band": {
     "note": "The Crown's cantina has the home port's band on its stage, playing the cantina jams (`club` above is the playlist, content/core/audio/sound.json). `players`: who, with which instrument (ClubProps), metres from the stage's middle (`at` and `face`: [toward the room, across]); all three face the room, the stage being against the wall. `club` is the town's club block (ClubDressing): the home port's jazz instruments at its beat, in the casa cantina's own room (`room`: no jazz club dressing).",
