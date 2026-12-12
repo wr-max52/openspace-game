@@ -68,3 +68,24 @@ func test_the_save_remembers_the_last_talk() -> void:
 	var old := Relationship.new()
 	old.from_save({})
 	assert_eq(old.heard_until, -1.0, "an older save: nothing is news until the first talk")
+
+
+func test_repeats_are_one_line_and_every_line_is_a_sentence() -> void:
+	var b := NpcBrain.new()
+	WorldState.clock = 1.0
+	b.begin_visit()
+	b.end_visit()
+	WorldState.clock = 2.0
+	WorldState.log_event("Killed Old Murk, the beast.")
+	for i in 3:
+		WorldState.log_event("Bought a sand pig at the market", "market")
+	WorldState.clock = 3.0
+	var line := b.begin_visit()
+	assert_eq(b.recap_events.size(), 2, "three of the same buy is one piece of news, and the kill still fits")
+	assert_eq(line.count("sand pig"), 1, "said once, not three times: " + line)
+	assert_string_contains(line, "Bought a sand pig at the market, 3 times.")
+	assert_string_contains(line, "Killed Old Murk, the beast.")
+	b._recap_now = true
+	assert_eq(str(b._recap_brief()[0]).count("sand pig"), 1, "the model gets it once too")
+	assert_eq(NpcBrain.recap_line({ "text": "Won a race", "n": 2 }), "Won a race, twice.")
+	assert_eq(NpcBrain.recap_line({ "text": "Stole a ship!" }), "Stole a ship!")
