@@ -780,7 +780,10 @@ func _physics_process(delta: float) -> void:
 	_turn(delta, move)
 	var dir := NpcLocomotion.world_to_command(move, -rotation.y)
 	set_command(dir, bool(command.sprint), bool(command.crouch), false)
-	super._physics_process(delta)
+	if _at_rest(dir):
+		_rest_step(delta)
+	else:
+		super._physics_process(delta)
 	_stand_on_ground()
 	if _last_pos != Vector3.INF:
 		walked_m += NpcLocomotion._flat(global_position - _last_pos).length()
@@ -789,6 +792,32 @@ func _physics_process(delta: float) -> void:
 	_tick_steps()
 	_debug_line()
 	_update_health_bar()
+
+
+## Standing still (render rules 10: puppets, not bodies): someone with nowhere to
+## go, stopped, on a floor that is not moving, has no physics step to take. The
+## controller and move_and_slide are skipped (most of a body's tick: a crowded
+## street of keepers, patrons and dancers cost ~60 us each); senses, brain and
+## animation still run. A real step every REST_STEP_EVERY ticks, in case the
+## ground under them went, and at once when they are told to move, shoved,
+## launched, crouch or climb.
+const REST_STEP_EVERY := 15
+var resting_ticks := 0             ## ticks in a row at rest (tests, probes)
+
+
+func _at_rest(dir: Vector2) -> bool:
+	if dir != Vector2.ZERO or bool(command.crouch) or bool(command.sprint) or _launched or _unbury_next_tick \
+			or climbing or not is_on_floor() or velocity.length_squared() > 0.0004 \
+			or controller.push != Vector3.ZERO or controller.crouching() or get_platform_velocity() != Vector3.ZERO:
+		resting_ticks = 0
+		return false
+	resting_ticks += 1
+	return resting_ticks % REST_STEP_EVERY != 0
+
+
+func _rest_step(delta: float) -> void:
+	_tick_health(delta)
+	record_origin(global_position, Engine.get_physics_frames())
 
 
 ## Render smoothing: draw the look at the body's origin between the last two physics

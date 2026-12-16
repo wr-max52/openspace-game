@@ -340,6 +340,9 @@ func _build_klaxon(gcfg: Dictionary) -> void:
 var _alarm_in := {}                  ## what TownAlarm.update reads each tick (it keeps nothing)
 
 
+var _terr_t := 0.0
+
+
 func _physics_process(dt: float) -> void:
 	if checkpoint == null or player == null:
 		return
@@ -381,8 +384,13 @@ func _physics_process(dt: float) -> void:
 	for g in alive:
 		if guards.has(g):
 			gate_alive += 1
-	checkpoint.strict = Territory.gate_strict() if remnant() else 0
-	checkpoint.bribe_mult = Territory.bribe_mult() if remnant() else 1.0
+	# How edgy the gate is changes only when an outpost changes hands: looked up
+	# twice a second, not every tick (it walks every outpost's owner).
+	_terr_t -= dt
+	if _terr_t <= 0.0:
+		_terr_t = 0.5
+		checkpoint.strict = Territory.gate_strict() if remnant() else 0
+		checkpoint.bribe_mult = Territory.bribe_mult() if remnant() else 1.0
 	checkpoint.update(dt, {
 		"standing": int(WorldState.standing.get(faction, 0)), "night": night,
 		"credits": WorldState.credits, "player_pos": ppos, "gate_pos": gate_pos, "gate_x": gate_pos.x,
@@ -453,8 +461,8 @@ func _tick_zones(dt: float, alive: Array, ppos: Vector3, night: bool, recent_sho
 				mine += 1
 				noticed = noticed or (g.perception.noticed and g.guest_target() == null)
 		var cp: Checkpoint = z.checkpoint
-		cp.strict = Territory.gate_strict() if remnant() else 0
-		cp.bribe_mult = Territory.bribe_mult() if remnant() else 1.0
+		cp.strict = checkpoint.strict          # the gate's, looked up twice a second (_physics_process)
+		cp.bribe_mult = checkpoint.bribe_mult
 		cp.update(dt, {
 			"standing": int(WorldState.standing.get(faction, 0)), "night": night,
 			"credits": WorldState.credits, "player_pos": ppos, "zone_out": zone_out(z.spec, ppos),

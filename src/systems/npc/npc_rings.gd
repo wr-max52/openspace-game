@@ -69,6 +69,14 @@ func _physics_process(_dt: float) -> void:
 			if not (g.dead or up or g.hostile or g.perception.noticed or busy.has(g)):
 				r = ring_for(_nearest(g.global_position, viewers), int(ring_of.get(g, Ring.FULL)))
 			_put(g, r)
+	# The dancers, bands and party crowds (no director: they dance where they
+	# stand) sleep past far_m too, or a club across the map ticks all visit.
+	var performers = demo.get("stage_performers")
+	if performers is Array:
+		for g in performers:
+			if not is_instance_valid(g) or g.dead or _own_sleep(g):
+				continue
+			_put(g, ring_for(_nearest(g.global_position, viewers), int(ring_of.get(g, Ring.FULL))))
 	_forget_freed()
 
 
