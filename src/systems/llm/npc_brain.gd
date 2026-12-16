@@ -152,6 +152,7 @@ func news() -> Array:
 	if rel.heard_until < 0.0:
 		return []
 	var out: Array = []
+	var seen := {}                     # text -> its entry in out: a repeat counts, it is not news twice
 	var known := heard_events()
 	for i in range(known.size() - 1, -1, -1):
 		var e: Dictionary = known[i]
@@ -160,10 +161,33 @@ func news() -> Array:
 		var text := str(e.get("text", ""))
 		if text == "" or text.begins_with("Story:"):
 			continue
-		out.append(e)
+		if seen.has(text):
+			seen[text]["n"] = int(seen[text]["n"]) + 1
+			continue
 		if out.size() >= int(card.get("recap", {}).get("max", 3)):
-			break
+			continue                   # full, but keep counting repeats of what is in
+		var item := e.duplicate()
+		item["n"] = 1
+		seen[text] = item
+		out.append(item)
 	return out
+
+
+## One recap event as a sentence: its text, ", twice" / ", 3 times" when it
+## happened more than once, and a full stop if it has none (log lines like
+## "Bought a sand pig at the market" do not).
+static func recap_line(e: Dictionary) -> String:
+	var text := str(e.get("text", "")).strip_edges()
+	var n := int(e.get("n", 1))
+	var stop := "."
+	if text.ends_with(".") or text.ends_with("!") or text.ends_with("?"):
+		stop = text.right(1)
+		text = text.left(-1)
+	if n == 2:
+		text += ", twice"
+	elif n > 2:
+		text += ", %d times" % n
+	return text + stop
 
 
 ## Issue #188: has this character heard event `e` yet? At once if it happened
@@ -196,7 +220,7 @@ func authored_recap() -> String:
 	var r: Dictionary = card.get("recap", {})
 	var said: PackedStringArray = []
 	for e in recap_events:
-		said.append(str(e.text))
+		said.append(recap_line(e))
 	return ("%s %s %s" % [_pick(r.get("open", ["Look who's back. Word travels."])), " ".join(said),
 		_pick(r.get("close", ["So. What'll it be?"]))]).strip_edges()
 
@@ -651,7 +675,7 @@ func _recap_brief() -> Array:
 		return []
 	var said: PackedStringArray = []
 	for e in recap_events:
-		said.append("- " + str(e.text))
+		said.append("- " + recap_line(e))
 	return ["SINCE THEY WERE LAST HERE (newest first, all true):\n" + "\n".join(said),
 		str(card.get("recap", {}).get("instruction", "They just walked back in. Open with a short recap of what has happened since they were last here, in your own voice, true to the list above (at most 2 sentences), then ask what they want. Do not invent anything else."))]
 
