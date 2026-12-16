@@ -53,13 +53,10 @@
     ]
   },
   "club_talk": {
-    "note": "Issue #392: the rave's patrons talk as you pass. Calm, when you walk within locals_say_m metres of one of the 'who' (a soldier profile), the nearest says one line from the club's style ('rave'), at most one line every locals_say_every_s seconds for the whole room (the first after locals_say_first_s). Like the beast's lines (PlanetBeast).",
+    "note": "Issue #392: the rave's patrons talk as you pass. Calm, when the nearest local is one of the 'who' (a soldier profile), the club's style ('rave') is one of the topics they may pick a line from. How near and how often: pass_talk (one clock for all idle talk).",
     "who": [
       "local_patron"
     ],
-    "locals_say_m": 3.5,
-    "locals_say_every_s": 12.0,
-    "locals_say_first_s": 3.0,
     "rave": [
       "This DJ doesn't stop. Third night running.",
       "Grab a drink before the drop, the bar gets mobbed.",
@@ -76,19 +73,21 @@
     ]
   },
   "pass_talk": {
-    "note": "Issue #1014: calm, a person you walk close by mutters one of their group's lines (Townsfolk._pass_chat): the group is their profile's 'pass_talk' (AZ-406's prison farm inmates: 'inmate'; every other port local, from local_resident: 'town', short lines that hint at the warp drive). At most one line every every_s for the whole town, within say_m metres, the first after first_s.",
-    "say_m": 3.5, "every_s": 14.0, "first_s": 4.0,
+    "note": "Issue #1014: calm, the local nearest you within say_m metres now and then says one idle line (Townsfolk._calm_talk). They pick a topic first, then a line in it: the club's lines (club_talk, a patron), their profile's 'pass_talk' group (AZ-406's prison farm inmates: 'inmate'; every other port local, from local_resident: 'town', everyday port talk with a few warp drive hints), the planet's beast lore, its native packs. One clock for all of it: at most one line every every_s seconds for the whole town, the first after first_s.",
+    "say_m": 4.0, "every_s": 30.0, "first_s": 6.0,
     "town": [
       "My girlfriend's from a different system. You wouldn't know her.",
       "T-89 set me up with a new warp drive yesterday.",
-      "Ten thousand for a warp drive. Worth every credit.",
-      "Clear the planet, then warp. Everyone forgets.",
-      "My cousin warped out last season. Never wrote.",
       "I'm saving for a warp drive. Then I'm gone.",
-      "Warped in this morning. Still seeing stripes.",
-      "There are other stars out there. Just need the drive.",
       "The droid in the pit fits warp drives. Ask him.",
-      "This whole system's too small for me."
+      "Prices went up again. Everything, every week.",
+      "Don't buy from the stall by the gate. Short weight.",
+      "Ships in and out all day. Nobody sleeps round here.",
+      "Keep your credits close in the market.",
+      "Somebody's speeder's been in my spot for a week.",
+      "Quiet day. I like a quiet day.",
+      "My uncle swears the old stories are true. All of them.",
+      "Long shift. I just want my bed."
     ],
     "inmate": [
       "Another shift, same rows.",

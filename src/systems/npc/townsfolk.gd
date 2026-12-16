@@ -80,16 +80,13 @@ var _clock := 0.0
 var _last_key := ""
 var _last_key_t := -100.0
 var _beast_cfg: Dictionary = {}   ## PlanetBeast.config of this planet ({} if it has no beast)
-var _beast_next := 0.0            ## game seconds before a local may talk of the beast or the packs again
-var _talk_cfg: Dictionary = {}    ## locals_say_m / _every_s / _first_s: the beast's, else the beast defaults
+var _talk_next := 0.0             ## game seconds before any calm local may say an idle line again (one clock for the town)
 var _nomad_lines: Array = []      ## the planet's natives' "locals_say" ([] if none)
 var _audio_tag := RegEx.create_from_string("\\[[^\\]]*\\]\\s*")
 var club_said: Array = []         ## issue #392: what the club's patrons have said as you passed (tests)
 var _club_talk: Dictionary = {}   ## locals_lines.json "club_talk" ({} when the town has no club)
 var _club_lines: Array = []       ## its lines for this club's style
-var _club_next := 0.0             ## game seconds before a patron may talk again
-var _pass_talk: Dictionary = {}   ## issue #1014: locals_lines.json "pass_talk" (lines by group, how near, how often)
-var _pass_next := 0.0             ## game seconds before anyone may mutter a pass_talk line again
+var _pass_talk: Dictionary = {}   ## issue #1014: locals_lines.json "pass_talk" (lines by group, how near, how often for all idle talk)
 var pass_said: Array = []         ## what was muttered as you passed (tests)
 
 ## Where these people are, for the alarm toast (the town's locals, a village, the
@@ -120,15 +117,12 @@ func setup(town_demo, all: Array) -> void:
 	var natives = planet.get("natives", {})
 	_nomad_lines = natives.get("locals_say", []) if natives is Dictionary else []
 	_nomad_lines = _nomad_lines + MountainMobs.config(planet).get("locals_say", [])    # issue #982: the sand dogs
-	_talk_cfg = _beast_cfg if not _beast_cfg.is_empty() else PlanetBeast.defaults()
-	_beast_next = float(_talk_cfg.get("locals_say_first_s", 6.0))
 	var style := str(town.data.get("club", {}).get("style", "")) if town.data is Dictionary else ""
 	if style != "":
 		_club_talk = CoreContent.read_json(LINES_PATH).get("club_talk", {})
 		_club_lines = _club_talk.get(style, [])
-		_club_next = float(_club_talk.get("locals_say_first_s", 3.0))
 	_pass_talk = CoreContent.read_json(LINES_PATH).get("pass_talk", {})
-	_pass_next = float(_pass_talk.get("first_s", 4.0))
+	_talk_next = float(_pass_talk.get("first_s", 6.0))
 	for g in members:
 		if (not (g.has_meta("outpost") or g.has_meta("ranch")) or not is_same(members, demo.locals)) and not on_barracks(g):
 			_adopt(g)              # (issue #187: the town's leaves the outposts' and ranches' locals to theirs)
@@ -239,8 +233,6 @@ func _physics_process(dt: float) -> void:
 	if chatty and not alarm.active():
 		var calm: Array = alive if scared.is_empty() else alive.filter(func(g): return not scared.has(g))
 		_calm_talk(calm, ppos)
-		_club_chat(calm, ppos)
-		_pass_chat(calm, ppos)
 
 
 func _run_brain(g: NpcBody, dt: float, ppos: Vector3) -> void:
@@ -651,72 +643,40 @@ func _nearest(among: Array, at: Vector3) -> NpcBody:
 	return best
 
 
-## Calm, a local the player walks close by now and then talks of the beast or the
-## native packs, one line at random from both.
+## Calm, the local nearest the player, within pass_talk say_m, now and then says
+## one idle line: the club's (issue #392, a patron), their profile's pass_talk group
+## (issue #1014: "town" for port locals, "inmate" on the farm), the planet's beast
+## lore or its native packs. A topic is picked first, then a line in it, so one
+## long list (the town's warp hints) does not drown the rest. One clock for the
+## whole town: at most one line every pass_talk every_s, never the same line twice
+## running.
 func _calm_talk(alive: Array, ppos: Vector3) -> void:
-	if ppos == Vector3.INF or _clock < _beast_next:
+	if ppos == Vector3.INF or _clock < _talk_next:
 		return
 	var g := _nearest(alive, ppos)
-	if g == null or g.global_position.distance_to(ppos) > float(_talk_cfg.get("locals_say_m", 4.0)):
+	if g == null or g.global_position.distance_to(ppos) > float(_pass_talk.get("say_m", 4.0)):
 		return
-	var lore := PlanetBeast.lore(demo.planet, lore_key) if not _beast_cfg.is_empty() else []
-	var n := lore.size() + _nomad_lines.size()
-	if n == 0:
+	var topics: Array = []      # [lines, where they are traced]
+	if not _club_lines.is_empty() and (_club_talk.get("who", []) as Array).has(str(g.profile.get("id", ""))):
+		topics.append([_club_lines, club_said])
+	if g.profile.has("pass_talk"):
+		topics.append([_pass_talk.get(str(g.profile.pass_talk), []), pass_said])
+	if not _beast_cfg.is_empty():
+		topics.append([PlanetBeast.lore(demo.planet, lore_key), beast_said])
+	topics.append([_nomad_lines, nomads_said])
+	topics = topics.filter(func(t): return not (t[0] as Array).is_empty())
+	if topics.is_empty():
 		return
-	var i := _rng.randi() % n
-	var text := str(lore[i]) if i < lore.size() else str(_nomad_lines[i - lore.size()])
-	_beast_next = _clock + float(_talk_cfg.get("locals_say_every_s", 30.0))
-	(beast_said if i < lore.size() else nomads_said).append(text)
-	g.say(_audio_tag.sub(text, "", true).strip_edges(), 4.0, false)
-
-
-## Issue #392: calm, a club patron you walk close by says one of the club's
-## lines (locals_lines.json "club_talk"), at most one every so often for the room.
-func _club_chat(alive: Array, ppos: Vector3) -> void:
-	if _club_lines.is_empty() or ppos == Vector3.INF or _clock < _club_next:
-		return
-	var who: Array = _club_talk.get("who", [])
-	var near := alive.filter(func(g): return who.has(str(g.profile.get("id", ""))))
-	var g := _nearest(near, ppos)
-	if g == null or g.global_position.distance_to(ppos) > float(_club_talk.get("locals_say_m", 3.5)):
-		return
-	var text := str(_club_lines[_rng.randi() % _club_lines.size()])
-	if club_said.size() > 0 and _club_lines.size() > 1:
-		while text == str(club_said.back()):
-			text = str(_club_lines[_rng.randi() % _club_lines.size()])
-	_club_next = _clock + float(_club_talk.get("locals_say_every_s", 12.0))
-	club_said.append(text)
-	g.say(text, 3.5, false)
-
-
-## Issue #1014: calm, someone with a profile "pass_talk" group you walk close by
-## mutters one of its lines (locals_lines.json "pass_talk"), at most one every so
-## often for the town, never the same line twice running.
-func _pass_chat(alive: Array, ppos: Vector3) -> void:
-	if _pass_talk.is_empty() or ppos == Vector3.INF or _clock < _pass_next:
-		return
-	var reach := float(_pass_talk.get("say_m", 3.5))
-	var best: NpcBody = null
-	var bd := reach
-	for g in alive:
-		if not g.profile.has("pass_talk"):
-			continue
-		var d: float = g.global_position.distance_to(ppos)
-		if d <= bd:
-			bd = d
-			best = g
-	if best == null:
-		return
-	var list: Array = _pass_talk.get(str(best.profile.pass_talk), [])
-	if list.is_empty():
-		return
+	var topic: Array = topics[_rng.randi() % topics.size()]
+	var list: Array = topic[0]
+	var said: Array = topic[1]
 	var text := str(list[_rng.randi() % list.size()])
-	if pass_said.size() > 0 and list.size() > 1:
-		while text == str(pass_said.back()):
+	if said.size() > 0 and list.size() > 1:
+		while text == str(said.back()):
 			text = str(list[_rng.randi() % list.size()])
-	_pass_next = _clock + float(_pass_talk.get("every_s", 14.0))
-	pass_said.append(text)
-	best.say(text, 3.5, false)
+	_talk_next = _clock + float(_pass_talk.get("every_s", 30.0))
+	said.append(text)
+	g.say(_audio_tag.sub(text, "", true).strip_edges(), 4.0, false)
 
 
 func _say(g: NpcBody, key: String) -> void:
