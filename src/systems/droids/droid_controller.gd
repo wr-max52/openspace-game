@@ -2120,16 +2120,36 @@ func remnant_hostile(u: DroidUnit) -> bool:
 	return g.alarm.active() or g.checkpoint.base_band(int(WorldState.standing.get("imperial_remnant", 0))) == "hostile"
 
 
-func _remnant_step(dt: float) -> void:
+## Past FAR_STEP_M from you (the people's sleep ring, wake_rings.json far_m) a
+## droid on its round, not in a fight, steps every FAR_STRIDE ticks with the time
+## saved up: nobody sees its stride from there, and a planet of patrols walked
+## every tick was ~1.3 ms a frame in the Red city.
+const FAR_STEP_M := 320.0
+const FAR_STRIDE := 8
+var _far_tick := 0
+
+
+func _remnant_step(step_dt: float) -> void:
 	var rc: Dictionary = cfg.get("remnant", {})
-	_tick_remnant_respawns(dt)
+	_tick_remnant_respawns(step_dt)
+	_far_tick += 1
 	for u in remnant:
 		if u.dead:
 			continue
 		var pts: Array = u.patrol
-		u.gun_cd -= dt
+		u.gun_cd -= step_dt
 		if _idle_far(u):
 			continue
+		var dt := step_dt
+		if not u.provoked and u.global_position.distance_squared_to(player.global_position) > FAR_STEP_M * FAR_STEP_M:
+			var saved := float(u.get_meta("far_dt", 0.0)) + step_dt
+			if (_far_tick + int(u.get_instance_id() % FAR_STRIDE)) % FAR_STRIDE != 0:
+				u.set_meta("far_dt", saved)
+				continue
+			dt = saved
+			u.set_meta("far_dt", 0.0)
+		elif u.has_meta("far_dt"):
+			u.remove_meta("far_dt")
 		var sees := false
 		if u.spec.has("flee"):
 			# Issue #76: no gun; it bolts when its outpost is in a fight.

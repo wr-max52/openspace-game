@@ -469,14 +469,17 @@ func _tick_steps() -> void:
 		return
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var on := not dead and is_on_floor() and speed > 0.6
+	if not on:                      # standing about: nothing to set a tick
+		if a.playing:
+			a.stop()
+		steps_playing = false
+		return
 	var c: Dictionary = sound_cfg().get("steps", {})
 	a.volume_db = float(c.get("crouch_db", -18.0)) if bool(command.crouch) else float(c.get("volume_db", -8.0))
 	a.pitch_scale = clampf(speed / 3.2, 0.8, 1.5)
-	if on and not a.playing and a.is_inside_tree():
+	if not a.playing and a.is_inside_tree():
 		a.play()
-	elif not on and a.playing:
-		a.stop()
-	steps_playing = on
+	steps_playing = true
 
 
 ## The profile's weapon block over the base weapon's data (content/core/weapons).
@@ -730,9 +733,12 @@ var _think_tick := -1                ## staggered per body on its first tick, so
 
 
 ## A director's question each tick: run this body's brain now, and for how long?
-## Returns the seconds to run it for, or -1.0 to skip it this tick.
+## Returns the seconds to run it for, or -1.0 to skip it this tick. Asleep (its
+## process off: a square's crowd past wake_m, an outpost's or a ranch's folk out
+## of reach) it does not think either: its body could not act on it (the Red
+## city's directors ran ~180 brains a tick for ~130 bodies awake).
 func brain_step(dt: float) -> float:
-	if think_stride <= 0:
+	if think_stride <= 0 or not can_process():
 		return -1.0
 	if think_stride == 1:
 		var out := dt + brain_dt
@@ -751,6 +757,19 @@ func _physics_process(delta: float) -> void:
 		_fall(delta)
 		return
 	_think_tick = (_think_tick + 1) if _think_tick >= 0 else int(get_instance_id() % 7919)
+	# Far and calm (render rules 10): past ANIM_FAR nobody sees a stride, so a
+	# body its ring thins (think_stride > 1: no fight, no alarm, nobody noticed)
+	# takes its whole tick every think_stride ticks, with the time saved up, on
+	# the same beat as its senses. ~80 of the Red city's ~130 awake people.
+	if think_stride > 1 and _far_off():
+		_far_dt += delta
+		if _think_tick % think_stride != 0:
+			return
+		delta = _far_dt
+		_far_dt = 0.0
+	elif _far_dt > 0.0:
+		delta += _far_dt
+		_far_dt = 0.0
 	if think_stride <= 1:
 		_sense(delta + _sense_dt)
 		_sense_dt = 0.0
@@ -780,24 +799,75 @@ func _physics_process(delta: float) -> void:
 	_turn(delta, move)
 	var dir := NpcLocomotion.world_to_command(move, -rotation.y)
 	set_command(dir, bool(command.sprint), bool(command.crouch), false)
-	super._physics_process(delta)
+	if _at_rest(dir):
+		_rest_step(delta)
+	else:
+		super._physics_process(delta)
 	_stand_on_ground()
 	if _last_pos != Vector3.INF:
 		walked_m += NpcLocomotion._flat(global_position - _last_pos).length()
 	_last_pos = global_position
-	_animate_lod(delta, move)
+	if not smoothing_active():
+		_animate_lod(delta, move)   # headless (tests, traces): posed on the tick
 	_tick_steps()
 	_debug_line()
 	_update_health_bar()
+
+
+var _far_dt := 0.0                 ## a far, calm body's ticks saved up since its last one
+
+
+func _far_off() -> bool:
+	var y := you()
+	return y != null and not _staged() and global_position.distance_squared_to(y.global_position) > ANIM_FAR * ANIM_FAR
+
+
+## Standing still (render rules 10: puppets, not bodies): someone with nowhere to
+## go, stopped, on a floor that is not moving, has no physics step to take. The
+## controller and move_and_slide are skipped (most of a body's tick: a crowded
+## street of keepers, patrons and dancers cost ~60 us each); senses, brain and
+## animation still run. A real step every REST_STEP_EVERY ticks, in case the
+## ground under them went, and at once when they are told to move, shoved,
+## launched, crouch or climb.
+const REST_STEP_EVERY := 15
+var resting_ticks := 0             ## ticks in a row at rest (tests, probes)
+
+
+func _at_rest(dir: Vector2) -> bool:
+	if dir != Vector2.ZERO or bool(command.crouch) or bool(command.sprint) or _launched or _unbury_next_tick \
+			or climbing or not is_on_floor() or velocity.length_squared() > 0.0004 \
+			or controller.push != Vector3.ZERO or controller.crouching() or get_platform_velocity() != Vector3.ZERO:
+		resting_ticks = 0
+		return false
+	resting_ticks += 1
+	return resting_ticks % REST_STEP_EVERY != 0
+
+
+func _rest_step(delta: float) -> void:
+	_tick_health(delta)
+	record_origin(global_position, Engine.get_physics_frames())
 
 
 ## Render smoothing: draw the look at the body's origin between the last two physics
 ## ticks (the body steps at 60 Hz; the screen may not). Position only: the facing is
 ## set in physics and the look's basis is the ground tilt. Skipped headless, when
 ## hidden, when dead (the ragdoll owns the look) and out beyond ANIM_FAR.
-func _process(_delta: float) -> void:
+## The pose is drawn here too (the animation LOD above), at most once a physics
+## tick and once a frame: it is only what is seen, and posed in the physics tick
+## it was paid for again in every extra tick a slow frame runs to catch up (the
+## Red city's crowd, 2 ms a tick).
+var _pose_dt := 0.0
+var _posed_on := -1                ## the physics frame of the last pose
+
+
+func _process(delta: float) -> void:
 	if look_body == null or not is_instance_valid(look_body) or not smoothing_active():
 		return
+	_pose_dt += delta
+	if not dead and Engine.get_physics_frames() != _posed_on:
+		_posed_on = Engine.get_physics_frames()
+		_animate_lod(_pose_dt, Vector3.ZERO)
+		_pose_dt = 0.0
 	if _look_rest == Vector3.INF:
 		_look_rest = look_body.position
 	if dead or _anim_dist > ANIM_FAR or not is_visible_in_tree():
@@ -931,7 +1001,12 @@ func _turn(dt: float, move: Vector3) -> void:
 	elif command.go_to == Vector3.INF:
 		want = post_facing if global_position.distance_to(post_pos) < 1.5 else facing
 	facing = NpcLocomotion.approach_angle(rotation.y, want, turn_rate * dt)
-	rotation.y = facing
+	# A write moves the body and every piece of its look: not for a walker's
+	# heading wobbling by a hair (it gathers until it is worth a turn).
+	if absf(wrapf(facing - rotation.y, -PI, PI)) > 0.002:
+		rotation.y = facing
+	else:
+		facing = rotation.y
 
 
 var _was_crouched := false
@@ -1302,13 +1377,17 @@ func _fall(dt: float) -> void:
 
 ## Animation level of detail: a rigged body is the most expensive thing an NPC
 ## does each frame, and nobody sees a trooper across town (or from a ship 8 km
-## up). Full rate near the player, a quarter rate past anim_near, none past
-## anim_far. Gameplay (movement, senses, firing) always runs at full rate.
+## up). Full rate within ANIM_FULL of the player, half rate out to ANIM_NEAR, a
+## quarter rate past it, none past ANIM_FAR (a city street of walkers posed
+## every tick was ~90 us a pose, 3 ms a frame in the Red city's Crown). Each
+## body's slow ticks fall on its own beat, so the posing is spread over the
+## ticks. Gameplay (movement, senses, firing) always runs at full rate.
+const ANIM_FULL := 20.0
 const ANIM_NEAR := 40.0
 const ANIM_FAR := 150.0
 var anim_frames := 0           ## how many times the body was actually posed (tests)
 var _anim_acc := 0.0
-var _anim_tick := 0
+var _anim_tick := -1
 var _anim_dist := 0.0          ## distance to the target at the last tick (render smoothing LOD)
 var _look_rest := Vector3.INF  ## look_body's rest position, noted before the first offset
 
@@ -1327,8 +1406,8 @@ func _animate_lod(dt: float, move: Vector3) -> void:
 		_anim_acc = 0.0
 		return
 	_anim_acc += dt
-	_anim_tick += 1
-	if d > ANIM_NEAR and _anim_tick % 4 != 0:
+	_anim_tick = (_anim_tick + 1) if _anim_tick >= 0 else int(get_instance_id() % 4)
+	if d > ANIM_FULL and _anim_tick % (4 if d > ANIM_NEAR else 2) != 0:
 		return
 	_animate(_anim_acc, move)
 	_anim_acc = 0.0
@@ -1337,7 +1416,7 @@ func _animate_lod(dt: float, move: Vector3) -> void:
 
 ## Issue #715: a body out of the camera's view is not posed either: its pose
 ## waits, as a far one's does, and picks up the tick it comes into view. One
-## frustum a tick for every body; a body is "in view" up to VIEW_MARGIN m past
+## frustum a frame for every body; a body is "in view" up to VIEW_MARGIN m past
 ## an edge (its arms and a held gun). Always in view headless (nothing is drawn).
 const VIEW_MARGIN := 2.5
 static var _view_tick := -1
@@ -1345,7 +1424,7 @@ static var _view_planes: Array = []
 
 
 func _in_view(p: Vector3) -> bool:
-	var f := Engine.get_physics_frames()
+	var f := Engine.get_process_frames()
 	if f != _view_tick:
 		_view_tick = f
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() and DisplayServer.get_name() != "headless" else null
