@@ -119,12 +119,12 @@ func _kerbed() -> HoverModel:
 	return m
 
 
-func test_a_glancing_hit_on_a_road_kerb_slides_along_it() -> void:
+func test_a_glancing_hit_on_a_road_kerb_bounces_off_and_keeps_going() -> void:
 	var m := _kerbed()
 	m.yaw = -deg_to_rad(15.0)         # down the road, drifting into the kerb
 	var ev := _drive(m, 4.0, 1.0)
 	var types: Array = ev.map(func(e): return str(e.type))
-	assert_has(types, "scrape")
+	assert_has(types, "bounce")
 	assert_does_not_have(types, "bump", "never stopped dead")
 	assert_gt(m.speed, float(cfg.max_speed) * 0.8, "kept its speed")
 	assert_lt(m.position.x, 20.0, "stayed on the road")
@@ -132,12 +132,48 @@ func test_a_glancing_hit_on_a_road_kerb_slides_along_it() -> void:
 	assert_eq(m.hp, m.max_hp)
 
 
-func test_a_square_hit_on_a_road_kerb_is_still_a_bump() -> void:
+func test_a_hard_hit_on_a_road_kerb_bounces_off_with_most_of_its_speed() -> void:
+	var m := _kerbed()
+	m.yaw = -deg_to_rad(40.0)
+	var ev := _drive(m, 2.5, 1.0)
+	var b: Array = ev.filter(func(e): return str(e.type) == "bounce")
+	assert_eq(b.size(), 1, "one clean bounce")
+	assert_does_not_have(ev.map(func(e): return str(e.type)), "bump")
+	assert_gt(float(b[0].speed), 0.0, "still going forward")
+	var before := float(b[0].speed) / sqrt(pow(cos(deg_to_rad(40.0)), 2) + pow(float(cfg.kerb_bounce) * sin(deg_to_rad(40.0)), 2))
+	assert_gt(float(b[0].speed), before * 0.75, "kept most of its speed")
+	assert_lt(m.velocity().x, 0.0, "heading away from the kerb")
+	assert_lt(m.velocity().z, 0.0, "and on down the road")
+	assert_lt(m.position.x, 20.0)
+	assert_eq(m.hp, m.max_hp)
+
+
+func test_a_square_hit_on_a_road_kerb_rebounds() -> void:
 	var m := _kerbed()
 	m.yaw = -PI * 0.5
-	var ev := _drive(m, 2.0, 1.0)
-	assert_has(ev.map(func(e): return str(e.type)), "bump")
+	var ev := _drive(m, 1.5, 1.0)
+	var b: Array = ev.filter(func(e): return str(e.type) == "bounce")
+	assert_gt(b.size(), 0)
+	assert_does_not_have(ev.map(func(e): return str(e.type)), "bump")
+	assert_lt(float(b[0].speed), 0.0, "thrown back the way it came")
 	assert_lt(m.position.x, 20.0)
+
+
+## A kerb in its own frame (as the skyway's are), turned 30 degrees: the bounce
+## follows its face, not the world's axes.
+func test_a_turned_kerb_bounces_off_its_own_face() -> void:
+	var g := WorldGround.new()
+	g.setup({ "terrain": { "extent": 2000.0 } })
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(30.0)), Vector3(20, 0, 0))
+	g.add_box("road_s001_kerb_l", "wall", Vector3(-0.2, 0, -400), Vector3(0.2, 0.9, 400), "", true, xf)
+	var n := g.hit_normal(Vector3(19.0, 0.5, 0.0), 1.3)
+	assert_almost_eq(n.dot(xf.basis * Vector3.LEFT), 1.0, 0.01, "out of its near face")
+	var m := HoverModel.new(cfg, g)
+	m.place(Vector3(10, 0, 0), 0.0)     # straight down -z: meets the turned kerb at 30 degrees
+	var ev := _drive(m, 1.5, 1.0)
+	assert_has(ev.map(func(e): return str(e.type)), "bounce")
+	assert_does_not_have(ev.map(func(e): return str(e.type)), "bump")
+	assert_eq(g.hit(m.position, 1.3), "", "clear of it")
 
 
 ## Two rocks with a 2 m slot between them, narrower than the speeder (its body is
