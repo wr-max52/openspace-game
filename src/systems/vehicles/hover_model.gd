@@ -11,7 +11,8 @@ extends RefCounted
 ## ramps and crests do the jumping, and low gravity makes it float like the light
 ## sled it is.
 ##
-## Buildings stop it (WorldGround.hit) with a small bounce. Wedged inside rock,
+## Buildings stop it (WorldGround.hit) with a small bounce; a road's kerb is
+## bounced off with most of its speed (_kerb_bounce). Wedged inside rock,
 ## where every way out is a bump, pushing at it hops it to clear ground (_unwedge). Nothing it does to
 ## itself hurts it: no fall or crash damage. Only gunfire does, through
 ## apply_damage(), which the node's hull passes on from bolts.
@@ -447,12 +448,8 @@ func _move(dt: float) -> void:
 	var to: Vector3 = position + travel_dir() * speed * dt
 	if ground != null:
 		var hit_id := ground.hit(to, p("body_radius", 1.3))
-		if hit_id != "" and _is_road_kerb(hit_id):
-			var slid := _kerb_slide(dt)
-			if slid.is_finite():
-				events.append({ "type": "scrape", "what": hit_id, "speed": speed })
-				to = slid
-				hit_id = ""
+		if hit_id != "" and _is_road_kerb(hit_id) and _kerb_bounce(to, hit_id):
+			return
 		if hit_id != "":
 			events.append({ "type": "bump", "what": hit_id, "speed": speed })
 			speed = -speed * p("bump_bounce", 0.25)        # bounced off: no damage
@@ -475,34 +472,41 @@ static func _is_road_kerb(id: String) -> bool:
 	return id.begins_with("road_") and id.contains("_kerb")
 
 
-## A glancing hit on a road's kerb slides along it instead of stopping dead: the
-## smallest turn either way, up to kerb_slide_deg, that clears the kerb this
-## step. The nose comes round with it and the turn costs speed (kerb_slide_loss
-## of it for a square-on turn, in proportion to the angle's sine), so brushing
-## a kerb is a scrape and steering into one grinds the speed off. Gives where
-## the step ends, or Vector3.INF when the hit is too square: a bump then.
-func _kerb_slide(dt: float) -> Vector3:
-	var most := p("kerb_slide_deg", 27.0)
-	if most <= 0.0 or airborne:
-		return Vector3.INF
+## A road's kerb (the skyway's, its ramps', a town's road up) is a wall to
+## bounce off, not one to stop at: the speeder's motion is mirrored off the kerb's
+## face, the part along the kerb kept and the part into it sent back at
+## kerb_bounce of itself, so a glancing hit barely slows it and a hard one kicks
+## it away. The nose swings round to the new line and it drives on. A hit squarer
+## than kerb_bounce_deg rebounds straight back the way it came (the nose kept) at
+## kerb_bounce of its speed. Never any damage. False when the kerb's face can not
+## be told (nothing to bounce off): a bump then.
+func _kerb_bounce(to: Vector3, hit_id: String) -> bool:
 	var r := p("body_radius", 1.3)
 	var u := up()
-	var dir := travel_dir()
-	var a := 3.0
-	while a <= most + 0.01:
-		for sgn: float in [1.0, -1.0]:
-			var turn := deg_to_rad(a) * sgn
-			var d := dir.rotated(u, turn)
-			var to: Vector3 = position + d * speed * dt
-			if ground.hit(to, r) != "":
-				continue
-			_fwd = _fwd.rotated(u, turn)
-			if drift_dir != Vector3.ZERO:
-				drift_dir = drift_dir.rotated(u, turn)
-			speed *= 1.0 - p("kerb_slide_loss", 0.35) * sin(deg_to_rad(a))
-			return to
-		a += 3.0
-	return Vector3.INF
+	var n := ground.hit_normal(to, r)
+	n = n - u * n.dot(u)
+	if n.length_squared() < 1e-6:
+		return false
+	n = n.normalized()
+	var dir := travel_dir() * signf(speed)
+	var into := -dir.dot(n)           # sine of the angle it meets the kerb at
+	if into <= 0.0:
+		return false                  # already moving away from it: wedged against it, a bump
+	var e := p("kerb_bounce", 0.5)
+	var v := dir * absf(speed)
+	if into > sin(deg_to_rad(p("kerb_bounce_deg", 60.0))):
+		speed = -speed * e
+		drift_dir = Vector3.ZERO
+	else:
+		v += n * absf(speed) * into * (1.0 + e)       # mirror the part going into the kerb
+		var out := v.normalized()
+		var turn := _fwd.signed_angle_to(out if speed >= 0.0 else -out, u)
+		_fwd = _fwd.rotated(u, turn)
+		drift_dir = Vector3.ZERO
+		speed = v.length() * signf(speed)
+	events.append({ "type": "bounce", "what": hit_id, "speed": speed, "into": into })
+	_wedged = 0.0
+	return true                       # it stays put this step and goes off along the new line the next
 
 
 ## Wedged: the move was blocked and the spot it is on already touches rock (it
