@@ -43,6 +43,7 @@ const StreetRoutes := preload("res://src/systems/world/street_routes.gd")
 const Traffic := preload("res://src/systems/world/skyway_traffic.gd")
 const Plans := preload("res://src/systems/world/heights_plans.gd")
 const BuildingPlan := preload("res://src/systems/planets/building_plan.gd")
+const Rings := preload("res://src/systems/npc/npc_rings.gd")
 
 var demo                               ## town_demo.gd
 var ground: WorldGround
@@ -706,12 +707,34 @@ func _watch(root: Node3D) -> void:
 ## The squares' people far off: asleep and not drawn.
 func _sleep_step(eye: Vector3) -> void:
 	var wake := float(cfg.get("wake_m", 200.0))
+	var up: bool = folk != null and is_instance_valid(folk) and folk.alarm != null and folk.alarm.active()
 	for g in people:
 		if is_instance_valid(g) and not g.dead:
-			var far: bool = eye.distance_to(g.global_position) > wake
+			var d := eye.distance_to(g.global_position)
+			var far: bool = d > wake
 			g.process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
 			g.visible = not far
+			g.think_stride = _stride(g, d, up)
+	for id in walkers:
+		var w = walkers[id]
+		if is_instance_valid(w) and not w.dead:
+			w.think_stride = _stride(w, eye.distance_to(w.global_position), up)
 	people = people.filter(func(g): return is_instance_valid(g))
+
+
+## How often someone here senses and thinks (NpcBody.think_stride): every tick
+## within the rings' near_m (content/core/npcs/wake_rings.json), every
+## think_every ticks further out, as the town's own people (NpcRings). Every
+## tick while the quarter is up in arms or they are onto you.
+static var _rings := {}
+
+
+func _stride(g: NpcBody, d: float, up: bool) -> int:
+	if _rings.is_empty():
+		_rings = Rings.config()
+	if up or g.hostile or g.perception.noticed or d <= float(_rings.get("near_m", 60.0)):
+		return 1
+	return maxi(1, int(_rings.get("think_every", 4)))
 
 
 # ------------------------------------------------------------------ trade
