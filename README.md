@@ -49,10 +49,9 @@ from source instead, see [How to run](#how-to-run-macos-apple-silicon) below.
 
 [![OpenSpace promo: click to watch](docs/promo/openspace_promo.jpg)](docs/promo/openspace_promo.mp4)
 
-**[▶ Watch the OpenSpace promo (44 s, 1080p60)](docs/promo/openspace_promo.mp4)**: real
+**[▶ Watch the OpenSpace promo (37 s, 1080p60)](docs/promo/openspace_promo.mp4)**: real
 gameplay and in-engine renders. Landing, rifle and blaster fights, the energy sword,
-the beast, the moon rave, flying from the port to the star cruiser in orbit, and the
-dark master.
+the beast, the moon rave, and flying from the port to the star cruiser in orbit.
 
 ## Engine
 
