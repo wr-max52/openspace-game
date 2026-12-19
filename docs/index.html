@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenSpace</title>
+<meta name="description" content="An open world on a desert frontier, days after an empire fell. Fly from the port to space and back, fight on foot and in the cockpit, and talk to a cantina owner who knows every rumor. Free download for Mac and Windows.">
+<meta property="og:title" content="OpenSpace">
+<meta property="og:description" content="A desert spaceport days after the empire fell. Fly to space and back, fight, smuggle, and talk to AI characters. Free for Mac and Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wr-max52.github.io/openspace-game/">
+<meta property="og:image" content="https://wr-max52.github.io/openspace-game/promo/openspace_promo.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a2638">
+<link rel="icon" type="image/png" href="promo/openspace_icon_180.png">
+<link rel="apple-touch-icon" href="promo/openspace_icon_180.png">
+<style>
+  /* Palette: "Sun on Ruin", docs/ART_DIRECTION.md */
+  :root {
+    --sand-light: #E8C48F;
+    --sand-mid: #C9955A;
+    --sand-shadow: #7A5A4A;
+    --sky-fill: #6E7FA6;
+    --plaster: #D8C2A0;
+    --hull: #4A4E54;
+    --teal: #1F7A78;
+    --saffron: #D99A2B;
+    --lamp: #FFB46A;
+    --night: #1c1a26;
+    --dusk: #2a2638;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    color: var(--plaster);
+    background:
+      radial-gradient(120% 60% at 50% 0%, #3b3550 0%, var(--dusk) 45%, var(--night) 100%) fixed;
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--lamp); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header { padding: 40px 0 12px; text-align: center; }
+  .brand { display: inline-flex; align-items: center; gap: 14px; }
+  .brand img { width: 56px; height: 56px; border-radius: 14px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.4rem, 7vw, 4rem);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sand-light);
+    text-shadow: 0 2px 24px rgba(255, 180, 106, 0.25);
+  }
+  .tag { margin: 10px auto 0; max-width: 640px; color: var(--plaster); font-size: 1.1rem; }
+
+  .video {
+    margin: 28px 0 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(232, 196, 143, 0.15);
+  }
+  .video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .caption { margin: 10px 0 0; text-align: center; font-size: 0.9rem; color: #a99c8a; }
+
+  .cta { margin: 28px 0 8px; text-align: center; }
+  .btn {
+    display: inline-block;
+    padding: 16px 30px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--lamp), var(--saffron));
+    color: var(--night);
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-decoration: none;
+    box-shadow: 0 8px 28px rgba(217, 154, 43, 0.35);
+  }
+  .btn:hover, .btn:focus-visible { filter: brightness(1.08); }
+  .btn:focus-visible { outline: 3px solid var(--plaster); outline-offset: 3px; }
+  .small { margin: 10px 0 0; font-size: 0.9rem; color: #a99c8a; }
+
+  section { padding: 36px 0 8px; }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--saffron);
+  }
+  .story { max-width: 720px; }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .features li {
+    padding: 18px 20px;
+    border-radius: 12px;
+    background: rgba(74, 78, 84, 0.35);
+    border-left: 3px solid var(--teal);
+  }
+  .features b { display: block; color: var(--sand-light); margin-bottom: 4px; }
+
+  footer {
+    margin-top: 40px;
+    padding: 28px 0 40px;
+    border-top: 1px solid rgba(232, 196, 143, 0.15);
+    text-align: center;
+    font-size: 0.9rem;
+    color: #a99c8a;
+  }
+</style>
+</head>
+<body>
+  <header class="wrap">
+    <div class="brand">
+      <img src="promo/openspace_icon_180.png" alt="" width="56" height="56">
+      <h1>OpenSpace</h1>
+    </div>
+    <p class="tag">An empire has just collapsed, and its desert frontier is up for grabs.</p>
+  </header>
+
+  <main class="wrap">
+    <div class="video">
+      <video controls playsinline preload="metadata"
+             poster="promo/openspace_promo.jpg"
+             src="promo/openspace_promo.mp4">
+        <a href="promo/openspace_promo.mp4">Watch the promo (mp4)</a>
+      </video>
+    </div>
+    <p class="caption">Promo, 44 seconds: real gameplay and in-engine renders.</p>
+
+    <div class="cta">
+      <a class="btn" href="https://drive.google.com/drive/folders/1SCwN2jA4Y7kq-apqGymUBBQTbJqlVy-P?dmr=1&amp;ec=wgc-drive-%5Bmodule%5D-goto" target="_blank" rel="noopener">Download for Mac and Windows</a>
+      <p class="small">Free. The newest build, on Google Drive.</p>
+    </div>
+
+    <section class="story">
+      <h2>The story</h2>
+      <p>You are a smuggler who lands at a lawless spaceport days after the fall. The imperial remnant still holds the gates, the locals plan to outlast everyone, and the desert nomads want the outsiders gone. A droid in the pit points you toward Oda, the cantina owner, who knows every rumor in town and pushes the plot on you whether you ask or not. From there you take contracts, run contraband past the guards, fight on foot and in the cockpit, and work your way up to a star cruiser in orbit and the dark master who answers to it.</p>
+    </section>
+
+    <section>
+      <h2>What you can do</h2>
+      <ul class="features">
+        <li><b>Fly to space and back</b>Board your ship in the pit, lift off over the town and the dunes, climb until the sky goes dark, dogfight, fly to other worlds such as Grit Station, and land anywhere.</li>
+        <li><b>Talk to AI characters</b>Oda runs on a live language model, with memory, trust, secrets and rumors true to the world. Guards, pilots and natives patrol, hear you, take cover and raise the alarm.</li>
+        <li><b>Every faction remembers you</b>The Remnant, the port locals, the smugglers and each native pack keep their own opinion of you. It changes what guards do, what bribes cost and what people say.</li>
+        <li><b>Whole planets</b>Sand, snow, red desert, water, lava, gas and asteroid worlds, walkable all the way round, with towns from one cantina up to a hundred buildings.</li>
+        <li><b>On foot, too</b>Blaster pistol, rifle, an energy sword with blocks and timed deflection, a jetpack, and a smuggling economy with a fence and a cache.</li>
+        <li><b>Make your own</b>Build a planet or a cantina regular in the game and send it in with one press. What you make is in your own game at once.</li>
+      </ul>
+    </section>
+
+    <div class="cta">
+      <a class="btn" href="https://drive.google.com/drive/folders/1SCwN2jA4Y7kq-apqGymUBBQTbJqlVy-P?dmr=1&amp;ec=wgc-drive-%5Bmodule%5D-goto" target="_blank" rel="noopener">Download for Mac and Windows</a>
+      <p class="small">Oda talks through your own API key: paste it in the game with F10.</p>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    Built in Godot by one person and a crew of AI agents.
+    <a href="https://github.com/wr-max52/openspace-game">The code is on GitHub.</a>
+  </footer>
+</body>
+</html>
