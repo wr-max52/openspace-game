@@ -50,6 +50,7 @@ var void_bodies: Array = []
 ## box dicts (as add_box makes them), asked by height_above and hit on top of the
 ## index. A ringed planet's ring rocks (RingRocks), built round the camera.
 var extra: Array = []
+var _hit_last: Dictionary = {}    ## the box the last hit() touched ({} for none, or not a box): hit_normal
 const EXTRA_REACH := 250.0        ## an extra box lowers height_above only within this of it
 
 
@@ -904,6 +905,7 @@ func ground_at(x: float, z: float, below: float = INF) -> float:
 ## ground, not obstacles (ground_at handles them), and so are surfaces the sphere's
 ## bottom is resting on from above.
 func hit(p: Vector3, r: float) -> String:
+	_hit_last = {}
 	var id := _hit_core(p, r)
 	if id != "" or extra.is_empty() or void_space:
 		return id
@@ -911,8 +913,39 @@ func hit(p: Vector3, r: float) -> String:
 		for b in src.boxes_near(p, r):
 			id = _hit_box(b, p, r)
 			if id != "":
+				_hit_last = b
 				return id
 	return ""
+
+
+## Which way a sphere at p is pushed out of the box it hits: the unit normal of
+## the box's face nearest p, in world space (a speeder bouncing off a road's
+## kerb). ZERO when it hits nothing, or something that is not a box (a column,
+## a boulder).
+func hit_normal(p: Vector3, r: float) -> Vector3:
+	if hit(p, r) == "" or _hit_last.is_empty():
+		return Vector3.ZERO
+	var b := _hit_last
+	var mn: Vector3 = b.min
+	var mx: Vector3 = b.max
+	var xf := box_xf(b)
+	var lp := xf.affine_inverse() * p
+	var q := Vector3(clampf(lp.x, mn.x, mx.x), clampf(lp.y, mn.y, mx.y), clampf(lp.z, mn.z, mx.z))
+	var n := lp - q
+	if n.length_squared() < 1e-8:
+		# Its centre is inside the box: out through the nearest side face.
+		var dx := [lp.x - mn.x, mx.x - lp.x]
+		var dz := [lp.z - mn.z, mx.z - lp.z]
+		var best := minf(minf(dx[0], dx[1]), minf(dz[0], dz[1]))
+		if best == dx[0]:
+			n = Vector3.LEFT
+		elif best == dx[1]:
+			n = Vector3.RIGHT
+		elif best == dz[0]:
+			n = Vector3.FORWARD
+		else:
+			n = Vector3.BACK
+	return (xf.basis * n).normalized()
 
 
 func _hit_core(p: Vector3, r: float) -> String:
@@ -964,6 +997,7 @@ func _hit_core(p: Vector3, r: float) -> String:
 			if id != "" and (best_rank < 0 or rank < best_rank):
 				best_rank = rank
 				best_id = id
+				_hit_last = boxes[i] if i < nb else {}
 	return best_id
 
 
@@ -1104,6 +1138,7 @@ func _hit_linear(p: Vector3, r: float) -> String:
 			continue            # above it: that is landing, not hitting
 		var q := Vector3(clampf(lp.x, mn.x, mx.x), clampf(lp.y, mn.y, mx.y), clampf(lp.z, mn.z, mx.z))
 		if q.distance_squared_to(lp) <= r * r:
+			_hit_last = b
 			return str(b.id)
 	for bd in boulders:
 		if float(bd.height) <= RAMP_MAX:
