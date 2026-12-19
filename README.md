@@ -37,7 +37,10 @@ in orbit and the dark master who answers to it.
 
 Download the latest build from the shared folder:
 
-**[Download the game (Google Drive)](https://drive.google.com/drive/folders/1nJtlYMXnEM33q5tRZ0B1J47N1FofbV5i?usp=drive_link)**
+**[Download the game (Google Drive)](https://drive.google.com/drive/folders/1SCwN2jA4Y7kq-apqGymUBBQTbJqlVy-P?dmr=1&ec=wgc-drive-%5Bmodule%5D-goto)**
+
+The landing page (`docs/index.html`, served by GitHub Pages from `main` `/docs`)
+has the promo and the same download button.
 
 Builds are packaged by `./scripts/package.sh` (see `docs/SHARING.md`). To run
 from source instead, see [How to run](#how-to-run-macos-apple-silicon) below.
